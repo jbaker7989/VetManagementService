@@ -75,6 +75,8 @@ A successful prompt injection, from live chat, an uploaded file, or text previou
 
 ### Story 1: Restrict network exposure by default — P0, Small
 
+**Status** Done. [Development plan and QA results](sec-002-stories-1-and-2-development-plan.md)
+
 **As a** clinic owner
 **I want** the app reachable only from the clinic's machine or network
 **So that** anonymous internet users cannot reach an unauthenticated agent.
@@ -88,6 +90,8 @@ A successful prompt injection, from live chat, an uploaded file, or text previou
 ---
 
 ### Story 2: Origin, CSRF, and DNS-rebinding protection — P0, Small
+
+**Status** Done. [Development plan and QA results](sec-002-stories-1-and-2-development-plan.md)
 
 **As a** security engineer
 **I want** POST/API routes to reject requests from untrusted browser origins

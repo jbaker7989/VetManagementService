@@ -28,8 +28,18 @@ export async function createTempStore({ patients = [], visits = [] } = {}) {
   };
 }
 
+export function browserFetch(url) {
+  return (route, options = {}) => fetch(`${url}${route}`, {
+    ...options,
+    headers: {
+      Origin: url,
+      ...(options.headers ?? { "X-Requested-With": "vet-agent" }),
+    },
+  });
+}
+
 export async function issueSession(app) {
-  const response = await fetch(`${app.url}/api/session`, {
+  const response = await app.fetch("/api/session", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
     body: "{}",
@@ -47,12 +57,14 @@ export async function startTestApp({
   limits,
   onPrompt,
   veterinarians,
+  env = {},
 } = {}) {
   const temp = await createTempStore({ patients, visits });
   const sessions = [];
   const approvalGate = approvals ?? createApprovalGate({ store: temp.store, timeoutMs: 1000 });
   const app = createApp({
     dataStore: temp.store,
+    env,
     pendingIntakes,
     approvals: approvalGate,
     audit,
@@ -92,16 +104,13 @@ export async function startTestApp({
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
 
-  const sessionResponse = await fetch(`http://127.0.0.1:${server.address().port}/api/session`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
-    body: "{}",
-  });
-  const { sessionId } = await sessionResponse.json();
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const fetch = browserFetch(url);
+  const sessionId = await issueSession({ fetch });
 
   return {
-    url: `http://127.0.0.1:${server.address().port}`,
-    sessionId,
+    url,
+    fetch,
     sessionId,
     sessions,
     approvals: approvalGate,

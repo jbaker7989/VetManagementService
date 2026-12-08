@@ -10,7 +10,7 @@ import { createTempStore, startTestApp } from "./helpers/app.js";
 const uploadHeaders = { "Content-Type": "application/json", "X-Requested-With": "vet-agent" };
 
 async function upload(app, content, sessionId = app.sessionId, filename = "patients.csv") {
-  const response = await fetch(`${app.url}/api/upload`, {
+  const response = await app.fetch(`/api/upload`, {
     method: "POST",
     headers: uploadHeaders,
     body: JSON.stringify({ sessionId, filename, content }),
@@ -25,7 +25,7 @@ async function upload(app, content, sessionId = app.sessionId, filename = "patie
 }
 
 async function confirm(app, sessionId, pendingId) {
-  const response = await fetch(`${app.url}/api/upload/confirm`, {
+  const response = await app.fetch(`/api/upload/confirm`, {
     method: "POST",
     headers: uploadHeaders,
     body: JSON.stringify({ sessionId, pendingId }),

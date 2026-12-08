@@ -36,6 +36,7 @@ async function ensureSession() {
     headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
     body: JSON.stringify({ sessionId }),
   });
+  if (!res.ok) throw new Error(await describeFailure(res));
   persistSession((await res.json()).sessionId);
 }
 
@@ -97,7 +98,15 @@ async function describeFailure(res) {
   }
 }
 
-async function streamRequest(url, body, { onText, onToolStart, onToolEnd, onDone, onError, onEvent }) {
+async function streamRequest(url, body, callbacks) {
+  try {
+    await readStream(url, body, callbacks);
+  } catch (error) {
+    callbacks.onError(error.message);
+  }
+}
+
+async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, onError, onEvent }) {
   await ensureSession();
   const res = await fetch(url, {
     method: "POST",
@@ -349,7 +358,7 @@ async function refreshPatients(notice) {
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url);
+  const res = await fetch(url, { headers: { "X-Requested-With": "vet-agent" } });
   if (!res.ok) throw new Error(`${url} failed`);
   return res.json();
 }
@@ -461,7 +470,7 @@ async function toggleContact(patientId, button, contactEl) {
     button.textContent = "Show contact info";
     return;
   }
-  const res = await fetch(`/api/patients/${encodeURIComponent(patientId)}/contact`);
+  const res = await fetch(`/api/patients/${encodeURIComponent(patientId)}/contact`, { headers: { "X-Requested-With": "vet-agent" } });
   if (!res.ok) {
     contactEl.textContent = "Couldn't load contact info.";
   } else {
@@ -503,7 +512,7 @@ function renderPendingActions(actions) {
       )
       .join("");
     card.innerHTML = `
-      <div class="pending-title">Agent proposes: ${escapeHtml(action.summary)}</div>
+      <div class="pending-title">${action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
       <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="upload-actions">
         <button class="ghost-btn" data-decision="approve" type="button">Approve</button>
@@ -528,7 +537,7 @@ let lastPendingKey = "";
 async function pollPendingActions() {
   if (!sessionId) return;
   try {
-    const res = await fetch(`/api/actions?sessionId=${encodeURIComponent(sessionId)}`);
+    const res = await fetch(`/api/actions?sessionId=${encodeURIComponent(sessionId)}`, { headers: { "X-Requested-With": "vet-agent" } });
     if (!res.ok) return;
     const actions = await res.json();
     // Skip identical lists so a card isn't rebuilt under the user's cursor.

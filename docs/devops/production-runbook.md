@@ -46,14 +46,16 @@ Minimum `.env` (see `.env.example` for every option):
 
 ```
 OPENROUTER_API_KEY=<key>
-ALLOWED_HOSTS=clinic.internal          # hostname(s) clients and the smoke test use
+ALLOWED_ORIGINS=https://clinic.internal # exact origin clients and the smoke test use
 ```
 
 Add the deploy public key to the SSH user's `~/.ssh/authorized_keys`.
 
 **Network exposure.** The app has no login. The compose file publishes it on `127.0.0.1:3000` only, so it is unreachable from the network until you put an **authenticating reverse proxy** on the VM (TLS plus basic auth, SSO, or an IP allowlist) that forwards to `127.0.0.1:3000`. Never publish port 3000 on `0.0.0.0`. Exposing patient data to the public internet is unsupported (see README, security section).
 
-**Host allowlist.** The app rejects requests whose `Host` header is not loopback, `HOST`, or listed in `ALLOWED_HOSTS` (403 “Host not allowed”). The hostname in `APP_URL` must therefore be in `ALLOWED_HOSTS`, and the proxy must forward that host name (preserve the `Host` header).
+**Proxy credentials.** Consume browser Basic credentials at ingress where possible. If the proxy forwards them, the app still applies its same-origin browser checks. Machine clients need an ingress route that preserves their Bearer header.
+
+**Host allowlist.** Include the exact `APP_URL` origin in `ALLOWED_ORIGINS` and preserve its external Host header at the proxy. Existing `ALLOWED_HOSTS` entries still work as exact legacy HTTPS authorities. A 403 from the smoke test means the request did not pass the boundary checks.
 
 The first pipeline run copies `docker-compose.deploy.yml` into `~/vet-agent` and starts the stack as compose project `vet-agent`; the data volume is `vet-agent_vet-memory`.
 
@@ -165,7 +167,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 | “Verify image exists” fails | Tag mistyped or not published; check the package page. Release `v1.2.3` is tag `1.2.3` |
 | `pull access denied` / `unauthorized` on the VM | Package access not granted to this repository (see setup step 3) |
 | Compose: `env file .../.env not found` | `.env` not created on the VM |
-| Smoke test gets 403 | `APP_URL` hostname missing from `ALLOWED_HOSTS` in the VM's `.env` |
+| Smoke test gets 403 | `APP_URL` origin missing from `ALLOWED_ORIGINS` in the VM's `.env` |
 | Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; a corrupt `patients.json` or `visits.json` fails `/health` |
 | Container restarts at start | Startup check failed (public bind needs `ALLOW_PUBLIC_BIND`, set by the compose file) or invalid `.env`; read the logs |
 | Chat replies fail with auth errors | `OPENROUTER_API_KEY` missing or revoked in `.env` |

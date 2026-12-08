@@ -17,7 +17,7 @@ import { unwrapDataBlock } from "./helpers/dataBlock.js";
 const headers = { "Content-Type": "application/json", "X-Requested-With": "vet-agent" };
 
 async function actionRequest(app, path, body, extraHeaders = {}) {
-  return fetch(`${app.url}${path}`, {
+  return app.fetch(`${path}`, {
     method: "POST",
     headers: { ...headers, ...extraHeaders },
     body: JSON.stringify(body),
@@ -66,7 +66,7 @@ test("patient mutation stays pending until the session approves its reviewed dif
   });
 
   const outcomePromise = proposePatient(temp.store, gate, routed.sessionId);
-  const pendingResponse = await fetch(`${routed.url}/api/actions?sessionId=${routed.sessionId}`);
+  const pendingResponse = await routed.fetch(`/api/actions?sessionId=${routed.sessionId}`);
   const [action] = await pendingResponse.json();
   assert.equal(pendingResponse.status, 200);
   assert.equal(action.tool, "upsert_patient");
@@ -357,18 +357,18 @@ test("patient summary and deliberate contact route enforce their data boundary",
   const originalLog = console.log;
   console.log = (...args) => logs.push(args.join(" "));
   try {
-    const summary = await (await fetch(`${app.url}/api/patients`)).json();
+    const summary = await (await app.fetch(`/api/patients`)).json();
     assert.deepEqual(summary, [{ id: "p1", name: "Miso", species: "cat", ownerFirstName: "Ari", flagged: false }]);
-    const contact = await fetch(`${app.url}/api/patients/p1/contact`);
+    const contact = await app.fetch(`/api/patients/p1/contact`);
     assert.equal(contact.status, 200);
     assert.deepEqual(await contact.json(), {
       id: "p1",
       owner: { name: "Ari", phone: "555-0100", email: "ari@example.test", address: "1 Main St" },
     });
-    assert.equal((await fetch(`${app.url}/api/patients/missing/contact`)).status, 404);
+    assert.equal((await app.fetch(`/api/patients/missing/contact`)).status, 404);
     assert.equal((await rawGet(`${app.url}/api/patients/p1/contact`, { Host: "evil.example" })).status, 403);
     assert.equal(
-      (await fetch(`${app.url}/api/patients/p1/contact`, { headers: { Origin: "https://evil.example" } })).status,
+      (await app.fetch(`/api/patients/p1/contact`, { headers: { Origin: "https://evil.example" } })).status,
       403,
     );
   } finally {

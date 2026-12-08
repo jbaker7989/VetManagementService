@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
+import path from "node:path";
+import { unlink, writeFile } from "node:fs/promises";
 import { createApp } from "../server.js";
 import { createTempStore } from "./helpers/app.js";
 import { once } from "node:events";
@@ -42,7 +43,7 @@ test("Story 3: /health reports unavailable without storage error details", async
 
 test("Story 3: /health honors the allowed Host header", async (t) => {
   const temp = await createTempStore();
-  const running = await serve(createApp({ dataStore: temp.store, allowedHosts: ["127.0.0.1"] }));
+  const running = await serve(createApp({ dataStore: temp.store, env: {} }));
   t.after(async () => { await running.close(); await temp.close(); });
   const response = await new Promise((resolve, reject) => {
     const req = request(running.url, { headers: { Host: "attacker.invalid" } }, resolve);
@@ -51,4 +52,20 @@ test("Story 3: /health honors the allowed Host header", async (t) => {
   });
   response.resume();
   assert.equal(response.statusCode, 403);
+});
+
+test("readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths", async (t) => {
+  const temp = await createTempStore();
+  const running = await serve(createApp({ dataStore: temp.store }));
+  t.after(async () => { await running.close(); await temp.close(); });
+  const ready = () => fetch(`${running.url}/readyz`);
+  await unlink(temp.patientsPath);
+  await unlink(temp.visitsPath);
+  assert.equal((await ready()).status, 200);
+  await writeFile(temp.patientsPath, "{}");
+  assert.equal((await ready()).status, 503);
+  await writeFile(temp.patientsPath, "[]");
+  await writeFile(path.join(path.dirname(temp.patientsPath), "backups"), "not a directory");
+  assert.equal((await ready()).status, 503);
+  assert.equal((await fetch(`${running.url}/livez`)).status, 200);
 });

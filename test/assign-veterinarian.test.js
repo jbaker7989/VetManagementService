@@ -28,7 +28,7 @@ async function setup(t, { visits = [], patients = [rex] } = {}) {
 }
 
 const assign = (app, id, body, headers = {}) =>
-  fetch(`${app.url}/api/patients/${id}/assign-veterinarian`, {
+  app.fetch(`/api/patients/${id}/assign-veterinarian`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
@@ -147,7 +147,7 @@ test("AC3: unknown patient returns 404, checked before any write", async (t) => 
 
 test("AC3: requests without X-Requested-With or from a foreign Origin get 403 and change nothing", async (t) => {
   const app = await setup(t, { visits: [visit()] });
-  const noHeader = await fetch(`${app.url}/api/patients/p-0001/assign-veterinarian`, {
+  const noHeader = await app.fetch(`/api/patients/p-0001/assign-veterinarian`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ veterinarianId: "vet-a" }),
@@ -192,10 +192,10 @@ test("AC3: the assignment is recorded in the change log with source 'ui', and re
 test("AC6: assigning creates no pending agent action and starts no agent prompt; chat and approvals still work", async (t) => {
   const app = await setup(t, { visits: [visit()] });
   await assign(app, "p-0001", { veterinarianId: "vet-a" });
-  const actions = await (await fetch(`${app.url}/api/actions?sessionId=${app.sessionId}`)).json();
+  const actions = await (await app.fetch(`/api/actions?sessionId=${app.sessionId}`)).json();
   assert.deepEqual(actions, []);
   assert.deepEqual(app.sessions, [], "no agent session was prompted");
-  const chat = await fetch(`${app.url}/api/chat`, {
+  const chat = await app.fetch(`/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
     body: JSON.stringify({ sessionId: app.sessionId, message: "Hi" }),
@@ -213,15 +213,15 @@ test("AC6: roster names and reasons containing HTML round-trip as inert JSON str
   const saved = await res.json();
   assert.equal(saved.reasonForVisit, XSS);
   assert.equal(saved.assignedVeterinarian, `Dr. ${XSS}`);
-  const listed = await (await fetch(`${app.url}/api/visits`)).json();
+  const listed = await (await app.fetch(`/api/visits`)).json();
   assert.equal(listed[0].assignedVeterinarian, `Dr. ${XSS}`);
-  const roster = await fetch(`${app.url}/api/veterinarians`);
+  const roster = await app.fetch(`/api/veterinarians`);
   assert.match(roster.headers.get("content-type"), /application\/json/);
 });
 
 test("AC6: GET /api/patients and /api/visits still never expose owner phone, email, or address", async (t) => {
   const app = await setup(t, { visits: [visit()] });
   await assign(app, "p-0001", { veterinarianId: "vet-a" });
-  const text = (await (await fetch(`${app.url}/api/patients`)).text()) + (await (await fetch(`${app.url}/api/visits`)).text());
+  const text = (await (await app.fetch(`/api/patients`)).text()) + (await (await app.fetch(`/api/visits`)).text());
   for (const secret of ["555-0100", "sam@example.com", "1 Secret St"]) assert.equal(text.includes(secret), false, secret);
 });
