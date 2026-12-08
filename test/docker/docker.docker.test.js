@@ -292,6 +292,17 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     assert.deepEqual(logChanges, [], `container added or changed log paths (before: ${beforeRequest})`);
     assert.match(docker(["logs", name]), /^\d{4}-\d\d-\d\dT[\d:.]+Z Vet clinic agent front end running/m);
   });
+  it("SEC-002: read-only clinic storage keeps the app live but unavailable for traffic", async () => {
+    const directory = await mkdtemp(path.join(tempDir, "readonly-"));
+    const name = `${runId}-readonly`;
+    docker([...labeledRunArgs(name), "-v", `${directory}:/app/agent-home/memory:ro`,
+      "-e", "HOST=0.0.0.0", "-e", "ALLOW_PUBLIC_BIND=true", "-e", "ALLOWED_ORIGINS=http://127.0.0.1:3000", image]);
+    const status = (route) => docker(["exec", name, "node", "-e",
+      `fetch("http://127.0.0.1:3000${route}").then(r => console.log(r.status))`]).trim();
+    await waitFor(() => status("/livez") === "200", "read-only instance did not become live");
+    assert.equal(status("/readyz"), "503");
+  });
+
   it("SEC-002: local HTTPS proxy exposes only the proxy and preserves browser, machine, and probe access", async () => {
     const port = await availablePort();
     const certDir = await mkdtemp(path.join(tempDir, "proxy-tls-"));
@@ -309,7 +320,7 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
         id: "qa", sha256: createHash("sha256").update(token).digest("hex"), permissions: ["read"],
       }]) } },
       proxy: { labels: { "vet-agent-test": runId } },
-    } }));
+    }, networks: { default: { ipam: { config: [{ subnet: "10.237.191.0/24" }] } } } }));
     const compose = ["compose", "-p", `${project}-proxy`, "-f", "docker-compose.yml", "-f", "docker-compose.proxy.yml", "-f", appImageOverride];
     const options = { env: { ...process.env, VET_PROXY_CERT_DIR: certDir, VET_PROXY_PORT: String(port) } };
     try {
@@ -333,6 +344,23 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
       assert.equal(upload.status, 200);
       assert.match(upload.headers["content-type"], /ndjson/);
       assert.ok(upload.body.trim().split("\n").map(JSON.parse).some(({ type }) => type === "preview"));
+
+      const serviceId = (name) => docker([...compose, "ps", "-q", name], options).trim();
+      const proxy = serviceId("proxy");
+      const oldApp = inspect(serviceId("app"));
+      const [network, endpoint] = Object.entries(oldApp.NetworkSettings.Networks)[0];
+      docker([...compose, "rm", "-s", "-f", "app"], options);
+      // Replace the old address with a harmless container so Docker assigns a different one to the app.
+      const placeholder = docker([...labeledRunArgs(`${runId}-old-address`), "--network", network, "--ip", endpoint.IPAddress,
+        "--entrypoint", "sleep", image, "120"]).trim();
+      try {
+        docker([...compose, "up", "-d", "--wait", "--no-build", "app"], options);
+        assert.notEqual(inspect(serviceId("app")).NetworkSettings.Networks[network].IPAddress, endpoint.IPAddress);
+        assert.equal(serviceId("proxy"), proxy);
+        await waitFor(async () => (await call("/readyz")).status === 200, "original proxy did not find the replacement app", 20000);
+      } finally {
+        docker(["rm", "-f", placeholder]);
+      }
     } finally {
       docker([...compose, "down", "-v"], options);
     }

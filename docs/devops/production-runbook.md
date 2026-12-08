@@ -53,6 +53,8 @@ Add the deploy public key to the SSH user's `~/.ssh/authorized_keys`.
 
 **Network exposure.** The app has no login. The compose file publishes it on `127.0.0.1:3000` only, so it is unreachable from the network until you put an **authenticating reverse proxy** on the VM (TLS plus basic auth, SSO, or an IP allowlist) that forwards to `127.0.0.1:3000`. Never publish port 3000 on `0.0.0.0`. Exposing patient data to the public internet is unsupported (see README, security section).
 
+**Proxy credentials.** Consume browser Basic credentials at ingress where possible. If the proxy forwards them, the app still applies its same-origin browser checks. Machine clients need an ingress route that preserves their Bearer header.
+
 **Host allowlist.** Include the exact `APP_URL` origin in `ALLOWED_ORIGINS` and preserve its external Host header at the proxy. Existing `ALLOWED_HOSTS` entries still work as exact legacy HTTPS authorities. A 403 from the smoke test means the request did not pass the boundary checks.
 
 The first pipeline run copies `docker-compose.deploy.yml` into `~/vet-agent` and starts the stack as compose project `vet-agent`; the data volume is `vet-agent_vet-memory`.

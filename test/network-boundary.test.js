@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import { createHash } from "node:crypto";
 import { request } from "node:http";
 import { once } from "node:events";
@@ -125,6 +126,58 @@ test("SEC-002 machine HTTP clients retain scoped, isolated sessions and support 
   const events = (await stream.text()).trim().split("\n").map(JSON.parse);
   assert.equal(events.filter(({ type }) => type === "text").map(({ delta }) => delta).join(""), "QA response");
   assert.equal(events.at(-1).type, "done");
+});
+
+test("forwarded Basic auth uses the browser boundary and invalid bearer never falls back", async (t) => {
+  const app = await startTestApp();
+  t.after(() => app.close());
+  const Authorization = "Basic Zml4dHVyZTpmaXh0dXJl";
+  const headers = { ...ui, Authorization };
+  assert.equal((await app.fetch("/api/patients", { headers })).status, 200);
+  assert.equal((await app.fetch("/api/patients", { headers: { Authorization } })).status, 403);
+  assert.equal((await app.fetch("/api/patients", { headers: { ...headers, Origin: "https://other.test" } })).status, 403);
+  assert.equal((await app.fetch("/api/patients", { headers: { ...ui, Authorization: "Bearer invalid" } })).status, 401);
+});
+
+test("staff can decide integration proposals while machine credentials cannot", async (t) => {
+  const token = "test-token-".repeat(4);
+  const VET_API_CLIENTS = JSON.stringify([{
+    id: "integration", sha256: createHash("sha256").update(token).digest("hex"), permissions: ["chat", "approval"],
+  }]);
+  const app = await startTestApp({
+    env: { VET_API_CLIENTS },
+    async onPrompt({ approvals, sessionId }) {
+      await approvals.propose(sessionId, "upsert_patient", { name: "Integration QA Cat", species: "cat" }, "chat");
+    },
+  });
+  t.after(() => app.close());
+  const bearer = { Authorization: `Bearer ${token}` };
+  const send = (route, body, browser = false) => {
+    const options = {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(browser ? ui : bearer) },
+      body: JSON.stringify(body),
+    };
+    return browser ? app.fetch(route, options) : fetch(app.url + route, options);
+  };
+  const { sessionId } = await (await send("/api/session", {})).json();
+  const browserActions = () => app.fetch(`/api/actions?sessionId=${app.sessionId}`);
+  const chat = send("/api/chat", { sessionId, message: "QA proposal" });
+  let proposal;
+  for (let attempts = 0; attempts < 40 && !proposal; attempts++) {
+    [proposal] = await (await browserActions()).json();
+    if (!proposal) await delay(10);
+  }
+  assert.equal(proposal?.source, "integration");
+  assert.equal((await fetch(app.url + `/api/actions?sessionId=${sessionId}`, { headers: bearer })).status, 403);
+  const approve = `/api/actions/${proposal.id}/approve`;
+  assert.equal((await send(approve, { sessionId })).status, 403);
+  assert.deepEqual(await app.store.listPatients(), []);
+  assert.equal((await send(approve, { sessionId: app.sessionId }, true)).status, 200);
+  await (await chat).text();
+  assert.deepEqual((await app.store.listPatients()).map(({ name }) => name), ["Integration QA Cat"]);
+  assert.deepEqual(await (await browserActions()).json(), []);
+  assert.equal((await send(approve, { sessionId: app.sessionId }, true)).status, 404);
 });
 
 test("SEC-002 readiness reflects storage and drain state while liveness stays independent", async (t) => {

@@ -105,11 +105,14 @@ export function createApp({
   app.get("/livez", (_req, res) => res.set("Cache-Control", "no-store").json({ status: "ok" }));
 
   // /health remains a readiness alias for existing deployment probes.
+  const checkStorage = dataStore.checkReady
+    ? () => dataStore.checkReady()
+    : () => Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
   let checkingStorage;
   app.get(["/health", "/readyz"], async (_req, res) => {
     res.set("Cache-Control", "no-store");
     if (isDraining()) return res.status(503).json({ status: "unavailable" });
-    checkingStorage ??= Promise.all([dataStore.listPatients(), dataStore.listVisits()])
+    checkingStorage ??= Promise.resolve().then(checkStorage)
       .then(() => true, () => false).finally(() => { checkingStorage = undefined; });
     let timer;
     try {
@@ -133,7 +136,7 @@ export function createApp({
   }));
 
   // The only source of session ids. Passing a still-valid id resumes it.
-  post("/session", ["chat", "upload", "approval"], (req, res) => {
+  post("/session", ["chat", "upload"], (req, res) => {
     const requested = req.body?.sessionId;
     res.json({ sessionId: sessions.touch(requested, owner(res)) ? requested : sessions.issue(owner(res)) });
   });
@@ -229,16 +232,17 @@ export function createApp({
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
 
-  get("/actions", ["approval"], knownSession, (req, res) => {
-    res.json(approvals.list(req.query.sessionId));
+  get("/actions", [], knownSession, (req, res) => {
+    res.json(approvals.listForStaff(req.query.sessionId, sessions.isMachine));
   });
 
   for (const decision of ["approve", "reject"]) {
-    post(`/actions/:id/${decision}`, ["approval"], knownSession, async (req, res) => {
+    post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
       const { sessionId } = req.body;
       try {
-        const found = await approvals[decision](sessionId, req.params.id);
-        if (found && decision === "reject") audit.approvalRejected({ sessionId, ip: req.ip, actionId: req.params.id });
+        const proposalSession = approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
+        const found = proposalSession && await approvals[decision](proposalSession, req.params.id);
+        if (found && decision === "reject") audit.approvalRejected({ sessionId: proposalSession, ip: req.ip, actionId: req.params.id });
         if (found) res.json({ status: decision === "approve" ? "approved" : "rejected" });
         else res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
       } catch (err) {

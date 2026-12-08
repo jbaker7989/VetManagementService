@@ -185,13 +185,21 @@ the encoded token:
 ```
 
 Supported permissions are `read` (patient and visit summaries and veterinarian
-roster), `contact`, `chat`, `upload`, `approval`, and `assignment`. The session
-endpoint is available to clients with chat, upload or approval permission. To rotate
+roster), `contact`, `chat`, `upload`, and `assignment`. The session
+endpoint is available to clients with chat or upload permission. Agent proposals
+from integrations appear in the clinic's browser review queue. Machine credentials
+cannot approve or reject agent proposals. Keep browser review routes behind the
+clinic’s private or staff-authenticated ingress. Legacy `approval` entries can be removed
+from client configuration. To rotate
 a credential, add its replacement digest under the same client ID and permissions,
 update the client, then remove the old digest and reload the app configuration.
-Use HTTPS for clients outside loopback. The standalone stdio MCP interface is also available.
+Use HTTPS for clients outside loopback. If ingress uses Basic auth for the
+browser, it should normally consume the Basic header after validating it. If it
+forwards that header, the browser still has to pass the same-origin API checks.
+Route and authenticate machine traffic so the application's Bearer header is
+preserved. The standalone stdio MCP interface is also available.
 
-`GET /health` and `GET /readyz` report readiness. `GET /livez` reports liveness.
+`GET /health` and `GET /readyz` check collection shape and writable storage. `GET /livez` reports liveness.
 Probes use a valid Host and need no API credential. Use `HEALTH_HOSTS` for exact
 probe-only internal authorities when the platform sends a different Host. Existing
 `/health` callers continue to get a readiness response.

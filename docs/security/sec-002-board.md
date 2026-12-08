@@ -42,3 +42,12 @@ Story definitions and acceptance criteria: [prompt-injection-no-login-feature-an
 | 2026-10-16 | Stories 10-15 went In Progress → QA (two rounds; round 1 flagged incomplete coverage, 2 defects fixed: scrubber forms, audit value masking) → Completed (48 tests, stable 3x). Known, documented non-goals: zero-width/percent-encoded/bare www. text is inert in the escaped UI. Stories 16-17 Development Ready → In Progress. |
 | 2026-10-16 | Stories 16-17 went In Progress → QA (3 backup defects found and fixed: temp-file cleanup, restore-id path traversal, unbounded change log) → Completed. Suite: 57 tests, 25 red-team payloads (7 chat, 6 upload, 5 stored-field, 7 cross-site/transport), stable 3x. All 17 stories Completed. |
 | 2026-12-08 | Stories 1 and 2 marked Done after the [network and request boundary follow-up](sec-002-stories-1-and-2-development-plan.md) passed 119 Node 24 tests, 16 Docker tests, and a Chromium browser check. |
+
+## Follow-up bug stories
+
+| Issue | Priority | Acceptance |
+| --- | --- | --- |
+| [#6 — Staff review of integration proposals](https://github.com/jbaker7989/VetManagementService/issues/6) | P1 | Integration proposals reach the staff review queue and machine credentials cannot decide them. |
+| [#9 — Basic-auth ingress compatibility](https://github.com/jbaker7989/VetManagementService/issues/9) | P1 | Forwarded Basic credentials preserve browser access through the same-origin checks. Bearer validation remains strict. |
+| [#8 — Storage readiness](https://github.com/jbaker7989/VetManagementService/issues/8) | P2 | Invalid collections and unwritable storage make readiness fail while liveness remains independent. |
+| [#7 — Proxy backend rediscovery](https://github.com/jbaker7989/VetManagementService/issues/7) | P2 | The existing HTTPS proxy reaches a replacement app container at a different IP. |

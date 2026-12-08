@@ -512,7 +512,7 @@ function renderPendingActions(actions) {
       )
       .join("");
     card.innerHTML = `
-      <div class="pending-title">Agent proposes: ${escapeHtml(action.summary)}</div>
+      <div class="pending-title">${action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
       <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="upload-actions">
         <button class="ghost-btn" data-decision="approve" type="button">Approve</button>
