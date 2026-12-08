@@ -12,17 +12,17 @@ import { summarizePatient } from "./lib/modelViews.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
-import { createRequestGuard, defaultAllowedHosts } from "./lib/requestGuard.js";
+import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
-import { assertSafeAgentSettings, resolveListenHost } from "./lib/startupChecks.js";
+import { assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { createVeterinarianRoster } from "./lib/veterinarians.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
   res.setHeader("Content-Type", "application/x-ndjson");
-  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Session-Id", sessionId);
   return (obj) => res.write(JSON.stringify(obj) + "\n");
 }
@@ -40,7 +40,8 @@ const flagged = (record) => findInstructionLike(record).length > 0;
 export function createApp({
   dataStore = store,
   getSession = getOrCreateSession,
-  allowedHosts = defaultAllowedHosts(),
+  env = process.env,
+  isDraining = () => false,
   pendingIntakes = createPendingStore(),
   approvals = approvalGate,
   sessions = createSessionRegistry({ idleMs: IDLE_TTL_MS }),
@@ -49,6 +50,13 @@ export function createApp({
   veterinarians = createVeterinarianRoster(),
 } = {}) {
   const app = express();
+  const api = express.Router();
+  const { checkHost, checkApi, allowMachine } = createRequestGuard({ env });
+  const parseBody = express.json({ limit: MAX_UPLOAD_BYTES });
+  const get = (route, permissions, ...handlers) => api.get(route, allowMachine(...permissions), ...handlers);
+  const post = (route, permissions, ...handlers) => api.post(route, allowMachine(...permissions), parseBody, ...handlers);
+  const owner = (res) => res.locals.machineClient ? `machine:${res.locals.machineClient.id}` : "browser";
+
 
   const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs });
   const chatLimiter = rateLimit(limits.chatPerWindow);
@@ -56,7 +64,7 @@ export function createApp({
 
   // check is sessions.touch (refreshes the idle timer) or sessions.has.
   const requireSession = (check) => (req, res, next) => {
-    if (check(req.body?.sessionId ?? req.query.sessionId)) return next();
+    if (check(req.body?.sessionId ?? req.query.sessionId, owner(res))) return next();
     res.status(403).json({ error: "Unknown or expired session; request one from POST /api/session" });
   };
   const activeSession = requireSession(sessions.touch);
@@ -93,31 +101,46 @@ export function createApp({
     if (tooManyToolCalls()) throw new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`);
   }
 
-  app.use(createRequestGuard({ allowedHosts }));
+  app.use(checkHost);
+  app.get("/livez", (_req, res) => res.set("Cache-Control", "no-store").json({ status: "ok" }));
 
-  // Liveness + readiness for orchestrators: ok only if both data files are readable and parse.
-  // Returns no data and no error details; the Host check above still applies.
-  app.get("/health", async (_req, res) => {
+  // /health remains a readiness alias for existing deployment probes.
+  let checkingStorage;
+  app.get(["/health", "/readyz"], async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (isDraining()) return res.status(503).json({ status: "unavailable" });
+    checkingStorage ??= Promise.all([dataStore.listPatients(), dataStore.listVisits()])
+      .then(() => true, () => false).finally(() => { checkingStorage = undefined; });
+    let timer;
     try {
-      await Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
-      res.json({ status: "ok" });
-    } catch {
-      res.status(503).json({ status: "unavailable" });
+      const ready = await Promise.race([
+        checkingStorage,
+        new Promise((resolve) => { timer = setTimeout(() => resolve(false), 1000); }),
+      ]);
+      if (!ready || isDraining()) return res.status(503).json({ status: "unavailable" });
+      return res.json({ status: "ok" });
+    } finally {
+      clearTimeout(timer);
     }
   });
 
-  app.use(express.json({ limit: MAX_UPLOAD_BYTES }));
-  app.use(express.static(path.join(__dirname, "public")));
+  api.use(checkApi);
+  app.use("/api", api);
+  app.use(express.static(path.join(__dirname, "public"), {
+    setHeaders(res, file) {
+      if (file.endsWith(".html") || file.endsWith(".js")) res.setHeader("Cache-Control", "no-cache");
+    },
+  }));
 
   // The only source of session ids. Passing a still-valid id resumes it.
-  app.post("/api/session", (req, res) => {
+  post("/session", ["chat", "upload", "approval"], (req, res) => {
     const requested = req.body?.sessionId;
-    res.json({ sessionId: sessions.touch(requested) ? requested : sessions.issue() });
+    res.json({ sessionId: sessions.touch(requested, owner(res)) ? requested : sessions.issue(owner(res)) });
   });
 
   // --- Read-only data views (bypass the agent; safe direct reads for the UI) ---
 
-  app.get("/api/patients", async (_req, res) => {
+  get("/patients", ["read"], async (_req, res) => {
     try {
       res.json((await dataStore.listPatients()).map((p) => ({ ...summarizePatient(p), flagged: flagged(p) })));
     } catch (err) {
@@ -126,7 +149,7 @@ export function createApp({
   });
 
   // The only way to see owner phone/email/address; it never passes through the model.
-  app.get("/api/patients/:id/contact", async (req, res) => {
+  get("/patients/:id/contact", ["contact"], async (req, res) => {
     try {
       const patient = await dataStore.findPatient({ id: req.params.id });
       if (!patient) {
@@ -140,7 +163,7 @@ export function createApp({
     }
   });
 
-  app.get("/api/visits", async (req, res) => {
+  get("/visits", ["read"], async (req, res) => {
     try {
       const visits = await dataStore.listVisits();
       const filtered = req.query.patientId ? visits.filter((v) => v.patientId === req.query.patientId) : visits;
@@ -156,7 +179,7 @@ export function createApp({
     res.status(err.status ?? 500).json({ error: err.expose ? err.message : "Internal server error" });
   };
 
-  app.get("/api/veterinarians", async (_req, res) => {
+  get("/veterinarians", ["read"], async (_req, res) => {
     try {
       res.json(await veterinarians.list());
     } catch (err) {
@@ -166,7 +189,7 @@ export function createApp({
 
   // --- Staff action: picking a vet in the UI is human-initiated, so it skips the agent and the approval gate ---
 
-  app.post("/api/patients/:id/assign-veterinarian", async (req, res) => {
+  post("/patients/:id/assign-veterinarian", ["assignment"], async (req, res) => {
     try {
       res.json(await assignVeterinarian({ dataStore, roster: veterinarians, patientId: req.params.id, input: req.body, context: { source: "ui" } }));
     } catch (err) {
@@ -176,7 +199,7 @@ export function createApp({
 
   // --- Chat: streams NDJSON events from the pi agent session ---
 
-  app.post("/api/chat", chatLimiter, activeSession, async (req, res) => {
+  post("/chat", ["chat"], chatLimiter, activeSession, async (req, res) => {
     const { message, sessionId } = req.body;
 
     if (typeof message !== "string" || !message.trim()) {
@@ -206,12 +229,12 @@ export function createApp({
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
 
-  app.get("/api/actions", knownSession, (req, res) => {
+  get("/actions", ["approval"], knownSession, (req, res) => {
     res.json(approvals.list(req.query.sessionId));
   });
 
   for (const decision of ["approve", "reject"]) {
-    app.post(`/api/actions/:id/${decision}`, knownSession, async (req, res) => {
+    post(`/actions/:id/${decision}`, ["approval"], knownSession, async (req, res) => {
       const { sessionId } = req.body;
       try {
         const found = await approvals[decision](sessionId, req.params.id);
@@ -226,7 +249,7 @@ export function createApp({
 
   // --- Upload: structured CSV/JSON is validated and previewed, then written by code (no LLM) ---
 
-  app.post("/api/upload", uploadLimiter, activeSession, async (req, res) => {
+  post("/upload", ["upload"], uploadLimiter, activeSession, async (req, res) => {
     const { content, sessionId } = req.body;
     const filename = sanitizeFilename(req.body.filename);
 
@@ -271,7 +294,7 @@ export function createApp({
     }
   });
 
-  app.post("/api/upload/confirm", knownSession, async (req, res) => {
+  post("/upload/confirm", ["upload"], knownSession, async (req, res) => {
     const { sessionId, pendingId } = req.body;
     const plan = typeof pendingId === "string" ? pendingIntakes.take(sessionId, pendingId) : null;
 
@@ -305,15 +328,28 @@ export function start({
   snapshotIntervalMs = Number(process.env.BACKUP_INTERVAL_MS) || 60 * 60 * 1000,
   shutdownTimeoutMs = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10 * 1000,
 } = {}) {
-  const port = process.env.PORT || 3000;
+  const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();
-  setInterval(() => store.snapshot().catch((err) => logError(`backup: scheduled snapshot failed: ${err.message}`)), snapshotIntervalMs).unref();
-  const server = createApp().listen(port, host, () => {
-    log(`Vet clinic agent front end running at http://${host}:${port}`);
+  let draining = false;
+  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, isDraining: () => draining });
+  const server = app.listen(port, host, () => {
+    const address = server.address();
+    const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
+    log(`Vet clinic agent front end running at http://${hostname}:${address.port}`);
+    setInterval(() => store.snapshot().catch((err) => logError(`backup: scheduled snapshot failed: ${err.message}`)), snapshotIntervalMs).unref();
   });
-  installShutdown(server, { snapshot: () => store.snapshot(), timeoutMs: shutdownTimeoutMs });
+  server.once("error", (err) => {
+    logError(`Could not listen on configured HOST and PORT ${port}: ${err.code ?? "listener error"}`);
+    process.exitCode = 1;
+  });
+  installShutdown(server, { snapshot: () => store.snapshot(), timeoutMs: shutdownTimeoutMs, onDrain: () => { draining = true; } });
   return server;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { start(); } catch (err) {
+    logError(err.message);
+    process.exitCode = 1;
+  }
+}

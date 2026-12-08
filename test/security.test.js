@@ -37,16 +37,17 @@ function request(url, { method = "GET", headers = {}, body } = {}) {
 
 test("listen host defaults to loopback and accepts private addresses", () => {
   assert.equal(resolveListenHost({}), "127.0.0.1");
-  assert.equal(resolveListenHost({ HOST: "localhost" }), "localhost");
+  assert.equal(resolveListenHost({ HOST: "::1" }), "::1");
   assert.equal(resolveListenHost({ HOST: "192.168.1.20" }), "192.168.1.20");
   assert.equal(resolveListenHost({ HOST: "10.0.0.2" }), "10.0.0.2");
 });
 
 test("listen host rejects wildcard, public, and unknown hosts unless explicitly allowed", () => {
-  for (const HOST of ["0.0.0.0", "::", "8.8.8.8", "clinic.example"]) {
+  for (const HOST of ["0.0.0.0", "::", "8.8.8.8"]) {
     assert.throws(() => resolveListenHost({ HOST }), /Refusing to bind/);
     assert.equal(resolveListenHost({ HOST, ALLOW_PUBLIC_BIND: "true" }), HOST);
   }
+  assert.throws(() => resolveListenHost({ HOST: "clinic.example", ALLOW_PUBLIC_BIND: "true" }), /HOST must be/);
 });
 
 test("agent settings reject blanket project trust and repository settings pass", async (t) => {
@@ -115,7 +116,7 @@ test("request guard rejects disallowed hosts and untrusted API origins", async (
 
 test("browser stream requests include the required custom header", async () => {
   const source = await readFile(path.join(root, "public/app.js"), "utf8");
-  assert.match(source, /async function streamRequest[\s\S]*?"X-Requested-With": "vet-agent"/);
+  assert.match(source, /async function readStream[\s\S]*?"X-Requested-With": "vet-agent"/);
 });
 
 test("MCP source omits freeform chat and documents opt-in use", async () => {

@@ -67,7 +67,7 @@ test("AC2: GET /api/veterinarians returns 200 with the injected roster", async (
   const roster = createVeterinarianRoster({ path: await tempRoster(t, vets) });
   const app = await startTestApp({ veterinarians: roster });
   t.after(() => app.close());
-  const response = await fetch(`${app.url}/api/veterinarians`);
+  const response = await app.fetch(`/api/veterinarians`);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), vets);
 });
@@ -75,7 +75,7 @@ test("AC2: GET /api/veterinarians returns 200 with the injected roster", async (
 test("AC2: GET /api/veterinarians with the real roster file serves the 5 shipped vets", async (t) => {
   const app = await startTestApp();
   t.after(() => app.close());
-  const response = await fetch(`${app.url}/api/veterinarians`);
+  const response = await app.fetch(`/api/veterinarians`);
   assert.equal(response.status, 200);
   assert.equal((await response.json()).length, 5);
 });
@@ -84,7 +84,7 @@ test("AC2: a broken roster file yields a clear 500, never an empty list, and doe
   const file = await tempRoster(t, "{not json");
   const app = await startTestApp({ veterinarians: createVeterinarianRoster({ path: file }) });
   t.after(() => app.close());
-  const response = await fetch(`${app.url}/api/veterinarians`);
+  const response = await app.fetch(`/api/veterinarians`);
   assert.equal(response.status, 500);
   const body = await response.json();
   assert.match(body.error, /veterinarian roster/);

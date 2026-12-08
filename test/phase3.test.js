@@ -10,7 +10,7 @@ import { createAudit } from "../lib/audit.js";
 import { parseUpload, sanitizeFilename } from "../lib/intake.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createVetTools } from "../lib/tools.js";
-import { createTempStore, issueSession, startTestApp } from "./helpers/app.js";
+import { browserFetch, createTempStore, issueSession, startTestApp } from "./helpers/app.js";
 import { once } from "node:events";
 import { createApp } from "../server.js";
 import { createPendingStore } from "../lib/pendingStore.js";
@@ -58,12 +58,18 @@ async function launch({ dataStore, gate, limits, audit, getSession, patients = [
       await temp?.close();
     },
   };
-  result.sessionId = await issueSession(result);
+  result.fetch = browserFetch(result.url);
+  try {
+    result.sessionId = await issueSession(result);
+  } catch (error) {
+    await result.close();
+    throw error;
+  }
   return result;
 }
 
 async function post(app, route, body) {
-  return fetch(`${app.url}${route}`, { method: "POST", headers, body: JSON.stringify(body) });
+  return app.fetch(`${route}`, { method: "POST", headers, body: JSON.stringify(body) });
 }
 
 test("clinic data stays JSON encoded inside its labeled block", () => {
@@ -188,10 +194,10 @@ test("issued sessions gate chat and uploads", async (t) => {
     ["/api/chat", { message: "hello" }],
     ["/api/upload", { filename: "x.txt", content: "hi" }],
   ]) {
-    const response = await fetch(`${app.url}${route}`, { method: "POST", headers, body: JSON.stringify(body) });
+    const response = await app.fetch(`${route}`, { method: "POST", headers, body: JSON.stringify(body) });
     assert.equal(response.status, 403);
   }
-  const issued = await fetch(`${app.url}/api/session`, { method: "POST", headers, body: "{}" });
+  const issued = await app.fetch(`/api/session`, { method: "POST", headers, body: "{}" });
   const { sessionId } = await issued.json();
   assert.match(sessionId, /^[a-f0-9]{32}$/);
 });
@@ -318,7 +324,7 @@ test("HTTP chat and upload limits use separate per-IP buckets and injected windo
   const uploadLimited = await upload();
   assert.equal(uploadLimited.status, 429);
   assert.equal(uploadLimited.headers.get("retry-after"), "9");
-  const otherIp = await fetch(`${app.url}/api/chat`, {
+  const otherIp = await app.fetch(`/api/chat`, {
     method: "POST",
     headers: { ...headers, "X-Forwarded-For": "198.51.100.9" },
     body: JSON.stringify({ sessionId: app.sessionId, message: "hello" }),
@@ -385,8 +391,8 @@ test("sessions cannot access other sessions' actions or intakes and chat enforce
   const waiting = realGate.propose(app.sessionId, "upsert_patient", { name: "Miso", species: "cat" });
   const action = realGate.list(app.sessionId)[0];
   const pendingId = pendingIntakes.add(app.sessionId, { items: [] });
-  assert.equal((await fetch(`${app.url}/api/actions?sessionId=${sessionB}`)).status, 200);
-  assert.deepEqual(await (await fetch(`${app.url}/api/actions?sessionId=${sessionB}`)).json(), []);
+  assert.equal((await app.fetch(`/api/actions?sessionId=${sessionB}`)).status, 200);
+  assert.deepEqual(await (await app.fetch(`/api/actions?sessionId=${sessionB}`)).json(), []);
   assert.equal((await post(app, `/api/actions/${action.id}/approve`, { sessionId: sessionB })).status, 404);
   assert.equal((await post(app, `/api/actions/${action.id}/reject`, { sessionId: sessionB })).status, 404);
   assert.equal((await post(app, "/api/upload/confirm", { sessionId: sessionB, pendingId })).status, 404);

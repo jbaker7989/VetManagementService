@@ -42,7 +42,7 @@ test("Story 3: /health reports unavailable without storage error details", async
 
 test("Story 3: /health honors the allowed Host header", async (t) => {
   const temp = await createTempStore();
-  const running = await serve(createApp({ dataStore: temp.store, allowedHosts: ["127.0.0.1"] }));
+  const running = await serve(createApp({ dataStore: temp.store, env: {} }));
   t.after(async () => { await running.close(); await temp.close(); });
   const response = await new Promise((resolve, reject) => {
     const req = request(running.url, { headers: { Host: "attacker.invalid" } }, resolve);

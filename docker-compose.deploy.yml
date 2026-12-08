@@ -13,9 +13,11 @@ services:
       # Bind all container interfaces; the host-side publish below is what limits exposure.
       HOST: 0.0.0.0
       ALLOW_PUBLIC_BIND: "true"
+      PORT: "3000"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://127.0.0.1:${VET_HOST_PORT:-3000},http://localhost:${VET_HOST_PORT:-3000}}"
     ports:
       # Loopback only: the app has no login. An authenticating reverse proxy on the VM fronts it.
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${VET_HOST_PORT:-3000}:3000"
     volumes:
       - vet-memory:/app/agent-home/memory
     # The image's own HEALTHCHECK is used (what `up --wait` waits on).

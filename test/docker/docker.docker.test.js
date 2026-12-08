@@ -1,10 +1,12 @@
+import { availablePort, proxyRequest } from "../helpers/https-proxy.js";
+import { probe } from "../helpers/probe.js";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, rm, cp, readdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 
@@ -105,7 +107,7 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     envFile = path.join(tempDir, "runtime.env");
     await writeFile(
       envFile,
-      `OPENROUTER_API_KEY=${apiKey}\nHOST=0.0.0.0\nALLOW_PUBLIC_BIND=true\n`,
+      `OPENROUTER_API_KEY=${apiKey}\nHOST=0.0.0.0\nALLOW_PUBLIC_BIND=true\nALLOWED_ORIGINS=http://127.0.0.1:3000\n`,
     );
     docker(["build", "--label", `vet-agent-test=${runId}`, "-t", image, "."]);
   });
@@ -197,7 +199,7 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     const app = await startApp(name, true);
     assert.equal(docker(["exec", name, "printenv", "OPENROUTER_API_KEY"]).trim(), apiKey);
     const hostPort = app.NetworkSettings.Ports["3000/tcp"][0].HostPort;
-    const response = await fetch(`http://127.0.0.1:${hostPort}/health`);
+    const response = await probe(hostPort);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: "ok" });
   });
@@ -283,11 +285,57 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     const app = await startApp(name, true);
     const beforeRequest = docker(["diff", name]);
     const hostPort = app.NetworkSettings.Ports["3000/tcp"][0].HostPort;
-    const response = await fetch(`http://127.0.0.1:${hostPort}/health`);
+    const response = await probe(hostPort);
     assert.equal(response.status, 200);
     const changes = docker(["diff", name]);
     const logChanges = changes.split(/\r?\n/).filter((line) => /\.log(?:$|\/)/i.test(line));
     assert.deepEqual(logChanges, [], `container added or changed log paths (before: ${beforeRequest})`);
     assert.match(docker(["logs", name]), /^\d{4}-\d\d-\d\dT[\d:.]+Z Vet clinic agent front end running/m);
   });
+  it("SEC-002: local HTTPS proxy exposes only the proxy and preserves browser, machine, and probe access", async () => {
+    const port = await availablePort();
+    const certDir = await mkdtemp(path.join(tempDir, "proxy-tls-"));
+    const configPath = path.join(certDir, "openssl.cnf");
+    const certPath = path.join(certDir, "localhost.pem");
+    const keyPath = path.join(certDir, "localhost-key.pem");
+    await writeFile(configPath, "[req]\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\n[ext]\nsubjectAltName=DNS:localhost\n");
+    execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost",
+      "-config", configPath, "-keyout", keyPath, "-out", certPath], { stdio: "pipe" });
+    const ca = await readFile(certPath);
+    const appImageOverride = path.join(tempDir, "proxy-test.json");
+    const token = randomBytes(32).toString("base64url");
+    await writeFile(appImageOverride, JSON.stringify({ services: {
+      app: { image, pull_policy: "never", environment: { VET_API_CLIENTS: JSON.stringify([{
+        id: "qa", sha256: createHash("sha256").update(token).digest("hex"), permissions: ["read"],
+      }]) } },
+      proxy: { labels: { "vet-agent-test": runId } },
+    } }));
+    const compose = ["compose", "-p", `${project}-proxy`, "-f", "docker-compose.yml", "-f", "docker-compose.proxy.yml", "-f", appImageOverride];
+    const options = { env: { ...process.env, VET_PROXY_CERT_DIR: certDir, VET_PROXY_PORT: String(port) } };
+    try {
+      const config = JSON.parse(docker([...compose, "config", "--format", "json"], options));
+      assert.deepEqual(config.services.app.ports ?? [], []);
+      assert.equal(config.services.proxy.ports[0].host_ip, "127.0.0.1");
+      docker([...compose, "up", "-d", "--wait", "--no-build"], options);
+      const call = (route, params) => proxyRequest(port, ca, route, params);
+      assert.equal((await call("/readyz")).status, 200);
+      assert.equal((await call("/api/patients")).status, 403);
+      assert.equal((await call("/api/patients", { headers: { Authorization: `Bearer ${token}` } })).status, 200);
+      assert.equal((await call("/api/patients", { headers: { Host: "unconfigured.test", Authorization: `Bearer ${token}` } })).status, 403);
+      const headers = { Origin: `https://localhost:${port}`, "X-Requested-With": "vet-agent" };
+      const session = await call("/api/session", { method: "POST", headers, json: {} });
+      assert.equal(session.status, 200);
+      const upload = await call("/api/upload", {
+        method: "POST",
+        headers,
+        json: { sessionId: JSON.parse(session.body).sessionId, filename: "qa.csv", content: "name,species\nQA Cat,cat" },
+      });
+      assert.equal(upload.status, 200);
+      assert.match(upload.headers["content-type"], /ndjson/);
+      assert.ok(upload.body.trim().split("\n").map(JSON.parse).some(({ type }) => type === "preview"));
+    } finally {
+      docker([...compose, "down", "-v"], options);
+    }
+  });
+
 });

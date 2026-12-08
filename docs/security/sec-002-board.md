@@ -12,8 +12,8 @@ Story definitions and acceptance criteria: [prompt-injection-no-login-feature-an
 | # | Story | Priority | Phase | Stage |
 |---|---|---|---|---|
 | 0 | Test harness and CI workflow | P0 | 0 | Completed |
-| 1 | Restrict network exposure by default | P0 | 1 | Completed |
-| 2 | Origin / CSRF / DNS-rebinding protection | P0 | 1 | Completed |
+| 1 | Restrict network exposure by default | P0 | 1 | **Done** |
+| 2 | Origin / CSRF / DNS-rebinding protection | P0 | 1 | **Done** |
 | 3 | Remove blanket project trust | P0 | 1 | Completed |
 | 4 | Remove MCP `vet_agent_chat` | P0 | 1 | Completed |
 | 5 | Validate and delimit uploaded data | P0 | 2 | Completed |
@@ -41,3 +41,4 @@ Story definitions and acceptance criteria: [prompt-injection-no-login-feature-an
 | 2026-10-16 | Stories 7-9 QA complete (30 tests, stable 3x). QA flagged nested-contact redaction as a defect; rejected because the strict schema forbids such fields — test rewritten to schema-valid data. Story 6 Completed now that the LLM fallback is gated by Story 7. Stories 10-15 Development Ready → In Progress. |
 | 2026-10-16 | Stories 10-15 went In Progress → QA (two rounds; round 1 flagged incomplete coverage, 2 defects fixed: scrubber forms, audit value masking) → Completed (48 tests, stable 3x). Known, documented non-goals: zero-width/percent-encoded/bare www. text is inert in the escaped UI. Stories 16-17 Development Ready → In Progress. |
 | 2026-10-16 | Stories 16-17 went In Progress → QA (3 backup defects found and fixed: temp-file cleanup, restore-id path traversal, unbounded change log) → Completed. Suite: 57 tests, 25 red-team payloads (7 chat, 6 upload, 5 stored-field, 7 cross-site/transport), stable 3x. All 17 stories Completed. |
+| 2026-12-08 | Stories 1 and 2 marked Done after the [network and request boundary follow-up](sec-002-stories-1-and-2-development-plan.md) passed 119 Node 24 tests, 16 Docker tests, and a Chromium browser check. |

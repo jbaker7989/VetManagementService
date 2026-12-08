@@ -1,3 +1,4 @@
+import { probe } from "../helpers/probe.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -103,7 +104,7 @@ test("Story 6: deployed Compose project starts, serves health, and records the o
   assert.ok(container, "Compose did not create the app container");
   const ports = JSON.parse(docker(["inspect", "--format", "{{json .NetworkSettings.Ports}}", container]));
   const port = ports["3000/tcp"][0].HostPort;
-  const response = await fetch(`http://127.0.0.1:${port}/health`);
+  const response = await probe(port);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: "ok" });
 

@@ -97,7 +97,8 @@ marks the container unhealthy after 3 consecutive failures.
 
 | Route | Method | Purpose | Notes |
 |-------|--------|---------|-------|
-| `/health` | GET | Readiness check | Returns `{ "status": "ok" }` (200) if both data files readable, else 503; no data leaked; Host header check applies |
+| `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both data files readable, else 503; no data leaked; Host header check applies |
+| `/livez` | GET / HEAD | Liveness check | Confirms the server can handle requests |
 | `/api/session` | POST | Get or resume a session | Returns `{ sessionId }` |
 | `/api/patients` | GET | List all patients (pet name, species, owner first name only) | Each patient includes a `flagged` boolean |
 | `/api/patients/:id/contact` | GET | Full owner contact details for one patient | Never shown to agent; logged |
@@ -111,7 +112,7 @@ marks the container unhealthy after 3 consecutive failures.
 | `/api/actions/:id/approve` | POST | Approve a pending change | Session required |
 | `/api/actions/:id/reject` | POST | Reject a pending change | Session required |
 
-All routes enforce allowed `Host` header (loopback, `HOST` env, or `ALLOWED_HOSTS`). POST routes require `X-Requested-With: vet-agent` header and same-origin `Origin`/`Referer` (blocks cross-site requests).
+All routes validate the Host header. API calls require same-origin browser checks or scoped machine credentials. See [network access, integrations, and probes](#network-access-integrations-and-probes).
 
 ## Environment variables
 
@@ -120,7 +121,10 @@ All routes enforce allowed `Host` header (loopback, `HOST` env, or `ALLOWED_HOST
 | `HOST` | `127.0.0.1` | Bind address (loopback by default; set to private LAN IP or use reverse proxy) |
 | `PORT` | `3000` | HTTP server port |
 | `ALLOW_PUBLIC_BIND` | — | Set to `true` only if access is restricted upstream (e.g., reverse proxy) |
-| `ALLOWED_HOSTS` | — | Comma-separated hostnames allowed in `Host` header (e.g., `clinic.internal,proxy.lan`) |
+| `ALLOWED_ORIGINS` | Local HTTP origins | Comma-separated browser origins required for a non-loopback bind |
+| `ALLOWED_HOSTS` | — | Legacy comma-separated HTTPS authorities |
+| `HEALTH_HOSTS` | — | Additional authorities allowed for health probes only |
+| `VET_API_CLIENTS` | — | Machine client IDs, token digests, and endpoint permissions |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
 | `BACKUP_INTERVAL_MS` | `3600000` (1 hr) | Scheduled snapshot interval |
 | `BACKUP_MAX_SNAPSHOTS` | `100` | Maximum point-in-time snapshots kept (oldest pruned first) |
@@ -131,7 +135,7 @@ Env vars are read via `dotenv/config` on startup. See `.env.example` for all var
 
 ## Security model at a glance
 
-This app has **no login** because it's designed for a single clinic's LAN or localhost. Security relies on network isolation, server-side controls, and recovery mechanisms rather than authentication.
+This app has **no login** because it's designed for a single clinic's LAN or localhost. Browser access relies on network isolation and server-side controls. Scripts and integrations use scoped credentials.
 
 **Core principles:**
 - The LLM is never trusted with unguarded reads (records redacted before reaching the model) or unguarded writes (all mutations held for human approval).
@@ -143,26 +147,54 @@ This app has **no login** because it's designed for a single clinic's LAN or loc
 
 See [`docs/security/`](docs/security/) for the full feature spec ([`prompt-injection-no-login-feature-and-stories.md`](docs/security/prompt-injection-no-login-feature-and-stories.md)), executive summary, and [delivery board](docs/security/sec-002-board.md).
 
-## Network exposure and deployment
+## Network access, integrations, and probes
 
-The app has no login, so reachability is the access control. It binds to
-`127.0.0.1` by default; set `HOST` to bind a specific LAN address. Startup
-refuses a wildcard or public bind unless `ALLOW_PUBLIC_BIND=true`, and refuses
-to start if `agent-home/settings.json` sets `defaultProjectTrust` to `"always"`.
+Native Node defaults to `http://127.0.0.1:3000`. Use `HOST` with a specific private
+IP for LAN/VPN access and allow only the intended network at the firewall. Configure
+`ALLOWED_ORIGINS` with exact browser URLs, including scheme and non-default port.
+A non-loopback bind requires explicit origins. Existing bare `ALLOWED_HOSTS` entries
+remain supported as exact HTTPS authorities during migration. A wildcard or public
+bind needs `ALLOW_PUBLIC_BIND=true` and a restricted upstream network or proxy.
+Public internet exposure with real patient data is unsupported.
 
-Requests must carry an allowed `Host` header (loopback, `HOST`, or any name in
-the comma-separated `ALLOWED_HOSTS`), cross-origin `Origin`/`Referer` values are
-rejected with `403`, and `POST` routes require `X-Requested-With: vet-agent`.
+Default Docker Compose publishes the app only on host loopback. Set `VET_HOST_PORT`
+to override the host port. For cloud-like local testing, put a trusted development
+certificate for `localhost` and its key in a directory outside the repository as
+`localhost.pem` and `localhost-key.pem`. Then run:
 
-Supported deployments:
+```bash
+VET_PROXY_CERT_DIR=/absolute/path/to/local-certs \
+  docker compose -f docker-compose.yml -f docker-compose.proxy.yml up --build
+```
 
-- **Localhost** (default) — one machine, one user.
-- **LAN / VPN** — set `HOST` to the machine's private address.
-- **Reverse proxy** — bind to loopback, restrict access at the proxy with an IP
-  allowlist or basic auth, and list the proxy's hostname in `ALLOWED_HOSTS`.
+Open `https://localhost:3443`. In this topology only the proxy publishes a host
+port. In cloud staging, preserve the validated external Host and Authorization,
+use HTTPS at ingress, keep the backend private, and stream NDJSON without response
+buffering. Use a single replica with persistent storage while the JSON store is in use.
 
-Exposing the app to the public internet with patient data (PHI) is **not
-supported**.
+The same-origin browser sends its existing `X-Requested-With: vet-agent` header.
+Scripts and integrations keep the same API URLs and response formats and send
+`Authorization: Bearer <token>`. Generate at least 32 random bytes per client
+and encode the token as base64url. Store the token in the calling client's secret
+store. Configure the app's `VET_API_CLIENTS` in runtime configuration using this
+JSON shape, replacing the placeholder with the lowercase SHA-256 hex digest of
+the encoded token:
+
+```json
+[{"id":"reporting","sha256":"<64 lowercase hex characters>","permissions":["read"]}]
+```
+
+Supported permissions are `read` (patient and visit summaries and veterinarian
+roster), `contact`, `chat`, `upload`, `approval`, and `assignment`. The session
+endpoint is available to clients with chat, upload or approval permission. To rotate
+a credential, add its replacement digest under the same client ID and permissions,
+update the client, then remove the old digest and reload the app configuration.
+Use HTTPS for clients outside loopback. The standalone stdio MCP interface is also available.
+
+`GET /health` and `GET /readyz` report readiness. `GET /livez` reports liveness.
+Probes use a valid Host and need no API credential. Use `HEALTH_HOSTS` for exact
+probe-only internal authorities when the platform sends a different Host. Existing
+`/health` callers continue to get a readiness response.
 
 ### Prompt-injection controls
 

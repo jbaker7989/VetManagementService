@@ -6,7 +6,7 @@ test("GET /api/patients reads patients from the temporary store", async (t) => {
   const app = await startTestApp({ patients: [{ id: "p-0001", name: "Miso", species: "cat", flagged: false }] });
   t.after(() => app.close());
 
-  const response = await fetch(`${app.url}/api/patients`);
+  const response = await app.fetch(`/api/patients`);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), [{ id: "p-0001", name: "Miso", species: "cat", flagged: false }]);
 });
@@ -15,7 +15,7 @@ test("POST /api/chat streams the stub session response", async (t) => {
   const app = await startTestApp({ response: "Hello from the test agent" });
   t.after(() => app.close());
 
-  const response = await fetch(`${app.url}/api/chat`, {
+  const response = await app.fetch(`/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
     body: JSON.stringify({ sessionId: app.sessionId, message: "Hi" }),

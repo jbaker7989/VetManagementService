@@ -116,7 +116,7 @@ jobs:
       - if: steps.target.outputs.configured == 'true'
         id: smoke
         name: Smoke test
-        # APP_URL's hostname must be listed in ALLOWED_HOSTS on the VM, or the app answers 403.
+        # APP_URL's origin must be listed in ALLOWED_ORIGINS on the VM, or the app answers 403.
         run: curl --fail --silent --show-error --max-time 10 --retry 5 --retry-delay 5 --retry-connrefused "$APP_URL/health"
 
       - if: failure() && (steps.switch.outcome == 'failure' || steps.smoke.outcome == 'failure')
