@@ -58,6 +58,7 @@ export async function startTestApp({
   onPrompt,
   veterinarians,
   env = {},
+  sessionRegistry,
 } = {}) {
   const temp = await createTempStore({ patients, visits });
   const sessions = [];
@@ -65,6 +66,7 @@ export async function startTestApp({
   const app = createApp({
     dataStore: temp.store,
     env,
+    sessions: sessionRegistry,
     pendingIntakes,
     approvals: approvalGate,
     audit,
