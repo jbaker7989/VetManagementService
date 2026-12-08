@@ -334,7 +334,11 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
       assert.equal((await call("/api/patients", { headers: { Authorization: `Bearer ${token}` } })).status, 200);
       assert.equal((await call("/api/patients", { headers: { Host: "unconfigured.test", Authorization: `Bearer ${token}` } })).status, 403);
       const headers = { Origin: `https://localhost:${port}`, "X-Requested-With": "vet-agent" };
-      const session = await call("/api/session", { method: "POST", headers, json: {} });
+      const browserBasic = { ...headers, Authorization: "Basic Zml4dHVyZTpmaXh0dXJl" };
+      assert.equal((await call("/api/patients", { headers: browserBasic })).status, 200);
+      assert.equal((await call("/api/patients", { headers: { ...browserBasic, Origin: "https://other.test" } })).status, 403);
+      assert.equal((await call("/api/patients", { headers: { ...headers, Authorization: "Bearer invalid" } })).status, 401);
+      const session = await call("/api/session", { method: "POST", headers: browserBasic, json: {} });
       assert.equal(session.status, 200);
       const upload = await call("/api/upload", {
         method: "POST",

@@ -496,11 +496,14 @@ function formatValue(value) {
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
+const pendingDecisions = new Set();
+
 function renderPendingActions(actions) {
   pendingActions.innerHTML = "";
   actions.forEach((action) => {
     const card = document.createElement("div");
     card.className = "pending-action";
+    card.id = `pending-${action.id}`;
     const rows = action.changes
       .map(
         (c) => `
@@ -517,18 +520,36 @@ function renderPendingActions(actions) {
       <div class="upload-actions">
         <button class="ghost-btn" data-decision="approve" type="button">Approve</button>
         <button class="ghost-btn" data-decision="reject" type="button">Reject</button>
-      </div>`;
-    card.querySelectorAll("button").forEach((button) =>
+      </div>
+      <div class="assign-status error" role="status"></div>`;
+    card.querySelectorAll("button").forEach((button) => {
+      button.disabled = pendingDecisions.has(action.id);
       button.addEventListener("click", async () => {
-        card.querySelectorAll("button").forEach((b) => (b.disabled = true));
-        await fetch(`/api/actions/${encodeURIComponent(action.id)}/${button.dataset.decision}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
-          body: JSON.stringify({ sessionId }),
-        });
-        pollPendingActions();
-      }),
-    );
+        if (pendingDecisions.has(action.id)) return;
+        pendingDecisions.add(action.id);
+        card.querySelector("[role=status]").textContent = "";
+        card.querySelectorAll("button").forEach((control) => { control.disabled = true; });
+        try {
+          const res = await fetch(`/api/actions/${encodeURIComponent(action.id)}/${button.dataset.decision}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
+            body: JSON.stringify({ sessionId }),
+          });
+          if (res.status === 404) {
+            await pollPendingActions();
+            throw new Error("This proposal is no longer available.");
+          }
+          if (!res.ok) throw new Error(await describeFailure(res));
+          await pollPendingActions();
+        } catch (error) {
+          const current = document.getElementById(card.id);
+          if (current) current.querySelector("[role=status]").textContent = error.message;
+        } finally {
+          pendingDecisions.delete(action.id);
+          document.getElementById(card.id)?.querySelectorAll("button").forEach((control) => { control.disabled = false; });
+        }
+      });
+    });
     pendingActions.appendChild(card);
   });
 }

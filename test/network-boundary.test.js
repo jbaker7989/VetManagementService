@@ -136,7 +136,17 @@ test("forwarded Basic auth uses the browser boundary and invalid bearer never fa
   assert.equal((await app.fetch("/api/patients", { headers })).status, 200);
   assert.equal((await app.fetch("/api/patients", { headers: { Authorization } })).status, 403);
   assert.equal((await app.fetch("/api/patients", { headers: { ...headers, Origin: "https://other.test" } })).status, 403);
-  assert.equal((await app.fetch("/api/patients", { headers: { ...ui, Authorization: "Bearer invalid" } })).status, 401);
+  for (const Authorization of ["Basic x", "Basic Zml4dHVyZQ==", "Bearer invalid"]) {
+    const rejected = await app.fetch("/api/patients", { headers: { ...ui, Authorization } });
+    assert.equal(rejected.status, 401);
+    assert.equal(rejected.headers.get("www-authenticate"), "Bearer");
+  }
+  assert.equal((await app.fetch("/api/session", {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}",
+  })).status, 200);
+  assert.equal(await status(app.url, "/api/patients", {
+    headers: { ...ui, Origin: app.url, Authorization: [Authorization, "Bearer invalid"] },
+  }), 403);
 });
 
 test("staff can decide integration proposals while machine credentials cannot", async (t) => {
@@ -163,21 +173,38 @@ test("staff can decide integration proposals while machine credentials cannot", 
   const { sessionId } = await (await send("/api/session", {})).json();
   const browserActions = () => app.fetch(`/api/actions?sessionId=${app.sessionId}`);
   const chat = send("/api/chat", { sessionId, message: "QA proposal" });
-  let proposal;
-  for (let attempts = 0; attempts < 40 && !proposal; attempts++) {
-    [proposal] = await (await browserActions()).json();
-    if (!proposal) await delay(10);
+  async function pendingProposal() {
+    for (let attempts = 0; attempts < 40; attempts++) {
+      const [proposal] = await (await browserActions()).json();
+      if (proposal) return proposal;
+      await delay(10);
+    }
+    assert.fail("Staff queue did not receive the integration proposal");
   }
+  const proposal = await pendingProposal();
   assert.equal(proposal?.source, "integration");
   assert.equal((await fetch(app.url + `/api/actions?sessionId=${sessionId}`, { headers: bearer })).status, 403);
   const approve = `/api/actions/${proposal.id}/approve`;
+  const reject = `/api/actions/${proposal.id}/reject`;
   assert.equal((await send(approve, { sessionId })).status, 403);
+  assert.equal((await send(reject, { sessionId })).status, 403);
   assert.deepEqual(await app.store.listPatients(), []);
-  assert.equal((await send(approve, { sessionId: app.sessionId }, true)).status, 200);
+  const attempts = await Promise.all([
+    send(approve, { sessionId: app.sessionId }, true),
+    send(approve, { sessionId: app.sessionId }, true),
+  ]);
+  assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 404]);
   await (await chat).text();
   assert.deepEqual((await app.store.listPatients()).map(({ name }) => name), ["Integration QA Cat"]);
   assert.deepEqual(await (await browserActions()).json(), []);
   assert.equal((await send(approve, { sessionId: app.sessionId }, true)).status, 404);
+
+  const rejectedChat = send("/api/chat", { sessionId, message: "Another QA proposal" });
+  const second = await pendingProposal();
+  assert.equal((await send(`/api/actions/${second.id}/reject`, { sessionId: app.sessionId }, true)).status, 200);
+  await (await rejectedChat).text();
+  assert.deepEqual((await app.store.listPatients()).map(({ name }) => name), ["Integration QA Cat"]);
+  assert.deepEqual(await (await browserActions()).json(), []);
 });
 
 test("SEC-002 readiness reflects storage and drain state while liveness stays independent", async (t) => {
