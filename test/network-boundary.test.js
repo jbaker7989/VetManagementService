@@ -1,3 +1,4 @@
+import { createSessionRegistry } from "../lib/sessionRegistry.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
@@ -136,7 +137,17 @@ test("forwarded Basic auth uses the browser boundary and invalid bearer never fa
   assert.equal((await app.fetch("/api/patients", { headers })).status, 200);
   assert.equal((await app.fetch("/api/patients", { headers: { Authorization } })).status, 403);
   assert.equal((await app.fetch("/api/patients", { headers: { ...headers, Origin: "https://other.test" } })).status, 403);
-  assert.equal((await app.fetch("/api/patients", { headers: { ...ui, Authorization: "Bearer invalid" } })).status, 401);
+  for (const Authorization of ["Basic x", "Basic Zml4dHVyZQ==", "Bearer invalid"]) {
+    const rejected = await app.fetch("/api/patients", { headers: { ...ui, Authorization } });
+    assert.equal(rejected.status, 401);
+    assert.equal(rejected.headers.get("www-authenticate"), "Bearer");
+  }
+  assert.equal((await app.fetch("/api/session", {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}",
+  })).status, 200);
+  assert.equal(await status(app.url, "/api/patients", {
+    headers: { ...ui, Origin: app.url, Authorization: [Authorization, "Bearer invalid"] },
+  }), 403);
 });
 
 test("staff can decide integration proposals while machine credentials cannot", async (t) => {
@@ -163,21 +174,38 @@ test("staff can decide integration proposals while machine credentials cannot", 
   const { sessionId } = await (await send("/api/session", {})).json();
   const browserActions = () => app.fetch(`/api/actions?sessionId=${app.sessionId}`);
   const chat = send("/api/chat", { sessionId, message: "QA proposal" });
-  let proposal;
-  for (let attempts = 0; attempts < 40 && !proposal; attempts++) {
-    [proposal] = await (await browserActions()).json();
-    if (!proposal) await delay(10);
+  async function pendingProposal() {
+    for (let attempts = 0; attempts < 40; attempts++) {
+      const [proposal] = await (await browserActions()).json();
+      if (proposal) return proposal;
+      await delay(10);
+    }
+    assert.fail("Staff queue did not receive the integration proposal");
   }
+  const proposal = await pendingProposal();
   assert.equal(proposal?.source, "integration");
   assert.equal((await fetch(app.url + `/api/actions?sessionId=${sessionId}`, { headers: bearer })).status, 403);
   const approve = `/api/actions/${proposal.id}/approve`;
+  const reject = `/api/actions/${proposal.id}/reject`;
   assert.equal((await send(approve, { sessionId })).status, 403);
+  assert.equal((await send(reject, { sessionId })).status, 403);
   assert.deepEqual(await app.store.listPatients(), []);
-  assert.equal((await send(approve, { sessionId: app.sessionId }, true)).status, 200);
+  const attempts = await Promise.all([
+    send(approve, { sessionId: app.sessionId }, true),
+    send(approve, { sessionId: app.sessionId }, true),
+  ]);
+  assert.deepEqual(attempts.map(({ status }) => status).sort(), [200, 404]);
   await (await chat).text();
   assert.deepEqual((await app.store.listPatients()).map(({ name }) => name), ["Integration QA Cat"]);
   assert.deepEqual(await (await browserActions()).json(), []);
   assert.equal((await send(approve, { sessionId: app.sessionId }, true)).status, 404);
+
+  const rejectedChat = send("/api/chat", { sessionId, message: "Another QA proposal" });
+  const second = await pendingProposal();
+  assert.equal((await send(`/api/actions/${second.id}/reject`, { sessionId: app.sessionId }, true)).status, 200);
+  await (await rejectedChat).text();
+  assert.deepEqual((await app.store.listPatients()).map(({ name }) => name), ["Integration QA Cat"]);
+  assert.deepEqual(await (await browserActions()).json(), []);
 });
 
 test("SEC-002 readiness reflects storage and drain state while liveness stays independent", async (t) => {
@@ -201,4 +229,52 @@ test("SEC-002 readiness reflects storage and drain state while liveness stays in
   storageOk = true;
   draining = true;
   assert.equal(await status(url, "/readyz", { method: "HEAD" }), 503);
+});
+
+test("staff review expiry returns a coded denial, preserves the mutation boundary, and allows safe renewal", async (t) => {
+  let time = 0;
+  const sessionRegistry = createSessionRegistry({ idleMs: 100, now: () => time });
+  const app = await startTestApp({ sessionRegistry });
+  t.after(() => app.close());
+  const firstStaff = app.sessionId;
+  const ownDecision = app.approvals.propose(firstStaff, "upsert_patient", { name: "Old session", species: "cat" }, "chat");
+  const [own] = app.approvals.list(firstStaff);
+  time = 75;
+  const integration = sessionRegistry.issue("machine:qa");
+  const integrationDecision = app.approvals.propose(integration, "upsert_patient", { name: "QA integration", species: "cat" }, "chat");
+  const [shared] = app.approvals.list(integration);
+  t.after(() => app.approvals.reject(firstStaff, own.id));
+  t.after(() => app.approvals.reject(integration, shared.id));
+  const get = (id) => app.fetch(`/api/actions?sessionId=${id}`);
+  const post = (route, sessionId) => app.fetch(route, {
+    method: "POST",
+    headers: { ...ui, "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
+  assert.equal((await get(firstStaff)).status, 200);
+  time = 101;
+  const expired = await get(firstStaff);
+  assert.equal(expired.status, 403);
+  assert.equal((await expired.json()).code, "SESSION_UNAVAILABLE");
+  assert.equal((await (await get(integration)).json()).code, "SESSION_UNAVAILABLE");
+  const denied = await app.fetch(`/api/actions?sessionId=${firstStaff}`, { headers: { Origin: app.url } });
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).code, undefined);
+
+  const action = `/api/actions/${shared.id}/approve`;
+  const refused = await post(action, firstStaff);
+  assert.equal(refused.status, 403);
+  assert.equal((await refused.json()).code, "SESSION_UNAVAILABLE");
+  assert.deepEqual(await app.store.listPatients(), []);
+  const { sessionId: renewed } = await (await post("/api/session", firstStaff)).json();
+  assert.notEqual(renewed, firstStaff);
+  const current = await (await get(renewed)).json();
+  assert.deepEqual(current.map(({ id, source }) => ({ id, source })), [{ id: shared.id, source: "integration" }]);
+  assert.equal("sessionId" in current[0], false);
+  assert.equal((await post(action, renewed)).status, 200);
+  assert.equal((await integrationDecision).approved, true);
+  assert.equal((await post(action, renewed)).status, 404);
+  assert.deepEqual((await app.store.listPatients()).map(({ name }) => name), ["QA integration"]);
+  app.approvals.reject(firstStaff, own.id);
+  assert.equal((await ownDecision).approved, false);
 });

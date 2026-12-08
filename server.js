@@ -65,7 +65,10 @@ export function createApp({
   // check is sessions.touch (refreshes the idle timer) or sessions.has.
   const requireSession = (check) => (req, res, next) => {
     if (check(req.body?.sessionId ?? req.query.sessionId, owner(res))) return next();
-    res.status(403).json({ error: "Unknown or expired session; request one from POST /api/session" });
+    res.status(403).json({
+      code: "SESSION_UNAVAILABLE",
+      error: "Unknown or expired session; request one from POST /api/session",
+    });
   };
   const activeSession = requireSession(sessions.touch);
   const knownSession = requireSession(sessions.has);

@@ -13,31 +13,49 @@ const cancelBtn = document.getElementById("cancelBtn");
 const patientsList = document.getElementById("patientsList");
 const refreshBtn = document.getElementById("refreshBtn");
 const pendingActions = document.getElementById("pendingActions");
+const reviewStatus = document.getElementById("reviewStatus");
+const retryReview = document.getElementById("retryReview");
 
 let sessionId = localStorage.getItem("vetAgentSessionId") || null;
 let streaming = false;
-let pendingIntakeId = null;
+let pendingIntake = null;
+let sessionRequest;
 
 function setStatus(state, label) {
   statusDot.className = "pulse-dot" + (state ? ` ${state}` : "");
   statusLabel.textContent = label;
 }
 
-function persistSession(id) {
-  if (!id || id === sessionId) return;
-  sessionId = id;
-  localStorage.setItem("vetAgentSessionId", id);
-}
+// Serialize startup, streaming requests and queue recovery within this tab.
+function ensureSession(requestedSession = sessionId) {
+  if (sessionRequest) return sessionRequest;
+  if (requestedSession !== sessionId && sessionId) return Promise.resolve(sessionId);
 
-// The server issues every session id; a stored one is resumed only if it is still valid.
-async function ensureSession() {
-  const res = await fetch("/api/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
-    body: JSON.stringify({ sessionId }),
-  });
-  if (!res.ok) throw new Error(await describeFailure(res));
-  persistSession((await res.json()).sessionId);
+  sessionRequest = (async () => {
+    const res = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
+      body: JSON.stringify({ sessionId: requestedSession }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) throw new Error(await describeFailure(res));
+    const { sessionId: next } = await res.json();
+    if (typeof next !== "string" || !next.trim()) throw new Error("Invalid session response");
+    if (sessionId !== requestedSession || next === sessionId) return sessionId;
+
+    sessionId = next;
+    // Another tab may have replaced the shared starting ID while we were waiting.
+    if (localStorage.getItem("vetAgentSessionId") === requestedSession) {
+      localStorage.setItem("vetAgentSessionId", next);
+    }
+    clearReviewQueue();
+    if (pendingIntake) {
+      hideUploadActions();
+      setUploadStatus("Session changed. Upload the file again for a new preview.", "error");
+    }
+    return sessionId;
+  })().finally(() => { sessionRequest = undefined; });
+  return sessionRequest;
 }
 
 function scrollToBottom() {
@@ -92,7 +110,7 @@ async function describeFailure(res) {
   if (res.status === 429) return `Too many requests. Try again in ${res.headers.get("Retry-After") || "a few"} seconds.`;
   const text = await res.text().catch(() => "");
   try {
-    return JSON.parse(text).error;
+    return JSON.parse(text).error || `Request failed (${res.status})`;
   } catch {
     return text || `Request failed (${res.status})`;
   }
@@ -107,11 +125,14 @@ async function streamRequest(url, body, callbacks) {
 }
 
 async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, onError, onEvent }) {
-  await ensureSession();
+  const requestSession = await ensureSession();
+  if (url === "/api/upload/confirm" && body.sessionId !== requestSession) {
+    throw new Error("Session changed. Upload the file again for a new preview.");
+  }
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
-    body: JSON.stringify({ ...body, sessionId }),
+    body: JSON.stringify({ ...body, sessionId: requestSession }),
   });
 
   if (!res.ok || !res.body) {
@@ -137,13 +158,13 @@ async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, o
       } catch {
         continue;
       }
-      if (evt.type === "session") persistSession(evt.sessionId);
-      else if (evt.type === "text") onText(evt.delta);
+      if (evt.type === "session") continue;
+      if (evt.type === "text") onText(evt.delta);
       else if (evt.type === "tool_start") onToolStart(evt.toolName);
       else if (evt.type === "tool_end") onToolEnd(evt.toolName, evt.isError);
       else if (evt.type === "error") onError(evt.message);
       else if (evt.type === "done") onDone();
-      else onEvent?.(evt);
+      else onEvent?.(evt, requestSession);
     }
   }
 }
@@ -245,7 +266,7 @@ function setUploadStatus(text, kind) {
 }
 
 function hideUploadActions() {
-  pendingIntakeId = null;
+  pendingIntake = null;
   uploadActions.hidden = true;
 }
 
@@ -255,12 +276,16 @@ function summaryText(headline, { created, updated, rejected }) {
   return lines.join("\n");
 }
 
-function showPreview(preview) {
+function showPreview(preview, previewSession) {
+  if (previewSession !== sessionId) {
+    setUploadStatus("Session changed. Upload the file again for a new preview.", "error");
+    return;
+  }
   const lines = [summaryText("Preview", preview)];
   preview.patients.forEach((p) => lines.push(`${p.action === "created" ? "New" : "Update"}: ${p.name}`));
   setUploadStatus(lines.join("\n"));
   if (preview.pendingId) {
-    pendingIntakeId = preview.pendingId;
+    pendingIntake = { pendingId: preview.pendingId, sessionId: previewSession };
     uploadActions.hidden = false;
   }
 }
@@ -278,6 +303,7 @@ async function handleFile(file) {
   let summary = "";
   let sawError = null;
   let preview = null;
+  let previewSession;
 
   await streamRequest(
     "/api/upload",
@@ -295,20 +321,24 @@ async function handleFile(file) {
         sawError = message;
       },
       onDone: () => {},
-      onEvent: (evt) => {
-        if (evt.type === "preview") preview = evt;
+      onEvent: (evt, requestSession) => {
+        if (evt.type === "preview") {
+          preview = evt;
+          previewSession = requestSession;
+        }
       },
     },
   );
 
   if (sawError) setUploadStatus(`Upload failed: ${sawError}`, "error");
-  else if (preview) showPreview(preview);
+  else if (preview) showPreview(preview, previewSession);
   else setUploadStatus(summary || "Done.", "success");
   refreshPatients();
 }
 
 confirmBtn.addEventListener("click", async () => {
-  const pendingId = pendingIntakeId;
+  const confirmation = pendingIntake;
+  if (!confirmation) return;
   hideUploadActions();
   setUploadStatus("Importing…");
   let result = null;
@@ -316,7 +346,7 @@ confirmBtn.addEventListener("click", async () => {
 
   await streamRequest(
     "/api/upload/confirm",
-    { pendingId },
+    confirmation,
     {
       onText: () => {},
       onToolStart: () => {},
@@ -332,7 +362,8 @@ confirmBtn.addEventListener("click", async () => {
   );
 
   if (sawError) setUploadStatus(`Import failed: ${sawError}`, "error");
-  else setUploadStatus(summaryText("Imported", result), "success");
+  else if (result) setUploadStatus(summaryText("Imported", result), "success");
+  else setUploadStatus("Import outcome could not be confirmed.", "error");
   refreshPatients();
 });
 
@@ -496,11 +527,120 @@ function formatValue(value) {
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
-function renderPendingActions(actions) {
+const pendingDecisions = new Set();
+let lastPendingKey = "";
+let reviewGeneration = 0;
+let reviewRequest;
+let queuedReview;
+let unavailableSession;
+let reviewDelay = 0;
+let nextReviewAt = 0;
+
+function setReviewStatus(message, retry = false) {
+  reviewStatus.textContent = message;
+  retryReview.hidden = !retry;
+}
+
+function clearReviewQueue() {
+  reviewGeneration++;
+  lastPendingKey = "";
+  pendingActions.replaceChildren();
+}
+
+async function sessionUnavailable(res) {
+  if (res.status !== 403) return false;
+  const body = await res.clone().json().catch(() => null);
+  return body?.code === "SESSION_UNAVAILABLE";
+}
+
+async function loadReviewQueue({ expiredSession, message = "" }) {
+  if (expiredSession && expiredSession === sessionId) unavailableSession = expiredSession;
+  let requestSession = sessionId;
+  let generation = reviewGeneration;
+  const isCurrent = () => requestSession === sessionId && generation === reviewGeneration;
+  try {
+    if (!requestSession) {
+      requestSession = await ensureSession();
+      generation = reviewGeneration;
+    }
+    let res;
+    let recovered = false;
+    if (unavailableSession !== requestSession) {
+      res = await fetchReviewQueue(requestSession);
+      if (await sessionUnavailable(res) && isCurrent()) unavailableSession = requestSession;
+    }
+    if (!isCurrent()) return;
+    if (unavailableSession === requestSession) {
+      clearReviewQueue();
+      generation = reviewGeneration;
+      setReviewStatus("Restoring the review queue…");
+      requestSession = await ensureSession(requestSession);
+      generation = reviewGeneration;
+      recovered = true;
+      res = await fetchReviewQueue(requestSession);
+      const unavailable = await sessionUnavailable(res);
+      if (!isCurrent()) return;
+      unavailableSession = unavailable ? requestSession : undefined;
+    }
+    if (!res.ok) {
+      throw new Error([401, 403].includes(res.status) && unavailableSession !== requestSession
+        ? "Access to the review queue was denied."
+        : "Could not load the review queue. Try again.");
+    }
+    const actions = await res.json();
+    if (!isCurrent()) return;
+    const key = actions.map((action) => action.id).join();
+    if (key !== lastPendingKey) {
+      lastPendingKey = key;
+      renderPendingActions(actions, requestSession, reviewGeneration);
+      if (actions.length) scrollToBottom();
+    }
+    reviewDelay = 0;
+    nextReviewAt = 0;
+    if (recovered || message || !retryReview.hidden) {
+      setReviewStatus(message || (recovered ? "Review session restored. Review the current proposals before taking action." : ""));
+    }
+  } catch (error) {
+    if (!isCurrent()) return;
+    clearReviewQueue();
+    reviewDelay = Math.min(reviewDelay ? reviewDelay * 2 : 5000, 30000);
+    nextReviewAt = Date.now() + reviewDelay;
+    setReviewStatus(message
+      ? `${message} The review queue could not be refreshed.`
+      : error.message || "Could not load the review queue. Try again.", true);
+  }
+}
+
+function fetchReviewQueue(id) {
+  return fetch(`/api/actions?sessionId=${encodeURIComponent(id)}`, {
+    headers: { "X-Requested-With": "vet-agent" },
+    signal: AbortSignal.timeout(10000),
+  });
+}
+
+function pollPendingActions(options, followUp = false) {
+  if (reviewRequest) {
+    if (followUp) queuedReview = { ...queuedReview, ...options };
+    return reviewRequest;
+  }
+  if (!options && Date.now() < nextReviewAt) return;
+  reviewRequest = (async () => {
+    await loadReviewQueue(options ?? {});
+    while (queuedReview) {
+      const followUp = queuedReview;
+      queuedReview = undefined;
+      await loadReviewQueue(followUp);
+    }
+  })().finally(() => { reviewRequest = undefined; });
+  return reviewRequest;
+}
+
+function renderPendingActions(actions, cardSession, generation) {
   pendingActions.innerHTML = "";
   actions.forEach((action) => {
     const card = document.createElement("div");
     card.className = "pending-action";
+    card.id = `pending-${action.id}`;
     const rows = action.changes
       .map(
         (c) => `
@@ -517,39 +657,64 @@ function renderPendingActions(actions) {
       <div class="upload-actions">
         <button class="ghost-btn" data-decision="approve" type="button">Approve</button>
         <button class="ghost-btn" data-decision="reject" type="button">Reject</button>
-      </div>`;
-    card.querySelectorAll("button").forEach((button) =>
+      </div>
+      <div class="assign-status error" role="status"></div>`;
+    const decisionKey = `${cardSession}:${action.id}`;
+    const isCurrent = () => cardSession === sessionId && generation === reviewGeneration;
+    card.querySelectorAll("button").forEach((button) => {
+      button.disabled = pendingDecisions.has(decisionKey);
       button.addEventListener("click", async () => {
-        card.querySelectorAll("button").forEach((b) => (b.disabled = true));
-        await fetch(`/api/actions/${encodeURIComponent(action.id)}/${button.dataset.decision}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
-          body: JSON.stringify({ sessionId }),
-        });
-        pollPendingActions();
-      }),
-    );
+        if (!card.isConnected || !isCurrent() || pendingDecisions.has(decisionKey)) return;
+        pendingDecisions.add(decisionKey);
+        card.querySelectorAll("button").forEach((control) => { control.disabled = true; });
+        setReviewStatus("");
+        try {
+          const res = await fetch(`/api/actions/${encodeURIComponent(action.id)}/${button.dataset.decision}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
+            body: JSON.stringify({ sessionId: cardSession }),
+            signal: AbortSignal.timeout(15000),
+          });
+          const lostSession = await sessionUnavailable(res);
+          if (!isCurrent()) {
+            if (res.ok || lostSession) {
+              await pollPendingActions(lostSession ? { expiredSession: cardSession } : {}, true);
+            }
+            return;
+          }
+          if (lostSession) {
+            clearReviewQueue();
+            await pollPendingActions({
+              expiredSession: cardSession,
+              message: "Session expired. Review the refreshed queue before deciding again.",
+            }, true);
+          } else if (res.status === 401 || res.status === 403) {
+            clearReviewQueue();
+            setReviewStatus("Access to the review queue was denied.");
+          } else if (res.ok || res.status === 404) {
+            clearReviewQueue();
+            await pollPendingActions(res.ok ? {} : { message: "This proposal is no longer available." }, true);
+          } else {
+            throw new Error("Decision outcome could not be confirmed.");
+          }
+        } catch {
+          if (!isCurrent()) return;
+          clearReviewQueue();
+          await pollPendingActions({ message: "Decision outcome could not be confirmed. Review the queue before trying again." }, true);
+        } finally {
+          pendingDecisions.delete(decisionKey);
+          // A refresh may have replaced the card while this request was pending.
+          if (cardSession === sessionId) {
+            document.getElementById(card.id)?.querySelectorAll("button").forEach((control) => { control.disabled = false; });
+          }
+        }
+      });
+    });
     pendingActions.appendChild(card);
   });
 }
 
-let lastPendingKey = "";
-async function pollPendingActions() {
-  if (!sessionId) return;
-  try {
-    const res = await fetch(`/api/actions?sessionId=${encodeURIComponent(sessionId)}`, { headers: { "X-Requested-With": "vet-agent" } });
-    if (!res.ok) return;
-    const actions = await res.json();
-    // Skip identical lists so a card isn't rebuilt under the user's cursor.
-    const key = actions.map((a) => a.id).join();
-    if (key === lastPendingKey) return;
-    lastPendingKey = key;
-    renderPendingActions(actions);
-    if (actions.length) scrollToBottom();
-  } catch {
-    // transient; the next poll retries
-  }
-}
+retryReview.addEventListener("click", () => pollPendingActions({}));
 setInterval(pollPendingActions, 1500);
 
 // ---------- Init ----------

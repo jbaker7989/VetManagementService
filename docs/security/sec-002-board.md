@@ -51,3 +51,12 @@ Story definitions and acceptance criteria: [prompt-injection-no-login-feature-an
 | [#9 — Basic-auth ingress compatibility](https://github.com/jbaker7989/VetManagementService/issues/9) | P1 | Forwarded Basic credentials preserve browser access through the same-origin checks. Bearer validation remains strict. |
 | [#8 — Storage readiness](https://github.com/jbaker7989/VetManagementService/issues/8) | P2 | Invalid collections and unwritable storage make readiness fail while liveness remains independent. |
 | [#7 — Proxy backend rediscovery](https://github.com/jbaker7989/VetManagementService/issues/7) | P2 | The existing HTTPS proxy reaches a replacement app container at a different IP. |
+| [#11 — Readiness for malformed clinic records](https://github.com/jbaker7989/VetManagementService/issues/11) | P2 | Readiness returns 503 for malformed entries in patient or visit collections and recovers after the records are corrected. |
+| [#12 — Staff review after session expiry](https://github.com/jbaker7989/VetManagementService/issues/12) | P2 | The queue renews an expired staff session and reloads pending proposals. A decision requires a fresh staff click. |
+
+### QA follow-up
+
+At `f51fbeb`, 122 Node 24 tests, 17 Docker tests, and two Chromium tests passed. Separate probes reproduced both open issues:
+
+- A synthetic patient collection containing `[null]` yielded `200` from `/readyz` and `500` from `/api/patients`.
+- Simulated session expiry in Chromium left a stale integration proposal visible and did not renew the session after an approval attempt.
