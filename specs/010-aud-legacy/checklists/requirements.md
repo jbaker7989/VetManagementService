@@ -7,6 +7,6 @@
 - [x] Every requirement is testable and value-free (spec.md A1-C4, R1-R3).
 - [x] No requirement depends on mocks for SQLite, files, HTTP or the CLI.
 - [x] Synthetic fixtures only; no real clinic data, network calls, keys or cloud resources.
-- [ ] >=3 new distinct tests written FIRST and RED evidenced (see tasks.md).
-- [ ] Full ACs implemented and actual boundaries green.
+- [x] >=3 new distinct tests written FIRST and RED evidenced (18 tests; evidence/red.log at bd6baf3).
+- [x] Full ACs implemented and actual boundaries green (evidence/full-node.log 264/264 at 39a6a02).
 - [ ] Independent Codex and Claude review completion evidence.
