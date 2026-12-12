@@ -371,9 +371,12 @@ test("patient summary and deliberate contact route enforce their data boundary",
     (await app.fetch(`/api/patients/p1/contact`, { headers: { Origin: "https://evil.example" } })).status,
     403,
   );
-  const readEvents = auditEvents.filter(({ action }) => action === "patient_list_read" || action === "patient_contact_read");
+  const readEvents = auditEvents.filter(({ action, outcome }) => (action === "patient_list_read" || action === "patient_contact_read") && outcome === "success");
   assert.deepEqual(readEvents.map(({ action }) => action), ["patient_list_read", "patient_contact_read"]);
   assert.equal(readEvents[1].recordId, "p1");
+  // #16 follow-up: the 404 contact miss is recorded as a failure outcome, never as a disclosure.
+  const miss = auditEvents.find(({ action, outcome }) => action === "patient_contact_read" && outcome === "failure");
+  assert.equal(miss.recordId, "missing");
   for (const secret of ["555-0100", "ari@example.test", "1 Main St", "Ari"])
     assert.equal(JSON.stringify(auditEvents).includes(secret), false);
 });

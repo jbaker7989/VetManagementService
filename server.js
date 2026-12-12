@@ -83,9 +83,17 @@ export function createApp({
   };
 
   // Audit events carry only trusted server context: the authenticated actor and this request's ID.
+  // Before the API actor middleware runs (e.g. body parsing), fall back to the trusted transport identity.
+  const actorFor = (res) => res.locals.actor ?? (res.locals.machineClient ? identity.machine(res.locals.machineClient) : identity.anonymous());
   const eventFor = (res, { metadata, ...fields }) => ({
-    actor: res.locals.actor, requestId: res.locals.requestId, ...fields, metadata: { source: "http", ...metadata },
+    actor: actorFor(res), requestId: res.locals.requestId, ...fields, metadata: { source: "http", ...metadata },
   });
+  // Every refused API request (validation, media type, size, session, rate limit, unknown route)
+  // is durably recorded, one event per request, before the unchanged refusal is sent.
+  const rejectRequest = async (res, status, body, reason) => {
+    await recordDenial(eventFor(res, { action: "request_rejected", outcome: "denied", metadata: { reason, status } }));
+    return res.set("Cache-Control", "no-store").status(status).json(body);
+  };
   const unavailable = (res) => res.set("Cache-Control", "no-store").status(503).json(AUDIT_UNAVAILABLE);
   const internalError = (res) => res.status(500).json({ error: "Internal server error" });
   // Commits the exact returned scope; resolves false when nothing durable was written.
@@ -103,7 +111,7 @@ export function createApp({
     try {
       page = pageOf(rows, { offset: req.query.offset });
     } catch (err) {
-      return res.status(err.status ?? 400).json({ error: err.message });
+      return rejectRequest(res, err.status ?? 400, { error: err.message }, "invalid");
     }
     const body = page.items.map(project);
     const committed = await disclose(res, {
@@ -119,16 +127,29 @@ export function createApp({
 
 
   const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs });
-  const chatLimiter = rateLimit(limits.chatPerWindow);
-  const uploadLimiter = rateLimit(limits.uploadPerWindow);
+  // lib/rateLimiter.js answers 429 itself; capture its decision so the refusal is recorded first.
+  const recordedLimit = (limiter) => async (req, res, next) => {
+    let allowed = false;
+    const refusal = { headers: {} };
+    limiter(req, {
+      set(name, value) { refusal.headers[name] = value; return this; },
+      status(code) { refusal.status = code; return this; },
+      json(body) { refusal.body = body; return this; },
+    }, () => { allowed = true; });
+    if (allowed) return next();
+    res.set(refusal.headers);
+    return rejectRequest(res, refusal.status ?? 429, refusal.body ?? { error: "Too many requests" }, "rate_limit");
+  };
+  const chatLimiter = recordedLimit(rateLimit(limits.chatPerWindow));
+  const uploadLimiter = recordedLimit(rateLimit(limits.uploadPerWindow));
 
   // check is sessions.touch (refreshes the idle timer) or sessions.has.
-  const requireSession = (check) => (req, res, next) => {
+  const requireSession = (check) => async (req, res, next) => {
     if (check(req.body?.sessionId ?? req.query.sessionId, owner(res))) return next();
-    res.status(403).json({
+    return rejectRequest(res, 403, {
       code: "SESSION_UNAVAILABLE",
       error: "Unknown or expired session; request one from POST /api/session",
-    });
+    }, "session");
   };
   const activeSession = requireSession(sessions.touch);
   const knownSession = requireSession(sessions.has);
@@ -254,7 +275,11 @@ export function createApp({
       await recordFailure(res, { action: "patient_contact_read", target: { type: "patient", id: req.params.id }, metadata: { reason: "error" } });
       return internalError(res);
     }
-    if (!patient) return res.status(404).json({ error: "Patient not found" });
+    if (!patient) {
+      // A miss discloses nothing but is still sensitive-access evidence.
+      await recordFailure(res, { action: "patient_contact_read", target: { type: "patient", id: req.params.id }, metadata: { reason: "not_found", status: 404 } });
+      return res.status(404).json({ error: "Patient not found" });
+    }
     const body = { id: patient.id, owner: patient.owner };
     if (!await disclose(res, { action: "patient_contact_read", target: { type: "patient", id: patient.id }, rows: [patient], metadata: { fields: ["owner"] } })) {
       return unavailable(res);
@@ -265,7 +290,7 @@ export function createApp({
   get("/visits", ["read"], async (req, res) => {
     const { patientId } = req.query;
     if (patientId !== undefined && (typeof patientId !== "string" || patientId.length > 128)) {
-      return res.status(400).json({ error: "patientId must be a single identifier" });
+      return rejectRequest(res, 400, { error: "patientId must be a single identifier" }, "invalid");
     }
     let visits;
     try {
@@ -323,12 +348,10 @@ export function createApp({
     const { message, sessionId } = req.body;
 
     if (typeof message !== "string" || !message.trim()) {
-      res.status(400).json({ error: "message is required" });
-      return;
+      return rejectRequest(res, 400, { error: "message is required" }, "invalid");
     }
     if (message.length > limits.maxMessageChars) {
-      res.status(413).json({ error: `message is too long (limit ${limits.maxMessageChars} characters)` });
-      return;
+      return rejectRequest(res, 413, { error: `message is too long (limit ${limits.maxMessageChars} characters)` }, "too_large");
     }
 
     // The agent turn can disclose clinic data in streamed text, so its intent is durable before any byte.
@@ -391,21 +414,18 @@ export function createApp({
     const filename = sanitizeFilename(req.body.filename);
 
     if (typeof content !== "string" || !content.trim()) {
-      res.status(400).json({ error: "content is required" });
-      return;
+      return rejectRequest(res, 400, { error: "content is required" }, "invalid");
     }
 
     let upload;
     try {
       upload = parseUpload(filename, content);
     } catch (err) {
-      res.status(400).json({ error: `Could not parse ${filename || "file"}: ${err.message}` });
-      return;
+      return rejectRequest(res, 400, { error: `Could not parse ${filename || "file"}: ${err.message}` }, "invalid");
     }
 
     if (upload.records?.length === 0) {
-      res.status(400).json({ error: "No records found in file" });
-      return;
+      return rejectRequest(res, 400, { error: "No records found in file" }, "invalid");
     }
 
     // Structured previews name existing patients they match; free text starts an agent turn.
@@ -419,7 +439,7 @@ export function createApp({
       }
       const matched = plan.items.filter((item) => item.action === "updated").map((item) => item.record.id);
       if (matched.length > MAX_SCOPE_IDS) {
-        return res.status(413).json({ error: `An upload may update at most ${MAX_SCOPE_IDS} existing patients` });
+        return rejectRequest(res, 413, { error: `An upload may update at most ${MAX_SCOPE_IDS} existing patients` }, "too_large");
       }
       const preview = previewIntake(plan);
       const committed = await disclose(res, {
@@ -462,8 +482,7 @@ export function createApp({
     const plan = typeof pendingId === "string" ? pendingIntakes.take(sessionId, pendingId) : null;
 
     if (!plan) {
-      res.status(404).json({ error: "No pending intake found for this session (it may have expired)" });
-      return;
+      return rejectRequest(res, 404, { error: "No pending intake found for this session (it may have expired)" }, "not_found");
     }
 
     const send = openStream(res, sessionId);
@@ -479,9 +498,18 @@ export function createApp({
     }
   });
 
-  app.use((err, _req, res, next) => {
+  // Unknown API routes are refused (and recorded) rather than falling through to static files.
+  api.use((_req, res) => rejectRequest(res, 404, { error: "Not found" }, "not_found"));
+
+  app.use(async (err, req, res, next) => {
     if (res.headersSent) return next(err);
-    res.status(err.status ?? 500).json({ error: err.expose ? err.message : "Internal server error" });
+    const status = err.status ?? 500;
+    const body = { error: err.expose ? err.message : "Internal server error" };
+    // Body parsing refusals (malformed JSON, oversized bodies) on the API are recorded denials.
+    if (status >= 400 && status < 500 && req.originalUrl.startsWith("/api/")) {
+      return rejectRequest(res, status, body, status === 413 ? "too_large" : "invalid");
+    }
+    res.status(status).json(body);
   });
 
   return app;

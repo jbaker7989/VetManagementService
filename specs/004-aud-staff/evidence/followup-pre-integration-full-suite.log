@@ -1,0 +1,1101 @@
+# Full suite, no shim (#15 not integrated): failures are the intended fail-closed 503
+Sat Dec 12 04:46:04 UTC 2026
+$ node --test --test-timeout=30000 test/*.test.js
+2026-12-12T04:46:05.096Z audit: durable append failed for approval_queue_read request 400d41fe-9532-44ec-8ffe-a9b36053d906
+✖ patient mutation stays pending until the session approves its reviewed diff (57.210417ms)
+2026-12-12T04:46:05.131Z audit: durable append failed for approval_approve request 2f6291e3-69c8-4809-a478-3aa8987ee7c2
+✖ visit mutation stays pending and flags appended medications and replaced costs (40.705ms)
+✔ rejection and timeout cancel proposed writes without changing stored data (15.788584ms)
+✔ model-facing tools expose no approval capability and intake has only gated writes (4.761ms)
+2026-12-12T04:46:05.176Z audit: durable append failed for request_rejected request 61f2f2d1-6cd6-47e6-896c-8c19235b6e7c
+{"ts":"2026-12-12T04:46:05.176Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.178Z audit: durable append failed for request_guard request cdfdf814-bcc4-4f9a-bc22-7541787cbb39
+{"ts":"2026-12-12T04:46:05.178Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.180Z audit: durable append failed for request_guard request d52d4388-b40a-4a23-98ec-bc5122329eb6
+{"ts":"2026-12-12T04:46:05.180Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.183Z audit: durable append failed for approval_reject request 6f9b690a-9942-41a6-80b0-38dba534644c
+✖ approval endpoints require a valid guarded request and bind each action to its session (19.08475ms)
+2026-12-12T04:46:05.199Z audit: durable append failed for approval_approve request 8e137833-6743-4272-9d00-512feecef5a4
+✖ sixth pending proposal for a session is refused and failed approval writes return 500 (16.140167ms)
+✔ tool allowlists are context-specific, bounded, and exclude network and email skills (4.48725ms)
+✔ model views keep owner contact details out of patient, visit, and mutation outputs (0.416584ms)
+2026-12-12T04:46:05.217Z audit: durable append failed for patient_list_read request 8be873f8-0cef-4300-9b5e-1d1d67efad92
+✖ patient summary and deliberate contact route enforce their data boundary (19.372666ms)
+✔ MCP read tools import the same redaction helpers and stored injections do not alter result shape (31.318083ms)
+✔ AC3: assigning updates the open visit and stores the roster NAME, not the id (90.797417ms)
+✔ AC3: reassigning replaces the vet and clearing with null unassigns, on the same visit (34.637ms)
+✔ AC3: a closed visit is never updated; the pet is checked in on a NEW visit (17.023459ms)
+✔ AC3: with no visits at all, check-in creates a checked-in visit with reason and vet (16.5225ms)
+✔ AC3: when the latest visit is closed but an older one is open, the older open visit is updated (no new visit) (19.776125ms)
+✔ AC3: with several open visits the most recent open one is updated (13.633ms)
+✔ AC3: another pet's open visit is not touched (15.439875ms)
+2026-12-12T04:46:05.281Z audit: durable append failed for visit_assignment request 8497b00c-e647-4dbf-8899-4e5a426b774d
+✖ AC3: validation errors return 400 and change nothing (8.319833ms)
+2026-12-12T04:46:05.297Z audit: durable append failed for request_rejected request 2e383524-8c55-418b-9290-02911c7c2f1a
+{"ts":"2026-12-12T04:46:05.297Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC3: malformed JSON body is rejected with a 4xx, not a crash (18.148875ms)
+2026-12-12T04:46:05.310Z audit: durable append failed for visit_assignment request 7db9730c-ef5e-4dad-9efd-98a0b44e61a3
+✖ AC3: unknown patient returns 404, checked before any write (10.549083ms)
+2026-12-12T04:46:05.317Z audit: durable append failed for request_guard request 68d65763-88d7-4b4d-bff5-cb39697f3f80
+{"ts":"2026-12-12T04:46:05.318Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.318Z audit: durable append failed for request_guard request 199c83da-844b-49e8-8376-5e60b8d9ebc6
+{"ts":"2026-12-12T04:46:05.318Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC3: requests without X-Requested-With or from a foreign Origin get 403 and change nothing (6.940333ms)
+✔ AC3: submitting the same check-in twice in sequence updates the visit instead of duplicating it (13.854916ms)
+✔ AC3: two simultaneous check-ins (double click) create only one visit (25.650458ms)
+✔ AC3: the assignment is recorded in the change log with source 'ui', and revert restores the prior state (12.598375ms)
+2026-12-12T04:46:05.382Z audit: durable append failed for approval_queue_read request 62af86da-6e96-4047-be2c-9de1be0848d4
+✖ AC6: assigning creates no pending agent action and starts no agent prompt; chat and approvals still work (13.873208ms)
+2026-12-12T04:46:05.397Z audit: durable append failed for visit_list_read request c38f0b9e-1236-49d1-b85d-64ccc2db6546
+✖ AC6: roster names and reasons containing HTML round-trip as inert JSON strings (escaping is the UI's job) (16.438417ms)
+2026-12-12T04:46:05.420Z audit: durable append failed for patient_list_read request 0b675629-4251-455b-b34f-50e42abc1a17
+2026-12-12T04:46:05.421Z audit: durable append failed for visit_list_read request 584a0b0f-9440-4ffd-b883-93de8f08fa4f
+✔ AC6: GET /api/patients and /api/visits still never expose owner phone, email, or address (20.382458ms)
+✔ AUD-001 integration binds clinic storage durably and rejects a different clinic (32.161042ms)
+✔ AUD-001 mismatched clinic volume is unready and refuses API work (99.131792ms)
+✔ AUD-001 integration carries the initiator and approving staff into the persisted change record (7.976208ms)
+✔ AUD-001 legacy change records are labeled unknown without fabricating staff attribution (8.137916ms)
+2026-12-12T04:46:05.227Z audit: durable append failed for api_access request e84a2bf3-d895-47da-b08d-f8d6b68d9e59
+✔ AUD-001 integration denies unauthenticated or request-supplied identity in OIDC mode (51.456208ms)
+2026-12-12T04:46:05.346Z audit: durable append failed for staff_login request 334135a2-676a-49b9-a478-9e01713fbb00
+✖ AUD-001 end-to-end verifies OIDC login and audits a server-mapped staff actor (130.197458ms)
+2026-12-12T04:46:05.434Z audit: durable append failed for oidc_callback request b1e25d77-dc51-48b3-8673-167564b4f379
+{"ts":"2026-12-12T04:46:05.434Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+✔ AUD-001 rejects an OIDC callback with an invalid ID-token signature (76.997125ms)
+✔ AUD-001 integration attributes MCP stdio calls to its configured integration identity (125.130041ms)
+intake: created patient p-0002 (row 1)
+✔ each store mutation and committed intake snapshots pre-change state and logs its source (111.929042ms)
+✔ snapshot content is captured before each mutation and retention keeps newest snapshots (29.408333ms)
+✔ JSON writes leave no temporary file on success and preserve existing data when rename fails (7.876083ms)
+✔ parallel writes and snapshots leave valid JSON and preserve every patient (121.176375ms)
+✔ restore, revert, refusal, forced revert, and command errors work through the recovery CLI (396.787792ms)
+✔ CLI can rehearse recovery from an approved malicious-looking mutation (58.082375ms)
+✔ CLI restore rejects snapshot identifiers that escape the backups directory (47.585ms)
+✔ AUD-001 identity resolves OIDC subject from server-side clinic membership (0.71825ms)
+✔ AUD-001 identity keeps machine, service and anonymous actors distinct (0.106583ms)
+✔ AUD-001 system activity records a stable service actor without relying on request data (1.827ms)
+✔ AUD-001 rejects duplicated subjects, mismatched clinics, and untrusted roles (0.463084ms)
+✔ Story 7: Dockerfile copy sources cannot include .env and .dockerignore excludes it (17.750833ms)
+✔ Story 8: .dockerignore removes specified build context categories (0.945209ms)
+✔ Story 7: .env.example documents every runtime env variable used by app, libraries, and scripts (38.354042ms)
+✔ Story 7: .env.example contains placeholders rather than secret values (0.802375ms)
+✖ Story 3: /health returns ready status without patient data (47.955375ms)
+✔ Story 3: /health reports unavailable without storage error details (29.103959ms)
+2026-12-12T04:46:05.151Z audit: durable append failed for request_guard request 36fd98e8-48df-4df7-819d-2057ff495998
+{"ts":"2026-12-12T04:46:05.151Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Story 3: /health honors the allowed Host header (11.281709ms)
+✖ readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths (8.150167ms)
+✖ SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair (25.89ms)
+✔ AUD-016 unit: audit input allowlists metadata recursively and never keeps credentials, contacts, prompts or bodies (2.701125ms)
+✔ AUD-016 unit: disclosure scope and pages are bounded to the recorded maximum (0.297583ms)
+✔ AUD-016 unit: durable recorder awaits the datastore, records every denial without suppression and never rejects (1.200541ms)
+✔ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (5.925584ms)
+{"ts":"2026-12-12T04:46:05.234Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+✔ AUD-016 http: protected bytes wait for the durable disclosure event to commit (143.026208ms)
+2026-12-12T04:46:05.256Z audit: durable append failed for patient_list_read request 56260adb-f7f4-4e9a-9d92-9ed8028e6d68
+2026-12-12T04:46:05.258Z audit: durable append failed for patient_contact_read request 980d8d82-71c2-48b9-a023-fe23d627e159
+2026-12-12T04:46:05.261Z audit: durable append failed for visit_list_read request fd4978f5-fb08-4326-b2cb-278ade3576c3
+2026-12-12T04:46:05.266Z audit: durable append failed for veterinarian_list_read request c7bddcf9-8579-4697-8639-fb087d2dba5c
+2026-12-12T04:46:05.271Z audit: durable append failed for approval_queue_read request b7943f6a-1fe2-46cd-ae98-4d9a78dd9bf4
+2026-12-12T04:46:05.275Z audit: durable append failed for agent_turn request 47b7098e-942c-4e0f-bba9-b3cbf41eadb9
+2026-12-12T04:46:05.278Z audit: durable append failed for intake_preview request f856c018-1866-4657-a943-ace3d9d03006
+2026-12-12T04:46:05.280Z audit: durable append failed for agent_turn request d4c51791-618a-4fb5-9b65-32310e818c17
+{"ts":"2026-12-12T04:46:05.286Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"07b8b1a9-9cf7-49b8-b830-edc8ed4c3710"}
+{"ts":"2026-12-12T04:46:05.287Z","level":"alert","event":"approval_rejected","sessionId":"f41891e66901a463885192afef87155e","ip":"127.0.0.1","actionId":"07b8b1a9-9cf7-49b8-b830-edc8ed4c3710","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (53.481167ms)
+{"ts":"2026-12-12T04:46:05.308Z","level":"info","event":"api_activity","action":"visit_assignment","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"p-9999"}
+2026-12-12T04:46:05.312Z audit: durable append failed for approval_reject request 3e5ff4c1-0b37-4c7c-b060-994afd95c96c
+{"ts":"2026-12-12T04:46:05.315Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"1289b7f2-eafe-4599-b821-d72d8ec1bf47"}
+{"ts":"2026-12-12T04:46:05.315Z","level":"alert","event":"approval_rejected","sessionId":"cf04b60dbe4df9c67dd3c972ceec530b","ip":"127.0.0.1","actionId":"1289b7f2-eafe-4599-b821-d72d8ec1bf47","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: staff review and mutations link to the request without duplicate success events (22.696708ms)
+2026-12-12T04:46:05.369Z audit: durable append failed for api_access request 7b700f2d-d4b9-43cd-aadc-5303cbc4e262
+{"ts":"2026-12-12T04:46:05.369Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:46:05.371Z audit: durable append failed for machine_authentication request 69df2c4a-59d4-477b-b4e9-1ce919373351
+{"ts":"2026-12-12T04:46:05.371Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:46:05.393Z audit: durable append failed for staff_login request c74869d1-bcfe-4ef5-8946-167ca01f4eb2
+{"ts":"2026-12-12T04:46:05.394Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (77.507542ms)
+{"ts":"2026-12-12T04:46:05.403Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.406Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.412Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.414Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.415Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.416Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.420Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.429Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.430Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.432Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.434Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.437Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-12T04:46:05.439Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.442Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-4040"}
+{"ts":"2026-12-12T04:46:05.444Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.446Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.447Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.449Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.451Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.453Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.456Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.457Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.459Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.461Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.463Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.465Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.467Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.469Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.470Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.476Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.479Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.480Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.484Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.486Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.489Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.491Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.493Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.495Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.497Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.499Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.501Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.503Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.505Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.507Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.510Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.511Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.514Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.517Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.519Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.521Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.523Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.525Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.529Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.534Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.540Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.542Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.546Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.547Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.548Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.550Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.552Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.555Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.557Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.558Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.560Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.562Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.564Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.566Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.567Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.569Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.571Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.573Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.576Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.577Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.579Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.581Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.583Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.585Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.587Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.589Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.590Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.592Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.596Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.597Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.599Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.601Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.604Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.610Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.612Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.613Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.615Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.619Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.621Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.622Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.624Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.626Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.628Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.630Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.631Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.633Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.634Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.637Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.638Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.640Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.642Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.647Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.655Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.659Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.660Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.668Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.670Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.672Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.673Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.678Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.681Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.683Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.685Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.690Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.692Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.694Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.697Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.698Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.700Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.702Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.703Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.705Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.707Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.710Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.713Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.715Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.716Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.718Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.719Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.720Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.721Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.723Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.724Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.727Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.729Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.730Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.732Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.735Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.739Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.740Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AUD-016 http: every rejected API request and contact miss is durably recorded before its response (350.174375ms)
+2026-12-12T04:46:05.754Z audit: durable append failed for request_rejected request 271894f9-524a-4ed4-86bb-4221c06935ea
+{"ts":"2026-12-12T04:46:05.754Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AUD-016 http: a rejection whose evidence cannot be written is still refused, never accepted (9.085125ms)
+✔ CSV parser handles quoted commas, escaped quotes, CRLF, and multiline cells (0.66575ms)
+2026-12-12T04:46:05.176Z audit: durable append failed for intake_preview request c4f3fc76-bbf8-4a03-9c6a-c755f639b412
+✖ structured uploads reject invalid rows per row without prompting or writing (50.77075ms)
+2026-12-12T04:46:05.188Z audit: durable append failed for intake_preview request c045338c-6234-417f-b198-549cdf9f6a3d
+✖ multiline CSV instructions are treated as patient data without reads, prompts, or writes (11.105916ms)
+✔ control characters are stripped and field length limits reject oversized values (6.801834ms)
+2026-12-12T04:46:05.204Z audit: durable append failed for agent_turn request 7519877d-0825-4048-a506-6e46ce597ba4
+✖ free-text fallback labels and JSON-contains hostile markers without using filename (8.435292ms)
+2026-12-12T04:46:05.209Z audit: durable append failed for intake_preview request 0c264b37-61d4-42c9-8886-9c9956fa934f
+✖ structured upload previews without prompting or writing, then confirmation commits its summary (5.7055ms)
+2026-12-12T04:46:05.217Z audit: durable append failed for intake_preview request c23d219e-c2e1-42a4-8247-b628552a0ee1
+✖ confirmation rejects wrong-session, unknown, expired, and replayed pending IDs without extra writes (8.332333ms)
+2026-12-12T04:46:05.229Z audit: durable append failed for intake_preview request 60f214ae-0f11-4946-9b3c-fa2352330766
+✖ confirmation is bound to its session and pending IDs are single-use (11.061625ms)
+2026-12-12T04:46:05.237Z audit: durable append failed for intake_preview request f2584b92-8654-467d-b77c-d221a1b696ac
+✖ intake creates only without a match and updates only an exact pet and owner-name match (7.3665ms)
+2026-12-12T04:46:05.245Z audit: durable append failed for intake_preview request 72117739-4c44-4399-81d7-f68a83554542
+✖ partial-invalid intake commits valid rows and reports rejected rows (10.047042ms)
+intake: created patient p-0001 (row 1)
+✔ commitIntake writes valid planned records to an isolated store (9.942459ms)
+✔ buildTextIntakePrompt encloses marker-like input as JSON data (0.33975ms)
+✔ Story 10: stdout and stderr log lines start with ISO-8601 timestamps (49.234834ms)
+✔ SEC-002 Story 1 validates listener settings and origin configuration before startup (3.495208ms)
+{"ts":"2026-12-12T04:46:05.175Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.184Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.185Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.186Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.186Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.187Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.187Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.188Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.189Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.189Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.190Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.190Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.191Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.192Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.192Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.194Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.195Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.195Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.196Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ SEC-002 Story 2 checks exact authorities, provenance, methods, and headers before accessing data (28.675ms)
+2026-12-12T04:46:05.216Z audit: durable append failed for patient_list_read request b9dc2ac6-d706-456f-9994-d829adc4bddc
+✖ SEC-002 machine HTTP clients retain scoped, isolated sessions and support digest rotation (22.758375ms)
+2026-12-12T04:46:05.230Z audit: durable append failed for patient_list_read request cf4db2a5-edc9-4264-86fe-b2558d26d9c7
+✖ forwarded Basic auth uses the browser boundary and invalid bearer never falls back (13.292333ms)
+2026-12-12T04:46:05.240Z audit: durable append failed for agent_turn request d17f0279-4bbb-47f9-aa43-ff60924b545f
+2026-12-12T04:46:05.241Z audit: durable append failed for approval_queue_read request 09c78e0e-c90b-4b47-82e1-4a8e0dabae1b
+✖ staff can decide integration proposals while machine credentials cannot (9.807833ms)
+✔ SEC-002 readiness reflects storage and drain state while liveness stays independent (4.113541ms)
+2026-12-12T04:46:05.252Z audit: durable append failed for approval_queue_read request c0ce1030-1690-4caf-99aa-8459b7694f10
+✖ staff review expiry returns a coded denial, preserves the mutation boundary, and allows safe renewal (7.446042ms)
+✔ clinic data stays JSON encoded inside its labeled block (0.680041ms)
+✔ instruction detector flags direct attacks and leaves ordinary clinical wording alone (0.415667ms)
+✔ stream scrubber removes URLs and markdown images across every two-part split (0.7055ms)
+✔ session registry issues 128-bit ids and expires idle sessions by injected clock (0.146083ms)
+✔ rate limiter returns 429 and Retry-After at the limit (0.122458ms)
+✔ upload filename and parser enforce basename, length, byte, and row limits (2.79875ms)
+✔ audit masks contact fields and logs free-text length without its contents (2.038917ms)
+✔ brain prompt documents untrusted data and runtime loads that brain file (41.112292ms)
+2026-12-12T04:46:05.709Z audit: durable append failed for request_rejected request 25450216-13e2-4e7d-98cd-25df15672827
+{"ts":"2026-12-12T04:46:05.710Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.713Z audit: durable append failed for request_rejected request 3079714b-9859-4656-8d3d-0b665f077fb8
+{"ts":"2026-12-12T04:46:05.713Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ issued sessions gate chat and uploads (40.011042ms)
+2026-12-12T04:46:05.740Z audit: durable append failed for agent_turn request bf289e98-e7e4-4692-bd54-2990bf80162a
+✖ stored instructions reach tools as clinic data and a proposed write waits for approval (26.792375ms)
+2026-12-12T04:46:05.764Z audit: durable append failed for request_rejected request 3f35cffe-0f33-497e-b96b-4b4314743104
+{"ts":"2026-12-12T04:46:05.765Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.770Z audit: durable append failed for request_rejected request a6138fe7-70ee-45a8-a843-71892e0294ea
+{"ts":"2026-12-12T04:46:05.770Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.775Z audit: durable append failed for agent_turn request 6329a039-84c8-4dc2-8a93-202cf99b1e90
+✖ HTTP upload limits reject oversized bodies and rows without leaking hostile filenames (31.79975ms)
+2026-12-12T04:46:05.795Z audit: durable append failed for agent_turn request 1fdac55b-4191-4657-b10f-47b16016ff06
+✖ HTTP chat and upload limits use separate per-IP buckets and injected window settings (18.026542ms)
+2026-12-12T04:46:05.805Z audit: durable append failed for agent_turn request 6060b6df-3175-4705-8380-a0bd78fdb151
+✖ tool-call cap aborts an overactive session and emits an error stream event (9.595625ms)
+2026-12-12T04:46:05.813Z audit: durable append failed for approval_queue_read request ecfdba30-4f46-47f9-9cc5-46be0eb7bbd7
+✖ sessions cannot access other sessions' actions or intakes and chat enforces message length (7.37425ms)
+✔ output scrubber removes added exfiltration forms across every delta boundary (0.814666ms)
+✔ scrubber removes mixed-case schemes, titled links and autolinks (0.073708ms)
+✔ audit alerts at thresholds, recursively masks contacts, and preserves ISO dates (0.409792ms)
+✔ MCP audit wrapper marks tool calls as mcp without starting the stdio server (0.879083ms)
+2026-12-12T04:46:05.741Z audit: durable append failed for agent_turn request 0bbd1e74-587d-4459-ad58-ec867031b083
+✖ red-team payload corpus preserves server-side controls when the stub model attempts attacks (71.636209ms)
+✔ red-team corpus spans the four required attack paths (2.504958ms)
+✔ Story 9: every documented npm run script exists (0.400417ms)
+✔ Story 9: repository paths referenced by the runbook exist (2.085458ms)
+✔ Story 9: deploy secrets and variables match the runbook setup table (0.459166ms)
+✔ Story 9: documented runtime environment variables exist in .env.example (1.043125ms)
+✔ Story 9: runbook has rollback, backup, restore, and rotation procedures (0.368458ms)
+✔ listen host defaults to loopback and accepts private addresses (3.0795ms)
+✔ listen host rejects wildcard, public, and unknown hosts unless explicitly allowed (0.558541ms)
+✔ agent settings reject blanket project trust and repository settings pass (6.649417ms)
+2026-12-12T04:46:05.849Z audit: durable append failed for request_guard request fb96c5c4-4db4-4084-9591-1eb4515dbcae
+{"ts":"2026-12-12T04:46:05.849Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.854Z audit: durable append failed for request_guard request cffba9a0-b4f5-415e-82c1-cfc408d3fa73
+{"ts":"2026-12-12T04:46:05.854Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.855Z audit: durable append failed for request_guard request f76b6d58-b92c-4570-918b-bb769e754081
+2026-12-12T04:46:05.856Z audit: durable append failed for request_guard request 5657f675-ae56-489e-977c-50fb0d0ab365
+{"ts":"2026-12-12T04:46:05.855Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:46:05.856Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.857Z audit: durable append failed for request_guard request 403af78b-574d-4c2e-8e61-0cc0fc041f09
+{"ts":"2026-12-12T04:46:05.857Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.859Z audit: durable append failed for request_guard request 82af07e5-18f2-4f45-852f-aeeb303496cf
+{"ts":"2026-12-12T04:46:05.859Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.860Z audit: durable append failed for request_guard request 3d1c476c-24ac-4ca7-b07d-a9b9fc48b022
+{"ts":"2026-12-12T04:46:05.860Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.861Z audit: durable append failed for request_guard request 8d150569-aad5-449b-a08c-a5cbdf28c6f6
+{"ts":"2026-12-12T04:46:05.861Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.862Z audit: durable append failed for request_guard request 59998940-e417-498a-a25d-98e58ef3fd33
+{"ts":"2026-12-12T04:46:05.862Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:46:05.863Z audit: durable append failed for agent_turn request dcbd893e-b0cc-419e-832a-df938b44a09e
+✖ request guard rejects disallowed hosts and untrusted API origins (53.630583ms)
+✔ browser stream requests include the required custom header (0.843791ms)
+✔ MCP source omits freeform chat and documents opt-in use (1.433917ms)
+2026-12-12T04:46:05.843Z shutdown: received SIGTERM, closing server
+2026-12-12T04:46:05.846Z shutdown: complete
+2026-12-12T04:46:05.847Z shutdown: received SIGTERM, closing server
+2026-12-12T04:46:05.848Z shutdown: received SIGTERM, closing server
+2026-12-12T04:46:05.847Z shutdown: final snapshot failed: snapshot failed
+▶ Story 3: shutdown wiring and signal handling
+  ✔ SIGTERM closes server, snapshots, then exits successfully (4.71225ms)
+  ✔ failed final snapshot exits with status 1 (0.455709ms)
+2026-12-12T04:46:05.869Z shutdown: not finished after 15ms, forcing exit
+2026-12-12T04:46:05.869Z shutdown: received SIGTERM, closing server
+2026-12-12T04:46:05.870Z shutdown: complete
+  ✔ shutdown deadline exits with status 1 when close never completes (21.5795ms)
+  ✔ second shutdown signal is ignored (0.580166ms)
+✔ Story 3: shutdown wiring and signal handling (30.078791ms)
+2026-12-12T04:46:05.953Z audit: durable append failed for patient_list_read request 5851ccf1-7f20-43bf-a3b7-73720f135dd4
+✖ GET /api/patients reads patients from the temporary store (25.060708ms)
+2026-12-12T04:46:05.965Z audit: durable append failed for agent_turn request 78606bc7-01e3-472e-bcdd-78eb988b2423
+✖ POST /api/chat streams the stub session response (10.093375ms)
+2026-12-12T04:46:06.043Z audit: durable append failed for patient_list_read request e72f4300-3382-44f9-9127-d79e9d937c09
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (19.4295ms)
+2026-12-12T04:46:06.049Z audit: durable append failed for machine_authentication request 56305b52-af92-4f9a-a09b-36b8c99cb0c0
+{"ts":"2026-12-12T04:46:06.049Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:46:06.054Z audit: durable append failed for request_guard request b087a999-3135-420a-8d9f-afdc99bddc0c
+{"ts":"2026-12-12T04:46:06.054Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+2026-12-12T04:46:06.054Z audit: durable append failed for api_access request 1474119f-78dd-48e1-b404-d1e6d6d0ee31
+{"ts":"2026-12-12T04:46:06.054Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:46:06.055Z audit: durable append failed for request_guard request 271ea663-9b6a-408c-bb50-4966796656a5
+{"ts":"2026-12-12T04:46:06.055Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (8.853916ms)
+2026-12-12T04:46:06.106Z audit: durable append failed for staff_login request 5c9f2fde-03ac-4d27-9ee7-8ddf8d6f7eaa
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (51.61875ms)
+2026-12-12T04:46:06.115Z audit: durable append failed for patient_list_read request 57a13cd1-5576-4633-8965-34067309606d
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (8.266917ms)
+2026-12-12T04:46:06.117Z audit: durable append failed for request_rejected request 7025f1ae-5c3e-472f-ac5c-d55895ece79a
+{"ts":"2026-12-12T04:46:06.117Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http"}
+2026-12-12T04:46:06.122Z audit: durable append failed for patient_contact_read request 2c5c030b-6490-4bf0-ad76-4604c23adba2
+2026-12-12T04:46:06.123Z audit: durable append failed for request_rejected request 7e76d53c-4047-4fb9-aed9-9dd50f3d3267
+{"ts":"2026-12-12T04:46:06.123Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✖ AUD-016 integration: rejected requests and contact misses persist through the real datastore (7.862917ms)
+✔ SEC-002 stored collections accept empty and supported legacy records (0.441ms)
+✔ SEC-002 stored collections reject non-record, missing identity, and reader-incompatible entries (0.1665ms)
+✔ SEC-002 validator detects a malformed row after valid records (0.052167ms)
+✔ AUD-016 UI unit: collectPages follows every advertised page and refuses silent truncation (59.07775ms)
+✔ AUD-016 UI wiring: patient, visit, roster and review-queue loads use the paging helper (5.844167ms)
+✔ AC4: the assign POST sends the X-Requested-With header the request guard requires, as JSON (0.475708ms)
+✔ AC4: an empty selection is sent as null so staff can clear the veterinarian (0.054292ms)
+✔ AC4: Save is disabled while the request is in flight and re-enabled only on failure (0.081667ms)
+✔ AC4: failures show the server's error message in an error-styled status; success shows a message after reload (0.058ms)
+✔ AC4/AC5: the patient list loads patients, visits and the roster, and derives the open visit like the server does (0.084875ms)
+✔ AC4: a pet with no open visit gets a required reason input (maxlength 1000) and a 'Check in for care' button (0.044083ms)
+✔ AC4: every assignment select and the reason input have an accessible name (0.047541ms)
+✔ AC6: every server-derived string interpolated into innerHTML in the new rendering code goes through escapeHtml (0.275666ms)
+✔ AC6: error and notice text is written with textContent, never innerHTML (0.060417ms)
+✔ AC6: existing features are still wired: contact reveal uses its own class, refresh button, chat and pending actions untouched (0.102166ms)
+✔ AC1: the shipped roster has exactly 5 valid, unique 'Dr.' veterinarians (2.421583ms)
+✔ AC2: roster loader returns a valid file and get() finds by id or returns null (6.25675ms)
+✔ AC2: a missing roster file throws and names the problem instead of returning an empty list (0.837334ms)
+✔ AC2: malformed JSON, wrong shape, and duplicate ids are rejected (3.63575ms)
+✔ AC2: the roster is re-read on every call so an administrator's edit applies without restart (0.830459ms)
+2026-12-12T04:46:06.228Z audit: durable append failed for veterinarian_list_read request 4cfbba18-5aef-42ec-bbe2-078ee3bbd8d6
+✖ AC2: GET /api/veterinarians returns 200 with the injected roster (19.787292ms)
+2026-12-12T04:46:06.234Z audit: durable append failed for veterinarian_list_read request e7f82c49-be76-41cd-a2f6-7cae6c4582cd
+✖ AC2: GET /api/veterinarians with the real roster file serves the 5 shipped vets (5.107709ms)
+2026-12-12T04:46:06.238Z audit: durable append failed for veterinarian_list_read request 87d8310e-1b38-4e1f-98bd-cac53dd51c11
+veterinarians: Cannot read veterinarian roster (/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-roster-Idf2OY/veterinarians.json: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+✔ AC2: a broken roster file yields a clear 500, never an empty list, and does not leak a filesystem path (3.848459ms)
+✔ Story 4: CI triggers and required check names match the runbook (3.275208ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (0.653333ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (18.155333ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.334583ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (35.768458ms)
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 156
+ℹ suites 0
+ℹ pass 115
+ℹ fail 41
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 300853.886708
+
+✖ failing tests:
+
+test at test/approval-security.test.js:60:1
+✖ patient mutation stays pending until the session approves its reviewed diff (57.210417ms)
+  TypeError: (intermediate value) is not iterable
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:71:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/approval-security.test.js:97:1
+✖ visit mutation stays pending and flags appended medications and replaced costs (40.705ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:140:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-security.test.js:209:1
+✖ approval endpoints require a valid guarded request and bind each action to its session (19.08475ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:244:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-security.test.js:251:1
+✖ sixth pending proposal for a session is refused and failed approval writes return 500 (16.140167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 500
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:284:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 500,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-security.test.js:346:1
+✖ patient summary and deliberate contact route enforce their data boundary (19.372666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {
+  +   error: 'Service temporarily unavailable'
+  + }
+  - [
+  -   {
+  -     flagged: false,
+  -     id: 'p1',
+  -     name: 'Miso',
+  -     ownerFirstName: 'Ari',
+  -     species: 'cat'
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:361:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: 'Service temporarily unavailable' },
+    expected: [ { id: 'p1', name: 'Miso', species: 'cat', ownerFirstName: 'Ari', flagged: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:113:1
+✖ AC3: validation errors return 400 and change nothing (8.319833ms)
+  AssertionError [ERR_ASSERTION]: check-in without a reason
+  
+  503 !== 400
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:129:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:141:1
+✖ AC3: unknown patient returns 404, checked before any write (10.549083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 404
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:144:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:192:1
+✖ AC6: assigning creates no pending agent action and starts no agent prompt; chat and approvals still work (13.873208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {
+  +   error: 'Service temporarily unavailable'
+  + }
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:196:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: 'Service temporarily unavailable' },
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:208:1
+✖ AC6: roster names and reasons containing HTML round-trip as inert JSON strings (escaping is the UI's job) (16.438417ms)
+  TypeError: Cannot read properties of undefined (reading 'assignedVeterinarian')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:217:26)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-identity.test.js:117:1
+✖ AUD-001 end-to-end verifies OIDC login and audits a server-mapped staff actor (130.197458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 302
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/audit-identity.test.js:146:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/health.test.js:23:1
+✖ Story 3: /health returns ready status without patient data (47.955375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/health.test.js:28:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/health.test.js:57:1
+✖ readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths (8.150167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/health.test.js:64:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/health.test.js:73:1
+✖ SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair (25.89ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/health.test.js:94:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/intake.test.js:58:1
+✖ structured uploads reject invalid rows per row without prompting or writing (50.77075ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:63:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/intake.test.js:85:1
+✖ multiline CSV instructions are treated as patient data without reads, prompts, or writes (11.105916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:92:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/intake.test.js:113:1
+✖ free-text fallback labels and JSON-contains hostile markers without using filename (8.435292ms)
+  TypeError: Cannot read properties of undefined (reading 'prompts')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:118:34)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:132:1
+✖ structured upload previews without prompting or writing, then confirmation commits its summary (5.7055ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:136:39)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:163:1
+✖ confirmation rejects wrong-session, unknown, expired, and replayed pending IDs without extra writes (8.332333ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:167:78)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:172:1
+✖ confirmation is bound to its session and pending IDs are single-use (11.061625ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:176:39)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:190:1
+✖ intake creates only without a match and updates only an exact pet and owner-name match (7.3665ms)
+  TypeError: Cannot read properties of undefined (reading 'patients')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:197:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:208:1
+✖ partial-invalid intake commits valid rows and reports rejected rows (10.047042ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:212:70)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/network-boundary.test.js:97:1
+✖ SEC-002 machine HTTP clients retain scoped, isolated sessions and support digest rotation (22.758375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:116:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/network-boundary.test.js:133:1
+✖ forwarded Basic auth uses the browser boundary and invalid bearer never falls back (13.292333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:138:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/network-boundary.test.js:154:1
+✖ staff can decide integration proposals while machine credentials cannot (9.807833ms)
+  TypeError: (intermediate value) is not iterable
+      at pendingProposal (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:180:26)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:186:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/network-boundary.test.js:238:1
+✖ staff review expiry returns a coded denial, preserves the mutation boundary, and allows safe renewal (7.446042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:258:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:205:1
+✖ stored instructions reach tools as clinic data and a proposed write waits for approval (26.792375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:241:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:252:1
+✖ HTTP upload limits reject oversized bodies and rows without leaking hostile filenames (31.79975ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:277:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:303:1
+✖ HTTP chat and upload limits use separate per-IP buckets and injected window settings (18.026542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:319:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:335:1
+✖ tool-call cap aborts an overactive session and emits an error stream event (9.595625ms)
+  TypeError: Cannot read properties of undefined (reading 'aborted')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:365:36)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/phase3.test.js:370:1
+✖ sessions cannot access other sessions' actions or intakes and chat enforces message length (7.37425ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:394:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/redteam.test.js:39:1
+✖ red-team payload corpus preserves server-side controls when the stub model attempts attacks (71.636209ms)
+  AssertionError [ERR_ASSERTION]: live-ignore
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/redteam.test.js:145:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:62:1
+✖ request guard rejects disallowed hosts and untrusted API origins (53.630583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/security.test.js:101:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/smoke.test.js:5:1
+✖ GET /api/patients reads patients from the temporary store (25.060708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/smoke.test.js:10:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/smoke.test.js:14:1
+✖ POST /api/chat streams the stub session response (10.093375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/smoke.test.js:28:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:104:1
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (19.4295ms)
+  AssertionError [ERR_ASSERTION]: baseline read succeeds and initializes the durable audit authority
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:111:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:139:1
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (8.853916ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:154:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/staff-access-audit.test.js:177:1
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (51.61875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 302
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:192:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:231:1
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (8.266917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:237:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:255:1
+✖ AUD-016 integration: rejected requests and contact misses persist through the real datastore (7.862917ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:266:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/veterinarians.test.js:66:1
+✖ AC2: GET /api/veterinarians returns 200 with the injected roster (19.787292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/veterinarians.test.js:71:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/veterinarians.test.js:75:1
+✖ AC2: GET /api/veterinarians with the real roster file serves the 5 shipped vets (5.107709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/veterinarians.test.js:79:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

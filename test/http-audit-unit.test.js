@@ -80,7 +80,7 @@ test("AUD-016 unit: disclosure scope and pages are bounded to the recorded maxim
   assert.deepEqual(AUDIT_UNAVAILABLE, { error: "Service temporarily unavailable" });
 });
 
-test("AUD-016 unit: durable recorder awaits the datastore, rate-limits denials and never rejects", async () => {
+test("AUD-016 unit: durable recorder awaits the datastore, records every denial without suppression and never rejects", async () => {
   const appended = [];
   let fail = false;
   const dataStore = {
@@ -92,19 +92,16 @@ test("AUD-016 unit: durable recorder awaits the datastore, rate-limits denials a
   };
   const diagnostics = [];
   const logs = [];
-  let time = 0;
   const recorder = createHttpAudit({
     dataStore, diagnostics: { activity: (entry) => diagnostics.push(entry) }, logError: (line) => logs.push(line),
-    denialLimit: 2, windowMs: 1000, now: () => time,
   });
   const event = await recorder.record({ action: "staff_login", outcome: "success", actor: staff, requestId: "11111111-1111-4111-8111-111111111111" });
   assert.equal(event.eventId, "e-1");
   assert.equal(diagnostics.at(-1).action, "staff_login", "diagnostic createAudit API still receives the event");
-  for (let i = 0; i < 5; i++) await recorder.recordDenial({ action: "request_guard", outcome: "denied", actor: staff });
-  assert.equal(appended.filter((entry) => entry.action === "request_guard").length, 2, "denial flood is bounded per window");
-  time = 2000;
-  await recorder.recordDenial({ action: "request_guard", outcome: "denied", actor: staff });
-  assert.equal(appended.at(-1).metadata.suppressedCount, 3, "suppressed denials are counted in the next durable event");
+  // Follow-up: denial evidence is never suppressed; each covered denial is its own durable event.
+  for (let i = 0; i < 150; i++) await recorder.recordDenial({ action: "request_guard", outcome: "denied", actor: staff, metadata: { reason: "host" } });
+  assert.equal(appended.filter((entry) => entry.action === "request_guard").length, 150, "every denial is durably recorded, even past any window");
+  assert.ok(appended.every((entry) => entry.metadata?.suppressedCount === undefined));
   fail = true;
   assert.equal(await recorder.record({ action: "patient_list_read", outcome: "success", actor: staff }), null);
   assert.equal(await recorder.recordDenial({ action: "api_access", outcome: "denied", actor: staff }), null);
@@ -138,8 +135,16 @@ test("AUD-016 unit: every registered HTTP route is in the documented route inven
     assert.match(entry.auth, /^(public|probe|oidc|api)$/);
     assert.ok(Array.isArray(entry.audit) && entry.audit.length, `${entry.method} ${entry.path} names its audit actions`);
     assert.ok(Array.isArray(entry.denials), `${entry.method} ${entry.path} lists its denial paths`);
-    if (entry.auth === "api") assert.ok(entry.denials.includes("request_guard") && entry.denials.includes("machine_authentication"));
+    if (entry.auth === "api") {
+      assert.ok(entry.denials.includes("request_guard") && entry.denials.includes("machine_authentication"));
+      assert.ok(entry.denials.includes("request_rejected"), `${entry.method} ${entry.path} records rejected requests`);
+      assert.ok(Array.isArray(entry.rejections) && entry.rejections.includes(entry.path === "/api/*" ? "not_found" : "invalid"), `${entry.method} ${entry.path} lists rejection reasons`);
+      if (entry.method === "POST") assert.ok(entry.rejections.includes("media_type") && entry.rejections.includes("too_large"));
+    }
   }
+  const contact = ROUTE_INVENTORY.find((entry) => entry.path === "/api/patients/:id/contact");
+  assert.ok(contact.rejections.includes("not_found"), "contact 404 is an inventoried, recorded outcome");
+  assert.ok(ROUTE_INVENTORY.some((entry) => entry.path === "/api/*" && entry.denials.includes("request_rejected")), "unknown API routes are inventoried");
   const protectedReads = ROUTE_INVENTORY.filter((entry) => entry.kind === "disclosure").map((entry) => `${entry.method} ${entry.path}`).sort();
   assert.deepEqual(protectedReads, [
     "GET /api/actions", "GET /api/patients", "GET /api/patients/:id/contact", "GET /api/veterinarians", "GET /api/visits",

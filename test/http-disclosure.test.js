@@ -41,13 +41,13 @@ function controlledAudit(store, { fail = () => false } = {}) {
   return audited;
 }
 
-async function serveLocal({ patients = [], visits = [], fail, onPrompt } = {}) {
+async function serveLocal({ patients = [], visits = [], fail, onPrompt, limits } = {}) {
   const temp = await createTempStore({ patients, visits });
   const dataStore = controlledAudit(temp.store, { fail });
   const approvals = createApprovalGate({ store: dataStore, timeoutMs: 5000 });
   const prompts = [];
   const app = createApp({
-    dataStore, env: {}, approvals, sessions: createSessionRegistry({ idleMs: 60_000 }),
+    dataStore, env: {}, approvals, sessions: createSessionRegistry({ idleMs: 60_000 }), ...(limits ? { limits } : {}),
     getSession: async () => ({
       subscribe: () => () => {},
       async prompt(message) { prompts.push(message); await onPrompt?.(message); },
@@ -208,4 +208,94 @@ test("AUD-016 http: authentication denials stay denied and staff login fails clo
   assert.equal(denied.status, 401);
   assert.equal(dataStore.events.at(-1).action, "api_access");
   assert.equal(dataStore.events.at(-1).outcome, "denied");
+});
+
+test("AUD-016 http: every rejected API request and contact miss is durably recorded before its response", async (t) => {
+  const limits = { maxMessageChars: 50, maxToolCallsPerTurn: 25, chatPerWindow: 1000, uploadPerWindow: 2, rateWindowMs: 60_000 };
+  const app = await serveLocal({ patients, limits });
+  t.after(() => app.close());
+  const raw = (route, init) => fetch(`${app.url}${route}`, { ...init, headers: { Origin: app.url, "X-Requested-With": "vet-agent", ...init?.headers } });
+  const cases = [
+    ["media_type", 415, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}" })],
+    ["invalid", 400, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{not json" })],
+    ["too_large", 413, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pad: "x".repeat(2 * 1024 * 1024) }) })],
+    ["session", 403, () => app.fetchApi("/api/chat", { method: "POST", body: { sessionId: "not-issued", message: "hi" } })],
+    ["invalid", 400, () => app.fetchApi("/api/chat", { method: "POST", body: { sessionId: app.sessionId, message: "" } })],
+    ["too_large", 413, () => app.fetchApi("/api/chat", { method: "POST", body: { sessionId: app.sessionId, message: "Hidden Cat ".repeat(20) } })],
+    ["invalid", 400, () => app.fetchApi("/api/patients?offset=-1")],
+    ["invalid", 400, () => app.fetchApi("/api/visits?patientId=a&patientId=b")],
+    ["invalid", 400, () => app.fetchApi("/api/upload", { method: "POST", body: { sessionId: app.sessionId, filename: "p.json", content: "[{" } })],
+    ["not_found", 404, () => app.fetchApi("/api/upload/confirm", { method: "POST", body: { sessionId: app.sessionId, pendingId: "missing" } })],
+    ["not_found", 404, () => app.fetchApi("/api/no-such-route")],
+  ];
+  for (const [reason, status, send] of cases) {
+    const before = app.dataStore.events.length;
+    const response = await send();
+    const body = await response.text();
+    assert.equal(response.status, status, `${reason} keeps its ${status} response`);
+    assert.doesNotMatch(body, /Hidden Cat|Ada|SQLITE/);
+    const event = app.dataStore.events[before];
+    assert.ok(event, `${reason} (${status}) produced a durable event before the response`);
+    assert.equal(event.action, "request_rejected");
+    assert.equal(event.outcome, "denied");
+    assert.deepEqual({ reason: event.metadata.reason, status: event.metadata.status }, { reason, status });
+    assert.deepEqual(event.actor, { type: "anonymous", id: null, clinicId: null, role: null });
+  }
+  // Rate limit: after the invalid upload above and one valid upload, the next in the window is rejected and recorded.
+  const upload = { sessionId: app.sessionId, filename: "p.json", content: JSON.stringify([{ name: "New Cat", species: "cat" }]) };
+  assert.equal((await app.fetchApi("/api/upload", { method: "POST", body: upload })).status, 200);
+  const limited = await app.fetchApi("/api/upload", { method: "POST", body: upload });
+  assert.equal(limited.status, 429);
+  assert.ok(limited.headers.get("retry-after"));
+  assert.deepEqual(app.dataStore.events.at(-1).metadata, { source: "http", reason: "rate_limit", status: 429 });
+
+  const missing = await app.fetchApi("/api/patients/p-4040/contact");
+  assert.equal(missing.status, 404);
+  const miss = app.dataStore.events.at(-1);
+  assert.deepEqual({ action: miss.action, outcome: miss.outcome, target: miss.target, reason: miss.metadata.reason },
+    { action: "patient_contact_read", outcome: "failure", target: { type: "patient", id: "p-4040" }, reason: "not_found" });
+  assert.equal(miss.scope, undefined, "a miss discloses and records no record scope");
+
+  const flood = 130;
+  const before = app.dataStore.events.length;
+  for (let i = 0; i < flood; i++) assert.equal((await raw("/api/patients", { headers: { Origin: "https://evil.test" } })).status, 403);
+  assert.equal(app.dataStore.events.length - before, flood, "denials past any per-minute count are all preserved");
+});
+
+test("AUD-016 http: a rejection whose evidence cannot be written is still refused, never accepted", async (t) => {
+  const app = await serveLocal({ patients, fail: (input) => input.action === "request_rejected" });
+  t.after(() => app.close());
+  const response = await fetch(`${app.url}/api/chat`, { method: "POST", headers: { Origin: app.url, "X-Requested-With": "vet-agent", "Content-Type": "text/plain" }, body: "{}" });
+  assert.equal(response.status, 415);
+  assert.deepEqual(app.prompts, []);
+});
+
+test("AUD-016 http: a multi-row upload confirm gives each row its own operation ID under the request", async (t) => {
+  const app = await serveLocal({ patients });
+  t.after(() => app.close());
+  // Mirror #15's idempotency rule: a reused requestId with a different operation conflicts.
+  const byRequest = new Map();
+  const upsertPatient = app.dataStore.upsertPatient;
+  app.dataStore.upsertPatient = async (input, context) => {
+    const key = JSON.stringify(input);
+    if (byRequest.has(context.requestId) && byRequest.get(context.requestId) !== key) {
+      throw Object.assign(new Error("REQUEST_CONFLICT"), { code: "REQUEST_CONFLICT" });
+    }
+    byRequest.set(context.requestId, key);
+    return upsertPatient(input, context);
+  };
+  const content = "name,species,owner.name\nPip,dog,Synthetic One\nMoss,cat,Synthetic Two\n";
+  const upload = await app.fetchApi("/api/upload", { method: "POST", body: { sessionId: app.sessionId, filename: "patients.csv", content } });
+  const preview = (await upload.text()).trim().split("\n").map(JSON.parse).find(({ type }) => type === "preview");
+  assert.equal(preview.created, 2);
+  const confirm = await app.fetchApi("/api/upload/confirm", { method: "POST", body: { sessionId: app.sessionId, pendingId: preview.pendingId } });
+  const summary = (await confirm.text()).trim().split("\n").map(JSON.parse).find(({ type }) => type === "summary");
+  assert.equal(summary.created, 2, "both rows commit; the second is not a request conflict");
+  assert.deepEqual(summary.rejected, []);
+  const contexts = app.dataStore.contexts.filter((context) => context.source === "upload-confirm");
+  assert.equal(contexts.length, 2);
+  const parent = contexts[0].causationId;
+  assert.match(parent, /^[0-9a-f-]{36}$/);
+  assert.deepEqual(contexts.map((context) => context.requestId), [`${parent}:row-1`, `${parent}:row-2`]);
+  assert.ok(contexts.every((context) => context.causationId === parent));
 });

@@ -251,3 +251,24 @@ test("AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per pag
   assert.equal(reads[0].metadata.totalCount, 105);
   assert.deepEqual(reads[0].actor, { type: "integration", id: "reader", clinicId: "north", role: "integration" });
 });
+
+test("AUD-016 integration: rejected requests and contact misses persist through the real datastore", async (t) => {
+  const temp = await createTempStore({ patients: syntheticPatients(1) });
+  const running = await serve(createApp({ dataStore: temp.store, env: clinicEnv() }));
+  t.after(async () => { await running.close(); await temp.close(); });
+  const unsupported = await call(running.base, "/api/session", { method: "POST", headers: { ...machine(FULL_TOKEN), "Content-Type": "text/plain" }, body: {} });
+  assert.equal(unsupported.status, 415);
+  const miss = await call(running.base, "/api/patients/p-4040/contact", { headers: machine(FULL_TOKEN) });
+  assert.equal(miss.status, 404);
+  const badPage = await call(running.base, "/api/patients?offset=abc", { headers: machine(READ_TOKEN) });
+  assert.equal(badPage.status, 400);
+
+  const events = await reopenedEvents(temp);
+  const rejected = events.filter((event) => event.action === "request_rejected");
+  assert.deepEqual(rejected.map((event) => [event.metadata.reason, event.metadata.status]), [["media_type", 415], ["invalid", 400]]);
+  assert.deepEqual(rejected[0].actor, { type: "integration", id: "frontdesk", clinicId: "north", role: "integration" });
+  const contactMiss = events.find((event) => event.action === "patient_contact_read");
+  assert.equal(contactMiss.outcome, "failure");
+  assert.deepEqual(contactMiss.target, { type: "patient", id: "p-4040" });
+  assert.ok(!JSON.stringify(events).includes(FULL_TOKEN));
+});
