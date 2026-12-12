@@ -321,3 +321,54 @@ test("#15 integration 15-B: public appendAuditEvent is a durable boundary that r
   await assert.rejects(unusable.checkReady());
   await assert.rejects(unusable.appendAuditEvent({ action: "patient.read", target: { type: "patient", id: "p-1" } }), { code: "STORAGE_UNAVAILABLE" });
 });
+
+test("#15 integration 15-B/C regression: request replay is bound to the bound clinic and the trusted principals", async (t) => {
+  const directory = await dataDir(t);
+  const store = open(directory);
+  t.after(() => store.close());
+  await store.bindClinic("north");
+  const input = { name: "Replay Guard", species: "cat", owner: { name: "Synthetic Owner", phone: "555-0100" } };
+  const first = await store.mutatePatient(input, { source: "ui", actor: staff, requestId: "r1" });
+  assert.equal(first.replayed, false);
+
+  // Wrong-clinic actor reusing the same request and input must be rejected before any replay.
+  const south = { type: "staff", id: "staff-1", clinicId: "south", role: "veterinarian" };
+  await assert.rejects(store.mutatePatient(input, { source: "ui", actor: south, requestId: "r1" }), { code: "AUDIT_CLINIC_MISMATCH" });
+  const southChild = await child(directory, "mutate", { input, context: { source: "ui", actor: south, requestId: "r1" } });
+  assert.equal(southChild.result.error.code, "AUDIT_CLINIC_MISMATCH");
+  assert.equal(southChild.result.record, undefined, "no protected result leaks to another clinic");
+
+  // A different same-clinic principal cannot reuse the original identity evidence or result.
+  const other = { type: "staff", id: "staff-2", clinicId: "north", role: "admin" };
+  await assert.rejects(store.mutatePatient(input, { source: "ui", actor: other, requestId: "r1" }), { code: "REQUEST_CONFLICT", status: 409 });
+  await assert.rejects(store.mutatePatient(input, { source: "ui", requestId: "r1" }), { code: "REQUEST_CONFLICT" }, "unknown actor cannot replay a staff request");
+  await assert.rejects(store.mutatePatient(input, { source: "ui", actor: staff, reviewer: other, requestId: "r1" }), { code: "REQUEST_CONFLICT" }, "reviewer is part of the operation");
+  const conflictChild = await child(directory, "mutate", { input, context: { source: "ui", actor: other, requestId: "r1" } });
+  assert.equal(conflictChild.result.error.code, "REQUEST_CONFLICT");
+  assert.equal(conflictChild.result.record, undefined);
+
+  // The same authorized retry still replays the original result and event, in-process and after restart.
+  const retry = await store.mutatePatient(input, { source: "ui", actor: staff, requestId: "r1" });
+  assert.equal(retry.replayed, true);
+  assert.equal(retry.event.eventId, first.event.eventId);
+  const restarted = await child(directory, "mutate", { input, context: { source: "ui", actor: staff, requestId: "r1" } });
+  assert.equal(restarted.result.replayed, true);
+  assert.equal(restarted.result.event.eventId, first.event.eventId);
+  assert.equal((await store.listAuditEvents({ requestId: "r1" })).length, 1);
+  assert.equal((await store.listPatients()).length, 1);
+});
+
+test("#15 integration 15-B regression: appendAuditEvent replay is bound to clinic and actor", async (t) => {
+  const directory = await dataDir(t);
+  const store = open(directory);
+  t.after(() => store.close());
+  await store.bindClinic("north");
+  const read = { action: "patient_contact_read", outcome: "success", target: { type: "patient", id: "p-0001" }, requestId: "r-read" };
+  const first = await store.appendAuditEvent({ ...read, actor: staff });
+  await assert.rejects(store.appendAuditEvent({ ...read, actor: { ...staff, clinicId: "south" } }), { code: "AUDIT_CLINIC_MISMATCH" });
+  await assert.rejects(store.appendAuditEvent({ ...read, actor: staff, clinicId: "south" }), { code: "AUDIT_CLINIC_MISMATCH" });
+  await assert.rejects(store.appendAuditEvent({ ...read, actor: { type: "staff", id: "staff-2", clinicId: "north", role: "admin" } }), { code: "REQUEST_CONFLICT" });
+  await assert.rejects(store.appendAuditEvent({ ...read, actor: staff, reviewer: { type: "staff", id: "staff-2", clinicId: "north", role: "admin" } }), { code: "REQUEST_CONFLICT" });
+  assert.equal((await store.appendAuditEvent({ ...read, actor: staff })).eventId, first.eventId, "same principal retry replays");
+  assert.equal((await store.listAuditEvents({ requestId: "r-read" })).length, 1);
+});

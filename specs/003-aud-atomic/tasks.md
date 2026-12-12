@@ -30,6 +30,10 @@
 | E2E (HTTP) | test/storage-e2e.test.js | `#15 e2e 15-A/B: HTTP structured upload confirm commits every patient with its own event` | 15-A/B |
 | E2E (CLI) | test/storage-e2e.test.js | `#15 e2e 15-D: CLI restore and revert route through the authority, retain the audit chain and refuse foreign clinics` | 15-D |
 
+| Unit (regression) | test/audit-events.test.js | `#15 unit 15-C regression: operation fingerprints bind trusted principals, not just the input` | 15-B/C |
+| Integration (regression) | test/storage-authority.test.js | `#15 integration 15-B/C regression: request replay is bound to the bound clinic and the trusted principals` (bug-first; in-process + child process) | 15-B/C |
+| Integration (regression) | test/storage-authority.test.js | `#15 integration 15-B regression: appendAuditEvent replay is bound to clinic and actor` | 15-B |
+
 Support: test/helpers/storage-child.js (real separate OS process; crash hooks are createStore options, not env).
 
 ## Legacy tests adjusted (architecture change, guarantees preserved)

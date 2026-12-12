@@ -28,8 +28,10 @@ back and nothing is acknowledged.
   `actor`/`initiator`/`reviewer`, `action`, `target` and/or bounded `scope` (max 100 IDs), `outcome`,
   `requestId`, `causationId`, optional `runId`, allowlisted `metadata` (field names, counts, closed codes), and
   `protectedRevisionRef`. They never carry record values. The datastore rejects UPDATE and DELETE on events.
-- Idempotency: the same `requestId` for the same normalized operation returns the original record and event
-  (`replayed: true`), including after a restart. The same `requestId` for a different operation fails with
+- Idempotency: the same `requestId` for the same normalized operation, by the same trusted principals
+  (actor, initiator, reviewer) in the same bound clinic, returns the original record and event (`replayed: true`),
+  including after a restart. Identities are checked against the bound clinic before any replay
+  (`AUDIT_CLINIC_MISMATCH`). Any other principal reusing the key gets `REQUEST_CONFLICT` and never the stored result. The same `requestId` for a different operation fails with
   `REQUEST_CONFLICT` (409). Each request ID must belong to exactly one mutation; callers that make several
   mutations per HTTP request must derive one key per mutation.
 - Actor clinic must match the bound clinic (`AUDIT_CLINIC_MISMATCH`). Missing actors are recorded as an explicit

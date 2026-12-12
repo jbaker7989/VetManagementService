@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ACTION_PATTERN, MAX_SCOPE_IDS, SCHEMA_VERSION, UNKNOWN_ACTOR,
-  boundedScope, buildAuditEvent, changedFieldNames, fingerprint, normalizeActor, validateMetadata,
+  boundedScope, buildAuditEvent, changedFieldNames, fingerprint, normalizeActor, operationFingerprint, validateMetadata,
 } from "../lib/auditEvents.js";
 
 const staff = Object.freeze({ type: "staff", id: "staff-1", clinicId: "north", role: "veterinarian" });
@@ -108,4 +108,22 @@ test("#15 unit 15-B/C: changed field names carry no values and fingerprints are 
   assert.notEqual(fingerprint({ op: "patient", input: { a: 1 } }), fingerprint({ op: "patient", input: { a: 2 } }));
   assert.deepEqual(normalizeActor(undefined), UNKNOWN_ACTOR);
   assert.deepEqual(normalizeActor({ type: "integration", id: "qa", clinicId: null, role: "integration", scopes: ["upload", "read"] }).scopes, ["read", "upload"]);
+});
+
+test("#15 unit 15-C regression: operation fingerprints bind trusted principals, not just the input", () => {
+  const input = { name: "Synthetic", species: "cat" };
+  const base = operationFingerprint({ operation: "patient.upsert", input, actor: staff });
+  assert.equal(base, operationFingerprint({ operation: "patient.upsert", input: { species: "cat", name: "Synthetic" }, actor: { ...staff } }));
+  for (const changed of [
+    { actor: { ...staff, id: "staff-2" } },
+    { actor: { ...staff, clinicId: "south" } },
+    { actor: { ...staff, role: "admin" } },
+    { actor: undefined },
+    { initiator: staff },
+    { reviewer: { ...staff, id: "reviewer-1" } },
+    { clinicId: "north" },
+    { operation: "visit.upsert" },
+  ]) {
+    assert.notEqual(operationFingerprint({ operation: "patient.upsert", input, actor: staff, ...changed }), base, JSON.stringify(changed));
+  }
 });

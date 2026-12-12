@@ -35,3 +35,9 @@ In test/health.test.js, two readiness tests now corrupt and repair rows in the a
 - Projections can lag after a post-commit crash until the next write or start.
 - Local volume only: no independent immutable store and no retention claim.
 - Approval decision → mutation causation linking needs lib/approvalGate.js (outside ownership). Reviewer and initiator are already carried into the event.
+
+## Review fix: replay bound to clinic and principals (after integration 07cafdc)
+Finding: `mutate` fingerprinted only operation+input, and the pre-transaction replay ran before `resolveEventClinic`. A south actor (or a different north principal) reusing a north `requestId` with the same input received the prior protected record and event.
+- RED: `node --test --test-name-pattern="regression" test/audit-events.test.js test/storage-authority.test.js` at f09b0a4 with the regression tests only: 3 reported, 1 pass, 2 fail (evidence/red-replay-principal.log). The south replay succeeded (`Missing expected rejection ... AUDIT_CLINIC_MISMATCH`), and `operationFingerprint` did not exist. The appendAuditEvent regression already passed (append was not affected).
+- Fix: validate bound clinic for actor/initiator/reviewer before any replay; the idempotency fingerprint now binds clinicId and normalized actor/initiator/reviewer (`operationFingerprint`).
+- GREEN: focused `node --test test/audit-events.test.js test/storage-authority.test.js test/storage-e2e.test.js` 23/23 (evidence/green-replay-principal.log); `npm test` 162/162, 0 skipped (evidence/full-node-suite-replay-principal.log). The same authorized retry still replays in-process and after restart. Docker was not rerun: the change is store logic only, with no image or runtime change.
