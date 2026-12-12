@@ -1,0 +1,154 @@
+// Bug #23: duplicate stored identifiers make lookup and mutation ambiguous.
+// Three levels: validator unit, real file-backed store integration, real `node server.js` HTTP end to end.
+import test from "node:test";
+import assert from "node:assert/strict";
+import os from "node:os";
+import path from "node:path";
+import net from "node:net";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { fileURLToPath } from "node:url";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { validateStoredCollection } from "../lib/storedRecords.js";
+import { createStore } from "../lib/store.js";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// Synthetic fixtures only.
+const duplicatePatients = [
+  { id: "p-0001", name: "Alpha", species: "dog", owner: { name: "Synthetic Owner A" } },
+  { id: "p-0002", name: "Gamma", species: "cat" },
+  { id: "p-0001", name: "Beta", species: "dog", owner: { name: "Synthetic Owner B" } },
+];
+const duplicateVisits = [
+  { id: "v-0001", patientId: "p-0001", reasonForVisit: "synthetic check" },
+  { id: "v-0001", patientId: "p-0002", reasonForVisit: "synthetic recheck" },
+];
+const uniquePatients = [
+  { id: "p-0001", name: "Alpha", species: "dog" },
+  { id: "p-0002", name: "Beta", species: "dog" },
+];
+
+async function legacyDataDir({ patients, visits }) {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "vet-dup-ids-"));
+  const patientsPath = path.join(directory, "patients.json");
+  const visitsPath = path.join(directory, "visits.json");
+  await writeFile(patientsPath, JSON.stringify(patients, null, 2));
+  await writeFile(visitsPath, JSON.stringify(visits, null, 2));
+  return { directory, patientsPath, visitsPath };
+}
+
+test("#23 unit: validator rejects duplicate patient and visit IDs, keeps unique legacy and cross-collection IDs", () => {
+  // Defect reproduction from the issue.
+  assert.throws(
+    () => validateStoredCollection("patients", [{ id: "p-0001", name: "Alpha" }, { id: "p-0001", name: "Beta" }]),
+    /Invalid patients collection/,
+  );
+  assert.throws(() => validateStoredCollection("patients", duplicatePatients), /Invalid patients collection/);
+  assert.throws(() => validateStoredCollection("visits", duplicateVisits), /Invalid visits collection/);
+  // Non-adjacent duplicates and prototype-like keys are still detected.
+  assert.throws(() => validateStoredCollection("visits", [{ id: "__proto__" }, { id: "v-2" }, { id: "__proto__" }]), /Invalid visits collection/);
+
+  // Error text never echoes stored values.
+  try {
+    validateStoredCollection("patients", duplicatePatients);
+  } catch (error) {
+    assert.doesNotMatch(error.message, /p-0001|Alpha|Beta|Synthetic/);
+  }
+
+  // Supported legacy shapes with unique IDs remain valid, including formats nextId does not generate.
+  assert.equal(validateStoredCollection("patients", [{ id: "p1" }, { id: "p-0002", extra: true }, { id: "legacy-ABC" }]), true);
+  assert.equal(validateStoredCollection("visits", [{ id: "v-1", patientId: "p1" }, { id: "v-2" }]), true);
+  // Exact-match lookup semantics: case or spacing variants are distinct, not ambiguous.
+  assert.equal(validateStoredCollection("patients", [{ id: "p-0001" }, { id: "P-0001" }]), true);
+  // Collections are validated independently; the same ID in patients and visits is not a conflict.
+  assert.equal(validateStoredCollection("patients", [{ id: "x-1" }]), true);
+  assert.equal(validateStoredCollection("visits", [{ id: "x-1", patientId: "x-1" }]), true);
+});
+
+test("#23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers", async (t) => {
+  for (const [label, seed] of [
+    ["patients", { patients: duplicatePatients, visits: [] }],
+    ["visits", { patients: uniquePatients, visits: duplicateVisits }],
+  ]) {
+    await t.test(`duplicate ${label}`, async () => {
+      const dir = await legacyDataDir(seed);
+      try {
+        const store = createStore({ patientsPath: dir.patientsPath, visitsPath: dir.visitsPath });
+        const before = [await readFile(dir.patientsPath), await readFile(dir.visitsPath)];
+        await assert.rejects(store.checkReady(), new RegExp(`Invalid ${label} collection`));
+        assert.deepEqual([await readFile(dir.patientsPath), await readFile(dir.visitsPath)], before, "retained data must be unchanged");
+        assert.deepEqual((await readdir(dir.directory)).sort(), ["patients.json", "visits.json"], "no snapshot or temp file is written");
+
+        // Operator repair: remove the ambiguous row, readiness recovers on the same store.
+        const repaired = label === "patients" ? duplicatePatients.slice(0, 2) : duplicateVisits.slice(0, 1);
+        await writeFile(label === "patients" ? dir.patientsPath : dir.visitsPath, JSON.stringify(repaired));
+        await store.checkReady();
+      } finally {
+        await rm(dir.directory, { recursive: true, force: true });
+      }
+    });
+  }
+});
+
+async function freePort() {
+  const server = net.createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
+async function startServer(dataDir) {
+  const port = await freePort();
+  const child = spawn(process.execPath, [path.join(ROOT, "server.js")], {
+    cwd: ROOT,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port) },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout.on("data", (chunk) => { output += chunk; });
+  child.stderr.on("data", (chunk) => { output += chunk; });
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`server did not start: ${output}`)), 15000);
+    child.stdout.on("data", () => { if (output.includes("running at")) { clearTimeout(timer); resolve(); } });
+    child.once("exit", (code) => { clearTimeout(timer); reject(new Error(`server exited ${code}: ${output}`)); });
+  });
+  return {
+    url: `http://127.0.0.1:${port}`,
+    output: () => output,
+    async stop() {
+      if (child.exitCode !== null) return;
+      child.kill("SIGKILL");
+      await once(child, "exit");
+    },
+  };
+}
+
+test("#23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready", async (t) => {
+  const dir = await legacyDataDir({ patients: duplicatePatients, visits: [] });
+  const server = await startServer(dir.directory);
+  t.after(async () => { await server.stop(); await rm(dir.directory, { recursive: true, force: true }); });
+
+  const probe = async (route) => {
+    const response = await fetch(`${server.url}${route}`);
+    return { status: response.status, body: await response.text() };
+  };
+
+  assert.deepEqual(await probe("/livez"), { status: 200, body: JSON.stringify({ status: "ok" }) });
+  for (const route of ["/readyz", "/health"]) {
+    const result = await probe(route);
+    assert.equal(result.status, 503, `${route} must fail closed on duplicate IDs`);
+    assert.deepEqual(JSON.parse(result.body), { status: "unavailable" });
+    assert.doesNotMatch(result.body, /p-0001|Alpha|Beta|Synthetic|duplicate|patients/i);
+  }
+  assert.doesNotMatch(server.output(), /p-0001|Synthetic Owner/, "process output must not leak stored values");
+
+  // Repair the legacy file in place; readiness recovers without restarting.
+  await writeFile(dir.patientsPath, JSON.stringify(duplicatePatients.slice(0, 2)));
+  for (const route of ["/readyz", "/health", "/livez"]) {
+    const result = await probe(route);
+    assert.equal(result.status, 200, `${route} must recover after repair`);
+    assert.deepEqual(JSON.parse(result.body), { status: "ok" });
+  }
+});

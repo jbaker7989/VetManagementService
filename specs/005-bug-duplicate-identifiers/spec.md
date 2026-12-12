@@ -2,9 +2,23 @@
 
 Issue: https://github.com/jbaker7989/VetManagementService/issues/23
 
-## Requirements and acceptance
-- AC1: Reject duplicate IDs within each patient or visit collection and accept supported unique legacy IDs.
-- AC2: Real file-backed checkReady fails on duplicate input without mutating retained data.
-- AC3: Normal HTTP /health and /readyz fail generic503 and recover after repair; /livez remains healthy.
+## Defect
+On 054faa1, `validateStoredCollection("patients", [{id:"p-0001",name:"Alpha"},{id:"p-0001",name:"Beta"}])` returns `true`
+(three-cycle-evidence/cycle1-bug-reproduction.log). `findPatient`/`upsertPatient`/`upsertVisit` match the first row with an
+exact `===` ID, so a repeated ID makes lookup and mutation ambiguous, and `/readyz` and `/health` report the data as ready.
 
-The normative architecture, edge cases, recovery and identity boundaries are in docs/product/02-planning-and-alignment/cycle-1-audit-development-plan.md and three-cycle-shared-contract.md. Preserve OIDC and local/cloud portability. Three distinct new unit, real integration and normal-entry E2E tests are mandatory. No production completion claim before integrated gates and independent review.
+## Requirements and acceptance
+- AC1 (23-A): Reject duplicate IDs within the patients collection and within the visits collection. Supported legacy rows with
+  unique IDs (any non-empty string ID, extra fields, case variants) stay valid. The same ID in patients and in visits is not a conflict.
+- AC2 (23-B): The real file-backed store's `checkReady` rejects duplicate input, writes nothing (no snapshot, temp file or
+  rewrite), and recovers once the operator repairs the data.
+- AC3 (23-C): Through the normal `node server.js` entry point, `/health` and `/readyz` return the generic
+  `503 {"status":"unavailable"}` with no record values, `/livez` stays 200, and after repair both return 200.
+
+## Non-goals and boundaries
+- Duplicate equality is exact string equality, matching lookup semantics; no normalization of case or whitespace.
+- Mutation paths in `lib/store.js` are owned by #15 and are unchanged here; #15's canonical legacy import must call
+  `validateStoredCollection` so duplicates are rejected before authority is established (shared contract: "Validate import in full").
+- Error messages name the collection and the rule only, never the ID or other stored values.
+
+Normative architecture: docs/product/02-planning-and-alignment/cycle-1-audit-development-plan.md and three-cycle-shared-contract.md.

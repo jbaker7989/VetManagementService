@@ -1,0 +1,46 @@
+# #23 GREEN after lib/storedRecords.js change
+$ node -v && npm -v
+v24.20.0
+12.1.0
+$ node --test test/duplicate-identifiers.test.js test/stored-records.test.js test/health.test.js
+✔ #23 unit: validator rejects duplicate patient and visit IDs, keeps unique legacy and cross-collection IDs (0.563542ms)
+▶ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers
+  ✔ duplicate patients (3.902584ms)
+  ✔ duplicate visits (1.594125ms)
+✔ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers (5.732583ms)
+✔ #23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready (403.925083ms)
+✔ Story 3: /health returns ready status without patient data (21.609417ms)
+✔ Story 3: /health reports unavailable without storage error details (4.156417ms)
+{"ts":"2026-12-12T04:23:16.178Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Story 3: /health honors the allowed Host header (3.228167ms)
+✔ readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths (8.40175ms)
+✔ SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair (24.50575ms)
+✔ SEC-002 stored collections accept empty and supported legacy records (0.390875ms)
+✔ SEC-002 stored collections reject non-record, missing identity, and reader-incompatible entries (0.14725ms)
+✔ SEC-002 validator detects a malformed row after valid records (0.043292ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 453.326875
+exit=0
+
+$ npm test
+ℹ tests 144
+ℹ pass 144
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+exit=0
+
+$ docker --version && npm run test:docker
+Docker version 29.10.1, build c48360f
+ℹ tests 18
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+exit=0
