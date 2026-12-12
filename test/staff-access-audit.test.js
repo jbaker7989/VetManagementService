@@ -265,7 +265,7 @@ test("AUD-016 integration: rejected requests and contact misses persist through 
 
   const events = await reopenedEvents(temp);
   const rejected = events.filter((event) => event.action === "request_rejected");
-  assert.deepEqual(rejected.map((event) => [event.metadata.reason, event.metadata.status]), [["media_type", 415], ["invalid", 400]]);
+  assert.deepEqual(rejected.map((event) => [event.metadata.reason, event.metadata.status]), [["invalid_request", 415], ["invalid", 400]]);
   assert.deepEqual(rejected[0].actor, { type: "integration", id: "frontdesk", clinicId: "north", role: "integration" });
   const contactMiss = events.find((event) => event.action === "patient_contact_read");
   assert.equal(contactMiss.outcome, "failure");

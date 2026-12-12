@@ -216,12 +216,12 @@ test("AUD-016 http: every rejected API request and contact miss is durably recor
   t.after(() => app.close());
   const raw = (route, init) => fetch(`${app.url}${route}`, { ...init, headers: { Origin: app.url, "X-Requested-With": "vet-agent", ...init?.headers } });
   const cases = [
-    ["media_type", 415, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}" })],
+    ["invalid_request", 415, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}" })],
     ["invalid", 400, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{not json" })],
-    ["too_large", 413, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pad: "x".repeat(2 * 1024 * 1024) }) })],
+    ["invalid_request", 413, () => raw("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pad: "x".repeat(2 * 1024 * 1024) }) })],
     ["session", 403, () => app.fetchApi("/api/chat", { method: "POST", body: { sessionId: "not-issued", message: "hi" } })],
     ["invalid", 400, () => app.fetchApi("/api/chat", { method: "POST", body: { sessionId: app.sessionId, message: "" } })],
-    ["too_large", 413, () => app.fetchApi("/api/chat", { method: "POST", body: { sessionId: app.sessionId, message: "Hidden Cat ".repeat(20) } })],
+    ["invalid_request", 413, () => app.fetchApi("/api/chat", { method: "POST", body: { sessionId: app.sessionId, message: "Hidden Cat ".repeat(20) } })],
     ["invalid", 400, () => app.fetchApi("/api/patients?offset=-1")],
     ["invalid", 400, () => app.fetchApi("/api/visits?patientId=a&patientId=b")],
     ["invalid", 400, () => app.fetchApi("/api/upload", { method: "POST", body: { sessionId: app.sessionId, filename: "p.json", content: "[{" } })],
@@ -247,7 +247,7 @@ test("AUD-016 http: every rejected API request and contact miss is durably recor
   const limited = await app.fetchApi("/api/upload", { method: "POST", body: upload });
   assert.equal(limited.status, 429);
   assert.ok(limited.headers.get("retry-after"));
-  assert.deepEqual(app.dataStore.events.at(-1).metadata, { source: "http", reason: "rate_limit", status: 429 });
+  assert.deepEqual(app.dataStore.events.at(-1).metadata, { source: "http", reason: "rate_limited", status: 429 });
 
   const missing = await app.fetchApi("/api/patients/p-4040/contact");
   assert.equal(missing.status, 404);

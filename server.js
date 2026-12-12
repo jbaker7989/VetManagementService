@@ -138,7 +138,7 @@ export function createApp({
     }, () => { allowed = true; });
     if (allowed) return next();
     res.set(refusal.headers);
-    return rejectRequest(res, refusal.status ?? 429, refusal.body ?? { error: "Too many requests" }, "rate_limit");
+    return rejectRequest(res, refusal.status ?? 429, refusal.body ?? { error: "Too many requests" }, "rate_limited");
   };
   const chatLimiter = recordedLimit(rateLimit(limits.chatPerWindow));
   const uploadLimiter = recordedLimit(rateLimit(limits.uploadPerWindow));
@@ -351,7 +351,7 @@ export function createApp({
       return rejectRequest(res, 400, { error: "message is required" }, "invalid");
     }
     if (message.length > limits.maxMessageChars) {
-      return rejectRequest(res, 413, { error: `message is too long (limit ${limits.maxMessageChars} characters)` }, "too_large");
+      return rejectRequest(res, 413, { error: `message is too long (limit ${limits.maxMessageChars} characters)` }, "invalid_request");
     }
 
     // The agent turn can disclose clinic data in streamed text, so its intent is durable before any byte.
@@ -439,7 +439,7 @@ export function createApp({
       }
       const matched = plan.items.filter((item) => item.action === "updated").map((item) => item.record.id);
       if (matched.length > MAX_SCOPE_IDS) {
-        return rejectRequest(res, 413, { error: `An upload may update at most ${MAX_SCOPE_IDS} existing patients` }, "too_large");
+        return rejectRequest(res, 413, { error: `An upload may update at most ${MAX_SCOPE_IDS} existing patients` }, "invalid_request");
       }
       const preview = previewIntake(plan);
       const committed = await disclose(res, {
@@ -507,7 +507,7 @@ export function createApp({
     const body = { error: err.expose ? err.message : "Internal server error" };
     // Body parsing refusals (malformed JSON, oversized bodies) on the API are recorded denials.
     if (status >= 400 && status < 500 && req.originalUrl.startsWith("/api/")) {
-      return rejectRequest(res, status, body, status === 413 ? "too_large" : "invalid");
+      return rejectRequest(res, status, body, status === 413 ? "invalid_request" : "invalid");
     }
     res.status(status).json(body);
   });

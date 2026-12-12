@@ -138,12 +138,12 @@ test("AUD-016 unit: every registered HTTP route is in the documented route inven
     if (entry.auth === "api") {
       assert.ok(entry.denials.includes("request_guard") && entry.denials.includes("machine_authentication"));
       assert.ok(entry.denials.includes("request_rejected"), `${entry.method} ${entry.path} records rejected requests`);
-      assert.ok(Array.isArray(entry.rejections) && entry.rejections.includes(entry.path === "/api/*" ? "not_found" : "invalid"), `${entry.method} ${entry.path} lists rejection reasons`);
-      if (entry.method === "POST") assert.ok(entry.rejections.includes("media_type") && entry.rejections.includes("too_large"));
+      assert.ok(Array.isArray(entry.rejections) && entry.rejections.includes(entry.path === "/api/*" ? "not_found:404" : "invalid:400"), `${entry.method} ${entry.path} lists rejection reasons`);
+      if (entry.method === "POST") assert.ok(entry.rejections.includes("invalid_request:415") && entry.rejections.includes("invalid_request:413"));
     }
   }
   const contact = ROUTE_INVENTORY.find((entry) => entry.path === "/api/patients/:id/contact");
-  assert.ok(contact.rejections.includes("not_found"), "contact 404 is an inventoried, recorded outcome");
+  assert.ok(contact.rejections.includes("not_found:404"), "contact 404 is an inventoried, recorded outcome");
   assert.ok(ROUTE_INVENTORY.some((entry) => entry.path === "/api/*" && entry.denials.includes("request_rejected")), "unknown API routes are inventoried");
   const protectedReads = ROUTE_INVENTORY.filter((entry) => entry.kind === "disclosure").map((entry) => `${entry.method} ${entry.path}`).sort();
   assert.deepEqual(protectedReads, [
