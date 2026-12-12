@@ -26,6 +26,7 @@ function controlledAudit(store, { fail = () => false } = {}) {
     contexts,
     hold() { let release; const ready = new Promise((resolve) => { release = resolve; }); holds.push(ready); return release; },
     async upsertVisit(input, context) { contexts.push(context); return store.upsertVisit(input, context); },
+    async assignOpenVisit(input, context) { contexts.push(context); return store.assignOpenVisit(input, context); }, // #24 assignment transaction
     async upsertPatient(input, context) { contexts.push(context); return store.upsertPatient(input, context); },
     async appendAuditEvent(input) {
       const held = holds.shift();

@@ -1,0 +1,33 @@
+# cycle3 #24 GREEN 2026-12-12T18:15:30Z node v24.20.0 npm 12.1.0 base be1e3b3 + uncommitted #24 fix
+$ node --test test/bug24-assignment-atomic.test.js
+✔ #24 unit: decideAssignment selects the latest non-closed visit, clears it, and rejects a clear or a reasonless check-in without one (0.663917ms)
+✔ #24 integration (two real processes, real SQLite): simultaneous check-ins that both start before any visit exists commit ONE open visit (1666.418375ms)
+✔ #24 integration (real processes, real SQLite): a close racing an assignment is linearized and the response is the committed visit (1669.894791ms)
+✔ #24 integration (real SQLite): same request ID retry replays without a second event; a changed operation or principal is 409 (13.169333ms)
+✔ #24 integration (real SQLite trigger): an audit outage rolls the whole assignment back and the keyed retry commits exactly once (7.573375ms)
+✔ #24 e2e (two spawned node server.js on one volume): concurrent HTTP check-ins leave one open visit per patient, consistent responses and durable events after restart (890.295709ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4617.771291
+
+$ npm test   (summary; full output not retained)
+ℹ tests 252
+ℹ suites 0
+ℹ pass 252
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31750.938042
+
+$ for i in 1..5: node --test test/bug24-assignment-atomic.test.js test/assign-veterinarian.test.js test/http-disclosure.test.js
+ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
+ℹ tests 30 ℹ pass 30 ℹ fail 0 ℹ skipped 0 
