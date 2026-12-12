@@ -1,5 +1,7 @@
 # VetScribe three-cycle run — preserved blocked state
 
+CURRENT UPDATE (2026-12-12): Cycle 2 is now complete after resumed and fresh independent review, RED-first fixes and final Codex51focused/246Node/18Docker/10browser gates. #17/#19/#25 are Done. Completed cycle2 commit0fdf870 was ordinarily pushed and remote SHA verified. Earlier quota/checkpoint blockers below are historical and resolved; their evidence is retained. Cycle3 plan/contracts are ready for three Claude lanes:18adapter with actual approval/deployment gate still open,21migration,24assignment. The user requested aud-018-archive-retention-proposal.md as a draft only; no production target/policy approval is inferred.
+
 This is a status/evidence index, not a completion claim for three cycles. Original tasktask_ac7544878941, dispatchctx_205853478a50, runrun_0af1e86a689f.
 Integration branch: jbaker7989/vetscribe-three-cycles. Original dirty checkout was never switched/reset/edited; its unrelated file status remains intact. Isolated lane was fast-forwarded from main to prerequisite054faa14f1ee0a96998b3c2022a1f2e3abc931a1 after remote ancestry inspection.
 Last published cycle SHA:1eb161132d3f008c342a5414c76cd79228529e56, ordinary push verified against remote branch. Cycle2 and later documentation remain unpushed.
@@ -7,7 +9,7 @@ Last published cycle SHA:1eb161132d3f008c342a5414c76cd79228529e56, ordinary push
 |Cycle|Items|Plan|State|
 |---|---|---|---|
 |1|[#15](https://github.com/jbaker7989/VetManagementService/issues/15),[#16](https://github.com/jbaker7989/VetManagementService/issues/16),bug[#23](https://github.com/jbaker7989/VetManagementService/issues/23)|[cycle1plan](cycle-1-audit-development-plan.md)|Complete, reviewed/fixed/tested/pushed|
-|2|[#17](https://github.com/jbaker7989/VetManagementService/issues/17),[#19](https://github.com/jbaker7989/VetManagementService/issues/19),bug[#25](https://github.com/jbaker7989/VetManagementService/issues/25)|[cycle2plan](cycle-2-audit-development-plan.md)|Development integrated; review incomplete;17/25reopened,19Done;unpublished|
+|2|[#17](https://github.com/jbaker7989/VetManagementService/issues/17),[#19](https://github.com/jbaker7989/VetManagementService/issues/19),bug[#25](https://github.com/jbaker7989/VetManagementService/issues/25)|[cycle2plan](cycle-2-audit-development-plan.md)|Complete after review/fixes, final Codex51/246/18/10 green; pushed0fdf870|
 |3|[#18](https://github.com/jbaker7989/VetManagementService/issues/18),[#21](https://github.com/jbaker7989/VetManagementService/issues/21),bug[#24](https://github.com/jbaker7989/VetManagementService/issues/24)|[cycle3plan](cycle-3-audit-development-plan.md)|Planning only, no workers/tests/implementation|
 All six stories and three distinct real bug selections are accounted for.25securitybypass outranked24 after cycle1 review;24moved to3. Feature[#13](https://github.com/jbaker7989/VetManagementService/issues/13) stays open and reflects15/16/19complete,17pending. [#20releasecoverage](https://github.com/jbaker7989/VetManagementService/issues/20) is outside the six-story selection and remains open.
 

@@ -1,6 +1,6 @@
 # Plan #18
 
-Read constitution, cycle3 detailed architecture/shared ownership/interfaces/edge cases and relevant prior review before dispatch. Blocked: approved archive target/access and retention/hold/disposition policy are absent; Claude capacity also unavailable.
+Read constitution, cycle3 detailed architecture/shared ownership/interfaces/edge cases and relevant prior review before dispatch. Blocked: approved archive target/access and retention/hold/disposition policy are absent; Cycle 2 has completed; actual target and policy approval remain pending.
 
 1. Reconfirm prerequisite tree and shared API/ownership contract before any workers.
 2. Write >=3 distinct new automated tests (unit, real integration, normal entry E2E) and capture expected RED first.

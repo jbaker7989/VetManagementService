@@ -1,6 +1,6 @@
 # Plan #24
 
-Read constitution, cycle3 detailed architecture/shared ownership/interfaces/edge cases and relevant prior review before dispatch. Real defect reproduced: two Node processes create two open visits; implementation waits Claude capacity and cycle2 review gate.
+Read constitution, cycle3 detailed architecture/shared ownership/interfaces/edge cases and relevant prior review before dispatch. Real defect reproduced: two Node processes create two open visits; implementation follows the completed cycle2 gate.
 
 1. Reconfirm prerequisite tree and shared API/ownership contract before any workers.
 2. Write >=3 distinct new automated tests (unit, real integration, normal entry E2E) and capture expected RED first.
