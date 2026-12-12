@@ -4,13 +4,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildAuditEvent } from "../lib/auditEvents.js";
+import { buildAuditEvent, buildImportedAuditEvent } from "../lib/auditEvents.js";
 import { validatePolicy, assertActivatable, classify } from "../lib/archive/policy.js";
 import { projectEvent } from "../lib/archive/canonical.js";
 import { planBatches, buildManifest, verifyManifest, verifyCoverage, batchKey } from "../lib/archive/batch.js";
 import { createSigner, generateSigningKeyPair } from "../lib/archive/signing.js";
 import { validateHoldCase, validateDispositionManifest } from "../lib/archive/holds.js";
 import { computeBackoff } from "../lib/archive/delivery.js";
+import * as checkpointModule from "../lib/archive/checkpoint.js";
 
 const DRAFT = JSON.parse(readFileSync(new URL("./fixtures/archive/draft-policy.json", import.meta.url), "utf8"));
 
@@ -195,4 +196,92 @@ test("archive-unit: retry backoff is finite and bounded", () => {
   assert.throws(() => computeBackoff(0, 100), RangeError);
   assert.throws(() => validatePolicy(syntheticTestPolicy({ delivery: { maxAttempts: 0, baseDelayMs: 10, maxBatchesPerRun: 1, alertAfterMs: 1 } })), { code: "POLICY_INVALID" });
   assert.throws(() => validatePolicy(syntheticTestPolicy({ delivery: { maxAttempts: 1000, baseDelayMs: 10, maxBatchesPerRun: 1, alertAfterMs: 1 } })), { code: "POLICY_INVALID" });
+});
+
+test("archive-unit: pre-binding events keep an explicit unbound-legacy null clinic, #21 provenance is kept, other clinics stay refused", () => {
+  // #25 guard path: the authority is created (storage.migrate) before the volume is bound, so the event has no clinic.
+  const prebind = { ...buildAuditEvent({ action: "storage.migrate", actor: { type: "system", id: "storage-migration", clinicId: null, role: "service" }, target: { type: "storage", id: "s-1" } }, { boundClinicId: null }), sequence: 1 };
+  assert.equal(prebind.clinicId, null);
+  const unbound = projectEvent(prebind, { clinicId: "north" });
+  assert.equal(unbound.clinicId, null, "no clinic attribution is invented");
+  assert.equal(unbound.clinicProvenance, "unbound_legacy");
+  assert.equal(projectEvent(event("patient.update"), { clinicId: "north" }).clinicProvenance, "bound");
+  // A different non-null clinic is refused, including through a null-clinic event's actor.
+  assert.throws(() => projectEvent({ ...prebind, actor: { type: "staff", id: "s-9", clinicId: "south", role: "admin" } }, { clinicId: "north" }), { code: "ARCHIVE_CLINIC_MISMATCH" });
+  assert.throws(() => projectEvent({ ...prebind, clinicId: "south" }, { clinicId: "north" }), { code: "ARCHIVE_CLINIC_MISMATCH" });
+
+  // #21 imported retained-history events keep their closed provenance block (re-validated, never free text).
+  const imported = { ...buildImportedAuditEvent({ eventId: "legacy-0123456789abcdef0123456789abcdef", timestamp: "2026-01-10T08:00:00.000Z", clinicId: "north",
+    actor: { type: "unknown", id: null, clinicId: null, role: null }, action: "patient.update", target: { type: "patient", id: "p-0001" }, metadata: { fields: ["owner.phone"], source: "migration" },
+    provenance: { kind: "legacy_import", batchId: "run-1", importedAt: "2026-12-12T10:00:00.000Z", sourceKind: "change_log", sourceRef: `sha256:${"a".repeat(64)}`, rowRef: "L1", originSource: "ui", identity: "unknown", coverageCutoff: null } }), sequence: 2 };
+  const record = projectEvent(imported, { clinicId: "north" });
+  assert.deepEqual(record.provenance, imported.provenance);
+  assert.equal(record.timestamp, "2026-01-10T08:00:00.000Z", "original source time preserved");
+  assert.throws(() => projectEvent({ ...imported, provenance: { ...imported.provenance, note: "free text" } }, { clinicId: "north" }), { code: "ARCHIVE_EVENT_INVALID" });
+
+  // Manifests carry the bound volume clinic; verification accepts explicit unbound_legacy records only with a null clinic.
+  const keys = generateSigningKeyPair();
+  const signer = createSigner({ privateKeyPem: keys.privateKeyPem, keyId: "k" });
+  const built = buildManifest({ clinicId: "north", archiveClass: "clinical", policyVersion: "p", batchIndex: 0, previousBatchHash: "genesis", records: [unbound, record], signer });
+  assert.equal(built.manifest.clinicId, "north");
+  const opts = { publicKeyPem: keys.publicKeyPem, clinicId: "north", archiveClass: "clinical" };
+  assert.deepEqual(verifyManifest(built.body, opts).errors, []);
+  const relabel = (fn) => {
+    const m = JSON.parse(built.body.toString("utf8"));
+    fn(m.events[0].record);
+    return verifyManifest(Buffer.from(JSON.stringify(m)), opts).errors;
+  };
+  assert.ok(relabel((r) => { r.clinicProvenance = "bound"; }).includes("clinic_mismatch"));
+  assert.ok(relabel((r) => { r.clinicId = "south"; }).includes("clinic_mismatch"));
+});
+
+test("archive-unit: a pending batch intent is persisted before send and operator reconciliation fails safe", async () => {
+  const { initialState, prepareIntent, acknowledge } = checkpointModule;
+  const { planReconcile } = await import("../lib/archive/reconcile.js");
+  const keys = generateSigningKeyPair();
+  const signer = createSigner({ privateKeyPem: keys.privateKeyPem, keyId: "k" });
+  const records = [1, 2, 3].map((n) => projectEvent({ ...event("patient.update"), sequence: n }, { clinicId: "north" }));
+  const b0 = buildManifest({ clinicId: "north", archiveClass: "clinical", policyVersion: "p", batchIndex: 0, previousBatchHash: "genesis", records: records.slice(0, 2), signer });
+  const b1 = buildManifest({ clinicId: "north", archiveClass: "clinical", policyVersion: "p", batchIndex: 1, previousBatchHash: b0.batchHash, records: records.slice(2), signer });
+  const k0 = batchKey({ prefix: "p", clinicId: "north", archiveClass: "clinical", batchIndex: 0, firstSequence: 1, lastSequence: 2 });
+  const k1 = batchKey({ prefix: "p", clinicId: "north", archiveClass: "clinical", batchIndex: 1, firstSequence: 3, lastSequence: 3 });
+  const intent = (built, key, batchIndex) => ({ archiveClass: "clinical", key, batchIndex, previousBatchHash: built.manifest.previousBatchHash, batchHash: built.batchHash,
+    sha256: built.sha256, firstSequence: built.firstSequence, lastSequence: built.lastSequence, eventCount: built.manifest.eventCount, at: "2026-12-12T00:00:00.000Z" });
+
+  // The intent (exact key/hash/range) is recorded BEFORE any send; acknowledging clears it and advances the head.
+  const prepared = prepareIntent(initialState("north"), intent(b0, k0, 0));
+  assert.equal(prepared.pending.state, "prepared");
+  assert.equal(prepared.lastSequence, 0, "nothing acknowledged yet");
+  assert.throws(() => prepareIntent(prepared, intent(b1, k1, 1)), { code: "ARCHIVE_CHECKPOINT_INVALID" }, "one intent at a time");
+  const acked = acknowledge(prepared, { ...intent(b0, k0, 0), versionId: "v0", status: "created" });
+  assert.equal(acked.pending, null);
+  assert.deepEqual([acked.lastSequence, acked.classes.clinical.nextBatchIndex, acked.classes.clinical.lastBatchHash], [2, 1, b0.batchHash]);
+
+  const batch = (built, key, batchIndex, sha256 = built.sha256) => ({ archiveClass: "clinical", key, versionId: `v${batchIndex}`, batchIndex, batchHash: built.batchHash, sha256,
+    firstSequence: built.firstSequence, lastSequence: built.lastSequence, eventCount: built.manifest.eventCount });
+  const archived = (batches) => ({ ok: true, lastSequence: batches.at(-1)?.lastSequence ?? null, eventCount: batches.reduce((n, b) => n + b.eventCount, 0), batches,
+    events: batches.flatMap((b) => (b === batches[0] ? b0 : b1).manifest.events) });
+  const source = new Map(records.map((r) => [r.sequence, b0.manifest.events.concat(b1.manifest.events).find((e) => e.sequence === r.sequence).eventHash]));
+  const sourceHash = (sequence) => source.get(sequence) ?? null;
+  const awaiting = { ...prepared, pending: { ...prepared.pending, state: "reconcile_required" } };
+
+  // Uncertain ACK: the exact intended object is in the archive -> advance and clear the intent.
+  const advance = planReconcile({ state: awaiting, report: archived([batch(b0, k0, 0)]), sourceHash });
+  assert.equal(advance.decision, "advance");
+  assert.deepEqual([advance.state.lastSequence, advance.state.pending, advance.state.classes.clinical.nextBatchIndex], [2, null, 1]);
+  // The key is absent: the writer may resend the SAME intent.
+  const retry = planReconcile({ state: awaiting, report: archived([]), sourceHash });
+  assert.equal(retry.decision, "retry");
+  assert.equal(retry.state.pending.state, "prepared");
+  assert.equal(retry.state.pending.sha256, b0.sha256);
+  // Different bytes at the intended key, archived content differing from source, or an archive behind the checkpoint quarantine.
+  assert.deepEqual(planReconcile({ state: awaiting, report: archived([batch(b0, k0, 0, "f".repeat(64))]), sourceHash }), { decision: "quarantine", code: "pending_object_mismatch" });
+  assert.deepEqual(planReconcile({ state: awaiting, report: archived([batch(b0, k0, 0)]), sourceHash: (s) => (s === 2 ? "0".repeat(64) : sourceHash(s)) }), { decision: "quarantine", code: "source_mismatch" });
+  assert.deepEqual(planReconcile({ state: acked, report: archived([]), sourceHash }), { decision: "quarantine", code: "archive_behind_checkpoint" });
+  assert.deepEqual(planReconcile({ state: awaiting, report: { ...archived([batch(b0, k0, 0)]), ok: false }, sourceHash }), { decision: "quarantine", code: "archive_verify_failed" });
+  // A lost checkpoint is rebuilt from the verified archive head after every archived event matches the source.
+  const rebuilt = planReconcile({ state: initialState("north"), report: archived([batch(b0, k0, 0), batch(b1, k1, 1)]), sourceHash });
+  assert.equal(rebuilt.decision, "advance");
+  assert.deepEqual([rebuilt.state.lastSequence, rebuilt.state.eventCount, rebuilt.state.classes.clinical], [3, 3, { nextBatchIndex: 2, lastBatchHash: b1.batchHash }]);
+  assert.equal(planReconcile({ state: acked, report: archived([batch(b0, k0, 0)]), sourceHash }).decision, "unchanged");
 });

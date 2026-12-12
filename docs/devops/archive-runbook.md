@@ -52,13 +52,14 @@ identities belong to different people/hosts. Prefer short-lived credentials (ses
 
 | Identity | Allowed | Must be denied (tested against the real fixture) |
 |---|---|---|
-| writer | `PutObject` with `If-None-Match: *`; `GetObject` on archive keys for idempotent compare | list, exact-version read, delete, version delete, retention, legal hold, lock config, bucket policy |
-| operator (verify/restore) | `GetObject`, `GetObjectVersion`, `GetObjectRetention`, `GetObjectLegalHold`, `ListBucket`, `ListBucketVersions`, `GetBucketObjectLockConfiguration`, `GetBucketVersioning` | any put/delete |
+| writer | `PutObject` with `If-None-Match: *` only | any read (latest or exact version), list, delete, version delete, retention, legal hold, lock config, bucket policy |
+| operator (verify/restore/reconcile) | `GetObject`, `GetObjectVersion`, `GetObjectRetention`, `GetObjectLegalHold`, `ListBucket`, `ListBucketVersions`, `GetBucketObjectLockConfiguration`, `GetBucketVersioning` | any put/delete |
 | hold | `PutObjectLegalHold`, `GetObjectLegalHold` | writes, deletes, retention changes |
 | disposer | `DeleteObjectVersion` (provider lock still decides; never `BypassGovernanceRetention`) | writes, holds, retention changes |
 
-Writer read-back deviates from the draft proposal ("writer excluded from read") and needs explicit approval; the
-alternative is to escalate every pre-existing key to the operator. The writer already holds the source events.
+The writer never reads the archive. When its conditional create finds an existing key (HTTP 412), or a send timed out or
+crashed after the provider may have accepted it, the runtime does not guess: it stops in `reconcile_required` and alerts.
+Only the operator `reconcile` command decides, with the read-only identity.
 
 Buckets: one per retention class, Object Lock enabled, versioning enabled, default retention in **COMPLIANCE** mode
 equal to the approved duration (production policies refuse GOVERNANCE). Unconditional puts still create *new*
@@ -71,7 +72,8 @@ versions and anyone with delete rights can add delete markers: `verify` reports 
 |---|---|---|
 | `policy-check` | none | prints status/environment/version/classes; exit 2 if not activatable here |
 | `run` | writer + signing key | one bounded cycle; JSON summary; alerts on failure |
-| `health` | none (reads source + checkpoint) | `ok`, `lagging`, `quarantined`, `source_unavailable` |
+| `health` | none (reads source + checkpoint) | `ok`, `lagging`, `reconcile_required`, `quarantined`, `source_unavailable` |
+| `reconcile` | operator only + source read | verifies the archive, the pending intent and archived events against the source; advances the checkpoint, allows a resend, or quarantines |
 | `verify` | operator | version-aware integrity report; alert `archive_verify_failed` on problems |
 | `restore --to <empty dir>` | operator only | verifies first; writes `restored-audit.sqlite` + `restore-report.json` |
 | `hold apply|release --case <file>` | hold | exact versions; approved case with distinct approvers |
@@ -103,8 +105,16 @@ clinic compliance owner approves policy, holds and disposition). Unknown owners 
 - **Unclassified action:** add an approved classification rule (policy version bump); never map it to the shortest class.
 - **Clinic mismatch:** the configured clinic, the bound volume or an event row disagree. Stop and investigate; never edit
   the config to "make it pass".
-- **Lost checkpoint:** safe. The next `run` replays from sequence 1 and acknowledges identical objects (`replayedBatches`).
-  If the policy version changed since those batches, replay conflicts and quarantines: restore the checkpoint backup.
+- **Reconcile required (`archive_reconcile_required`, exit 3):** the PutObject-only runtime found an existing key or an
+  uncertain outcome (timeout during a send, crash after the provider acknowledged). Run `reconcile` with the operator
+  identity (writer credentials are not needed and should not be present). It verifies every original version (signature,
+  batch hash, chain, coverage), compares the exact object at the pending key with the persisted intent (sha256 + batch
+  hash) and every newly archived event with the source. Outcomes: `reconciled` (checkpoint advanced, receipt recorded),
+  `retry` (key absent; the next `run` resends the SAME bytes), `unchanged`, or `quarantined` (exit 3, see below).
+- **Crash or kill during `run`:** the next `run` resends the persisted intent verbatim (same key, same events), even if
+  new events were committed meanwhile; it never re-plans that range.
+- **Lost checkpoint:** the next `run` halts in `reconcile_required` at the first existing key; `reconcile` rebuilds the
+  checkpoint from the verified archive head after matching every archived event to the source.
 - **Host loss:** on a new host with the operator identity and public key, `restore --to <new empty dir>`; check
   `restore-report.json` counts/IDs/sequence range against the last known `health`. The searchable history projection is
   not rebuilt by this tool.
@@ -115,7 +125,11 @@ clinic compliance owner approves policy, holds and disposition). Unknown owners 
   Authenticity rests on the Ed25519 signing key: whoever holds it (the runtime) could sign *new* batches, but cannot
   replace provider-locked versions. Store the public key with verifiers, separately from the runtime.
 - Only allowlisted metadata is archived (`hasProtectedRevision` replaces the protected revision reference). Clinical
-  values, contacts, prompts, notes and revisions never leave the clinic authority.
+  values, contacts, prompts, notes and revisions never leave the clinic authority. #21 imported events keep their closed
+  `provenance` block (source hashes/rows/import time); original event time stays the event `timestamp`.
+- Events committed before the volume was bound (the binding guard creates the authority, and its first `storage.migrate`,
+  before `bindClinic`) are archived and restored with `clinicId: null` and `clinicProvenance: "unbound_legacy"`; the
+  manifest names the bound clinic of the source volume. No clinic is inferred for them; any other clinic is refused.
 - The local Versity Object Lock fixture proves adapter behaviour, real lock enforcement and identity separation **on this
   developer host only**. It is not independent of host loss and does not prove production immutability, KMS, replication,
   CloudTrail or the approved account's permissions — those require the approved target and the same tests rerun there.

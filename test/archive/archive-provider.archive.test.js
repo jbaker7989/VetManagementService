@@ -6,8 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -25,7 +24,7 @@ import { runArchiveCycle, archiveHealth } from "../../lib/archive/delivery.js";
 import { verifyArchive } from "../../lib/archive/verify.js";
 import { applyLegalHold, executeDisposition } from "../../lib/archive/holds.js";
 
-const CRASH_CHILD = path.join(path.dirname(fileURLToPath(import.meta.url)), "helpers", "crash-after-ack-child.js");
+const CRASH_CHILD = path.join(path.dirname(fileURLToPath(import.meta.url)), "helpers", "crash-child.js");
 const keys = generateSigningKeyPair();
 const signer = createSigner({ privateKeyPem: keys.privateKeyPem, keyId: "synthetic-test-key" });
 
@@ -74,6 +73,7 @@ test("archive-provider: writer and verifier identities are denied every mutation
   await expectDenied(writer.send(new ListObjectsV2Command({ Bucket: bucket })), "writer list");
   await expectDenied(writer.send(new ListObjectVersionsCommand({ Bucket: bucket })), "writer list versions");
   await expectDenied(writer.send(new GetObjectCommand({ Bucket: bucket, Key: key, VersionId: versionId })), "writer read exact version");
+  await expectDenied(writer.send(new GetObjectCommand({ Bucket: bucket, Key: key })), "writer read latest (no read-back capability)");
   await expectDenied(writer.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })), "writer delete (marker)");
   await expectDenied(writer.send(new DeleteObjectCommand({ Bucket: bucket, Key: key, VersionId: versionId })), "writer delete version");
   await expectDenied(writer.send(new PutObjectRetentionCommand({ Bucket: bucket, Key: key, VersionId: versionId, Retention: { Mode: "COMPLIANCE", RetainUntilDate: new Date(Date.now() + 1000) } })), "writer shorten retention");
@@ -96,71 +96,104 @@ test("archive-provider: writer and verifier identities are denied every mutation
   assert.deepEqual(lock, { enabled: true, mode: "COMPLIANCE", days: 1, versioning: "Enabled" });
 });
 
-test("archive-provider: append-if-absent replays identical batches and quarantines a conflicting object without overwrite", async (t) => {
+// Imported lazily so this file still loads (and the other tests report real failures) before reconcile.js exists.
+const reconcileWith = async (ctx, extra = {}) => (await import("../../lib/archive/reconcile.js")).reconcileArchive({
+  operator: ctx.operator, store: openStore(ctx.source.directory), closeStore: true, policy: ctx.policy, publicKeyPem: keys.publicKeyPem, clinicId: "north",
+  checkpointDir: ctx.checkpointDir, alerts: ctx.alertSink, nodeEnv: "test", ...extra,
+});
+
+function crashChild(ctx, crashAt) {
+  return new Promise((resolve) => {
+    const proc = spawn(process.execPath, [CRASH_CHILD, JSON.stringify({ policy: ctx.policy, dataDir: ctx.source.directory, checkpointDir: ctx.checkpointDir, privateKeyPem: keys.privateKeyPem, crashAt })],
+      { stdio: ["ignore", "pipe", "pipe"], env: process.env });
+    let stderr = "";
+    proc.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+    proc.on("close", (code, signal) => resolve({ code, signal, stderr }));
+  });
+}
+
+async function appendPatients(directory, count, prefix) {
+  const store = openStore(directory);
+  for (let i = 1; i <= count; i += 1) {
+    await store.upsertPatient({ name: `${prefix}${i}`, species: "dog" }, { actor: { type: "staff", id: "staff-1", clinicId: "north", role: "veterinarian" }, source: "test", requestId: `${prefix}-${i}` });
+  }
+  const events = await store.listAuditEvents({ limit: 10000 });
+  await store.close();
+  return events;
+}
+
+const readCheckpointFile = async (dir) => JSON.parse(await readFile(path.join(dir, "north.checkpoint.json"), "utf8"));
+
+test("archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object", async (t) => {
   const receiver = await alertReceiver(t);
-  const { buckets, policy, source, checkpointDir, cycle, operator } = await setup(t, { classes: ["clinical", "security"], patients: 6, security: 2, alerts: { webhookUrl: receiver.url } });
+  const ctx = await setup(t, { classes: ["clinical", "security"], patients: 6, security: 2, alerts: { webhookUrl: receiver.url } });
+  const { buckets, policy, source, checkpointDir, cycle, operator } = ctx;
   const first = await cycle();
   assert.equal(first.status, "ok");
   assert.equal(first.lastSequence, source.events.at(-1).sequence);
   assert.equal(first.archivedEvents, source.events.length);
   const before = (await versionsOf(buckets.clinical)).Versions.length;
 
-  // Lose the checkpoint entirely: the deterministic replay finds identical objects and creates no new versions.
+  // Lose the checkpoint entirely. The writer cannot read, so it must NOT trust that an existing key is its own batch.
   const { rm } = await import("node:fs/promises");
   await rm(path.join(checkpointDir, "north.checkpoint.json"));
-  const replay = await cycle();
-  assert.equal(replay.status, "ok");
-  assert.equal(replay.replayedBatches, replay.archivedBatches);
+  const halted = await cycle();
+  assert.equal(halted.status, "reconcile_required");
+  assert.equal(halted.lastSequence, 0, "no progress without operator evidence");
+  assert.equal((await versionsOf(buckets.clinical)).Versions.length, before, "no overwrite, no new version");
+  assert.ok(receiver.received.some((entry) => entry.body.alert === "archive_reconcile_required"));
+  const again = await cycle();
+  assert.equal(again.status, "reconcile_required", "the runtime keeps waiting; it never retries past the uncertainty");
+  // The separate operator identity compares exact versions/hashes/signatures with the source and rebuilds the checkpoint.
+  const reconciled = await reconcileWith(ctx);
+  assert.equal(reconciled.status, "reconciled");
+  assert.equal(reconciled.lastSequence, first.lastSequence);
+  const resumed = await cycle();
+  assert.equal(resumed.status, "ok");
+  assert.equal(resumed.archivedBatches, 0);
   assert.equal((await versionsOf(buckets.clinical)).Versions.length, before);
+  assert.equal((await readCheckpointFile(checkpointDir)).receipts.at(-1).method, "operator_reconcile");
 
-  // A foreign object planted at the NEXT deterministic key (conflict): new events are not overwritten onto it.
-  const store = openStore(source.directory);
-  await store.upsertPatient({ name: "SyntheticLate", species: "dog" }, { actor: { type: "staff", id: "staff-1", clinicId: "north", role: "veterinarian" }, source: "test", requestId: "late-1" });
-  const late = await store.listAuditEvents({ afterSequence: first.lastSequence });
-  await store.close();
-  const checkpoint = JSON.parse(await readFile(path.join(checkpointDir, "north.checkpoint.json"), "utf8"));
-  const nextIndex = checkpoint.classes.clinical.nextBatchIndex;
+  // A foreign object planted at the NEXT deterministic key: the writer halts, reconciliation quarantines, nothing is overwritten.
+  const late = (await appendPatients(source.directory, 1, "SyntheticLate")).filter((e) => e.sequence > first.lastSequence);
+  const nextIndex = (await readCheckpointFile(checkpointDir)).classes.clinical.nextBatchIndex;
   const { batchKey } = await import("../../lib/archive/batch.js");
   const key = batchKey({ prefix: policy.target.prefix, clinicId: "north", archiveClass: "clinical", batchIndex: nextIndex, firstSequence: late[0].sequence, lastSequence: late.at(-1).sequence });
   const root = rawClient("root");
   await root.send(new PutObjectCommand({ Bucket: buckets.clinical, Key: key, Body: "{\"planted\":true}" }));
   root.destroy();
-  const conflict = await cycle();
+  assert.equal((await cycle()).status, "reconcile_required");
+  const conflict = await reconcileWith(ctx);
   assert.equal(conflict.status, "quarantined");
-  assert.equal(conflict.lastSequence, first.lastSequence, "checkpoint never advances past a conflict");
-  const plantedVersions = (await versionsOf(buckets.clinical)).Versions.filter((v) => v.Key === key);
-  assert.equal(plantedVersions.length, 1, "no overwrite/new version on conflict");
-  const alert = receiver.received.find((entry) => entry.body.alert === "archive_integrity_conflict");
-  assert.ok(alert, "conflict alert delivered to the real webhook");
+  assert.equal(conflict.code, "archive_verify_failed");
+  assert.equal((await readCheckpointFile(checkpointDir)).lastSequence, first.lastSequence, "checkpoint never advances past a conflict");
+  assert.equal((await versionsOf(buckets.clinical)).Versions.filter((v) => v.Key === key).length, 1, "no overwrite/new version on conflict");
+  assert.ok(receiver.received.some((entry) => entry.body.alert === "archive_integrity_conflict"), "conflict alert delivered to the real webhook");
   assert.doesNotMatch(JSON.stringify(receiver.received), /SyntheticLate|SyntheticPet|555-0100|SECRET|secret/i);
   const health = await archiveHealth({ store: openStore(source.directory), checkpointDir, clinicId: "north", now: Date.now(), closeStore: true });
   assert.equal(health.status, "quarantined");
   assert.equal(health.pendingEvents, late.length);
-  // Verification of the target flags the foreign object.
   const report = await verifyArchive({ operator, policy, publicKeyPem: keys.publicKeyPem, clinicId: "north" });
   operator.close();
   assert.equal(report.ok, false);
   assert.ok(report.problems.some((p) => p.code === "manifest_unreadable" && p.key === key));
 });
 
-test("archive-provider: a crash after provider ACK and before checkpoint replays without duplicate versions", async (t) => {
-  const { buckets, policy, source, checkpointDir, cycle } = await setup(t, { classes: ["clinical"], patients: 6, security: 0 });
-  const proc = spawn(process.execPath, [CRASH_CHILD, JSON.stringify({ policy, dataDir: source.directory, checkpointDir, privateKeyPem: keys.privateKeyPem })],
-    { stdio: ["ignore", "pipe", "pipe"], env: process.env });
-  let stderr = "";
-  proc.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
-  const [, signal] = await once(proc, "close");
-  assert.equal(signal, "SIGKILL", `child should die after the first ACK: ${stderr}`);
-  const afterCrash = await versionsOf(buckets.clinical);
-  assert.equal(afterCrash.Versions.length, 1, "first batch durably acknowledged by the provider");
-  const files = await readdir(checkpointDir);
-  const stale = files.includes("north.checkpoint.json") ? JSON.parse(await readFile(path.join(checkpointDir, "north.checkpoint.json"), "utf8")).lastSequence : 0;
-  assert.equal(stale, 0, "checkpoint did not advance before the crash");
+test("archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions", async (t) => {
+  const ctx = await setup(t, { classes: ["clinical"], patients: 6, security: 0 });
+  const { buckets, policy, source, checkpointDir, cycle } = ctx;
+  const crashed = await crashChild(ctx, "after-ack");
+  assert.equal(crashed.signal, "SIGKILL", `child should die after the first ACK: ${crashed.stderr}`);
+  assert.equal((await versionsOf(buckets.clinical)).Versions.length, 1, "first batch durably acknowledged by the provider");
+  const stale = await readCheckpointFile(checkpointDir);
+  assert.equal(stale.lastSequence, 0, "checkpoint did not advance before the crash");
+  assert.equal(stale.pending.state, "prepared", "the exact intent was persisted before the send");
 
-  // Restart: the stale lock of the dead process is reclaimed and the same batch is acknowledged, not duplicated.
+  // Restart (stale lock reclaimed): the identical intent is resent, the provider refuses (412) and the writer waits.
+  assert.equal((await cycle()).status, "reconcile_required");
+  assert.equal((await reconcileWith(ctx)).status, "reconciled");
   const resumed = await cycle();
   assert.equal(resumed.status, "ok");
-  assert.equal(resumed.replayedBatches, 1);
   assert.equal(resumed.lastSequence, source.events.at(-1).sequence);
   const after = await versionsOf(buckets.clinical);
   const keysSeen = after.Versions.map((v) => v.Key);
@@ -168,9 +201,52 @@ test("archive-provider: a crash after provider ACK and before checkpoint replays
   assert.equal(after.Versions.length, Math.ceil(source.events.length / policy.batching.maxEvents));
 });
 
+test("archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive", async (t) => {
+  // maxEvents 4 with 3 source events leaves room for new events to change a REBUILT batch's composition and key.
+  const ctx = await setup(t, { classes: ["clinical"], patients: 2, security: 0 });
+  const { buckets, policy, source, checkpointDir, cycle, operator } = ctx;
+  assert.ok(source.events.length < policy.batching.maxEvents);
+
+  // Phase A: SIGKILL right after the provider ACK, then several new same-class events arrive before restart.
+  const afterAck = await crashChild(ctx, "after-ack");
+  assert.equal(afterAck.signal, "SIGKILL", afterAck.stderr);
+  const firstKey = (await versionsOf(buckets.clinical)).Versions.map((v) => v.Key);
+  assert.equal(firstKey.length, 1);
+  await appendPatients(source.directory, 3, "SyntheticNewA");
+  const restart = await cycle();
+  assert.equal(restart.status, "reconcile_required", "uncertain ACK: the identical intent is resent and refused, never rebuilt with new events");
+  assert.deepEqual((await versionsOf(buckets.clinical)).Versions.map((v) => v.Key), firstKey, "no second object re-covering the same events");
+  assert.equal((await reconcileWith(ctx)).status, "reconciled");
+  assert.equal((await cycle()).status, "ok");
+
+  // Phase B: SIGKILL after the intent is persisted but BEFORE the send, then a new event arrives.
+  await appendPatients(source.directory, 2, "SyntheticNewB");
+  const beforeSend = await crashChild(ctx, "before-send");
+  assert.equal(beforeSend.signal, "SIGKILL", beforeSend.stderr);
+  const intent = (await readCheckpointFile(checkpointDir)).pending;
+  assert.equal(intent.state, "prepared");
+  await appendPatients(source.directory, 1, "SyntheticNewC");
+  const resumed = await cycle();
+  assert.equal(resumed.status, "ok");
+  assert.equal(resumed.resentIntents, 1);
+  const keysSeen = (await versionsOf(buckets.clinical)).Versions.map((v) => v.Key);
+  assert.ok(keysSeen.includes(intent.key), "the ORIGINAL intent key/composition was sent, not a rebuilt one");
+  assert.equal(new Set(keysSeen).size, keysSeen.length, "exactly one version per key");
+
+  const reader = openStore(source.directory);
+  const all = await reader.listAuditEvents({ limit: 10000 });
+  await reader.close();
+  const report = await verifyArchive({ operator, policy, publicKeyPem: keys.publicKeyPem, clinicId: "north" });
+  operator.close();
+  assert.deepEqual(report.problems, []);
+  assert.deepEqual(report.eventIds, all.map((e) => e.eventId), "every source event exactly once, in order");
+  assert.equal(new Set(report.eventIds).size, report.eventIds.length, "no duplicate event IDs across objects");
+});
+
 test("archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up", async (t) => {
   const receiver = await alertReceiver(t);
-  const { source, checkpointDir, cycle, buckets } = await setup(t, { classes: ["clinical", "security"], patients: 3, security: 1, alerts: { webhookUrl: receiver.url } });
+  const ctx = await setup(t, { classes: ["clinical", "security"], patients: 3, security: 1, alerts: { webhookUrl: receiver.url } });
+  const { source, checkpointDir, cycle, buckets } = ctx;
   const { container } = fixture();
   assert.equal(docker("pause", container).status, 0);
   let paused = true;
@@ -202,9 +278,21 @@ test("archive-provider: an outage keeps source authority, reports backlog age an
 
   assert.equal(docker("unpause", container).status, 0);
   paused = false;
-  const recovered = await cycle();
+  // A request that timed out while the provider was paused may still be processed after unpause: the outcome is
+  // UNCERTAIN. The runtime resends the identical persisted intent; if the key now exists it waits for the operator.
+  let recovered = await cycle();
+  t.diagnostic(`outage recovery path: ${recovered.status === "reconcile_required" ? "uncertain outcome -> operator reconcile" : "resend created"}`);
+  if (recovered.status === "reconcile_required") {
+    assert.equal((await reconcileWith(ctx)).status, "reconciled");
+    recovered = await cycle();
+  }
   assert.equal(recovered.status, "ok");
-  assert.equal(recovered.archivedEvents, source.events.length + 1);
+  const caughtUp = await archiveHealth({ store: openStore(source.directory), checkpointDir, clinicId: "north", now: Date.now(), closeStore: true });
+  assert.equal(caughtUp.lastAcknowledgedSequence, source.events.length + 1);
+  for (const bucket of Object.values(buckets)) {
+    const keysSeen = ((await versionsOf(bucket)).Versions ?? []).map((v) => v.Key);
+    assert.equal(new Set(keysSeen).size, keysSeen.length, "no duplicate versions after an uncertain outage");
+  }
   const healthy = await archiveHealth({ store: openStore(source.directory), checkpointDir, clinicId: "north", now: Date.now(), alertAfterMs: 200, closeStore: true });
   assert.deepEqual([healthy.status, healthy.pendingEvents, healthy.consecutiveFailures], ["ok", 0, 0]);
   assert.ok((await versionsOf(buckets.security)).Versions.length >= 1);

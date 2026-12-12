@@ -1,0 +1,133 @@
+# #18 follow-up RED 2026-12-12T18:33:18Z HEAD=dedb80b (integrated tree) node=v24.20.0 npm=12.1.0
+$ node --test test/archive-unit.test.js
+✔ archive-unit: draft, unapproved, test-in-production and default-less policies are refused (1.976958ms)
+✔ archive-unit: projection keeps only allowlisted metadata and never copies protected revisions or values (1.348709ms)
+✔ archive-unit: batches are bounded, class-homogeneous and stop at unclassified actions (1.103167ms)
+✔ archive-unit: manifests are deterministic, chained and signed; tampering, reordering, gaps and wrong keys are detected (4.70475ms)
+✔ archive-unit: hold and disposition cases require an enabled policy, two distinct approvers and exact versions (0.632791ms)
+✔ archive-unit: retry backoff is finite and bounded (0.161958ms)
+✖ archive-unit: pre-binding events keep an explicit unbound-legacy null clinic, #21 provenance is kept, other clinics stay refused (0.129ms)
+✖ archive-unit: a pending batch intent is persisted before send and operator reconciliation fails safe (0.296375ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 57.71225
+
+✖ failing tests:
+
+test at test/archive-unit.test.js:201:1
+✖ archive-unit: pre-binding events keep an explicit unbound-legacy null clinic, #21 provenance is kept, other clinics stay refused (0.129ms)
+  Error [ArchiveError]: Archive clinic binding does not match
+    code: 'ARCHIVE_CLINIC_MISMATCH'
+  }
+
+test at test/archive-unit.test.js:238:1
+✖ archive-unit: a pending batch intent is persisted before send and operator reconciliation fails safe (0.296375ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/c3-archive-integrity/lib/archive/reconcile.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/c3-archive-integrity/test/archive-unit.test.js
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-archive-integrity/lib/archive/reconcile.js'
+  }
+$ npm run test:archive
+npm notice run vet-agent-build@1.0.0 test:archive
+npm notice run node scripts/test-archive.js
+[archive-fixture] docker server 29.10.1; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:64676 (container vetscribe-archive-fixture-17a6c33e)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+✔ archive-cli: operator archives, verifies and restores into isolated storage after the source is removed (654.393709ms)
+✔ archive-cli: draft and test-in-production policies are refused before any object is written (254.420042ms)
+✔ archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets (207.656542ms)
+✖ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance (140.324208ms)
+✔ archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes (95.571ms)
+✖ archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object (138.912125ms)
+✖ archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions (113.76175ms)
+✖ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (111.887958ms)
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+✖ archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up (6463.204833ms)
+✔ archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically (79.188792ms)
+✔ archive-provider: version-aware verification flags new versions and delete markers and still reads the original (144.197541ms)
+✔ archive-provider: legal holds and disposition follow approved synthetic cases and provider locks (3606.864625ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 7
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12178.748083
+
+✖ failing tests:
+
+test at test/archive/archive-cli.archive.test.js:198:1
+✖ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance (140.324208ms)
+  AssertionError [ERR_ASSERTION]: archive: ARCHIVE_CLINIC_MISMATCH halted
+  {"status":"halted","code":"ARCHIVE_CLINIC_MISMATCH","archivedBatches":0,"archivedEvents":0,"replayedBatches":0,"lastSequence":0,"attempts":0,"backlog":{"sourceLastSequence":5,"pendingEvents":5,"oldestPendingAgeMs":133}}
+  
+  
+  2 !== 0
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/archive/archive-provider.archive.test.js:127:1
+✖ archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object (138.912125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'failed'
+  - 'reconcile_required'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'reconcile_required',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/archive/archive-provider.archive.test.js:182:1
+✖ archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions (113.76175ms)
+  Error: ENOENT: no such file or directory, open '/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-archive-ckpt-wHEL2Z/north.checkpoint.json'
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-archive-ckpt-wHEL2Z/north.checkpoint.json'
+  }
+
+test at test/archive/archive-provider.archive.test.js:204:1
+✖ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (111.887958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'SIGKILL'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'SIGKILL',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/archive/archive-provider.archive.test.js:248:1
+✖ archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up (6463.204833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'failed' !== 'ok'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'ok',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+[archive-fixture] cleanup: container vetscribe-archive-fixture-17a6c33e removed (with anonymous volumes)

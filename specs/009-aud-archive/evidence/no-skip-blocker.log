@@ -4,7 +4,7 @@ $ DOCKER_HOST=unix:///nonexistent.sock npm run test:archive
 exit=1
 $ node --test test/archive/archive-provider.archive.test.js   # without the runner/fixture
   Error: Archive provider fixture not running: use `npm run test:archive` (no skip fallback)
-ℹ fail 7
+ℹ fail 8
 ℹ pass 0
 ℹ skipped 0
-ℹ tests 7
+ℹ tests 8

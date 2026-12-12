@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { readFile, rm, writeFile, mkdir, stat } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { ListObjectVersionsCommand } from "@aws-sdk/client-s3";
-import { fixture, credentials, credentialEnv, rawClient, provisionBuckets, syntheticPolicy, seedClinic, tempDir } from "./helpers.js";
+import { fixture, credentials, credentialEnv, rawClient, provisionBuckets, syntheticPolicy, seedClinic, tempDir, openStore, staff } from "./helpers.js";
 import { generateSigningKeyPair } from "../../lib/archive/signing.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -29,11 +29,11 @@ async function cli(args, { env = process.env } = {}) {
   return { code, stdout, stderr, json };
 }
 
-async function operatorSetup(t, { policyOverrides = {}, policyFile, classes = ["clinical", "security"], alertFile = true } = {}) {
+async function operatorSetup(t, { policyOverrides = {}, policyFile, classes = ["clinical", "security"], alertFile = true, source: provided } = {}) {
   fixture();
   const buckets = await provisionBuckets(classes);
   const work = await tempDir(t, "vet-archive-e2e-");
-  const source = await seedClinic(t, { patients: 6, security: 2 });
+  const source = provided ?? await seedClinic(t, { patients: 6, security: 2 });
   const keys = generateSigningKeyPair();
   await writeFile(path.join(work, "signing.key.pem"), keys.privateKeyPem, { mode: 0o600 });
   await writeFile(path.join(work, "signing.pub.pem"), keys.publicKeyPem);
@@ -162,4 +162,88 @@ test("archive-cli: an unreachable target exits with backlog status and writes an
   const everything = run.stdout + run.stderr + health.stdout + health.stderr + JSON.stringify(alerts);
   assert.ok(!everything.includes(writer.secretAccessKey) && !everything.includes(writer.accessKeyId), "no credential material");
   assert.doesNotMatch(everything, /SyntheticPet|555-0100|ECONNREFUSED|127\.0\.0\.1:9|\n\s+at /i);
+});
+
+// A real clinic volume first opened by the #25 binding guard BEFORE it is bound (storage.migrate has no clinic),
+// then bound, used, and given #21 retained-history imports, archived and restored through the normal CLIs.
+async function prebindLegacyClinic(t) {
+  const directory = await tempDir(t, "vet-archive-prebind-");
+  await mkdir(path.join(directory, "backups"), { recursive: true });
+  const owner = { name: "Synthetic Owner", phone: "555-0100" };
+  await writeFile(path.join(directory, "patients.json"), JSON.stringify([{ id: "p-0001", name: "SyntheticLegacyCat", species: "cat", owner }]));
+  await writeFile(path.join(directory, "visits.json"), "[]");
+  await writeFile(path.join(directory, "backups", "changes.jsonl"), [
+    { id: "arch0001", at: "2026-01-10T08:00:00.000Z", source: "chat", sessionId: "s", actor: staff, type: "patient", recordId: "p-0001", before: null, after: { id: "p-0001", name: "SyntheticLegacyCat", owner } },
+    { id: "arch0002", at: "2026-01-11T08:00:00.000Z", source: "ui", sessionId: "s", type: "patient", recordId: "p-0001", before: { id: "p-0001", owner: { phone: "555-0199" } }, after: { id: "p-0001", owner, notes: "synthetic legacy clinical note" } },
+  ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+  const store = openStore(directory);
+  // Server startup order: the clinic binding guard reads the binding (creating the authority), THEN the volume is bound.
+  assert.deepEqual(await store.getClinicBinding(), { markerClinicId: null, authorityClinicId: null, bound: false });
+  await store.bindClinic("north");
+  await store.upsertPatient({ name: "SyntheticBoundPet", species: "dog" }, { actor: staff, source: "test", requestId: "bound-1" });
+  await store.close();
+  const imported = await new Promise((resolve) => {
+    const proc = spawn(process.execPath, [path.join(ROOT, "scripts", "legacy-history-import.js"), "apply", "--data-dir", directory, "--clinic-id", "north", "--json"], { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    proc.stdout.setEncoding("utf8").on("data", (chunk) => { out += chunk; });
+    proc.on("close", (code) => resolve({ code, out }));
+  });
+  assert.equal(imported.code, 0, "#21 legacy import applied");
+  const reader = openStore(directory);
+  const events = await reader.listAuditEvents({ limit: 10000 });
+  await reader.close();
+  return { directory, events };
+}
+
+test("archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance", async (t) => {
+  const source = await prebindLegacyClinic(t);
+  assert.equal(source.events[0].action, "storage.migrate");
+  assert.equal(source.events[0].clinicId, null, "pre-binding migration legitimately has no clinic");
+  assert.ok(source.events.some((e) => e.provenance?.kind === "legacy_import"), "#21 imported events present");
+  const { configPath, config, work } = await operatorSetup(t, { source });
+  const expectedIds = source.events.map((e) => e.eventId);
+
+  const run = await cli(["run", "--config", configPath]);
+  assert.equal(run.code, 0, run.stderr + run.stdout);
+  assert.equal(run.json.archivedEvents, expectedIds.length, "the first null-clinic row no longer halts the whole archive");
+
+  // Lost checkpoint: the PutObject-only runtime halts; the operator CLI reconciles with its own identity.
+  await rm(config.checkpointDir, { recursive: true, force: true });
+  const halted = await cli(["run", "--config", configPath]);
+  assert.equal(halted.code, 3, halted.stderr);
+  assert.equal(halted.json.status, "reconcile_required");
+  const writerless = { ...process.env };
+  delete writerless.ARCHIVE_FIXTURE_WRITER_ACCESS_KEY;
+  delete writerless.ARCHIVE_FIXTURE_WRITER_SECRET_KEY;
+  const reconcile = await cli(["reconcile", "--config", configPath], { env: writerless });
+  assert.equal(reconcile.code, 0, reconcile.stderr);
+  assert.equal(reconcile.json.status, "reconciled");
+  assert.equal(reconcile.json.lastSequence, source.events.at(-1).sequence);
+  const resumed = await cli(["run", "--config", configPath]);
+  assert.equal(resumed.code, 0, resumed.stderr);
+  assert.equal(resumed.json.archivedBatches, 0);
+
+  const verify = await cli(["verify", "--config", configPath], { env: writerless });
+  assert.equal(verify.code, 0, verify.stderr + verify.stdout);
+  assert.equal(verify.json.eventCount, expectedIds.length);
+
+  await rm(config.dataDir, { recursive: true, force: true });
+  const destination = path.join(work, "restored");
+  const restore = await cli(["restore", "--config", configPath, "--to", destination], { env: writerless });
+  assert.equal(restore.code, 0, restore.stderr);
+  const report = JSON.parse(await readFile(path.join(destination, "restore-report.json"), "utf8"));
+  assert.deepEqual(report.eventIds, expectedIds);
+  assert.equal(report.unboundLegacyCount, 1);
+  const db = new DatabaseSync(path.join(destination, "restored-audit.sqlite"), { readOnly: true });
+  const rows = db.prepare("SELECT sequence, event_id, clinic_provenance, record FROM archived_events ORDER BY sequence").all();
+  db.close();
+  const records = rows.map((row) => JSON.parse(row.record));
+  assert.deepEqual([records[0].action, records[0].clinicId, rows[0].clinic_provenance], ["storage.migrate", null, "unbound_legacy"]);
+  assert.ok(records.slice(1).every((r) => r.clinicId === "north" && r.clinicProvenance === "bound"), "no other event lost its clinic");
+  const importedRecords = records.filter((r) => r.provenance?.kind === "legacy_import");
+  assert.ok(importedRecords.length >= 1);
+  assert.ok(importedRecords.every((r) => r.timestamp.startsWith("2026-01-1")), "original source time kept; import time only in provenance");
+  assert.ok(records.some((r) => r.action === "storage.legacy_import" && r.provenance?.kind === "legacy_import_run"));
+  const restoredBytes = (await readFile(path.join(destination, "restored-audit.sqlite"))).toString("latin1") + JSON.stringify(report);
+  assert.doesNotMatch(restoredBytes, /SyntheticLegacyCat|SyntheticBoundPet|Synthetic Owner|555-01|synthetic legacy clinical note|protectedRevisionRef/);
 });

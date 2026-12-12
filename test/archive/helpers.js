@@ -38,8 +38,8 @@ export const docker = (...args) => spawnSync("docker", args, { encoding: "utf8" 
 const bucketPolicy = (bucket) => {
   const principal = (role) => ({ AWS: [credentials(role).accessKeyId] });
   return JSON.stringify({ Version: "2012-10-17", Statement: [
-    // Runtime writer: conditional put plus read-back of a key for idempotent compare. No list/version/delete/lock/hold/policy.
-    { Sid: "WriterAppend", Effect: "Allow", Principal: principal("writer"), Action: ["s3:PutObject", "s3:GetObject"], Resource: [`arn:aws:s3:::${bucket}/*`] },
+    // Runtime writer: append-only conditional put. No read, list, version, delete, lock, hold or policy capability.
+    { Sid: "WriterAppend", Effect: "Allow", Principal: principal("writer"), Action: ["s3:PutObject"], Resource: [`arn:aws:s3:::${bucket}/*`] },
     // Verifier/restore operator: read-only, version aware.
     { Sid: "VerifierObjects", Effect: "Allow", Principal: principal("verifier"), Action: ["s3:GetObject", "s3:GetObjectVersion", "s3:GetObjectRetention", "s3:GetObjectLegalHold"], Resource: [`arn:aws:s3:::${bucket}/*`] },
     { Sid: "VerifierBucket", Effect: "Allow", Principal: principal("verifier"), Action: ["s3:ListBucket", "s3:ListBucketVersions", "s3:GetBucketObjectLockConfiguration", "s3:GetBucketVersioning"], Resource: [`arn:aws:s3:::${bucket}`] },
@@ -83,6 +83,7 @@ export function syntheticPolicy(buckets, overrides = {}) {
       { match: "storage.migrate", class: "clinical" },
       { match: "patient.*", class: "clinical" },
       { match: "visit.*", class: "clinical" },
+      { match: "storage.legacy_import", class: "clinical" },
       { match: "auth.*", class: "security" },
     ].filter((rule) => buckets[rule.class]),
     batching: { maxEvents: 4, maxBytes: 65536 },

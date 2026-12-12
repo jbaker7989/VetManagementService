@@ -14,8 +14,10 @@ draft proposal read. Ownership: new files under `lib/archive/`, `scripts/archive
 the clinic store with `createStore` and never writes to it.
 
 ### Archive transport port (`lib/archive/port.js`)
-Writer capability (runtime): `appendIfAbsent({ archiveClass, key, body, sha256 }) -> { status: "created"|"exists-identical", versionId }`
-or throws `ArchiveError` (`ARCHIVE_CONFLICT`, `ARCHIVE_UNAVAILABLE`, `ARCHIVE_DENIED`).
+Writer capability (runtime, PutObject only): `appendIfAbsent({ archiveClass, key, body, sha256 }) -> { status: "created", versionId }`
+or throws `ArchiveError` (`ARCHIVE_EXISTS` on 412 — never read or trusted, `ARCHIVE_UNAVAILABLE` (outcome may be uncertain), `ARCHIVE_DENIED`).
+Reconcile (operator, read-only): `reconcileArchive({ operator, store, policy, publicKeyPem, clinicId, checkpointDir, alerts })` ->
+`{ status: "reconciled"|"retry"|"unchanged"|"quarantined"|"refused" }`; pure decision `planReconcile({ state, report, sourceHash })`.
 Operator capability (verifier/restore): `listInventory(archiveClass) -> { versions:[{key,versionId,isLatest,size}], deleteMarkers:[{key,versionId}] }`,
 `readVersion({archiveClass,key,versionId}) -> { body, retention:{mode,retainUntil}|null, legalHold:"ON"|"OFF"|null }`,
 `verifyLock(archiveClass) -> { enabled, mode, days, versioning }`.
@@ -26,10 +28,11 @@ S3 implementation: `lib/archive/s3Transport.js` (AWS SDK v3, path-style optional
 ### Object key layout
 `<prefix>/clinics/<clinicId>/<class>/batches/<batchIndex:12>-<firstSeq:15>-<lastSeq:15>.json` (deterministic).
 
-### Batch manifest (`vetscribe.audit-archive.batch`, formatVersion 1) — canonical JSON (sorted keys)
+### Batch manifest (`vetscribe.audit-archive.batch`, formatVersion 2) — canonical JSON (sorted keys)
 `{ format, formatVersion, clinicId, archiveClass, policyVersion, batchIndex, previousBatchHash, firstSequence, lastSequence,
 eventCount, events:[{ sequence, eventId, eventHash, chainHash, record }], batchHash, signature:{ alg:"ed25519", keyId, value } }`.
-`record` = allowlisted projection (`schemaVersion,eventId,sequence,timestamp,clinicId,actor,action,target,scope,outcome,requestId,causationId,runId,initiator,reviewer,metadata,hasProtectedRevision`).
+`record` = allowlisted projection (`schemaVersion,eventId,sequence,timestamp,clinicId,clinicProvenance,actor,action,target,scope,outcome,requestId,causationId,runId,initiator,reviewer,metadata,hasProtectedRevision,provenance?`).
+`clinicProvenance` is `bound` (record clinicId = manifest clinicId) or `unbound_legacy` (record clinicId = null, committed before binding).
 `eventHash = sha256(canonical(record))`; `chainHash_i = sha256(chainHash_{i-1} + ":" + eventHash_i)`, seeded by `previousBatchHash`
 (`"genesis"` for batch 0 of a class); `batchHash = sha256(canonical(manifest without batchHash/signature))`;
 `signature = Ed25519(batchHash)`. No wall-clock field, so replay is byte-identical.
@@ -38,7 +41,9 @@ eventCount, events:[{ sequence, eventId, eventHash, chainHash, record }], batchH
 One JSON file per clinic in a dedicated directory, atomically replaced (tmp + fsync + rename + dir fsync), plus an exclusive
 `archiver.lock` (O_EXCL, stale lock reclaimed only if its pid is dead). Fields: `format, clinicId, policyVersion, lastSequence,
 eventCount, classes{cls:{nextBatchIndex,lastBatchHash}}, recent[]` (last 200 acknowledged batches with key/versionId/batchHash),
-`quarantine[]`, `failures{consecutive,lastCode,lastAt}`.
+`quarantine[]`, `failures{consecutive,lastCode,lastAt}`, `pending{state:prepared|reconcile_required,key,archiveClass,batchIndex,previousBatchHash,batchHash,sha256,firstSequence,lastSequence,eventCount}|null`,
+`receipts[]` (operator reconcile receipts). Exact pending bytes live in `<clinic>.pending-batch.json` (fsynced before the intent commit);
+if missing, the intent is rebuilt from its exact source range and accepted only if its sha256 matches.
 
 ### Policy (`lib/archive/policy.js`)
 `{ policyFormat:1, policyVersion, status: draft|test|approved, environment: test|production, synthetic?, approval?{approvedBy,approvedAt,reference},
@@ -61,4 +66,4 @@ named in the config; exit codes 0 ok, 2 refused (policy/clinic), 3 integrity fai
 
 ## Rollback
 Purely additive files; removing `lib/archive`, the script and dependency restores prior behaviour. The checkpoint journal is
-outside the authority volume; deleting it only causes a deterministic replay (existing identical objects are acknowledged).
+outside the authority volume; deleting it makes the next run halt in `reconcile_required`; operator `reconcile` rebuilds it from the verified archive.

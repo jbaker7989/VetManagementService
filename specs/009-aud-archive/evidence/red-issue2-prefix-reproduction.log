@@ -1,0 +1,34 @@
+# #18 issue-2 RED reproduction against PRE-FIX lib/archive (dedb80b) with the new regression test, 2026-12-12T18:37:02Z
+$ npm run test:archive -- --test-name-pattern="persisted batch intent"   # in a detached dedb80b worktree with the new tests copied in
+[archive-fixture] docker server 29.10.1; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:65482 (container vetscribe-archive-fixture-421907d8)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+✔ test/archive/archive-cli.archive.test.js (88.720208ms)
+✖ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (174.461583ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 346.28275
+
+✖ failing tests:
+
+test at test/archive/archive-provider.archive.test.js:204:1
+✖ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (174.461583ms)
+  AssertionError [ERR_ASSERTION]: uncertain ACK: the identical intent is resent and refused, never rebuilt with new events
+  + actual - expected
+  
+  + 'ok'
+  - 'reconcile_required'
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'ok',
+    expected: 'reconcile_required',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+[archive-fixture] cleanup: container vetscribe-archive-fixture-421907d8 removed (with anonymous volumes)

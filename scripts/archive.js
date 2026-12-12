@@ -19,12 +19,15 @@ import { buildAlert, createAlertSink } from "../lib/archive/alerts.js";
 import { runArchiveCycle, archiveHealth } from "../lib/archive/delivery.js";
 import { verifyArchive } from "../lib/archive/verify.js";
 import { restoreArchive } from "../lib/archive/restore.js";
+import { reconcileArchive } from "../lib/archive/reconcile.js";
 import { applyLegalHold, executeDisposition } from "../lib/archive/holds.js";
 
 const USAGE = `Usage: node scripts/archive.js <command> --config <archive.config.json> [options]
   policy-check                       validate the policy and whether it may be activated here
   run                                archive committed events (one bounded cycle)
   health                             backlog/acknowledged sequence/failure state (read-only)
+  reconcile                          operator-only: verify the archive against the source and the pending intent,
+                                     then advance the checkpoint (or allow a resend); never uses writer credentials
   verify                             version-aware integrity verification (operator identity)
   restore --to <empty-dir>           verify, then restore into an isolated new store (operator identity)
   hold apply|release --case <file>   legal hold on exact versions for an approved case (hold identity)
@@ -93,7 +96,7 @@ async function main() {
     options: { config: { type: "string" }, to: { type: "string" }, case: { type: "string" }, manifest: { type: "string" } },
   });
   const [command, sub] = positionals;
-  if (!command || !["policy-check", "run", "health", "verify", "restore", "hold", "dispose"].includes(command)) {
+  if (!command || !["policy-check", "run", "health", "reconcile", "verify", "restore", "hold", "dispose"].includes(command)) {
     process.stderr.write(`${USAGE}\n`);
     process.exitCode = EXIT.usage;
     return;
@@ -128,10 +131,11 @@ async function main() {
     try {
       const result = await runArchiveCycle({ store, policy, clinicId: config.clinicId, writer, checkpointDir: config.checkpointDir, signer, alerts, nodeEnv });
       out({ status: result.status, code: result.code ?? null, archivedBatches: result.archivedBatches, archivedEvents: result.archivedEvents,
-        replayedBatches: result.replayedBatches, lastSequence: result.lastSequence, attempts: result.attempts, backlog: result.backlog ?? null });
+        resentIntents: result.resentIntents, lastSequence: result.lastSequence, attempts: result.attempts, backlog: result.backlog ?? null });
       if (result.status === "ok") return;
       const exit = result.status === "refused" || result.code === "ARCHIVE_CLINIC_MISMATCH" ? EXIT.refused
-        : result.status === "quarantined" || ["ARCHIVE_EVENT_INVALID", "ARCHIVE_SOURCE_GAP"].includes(result.code) ? EXIT.integrity : EXIT.unavailable;
+        : result.status === "quarantined" || result.status === "reconcile_required" || ["ARCHIVE_EVENT_INVALID", "ARCHIVE_SOURCE_GAP", "ARCHIVE_CHECKPOINT_INVALID"].includes(result.code)
+          ? EXIT.integrity : EXIT.unavailable;
       return fail(result.code ?? "ARCHIVE_ERROR", exit, result.status);
     } finally {
       writer.close();
@@ -143,7 +147,21 @@ async function main() {
     const health = await archiveHealth({ store: openSource(config), checkpointDir: config.checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs, closeStore: true });
     out(health);
     if (health.status === "ok") return;
-    return fail(health.lastFailureCode ?? "ARCHIVE_BACKLOG", health.status === "quarantined" ? EXIT.integrity : EXIT.unavailable, health.status);
+    return fail(health.lastFailureCode ?? "ARCHIVE_BACKLOG", ["quarantined", "reconcile_required"].includes(health.status) ? EXIT.integrity : EXIT.unavailable, health.status);
+  }
+
+  if (command === "reconcile") {
+    const operator = createOperatorTransport({ policy, credentials: credentialsFor(config, "operator"), requestTimeoutMs: config.requestTimeoutMs });
+    try {
+      const result = await reconcileArchive({ operator, store: openSource(config), closeStore: true, policy, publicKeyPem, clinicId: config.clinicId,
+        checkpointDir: config.checkpointDir, alerts, nodeEnv });
+      out(result);
+      if (result.status === "refused") return fail(result.code, EXIT.refused);
+      if (result.status === "quarantined") return fail(result.code, EXIT.integrity, "quarantined");
+      return;
+    } finally {
+      operator.close();
+    }
   }
 
   if (command === "verify" || command === "restore") {

@@ -2,9 +2,15 @@
 
 ## Verdict
 
-- Lane software requirements SW-1..SW-13 (spec.md) are implemented and covered by 16 new tests (6 unit, 7 real-provider
-  integration, 3 CLI E2E), all passing against a real local S3-compatible Object Lock provider and the real
-  node:sqlite clinic authority.
+- Lane software requirements SW-1..SW-13 (spec.md) are implemented and covered by 20 tests (8 unit, 8 real-provider
+  integration, 4 CLI E2E), all passing against a real local S3-compatible Object Lock provider and the real
+  node:sqlite clinic authority, on the integrated tree (base dedb80b: #24 + #18 + #21).
+- Follow-up (coordinator task_ccf88c98dd1d) fixed three defects, tests first: (1) the runtime writer had `s3:GetObject`
+  read-back, which weakened the append-only contract. It is now PutObject-only, and an existing key or uncertain outcome
+  goes through operator `reconcile`. (2) After a crash, an unacknowledged batch was rebuilt from current source and could
+  change composition/key, duplicating events across objects. The exact intent and bytes are now persisted before send and
+  resent verbatim. (3) The real #25 startup order commits a null-clinic `storage.migrate` that halted every real clinic
+  archive. Such events are now archived as `unbound_legacy` with `clinicId: null`, and #21 provenance is kept.
 - **Issue ACs are NOT satisfied for production**:
   - AC1 requires an *actual independent* immutable target. None is approved or provisioned; the Docker fixture shares
     this host and cannot survive host loss.
@@ -26,8 +32,14 @@ provider `versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b38
 | `node --test test/archive-unit.test.js` | 6 tests, 6 pass, 0 fail, 0 skipped | evidence/green-archive.log |
 | `npm run test:archive` | 10 tests, 10 pass, 0 fail, 0 skipped; container removed, 0 fixture containers left | evidence/green-archive.log |
 | `npm test` (full Node suite, includes archive unit) | 252 tests, 252 pass, 0 fail, 0 skipped | evidence/full-node-suite.log |
+| FOLLOW-UP RED (base dedb80b + new tests): `node --test test/archive-unit.test.js` | 8 tests: 6 pass, 2 fail (`ARCHIVE_CLINIC_MISMATCH` on null-clinic migrate; `reconcile.js` missing) | evidence/red-followup.log |
+| FOLLOW-UP RED: `npm run test:archive` | 12 tests: 7 pass, 5 fail (null-clinic halt; writer 412 -> `failed` not `reconcile_required`; no persisted intent; no before-send window; outage resend after uncertain landing -> `failed`) | evidence/red-followup.log |
+| FOLLOW-UP RED issue 2 against pre-fix lib (detached dedb80b worktree + new test) | fail: restart after SIGKILL-after-ACK + 3 new events returned `ok` (rebuilt batch 1..4 over acknowledged events) instead of `reconcile_required` | evidence/red-issue2-prefix-reproduction.log |
+| FOLLOW-UP GREEN `node --test test/archive-unit.test.js` | 8 tests, 8 pass, 0 fail, 0 skipped | evidence/green-followup.log |
+| FOLLOW-UP GREEN `npm run test:archive` | 12 tests, 12 pass, 0 fail, 0 skipped; 0 fixture containers left; outage took the uncertain-outcome -> reconcile path | evidence/green-followup.log |
+| FOLLOW-UP `npm test` (integrated full Node suite) | 278 tests, 278 pass, 0 fail, 0 skipped | evidence/full-node-suite-followup.log |
 | `DOCKER_HOST=unix:///nonexistent.sock npm run test:archive` | exit 1, `BLOCKER: Docker daemon unavailable ... NOT skipped` | evidence/no-skip-blocker.log |
-| provider tests without runner | 7 fail with "fixture not running (no skip fallback)", 0 skipped | evidence/no-skip-blocker.log |
+| provider tests without runner | 8 fail with "fixture not running (no skip fallback)", 0 skipped | evidence/no-skip-blocker.log |
 
 `npm run test:archive` is self-contained: it builds `test/archive/fixture/Dockerfile`, starts one container with random
 synthetic root credentials on a random loopback port, creates four separate users (writer, verifier, hold, disposer),
@@ -44,9 +56,12 @@ The images `versity/versitygw:v1.12.0` and `vetscribe-archive-fixture:test` rema
 | archive-unit: manifests are deterministic, chained and signed; tampering, reordering, gaps and wrong keys are detected | unit | 2, 3 | AC2 |
 | archive-unit: hold and disposition cases require an enabled policy, two distinct approvers and exact versions | unit | 12 | AC3 (software) |
 | archive-unit: retry backoff is finite and bounded | unit | 8 | AC2 |
+| archive-unit: pre-binding events keep an explicit unbound-legacy null clinic, #21 provenance is kept, other clinics stay refused | unit | 1, 6 | AC1, AC2 |
+| archive-unit: a pending batch intent is persisted before send and operator reconciliation fails safe | unit | 4, 5 | AC1, AC2 |
 | archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes | integration (real provider, 13 real 403s) | 9 | AC1 (adapter) |
-| archive-provider: append-if-absent replays identical batches and quarantines a conflicting object without overwrite | integration (provider + SQLite + webhook) | 4, 5, 8 | AC1, AC2 |
-| archive-provider: a crash after provider ACK and before checkpoint replays without duplicate versions | integration (SIGKILLed child process) | 5 | AC1, AC2 |
+| archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object | integration (provider + SQLite + webhook) | 4, 5, 8, 9 | AC1, AC2 |
+| archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions | integration (SIGKILLed child process) | 5 | AC1, AC2 |
+| archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive | integration (2x SIGKILL + new source events) | 5 | AC1, AC2 |
 | archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up | integration (`docker pause`, real webhook) | 7, 8 | AC2 |
 | archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically | integration (SQLite) | 6, 7 | AC1, AC2 |
 | archive-provider: version-aware verification flags new versions and delete markers and still reads the original | integration (provider) | 3 | AC2 |
@@ -54,6 +69,7 @@ The images `versity/versitygw:v1.12.0` and `vetscribe-archive-fixture:test` rema
 | archive-cli: operator archives, verifies and restores into isolated storage after the source is removed | E2E (CLI) | 1-5, 10 | AC1, AC2 |
 | archive-cli: draft and test-in-production policies are refused before any object is written | E2E (CLI) | 11, 13 | AC3 |
 | archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets | E2E (CLI) | 7, 8 | AC2 |
+| archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance | E2E (store guard order, #21 import CLI, archive CLI incl. `reconcile` without writer credentials) | 1, 4, 6, 10 | AC1, AC2 |
 
 ## Changes to tests after RED (before GREEN), recorded honestly
 
@@ -63,12 +79,20 @@ The images `versity/versitygw:v1.12.0` and `vetscribe-archive-fixture:test` rema
    creates now omit `id`.
 3. CLI E2E: the "no stack trace" regex `/stack/i` matched `lastAcknowledgedSequence`; replaced with a stack-frame
    pattern plus an endpoint check. No production behaviour was relaxed for any of these.
+4. Follow-up: the outage test now accepts the uncertain-outcome path (`reconcile_required` -> operator reconcile -> ok).
+   The first follow-up RED run showed a send that timed out during `docker pause` landing after unpause. That is
+   a genuine uncertain ACK, so the test was corrected to the safe contract and now also asserts one version per key.
+   The test reports which path ran (GREEN: reconcile path). The issue-2 regression was reordered (after-ACK phase
+   first) so the defect could be reproduced against the pre-fix library.
 
 ## Limitations
 
 - Fixture is on the developer host: not host-loss-independent, not AWS S3, no KMS/replication/CloudTrail. AWS-specific
   behaviours (e.g. `s3:if-none-match` policy condition keys, IAM session policies) are untested.
-- Writer read-back permission is a deviation from the draft proposal pending approval (clarify.md item 3).
+- Writer is PutObject-only. An existing key, a timeout during send or a crash after ACK therefore needs an operator
+  `reconcile` run with the separate identity before the runtime continues. This is deliberate fail-safe behaviour.
+- The reconcile receipt is recorded in the runtime-host checkpoint and is not separately signed. The archive itself stays
+  the authority, and `verify` re-checks it independently.
 - Unconditional puts by any identity holding `PutObject` can add new versions; Object Lock cannot prevent that.
   Verification detects it (`extra_version`).
 - Restore produces an isolated verified store; rebuilding the searchable history projection is not implemented.
