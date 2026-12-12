@@ -586,6 +586,10 @@ export function createApp({
 
   // #17 background hooks (start()) verify the clinic binding through the same guard before writing evidence.
   app.locals.ensureClinicBinding = ensureClinicBinding;
+  // Startup recovery must never close this app's own in-progress turn runs or pending proposals: the
+  // listener accepts requests while recovery is still running.
+  app.locals.isWorkflowLive = ({ runId, proposalId } = {}) =>
+    Boolean((runId && turnWorkflow.isActiveRun(runId)) || (proposalId && approvals.describe?.(proposalId)));
   return app;
 }
 
@@ -634,7 +638,7 @@ export function start({
     await app.locals.ensureClinicBinding();
     await recoverInterruptedWorkflows({
       dataStore: store, actor: recoveryActor, sources: ["chat", "intake"], diagnostics: logError,
-      isLive: ({ runId, proposalId }) => Boolean((runId && agentWorkflow.isActiveRun(runId)) || (proposalId && approvalGate.describe(proposalId))),
+      isLive: (work) => app.locals.isWorkflowLive(work) || Boolean(work.runId && agentWorkflow.isActiveRun(work.runId)),
     });
     await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
   })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));

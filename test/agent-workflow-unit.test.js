@@ -124,13 +124,13 @@ test("17 unit AC1: disclosure commits the actual bounded scope before returning 
 
 test("17 unit AC3: delivery planning retries only unresolved recipients and never reports unknown as delivered", () => {
   const intent = { recipientIds: ["r-1", "r-2", "r-3"] };
-  assert.deepEqual(planDelivery({ intent, attempts: [], outcomes: [] }), { status: "pending", delivered: [], remaining: ["r-1", "r-2", "r-3"], unknownAttempts: [], nextAttempt: 1 });
+  assert.deepEqual(planDelivery({ intent, attempts: [], outcomes: [] }), { status: "pending", delivered: [], remaining: ["r-1", "r-2", "r-3"], unknownAttempts: [], openAttempts: [], nextAttempt: 1 });
   const partial = planDelivery({
     intent,
     attempts: [{ attempt: 1 }],
     outcomes: [{ attempt: 1, delivery: "partial", deliveredIds: ["r-1"] }],
   });
-  assert.deepEqual(partial, { status: "partial", delivered: ["r-1"], remaining: ["r-2", "r-3"], unknownAttempts: [], nextAttempt: 2 });
+  assert.deepEqual(partial, { status: "partial", delivered: ["r-1"], remaining: ["r-2", "r-3"], unknownAttempts: [], openAttempts: [], nextAttempt: 2 });
   const crashed = planDelivery({ intent, attempts: [{ attempt: 1 }, { attempt: 2 }], outcomes: [{ attempt: 1, delivery: "partial", deliveredIds: ["r-1"] }] });
   assert.equal(crashed.status, "unknown", "an attempt without an outcome is unknown, never delivered");
   assert.deepEqual(crashed.unknownAttempts, [2]);

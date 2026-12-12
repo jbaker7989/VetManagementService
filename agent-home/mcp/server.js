@@ -75,6 +75,9 @@ const inputError = (message) => Object.assign(new Error(message), { status: 400 
 
 // Durable tool call: start event first, then the operation; an unrecorded failure is recorded here.
 async function traced(tool, fn) {
+  // #25: without a configured clinic another process may bind this volume after startup, so the guard
+  // runs again before every call (as server.js does); a bound volume is never served anonymously.
+  if (!identity.clinicId) await assertClinicConfiguration({ dataStore: store, clinicId: null });
   const operation = await workflow.toolStart(mcpRun, { tool });
   try {
     return await fn(operation);
