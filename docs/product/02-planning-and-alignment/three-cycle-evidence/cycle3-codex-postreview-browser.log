@@ -1,0 +1,34 @@
+npm notice run vet-agent-build@1.0.0 test:browser
+npm notice run node --test test/browser/*.browser.test.js
+{"ts":"2026-12-12T18:57:24.393Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:24.394Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:24.401Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:24.496Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:24.505Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:24.510Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:25.193Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Chromium loads same-origin clinic data and protects it from another local origin (3190.775792ms)
+✔ Chromium lets staff manually retry a failed integration approval (1018.609375ms)
+✔ Chromium recovers an expired review session discovered by poll (832.121875ms)
+✔ Chromium recovers an expired review session discovered by decision (887.849125ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (1542.724416ms)
+✔ a completed decision invalidates an older pending-list response (1694.816ms)
+✔ a late upload preview cannot restore an expired session or expose confirmation (683.247083ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (598.472166ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (662.602083ms)
+{"ts":"2026-12-12T18:57:33.867Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:33.868Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:33.870Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:33.881Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:33.962Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:33.964Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:57:33.965Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Chromium loads more than 100 real clinic patients through the paged API (798.61575ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14532.765209
