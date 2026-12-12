@@ -289,30 +289,35 @@ For details, see [`docs/devops/`](docs/devops/): feature spec and architecture, 
 
 ## Backups and recovery
 
-Every change to `patients.json` or `visits.json` (from approved chat/intake actions,
-confirmed uploads, or MCP writes) triggers a point-in-time snapshot of both files.
-The running server also snapshots hourly if anything changed. Snapshots and an
-append-only change log (`changes.jsonl`: id, timestamp, source, session id, record
-id, before/after state) live in `agent-home/memory/backups/`, which is git-ignored.
-Data files are written atomically (temp file + rename), so crashes cannot leave a
-half-written file. Environment variables (see above) control:
+Clinic data is stored in a transactional datastore, `agent-home/memory/vetscribe.sqlite`
+(Node 24 `node:sqlite`). Each change to a patient or visit commits the record, a protected
+before/after revision and a versioned audit event together in one transaction, or commits none
+of them. `patients.json` and `visits.json` are kept up to date as compatibility exports, and
+existing JSON data is validated and imported automatically the first time the store opens. Every
+change also triggers a point-in-time snapshot in `agent-home/memory/backups/` (git-ignored), plus
+hourly snapshots if anything changed. Environment variables (see above) control:
 - `BACKUP_MAX_SNAPSHOTS` (default 100): oldest snapshots pruned when this limit is reached
-- `BACKUP_MAX_CHANGES` (default 5000): when the change log reaches this size, it rotates
-  to `changes.1.jsonl` and a new `changes.jsonl` is started
+- `BACKUP_MAX_CHANGES` (default 5000): when the `changes.jsonl` export reaches this size it rotates
+  to `changes.1.jsonl` (the datastore keeps every revision and event)
 - `BACKUP_INTERVAL_MS` (default 3600000 / 1 hour): how often the server takes a scheduled
   snapshot if anything changed
 
 To recover, **stop the server first**, then use the admin script (not available
 over HTTP). Each restore or revert saves a safety snapshot of the current state
-first, so it can itself be undone:
+first, so it can itself be undone, and is recorded as an audit event:
 
 ```bash
 npm run restore -- list-snapshots          # id, time, trigger, record counts
-npm run restore -- list-changes            # id, time, source, session, record
-npm run restore -- restore <snapshot-id>   # replace both data files from a snapshot
+npm run restore -- list-changes            # id, time, source, session, audit event, record
+npm run restore -- restore <snapshot-id>   # replace both collections from a snapshot
 npm run restore -- revert <change-id>      # undo one change; refuses if the record
                                            # changed since, unless --force is added
+npm run restore -- export-events           # audit events as NDJSON (dedupe by eventId)
+npm run restore -- verify                  # integrity, clinic binding and audit health
 ```
+
+See [docs/devops/storage-authority.md](docs/devops/storage-authority.md) for crash consistency,
+migration and rollback details.
 
 ## Testing
 

@@ -5,3 +5,5 @@ dist/
 agent-home/sessions/
 agent-home/memory/backups/
 agent-home/.DS_Store
+agent-home/memory/vetscribe.sqlite*
+agent-home/memory/.storage-authority

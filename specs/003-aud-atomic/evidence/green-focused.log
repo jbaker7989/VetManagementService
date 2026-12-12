@@ -1,0 +1,35 @@
+v24.20.0
+12.1.0
+$ node --test test/audit-events.test.js test/storage-authority.test.js test/storage-e2e.test.js
+✔ #15 unit 15-B: buildAuditEvent creates a versioned envelope with stable IDs and explicit identities (3.200708ms)
+✔ #15 unit 15-B: metadata allowlist rejects values, unknown keys and nested objects (0.920541ms)
+✔ #15 unit 15-B: public input cannot set server fields, invalid actions, clinic mismatches or unbounded scopes (1.618125ms)
+✔ #15 unit 15-B/C: changed field names carry no values and fingerprints are key-order stable (0.828042ms)
+storage: compatibility projection deferred (EISDIR)
+✔ #15 integration 15-A RED reproduction: an evidence append failure never leaves a partial clinical mutation (12.629917ms)
+✔ #15 integration 15-A: a real audit-table insert failure rolls the clinical mutation back across restart (83.897709ms)
+✔ #15 integration 15-B: committed mutation event is allowlisted and references a protected revision (15.806583ms)
+✔ #15 integration 15-C: concurrent writers in separate processes preserve every operation with unique ordered events (103.948542ms)
+✔ #15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart (84.271958ms)
+✔ #15 integration 15-A/C/D: process termination before and after COMMIT recovers consistently on restart (250.619ms)
+✔ #15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON (5.80175ms)
+▶ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair
+  ✔ truncated JSON (3.81925ms)
+  ✔ malformed row (3.883292ms)
+  ✔ duplicate id (3.578125ms)
+  ✔ malformed change log (5.533833ms)
+✔ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair (19.608458ms)
+✔ #15 integration 15-B: public appendAuditEvent is a durable boundary that rejects mismatches and values; health fails closed (9.575333ms)
+✔ #15 e2e 15-A/B/C: HTTP assignment commits visit and event together; restart and CLI export observe the same event (165.460292ms)
+intake: created patient p-0001 (row 1)
+intake: created patient p-0002 (row 2)
+✔ #15 e2e 15-A/B: HTTP structured upload confirm commits every patient with its own event (12.819416ms)
+✔ #15 e2e 15-D: CLI restore and revert route through the authority, retain the audit chain and refuse foreign clinics (178.345083ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 770.65225

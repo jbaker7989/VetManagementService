@@ -98,7 +98,7 @@ If the image was pruned, log in with `docker login ghcr.io` (a PAT with `read:pa
 
 ## Backup and restore of `agent-home/memory`
 
-Patient and visit data (`patients.json`, `visits.json`) and the app's own `backups/` directory live in the named volume `vet-agent_vet-memory`. Backups contain patient data: store and transfer them accordingly.
+Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are compatibility projections, and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
 
 The app already snapshots the data on every change and hourly (`BACKUP_INTERVAL_MS`), keeps the newest `BACKUP_MAX_SNAPSHOTS` (100), and takes a final snapshot on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
 
@@ -138,7 +138,7 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app node scripts/
 docker compose -f docker-compose.deploy.yml up -d --wait
 ```
 
-Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
+Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
 ## Secret rotation
 
@@ -153,7 +153,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 
 ## Constraints
 
-- **Single replica.** State is JSON files on one named volume, written atomically but with no cross-process locking. Never run two app containers on the same volume or scale the service.
+- **Single replica.** State is one SQLite datastore on one named volume. Processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but never run two app containers on the same volume or scale the service.
 - **Image size.** About 566 MB against a 650 MB budget, enforced by `npm run test:docker`. The original 200 MB target was dropped as unachievable with the `node:24-slim` base plus the app's production dependencies.
 - Downtime during a deploy is the container restart (a few seconds); `up -d --wait` returns once the healthcheck passes.
 

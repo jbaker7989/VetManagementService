@@ -4,6 +4,12 @@ import path from "node:path";
 import { unlink, writeFile } from "node:fs/promises";
 import { createApp } from "../server.js";
 import { createTempStore } from "./helpers/app.js";
+import { DatabaseSync } from "node:sqlite";
+import { AUTHORITY_FILE } from "../lib/store.js";
+
+// #15: after the one-time validated import, the transactional datastore is the authority and the JSON
+// files are compatibility projections. Readiness guarantees are therefore exercised against authority rows.
+const authorityRows = (temp) => new DatabaseSync(path.join(path.dirname(temp.patientsPath), AUTHORITY_FILE));
 import { once } from "node:events";
 import { request } from "node:http";
 
@@ -62,12 +68,25 @@ test("readiness accepts fresh storage and rejects incorrect collection shapes an
   await unlink(temp.patientsPath);
   await unlink(temp.visitsPath);
   assert.equal((await ready()).status, 200);
-  await writeFile(temp.patientsPath, "{}");
-  assert.equal((await ready()).status, 503);
-  await writeFile(temp.patientsPath, "[]");
+  const db = authorityRows(temp);
+  db.prepare("INSERT INTO records (collection, id, position, data) VALUES ('patients', 'p-bad', 99, '[]')").run();
+  assert.equal((await ready()).status, 503, "a stored row with the wrong shape fails readiness");
+  db.prepare("DELETE FROM records WHERE id = 'p-bad'").run();
+  db.close();
+  assert.equal((await ready()).status, 200);
   await writeFile(path.join(path.dirname(temp.patientsPath), "backups"), "not a directory");
   assert.equal((await ready()).status, 503);
   assert.equal((await fetch(`${running.url}/livez`)).status, 200);
+
+  // Legacy input with the wrong collection shape is rejected before any import.
+  const legacy = await createTempStore();
+  t.after(() => legacy.close());
+  await writeFile(legacy.patientsPath, "{}");
+  const legacyApp = await serve(createApp({ dataStore: legacy.store }));
+  t.after(() => legacyApp.close());
+  assert.equal((await fetch(`${legacyApp.url}/readyz`)).status, 503);
+  await writeFile(legacy.patientsPath, "[]");
+  assert.equal((await fetch(`${legacyApp.url}/readyz`)).status, 200);
 });
 
 test("SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair", async (t) => {
@@ -78,8 +97,11 @@ test("SEC-002 malformed patient and visit rows fail both readiness aliases and r
     const response = await fetch(`${running.url}${route}`);
     return { status: response.status, body: await response.text(), cache: response.headers.get("cache-control") };
   };
-  for (const file of [temp.patientsPath, temp.visitsPath]) {
-    await writeFile(file, JSON.stringify([file === temp.patientsPath ? { id: "p-1", name: "Milo", species: "cat" } : { id: "v-1", patientId: "p-1" }, null]));
+  assert.equal((await probe("/readyz")).status, 200);
+  const db = authorityRows(temp);
+  t.after(() => db.close());
+  for (const collection of ["patients", "visits"]) {
+    db.prepare("INSERT INTO records (collection, id, position, data) VALUES (?, 'bad-row', 99, 'null')").run(collection);
     for (const route of ["/readyz", "/health"]) {
       const failed = await probe(route);
       assert.equal(failed.status, 503);
@@ -90,7 +112,7 @@ test("SEC-002 malformed patient and visit rows fail both readiness aliases and r
       assert.equal(await head.text(), "");
     }
     assert.equal((await probe("/livez")).status, 200);
-    await writeFile(file, JSON.stringify(file === temp.patientsPath ? [{ id: "p-1", name: "Milo", species: "cat" }] : [{ id: "v-1", patientId: "p-1" }]));
+    db.prepare("DELETE FROM records WHERE collection = ? AND id = 'bad-row'").run(collection);
     assert.equal((await probe("/readyz")).status, 200);
     assert.equal((await probe("/health")).status, 200);
   }

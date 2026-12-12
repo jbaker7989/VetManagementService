@@ -1,0 +1,102 @@
+# Clinic storage authority and audit transaction (#15)
+
+## What is authoritative
+
+Each clinic volume (`agent-home/memory`, or `VET_DATA_DIR`) holds one transactional datastore,
+`vetscribe.sqlite` (Node 24 built-in `node:sqlite`, WAL journal, `synchronous=FULL`, 5 s busy timeout).
+It is the only authority for patients, visits, protected record revisions, request idempotency and
+audit events.
+
+| File | Role |
+|---|---|
+| `vetscribe.sqlite` (+ `-wal`, `-shm`) | Authority. Back up and restore all three together, with the app stopped. |
+| `.storage-authority` | Cutover marker. If the database is missing while this exists, the store refuses to start rather than re-import stale JSON. |
+| `.clinic-id` | Clinic binding (one clinic per volume). The database also records the clinic and must match. |
+| `patients.json`, `visits.json` | Compatibility projections, rewritten after each commit and on every start. Editing them changes nothing. |
+| `backups/changes.jsonl` (`changes.1.jsonl`) | Compatibility export of protected revisions. Rotation trims only this file, never the authority. |
+| `backups/snapshot-*.json` | Point-in-time snapshots of the authority (backups only). They now include `clinicId`. |
+| `backups/legacy-import-<time>/` | Exact copies of the legacy JSON/change-log files taken by the one-time import. |
+
+## One transaction per clinical change
+
+`upsertPatient`, `upsertVisit` (and `mutatePatient`/`mutateVisit`, which also return the committed event)
+run one `BEGIN IMMEDIATE` transaction that writes the record, the protected before/after revision, the
+versioned audit event, and the request-idempotency row. If any of these fails, the whole transaction rolls
+back and nothing is acknowledged.
+
+- Events (`lib/auditEvents.js`, `schemaVersion: 1`) carry `eventId`, `sequence`, `timestamp`, `clinicId`,
+  `actor`/`initiator`/`reviewer`, `action`, `target` and/or bounded `scope` (max 100 IDs), `outcome`,
+  `requestId`, `causationId`, optional `runId`, allowlisted `metadata` (field names, counts, closed codes), and
+  `protectedRevisionRef`. They never carry record values. The datastore rejects UPDATE and DELETE on events.
+- Idempotency: the same `requestId` for the same normalized operation returns the original record and event
+  (`replayed: true`), including after a restart. The same `requestId` for a different operation fails with
+  `REQUEST_CONFLICT` (409). Each request ID must belong to exactly one mutation; callers that make several
+  mutations per HTTP request must derive one key per mutation.
+- Actor clinic must match the bound clinic (`AUDIT_CLINIC_MISMATCH`). Missing actors are recorded as an explicit
+  `unknown`, and local mode stays `anonymous`.
+
+Crash consistency: if the process dies before `COMMIT`, there is no change. If it dies after `COMMIT` but before
+projection, the change and its event are durable, `patients.json`/`visits.json`/`changes.jsonl` lag, and the next
+write or start repairs them from the authority. A retry with the same `requestId` replays rather than duplicating.
+Projection failures after commit are logged as `storage: compatibility projection deferred (<code>)` and never
+reported as a failed mutation.
+
+## Legacy migration (automatic, once)
+
+On first open with no database, the store reads `patients.json`, `visits.json`, `backups/changes.1.jsonl` and
+`backups/changes.jsonl`, and validates all of them (`validateStoredCollection`, duplicate IDs, change-log
+lines) **before** creating any file. Invalid input leaves the volume untouched: `/readyz` returns 503 and every
+storage call fails closed. After the operator repairs the files, the next probe imports them. A successful
+import copies the sources to `backups/legacy-import-*`, records provenance (SHA-256, sizes, counts, cutoff time)
+in the database, and appends one `storage.migrate` event. Missing legacy files mean an empty clinic.
+
+## Readiness and audit health
+
+`checkReady()` (used by `/readyz` and `/health`) opens or migrates the authority, validates both collections,
+runs `PRAGMA quick_check`, checks the clinic binding, and proves a write lock with a rolled-back write. It
+also checks that the data and backup directories are writable. `getAuditHealth()` returns
+`{ status: "ok"|"unavailable", schemaVersion, lastSequence, eventCount, clinicBound }` and never returns
+paths or error text.
+
+## Operator commands
+
+Stop the app before `restore` or `revert`. Listing, export and verify are safe while it runs.
+
+```bash
+npm run restore -- verify                    # integrity, clinic binding, audit health
+npm run restore -- list-snapshots
+npm run restore -- list-changes              # each change shows event=<eventId>
+npm run restore -- export-events [--after N] # NDJSON ordered by sequence; consumers dedupe by eventId
+npm run restore -- restore <snapshot-id>     # one recovery transaction + storage.restore event
+npm run restore -- revert <change-id> [--force]   # <change-id> is the event's protectedRevisionRef
+```
+
+Restore validates the snapshot (shape, rows, duplicate IDs) and its `clinicId`, saves a safety snapshot, then
+replaces both collections in one transaction that also records a protected `restore` revision and a
+`storage.restore` event. Revert records `<type>.revert` with `causationId` set to the reverted change's event.
+Prior audit events are never removed.
+
+## Rollback to a pre-#15 build
+
+Stop the service. Keep `vetscribe.sqlite*`, `.storage-authority` and `backups/`. Export the current records
+(`patients.json`/`visits.json` are already current projections after a clean stop) and the events
+(`export-events > events.ndjson`). An older binary would read only the JSON and would not see or extend the
+durable audit history. Document that coverage gap before pointing an old build at the volume. Never delete the
+database to "go back".
+
+## Cloud / managed SQL
+
+`lib/storage/authorityPort.js` defines the port that `createStore` uses (`ready`, `read`, `write`, `probeWrite`,
+`close`, plus transaction operations). A managed SQL adapter can be passed as `createStore({ ..., authority })`
+without changing callers. It must provide the same single-transaction, serializable-write and append-only event
+guarantees.
+
+## Known limits (cycle 1)
+
+- `node:sqlite` is synchronous. While another process holds the write lock, a writer waits up to the 5 s busy
+  timeout on the event loop before failing with `STORAGE_BUSY` (503, retryable). Locks are normally held for
+  milliseconds.
+- There is still one app replica per volume. Several processes (web server, MCP server, CLI) may share a volume
+  safely, but the volume is local storage, not an independent immutable audit store. No retention claim is made.
+- The legacy `changes.jsonl` imported at migration keeps its original (possibly unattributed) entries, labeled
+  `legacy`.
