@@ -17,6 +17,11 @@
 - [x] Implement the storage lease, fenced writes, MCP heartbeat/recovery, per-source checkpoint and exclusive delivery claim.
 - [x] Focused + full Node GREEN recorded in converge.md; Codex reruns Docker/browser and the integrated gates.
 
+## Final independent review: bounded delivery recovery (C2F-17-1)
+- [x] Reproduce the uncapped `recoverUnknown` sweep with RED tests FIRST in `test/cycle2-final-review.test.js` (unit + real SQLite integration RED; spawned-server e2e is a characterization test that also passed before the fix). Log: `three-cycle-evidence/cycle2-final-claude-red.log`.
+- [x] Make the sweep lease-driven and bounded (`limit` × `maxPasses`), keeping eventual progress, no duplicates and the live-claim rule; document the pre-lease attempt path.
+- [x] Focused, full Node, Docker and browser gates recorded in `cycle-2-final-claude-review.md`.
+
 ## AC → named tests
 | Test | Level | AC |
 |---|---|---|

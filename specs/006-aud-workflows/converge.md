@@ -62,6 +62,19 @@ Contract: `docs/product/02-planning-and-alignment/cycle-2-recovery-and-delivery-
 - Leases rely on one host clock shared by every process on the volume. SQLite is local transactional durability, not a distributed lock service.
 - Delivery is not exactly-once: a crash after a provider accepted a message but before the outcome committed causes a keyed resend, which only a provider that honours `operationId:recipientId` suppresses.
 - No production caller and no real transport exist; the synthetic file-witness transport is test-only.
-- `recoverUnknown` still scans all delivery attempt/outcome events (bounded by history size, not capped). Run recovery is capped at 100 × 10 per sweep.
+- ~~`recoverUnknown` still scans all delivery attempt/outcome events (bounded by history size, not capped).~~ Superseded: the final independent review reproduced this as defect C2F-17-1 and bounded it (see below). Run recovery is capped at 100 × 10 per sweep.
 - MCP runs started before this change have no lease. They stay unended unless an operator closes them; no outcome is fabricated for them.
 - Chat/intake runs remain recovered by web-server restart and in-process liveness: a single web server per volume is assumed.
+
+## Final independent review converge: bounded delivery recovery (C2F-17-1)
+Report: `docs/product/02-planning-and-alignment/cycle-2-final-claude-review.md`.
+The contract requires bounded sweeps with eventual progress. `recoverUnknown` (run by `server.js` at start and every `VET_RECOVERY_INTERVAL_MS`) paged through every `delivery.outcome` and `delivery.attempt` event in the clinic, held all outcome request IDs in memory, and grew with history on every sweep. It is now driven by expired `delivery` leases, in `limit` × `maxPasses` (default 100 × 10) claims per sweep. Each claim reads at most 20 attempt pages.
+
+| Test (`test/cycle2-final-review.test.js`) | Level | Requirement |
+|---|---|---|
+| `C2F-17-1 unit: the unknown-outcome sweep is driven by bounded expired-claim pages, never a full-history scan` | unit (stub port isolates the sweep logic) | bounded passes; continuation across sweeps; no duplicates; bound validation |
+| `C2F-17-1 integration (real SQLite): a sweep over a large delivery history reads a bounded number of events …` | real SQLite, 15,000-event history, real stalled owners | no full scan; ≤ 500 events read per bounded sweep; eventual progress 2,2,1,0; the live owner is not fenced |
+| `C2F-17-1 e2e (spawned server): the periodic recovery sweep resolves expired claims on a large history …` | spawned `node server.js` | normal entry resolves expired claims exactly once; another process's live claim completes. Characterization: it passed before the fix too |
+| `C2F-17-1 regression (real SQLite): an attempt written before leases existed …` | real SQLite | the pre-lease attempt path is explicit and still resolved before any retry |
+
+RED: unit and integration failed for the expected reasons (`a recovery sweep must not page through the whole audit history`; `no unbounded scan of the audit history`). The e2e passed. Log: `three-cycle-evidence/cycle2-final-claude-red.log`.
