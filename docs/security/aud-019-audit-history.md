@@ -39,7 +39,7 @@ The JSON export is `{clinicId, window, filters, complete:true, count, scannedCou
 `sequence, eventId, timestamp, action, outcome, clinicId, clinicProvenance, provenance, schemaVersion, executor, initiator, reviewer, target, scope, requestId, causationId, runId, metadata`.
 - `executor` is the event actor. `initiator` and `reviewer` are shown separately as `{attribution:"recorded", type, id, role}`. An absent link is `{attribution:"not_recorded"}`, and an unknown actor is `{attribution:"unknown", type:"unknown", ...}`. Nothing is inferred or backfilled.
 - `provenance:"legacy"` marks a row that is not a schemaVersion 1 envelope. Its principals are shown as unknown and its unrecognized fields are dropped. `metadataOmitted:true` marks metadata that fails the closed allowlist.
-- `clinicProvenance:"unbound_legacy"` marks a row on this bound volume that was written before the volume was bound, so it carries no clinic. Rows of any other clinic, such as those in a copied authority, are never returned.
+- `clinicProvenance:"unbound_legacy"` marks a row on this bound volume that was written before the volume was bound, so it carries no clinic. Rows of any other clinic, such as those in a copied authority, are never returned. In integrated deployments, the #25 clinic guard opens the authority before the marker is written. A legacy JSON migration's `storage.migrate` event is therefore committed before binding and is shown as `unbound_legacy`, never relabelled with the clinic.
 - `protectedRevisionRef` and protected before/after revisions are never returned. Metadata holds only the allowlisted field names, counts and codes.
 
 ## Evidence (self-audit)

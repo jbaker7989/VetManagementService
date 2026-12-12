@@ -46,3 +46,48 @@ Two test expectations were corrected against the existing contracts, with no pro
 - **Unsigned cursors.** They are validated rather than signed.
 - **Export bounds.** An export is limited to a sequence window: at most 10,000 scanned and at most 1,000 returned.
 - No UI was added. #18 retention and immutable archive remain unapproved and out of scope.
+
+---
+
+# Integration follow-up (coordinator tree b827a8c = #25 d982d33 + #17 5fb1610 + #19)
+
+Codex's focused run was 33/34. The failure was `audit-history-e2e.test.js:138`, `items.every(clinicId === "north")`.
+
+## Root cause (reproduced: evidence/integration-red-b827a8c.log, 2 tests, 1 pass, 1 fail at line 138, exit 1)
+With #25, `createApp` calls `assertClinicConfiguration` → `dataStore.getClinicBinding()` BEFORE `bindClinic`. `getClinicBinding` reads the SQLite authority. That first open runs the one-time legacy JSON migration while no marker exists yet, so `storage.migrate` (executor `system/storage-migration`) commits with `clinicId: null`.
+
+On the lane branch, `bindClinic` wrote the marker first, so the same event was stamped `north`. The null value is genuine: that evidence was written before the volume was bound.
+
+The #19 implementation already renders it correctly: `clinicId: null`, `clinicProvenance: "unbound_legacy"`. The test assertion was wrong to expect every item to carry `north`.
+
+## Correction (test only; no production change; isolation unchanged)
+The E2E now compares every disclosed item to the north volume's stored events:
+- Null-clinic evidence must be returned as `clinicId: null`, `unbound_legacy`. It is never relabelled north.
+- Bound evidence must be `north` and `bound`.
+- The only unbound item is the pre-binding `storage.migrate`.
+- No south event, including south's own unbound migration, is disclosed.
+
+Cross-tenant filtering is unchanged: a non-null foreign clinic never matches. The existing integration test with a copied foreign row still covers that.
+
+## Real #17 linkage through normal HTTP (new E2E)
+New test: "AUD-019 end-to-end (+#17): an admin's HTTP chat run, proposal, approval and committed change are reconstructable through normal HTTP history".
+
+It drives the combined code end to end:
+- real OIDC admin sign-in, `POST /api/session` and `POST /api/chat`;
+- the real #17 session tool wrappers (a scripted driver stands in for the LLM), the real approval gate, and `POST /api/actions/:id/approve`.
+
+It then rebuilds the run only from `GET /api/audit/history` pages and checks:
+- `run_start` (agent executor, admin initiator) is caused by the durable `agent_turn`;
+- tool start/result, proposal, `approval_approve` (admin executor), `patient.update` (agent executor, admin reviewer, caused by the decision), `proposal_terminal` and `run_end` (success, caused by the run start);
+- causal order follows sequence order, and all items are bound, versioned and north;
+- the recordId, actorId and export views return the same events;
+- no protected values appear.
+
+It passed on first run against the combined tree. No implementation change was needed.
+
+## Evidence (Node v24.20.0, npm 12.1.0)
+- evidence/integration-green-focused.log: `node --test --test-timeout=120000` over the three lanes' focused files (audit-history unit/integration/e2e, http-audit-unit, agent-workflow unit/integration/e2e, bug25-clinic-binding) → **39 tests, 39 pass, 0 fail, 0 skipped**.
+- evidence/integration-full-node.log: `npm test` → **230 tests, 230 pass, 0 fail, 0 cancelled, 0 skipped**.
+- Docker and browser were not rerun here. The change is test and docs only; Codex reported browser 10/10 at b827a8c.
+
+Commit: branch `jbaker7989/c2-tenant-history-int-fix`, based on coordinator b827a8c. It carries no other lane changes.

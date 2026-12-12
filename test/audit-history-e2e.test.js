@@ -3,6 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../server.js";
+import { createApprovalGate } from "../lib/approvalGate.js";
+import { createSessionTools } from "../lib/tools.js";
+import { WORKFLOW_ACTIONS, agentExecutor, createWorkflowAudit } from "../lib/workflowAudit.js";
 import { parseCsv } from "../lib/csv.js";
 import { createTempStore } from "./helpers/app.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
@@ -135,8 +138,25 @@ test("AUD-019 end-to-end: veterinarian sessions, cross-clinic cursors and tenant
   const spoofed = await northAdmin.get("/api/audit/history?limit=100", { "X-Clinic-Id": "south", "X-Vet-Actor": "admin-1" });
   assert.equal(spoofed.status, 200);
   const items = json(spoofed).items;
-  assert.ok(items.length > 0 && items.every((item) => item.clinicId === "north"));
-  for (const id of southIds) assert.ok(!spoofed.body.includes(id), "no south event is ever disclosed to north");
+  // Every item is either bound north evidence or explicitly unbound pre-binding evidence of THIS volume.
+  // With #25 the clinic guard opens the authority (running the one-time legacy migration) before the
+  // marker is written, so storage.migrate legitimately carries no clinic. It is never relabelled north.
+  const storedNorth = new Map((await north.store.listAuditEvents({ limit: 10000 })).map((event) => [event.eventId, event]));
+  assert.ok(items.length > 0);
+  for (const item of items) {
+    const stored = storedNorth.get(item.eventId);
+    assert.ok(stored, "every disclosed item is an event of the north volume");
+    if (stored.clinicId === null) {
+      assert.deepEqual([item.clinicId, item.clinicProvenance], [null, "unbound_legacy"], `${item.action}: null-clinic evidence is explicitly unbound`);
+    } else {
+      assert.deepEqual([stored.clinicId, item.clinicId, item.clinicProvenance], ["north", "north", "bound"], `${item.action}: bound evidence`);
+    }
+  }
+  const unbound = items.filter((item) => item.clinicProvenance === "unbound_legacy");
+  assert.deepEqual(unbound.map((item) => [item.action, item.executor.id]), [["storage.migrate", "storage-migration"]], "only the pre-binding migration is unbound");
+  assert.ok(items.some((item) => item.action === "staff_login" && item.clinicProvenance === "bound"));
+  assert.ok(!items.some((item) => item.clinicId === "south"));
+  for (const id of southIds) assert.ok(!spoofed.body.includes(id), "no south event (including south's own unbound migration) is ever disclosed to north");
   const exported = await northAdmin.get("/api/audit/export?format=csv");
   for (const id of southIds) assert.ok(!exported.body.includes(id));
 
@@ -149,4 +169,107 @@ test("AUD-019 end-to-end: veterinarian sessions, cross-clinic cursors and tenant
     ["audit_history_read", "vet-1", "veterinarian", "scope"], ["audit_history_export", "vet-1", "veterinarian", "scope"],
   ]);
   assert.ok(events.some((event) => event.action === "request_rejected" && event.actor.id === "admin-1" && event.metadata.status === 400), "refused cursor/selectors are recorded");
+});
+
+// Deterministic stand-in for the model only (no live LLM): it drives the REAL #17 session tools.
+function scriptedSessions({ dataStore, approvals, workflow, script }) {
+  return async (sessionId, context, actor, run) => {
+    const listeners = new Set();
+    const tools = createSessionTools({ store: dataStore, approvals, workflow, sessionId, context, actor, currentRun: () => run });
+    const emit = (event) => { for (const listener of listeners) listener(event); };
+    return {
+      subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+      async prompt() {
+        for (const [toolCallId, name, args] of script.shift()) {
+          emit({ type: "tool_execution_start", toolCallId, toolName: name, args });
+          await tools.find((candidate) => candidate.name === name).execute(toolCallId, args);
+          emit({ type: "tool_execution_end", toolCallId, toolName: name, isError: false });
+        }
+      },
+    };
+  };
+}
+
+test("AUD-019 end-to-end (+#17): an admin's HTTP chat run, proposal, approval and committed change are reconstructable through normal HTTP history", async (t) => {
+  const temp = await createTempStore({ patients: patients(1) });
+  t.after(() => temp.close());
+  const executor = agentExecutor("north");
+  const workflow = createWorkflowAudit({ dataStore: temp.store, executor });
+  const approvals = createApprovalGate({ store: temp.store, workflow, executor, timeoutMs: 5000 });
+  const script = [[["call_find", "find_patient", { id: "p-0001" }], ["call_upsert", "upsert_patient", { id: "p-0001", name: "Approved Synthetic Cat" }]]];
+  const provider = await startOidcProvider({ subject: "oidc|admin-1" });
+  t.after(() => provider.close());
+  const running = await serve(createApp({
+    dataStore: temp.store, approvals, workflow, env: clinicEnv({ issuer: provider.issuer }), allowLoopbackOIDCForTests: true,
+    getSession: scriptedSessions({ dataStore: temp.store, approvals, workflow, script }),
+  }));
+  t.after(() => running.close());
+  const headers = await signIn(running.base, provider);
+  const post = (route, body) => call(running.base, route, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body });
+  const get = (route) => call(running.base, route, { headers });
+
+  const { sessionId } = json(await post("/api/session", {}));
+  // The turn's stream stays open while its proposal waits for a human decision.
+  const chat = post("/api/chat", { sessionId, message: "rename the synthetic cat" });
+  let pending;
+  for (let i = 0; i < 500 && !pending; i++) {
+    [pending] = json(await get(`/api/actions?sessionId=${sessionId}`));
+    if (!pending) await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.ok(pending, "the real tool wrapper queued a proposal");
+  assert.equal((await post(`/api/actions/${pending.id}/approve`, { sessionId })).status, 200);
+  const turnResult = await chat;
+  assert.equal(turnResult.status, 200);
+  assert.equal(JSON.parse(turnResult.body.trim().split("\n").at(-1)).type, "done");
+  assert.equal((await temp.store.listPatients())[0].name, "Approved Synthetic Cat");
+
+  // Reconstruct the run purely from the normal history API, paging the whole snapshot.
+  const items = [];
+  let page = json(await get("/api/audit/history?limit=100"));
+  items.push(...page.items);
+  while (page.page.nextCursor) {
+    page = json(await get(`/api/audit/history?limit=100&cursor=${encodeURIComponent(page.page.nextCursor)}`));
+    items.push(...page.items);
+  }
+  const runStart = items.find((item) => item.action === WORKFLOW_ACTIONS.runStart);
+  assert.ok(runStart, "run start is visible in history");
+  const run = items.filter((item) => item.runId === runStart.runId);
+  const one = (action) => {
+    const found = run.filter((item) => item.action === action);
+    assert.equal(found.length, 1, `${action} appears once in the run: ${run.map((item) => item.action).join(",")}`);
+    return found[0];
+  };
+  const admin = { attribution: "recorded", type: "staff", id: "admin-1", role: "admin" };
+  const agent = { attribution: "recorded", type: "system", id: executor.id, role: "service" };
+  assert.deepEqual([runStart.executor, runStart.initiator], [agent, admin], "run: agent executes for the signed-in initiator");
+  const turn = items.find((item) => item.eventId === runStart.causationId);
+  assert.equal(turn.action, "agent_turn", "the run is caused by the durable HTTP turn");
+  assert.deepEqual(turn.executor, admin);
+  const proposal = one(WORKFLOW_ACTIONS.proposal);
+  const decision = one("approval_approve");
+  const mutation = one("patient.update");
+  const terminal = one(WORKFLOW_ACTIONS.proposalTerminal);
+  const end = one(WORKFLOW_ACTIONS.runEnd);
+  assert.ok(run.some((item) => item.action === WORKFLOW_ACTIONS.toolStart) && run.some((item) => item.action === WORKFLOW_ACTIONS.toolResult));
+  assert.equal(decision.target.id, pending.id);
+  assert.equal(proposal.target.id, pending.id);
+  assert.deepEqual(decision.executor, admin, "the human decision is executed by the reviewer");
+  assert.deepEqual([mutation.executor, mutation.reviewer], [agent, admin], "committed change: agent executor, admin reviewer, kept separate");
+  assert.equal(mutation.causationId, decision.eventId, "the committed change is caused by the decision");
+  assert.deepEqual(mutation.target, { type: "patient", id: "p-0001" });
+  assert.equal(terminal.causationId, decision.eventId);
+  assert.deepEqual([end.outcome, end.causationId], ["success", runStart.eventId]);
+  const order = [runStart, proposal, decision, mutation, terminal].map((item) => item.sequence);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), "history order follows the causal order");
+  assert.ok(run.every((item) => item.clinicId === "north" && item.clinicProvenance === "bound" && item.provenance === "versioned"));
+
+  // Record and actor filters reach the same linked evidence over HTTP.
+  const byRecord = json(await get("/api/audit/history?recordId=p-0001&action=patient.update")).items;
+  assert.deepEqual(byRecord.map((item) => [item.eventId, item.runId]), [[mutation.eventId, runStart.runId]]);
+  const byAgent = json(await get(`/api/audit/history?actorId=${executor.id}&action=${WORKFLOW_ACTIONS.runStart}`)).items;
+  assert.deepEqual(byAgent.map((item) => item.eventId), [runStart.eventId]);
+  const exported = json(await get(`/api/audit/export?format=json&recordId=p-0001`));
+  assert.ok(exported.events.some((item) => item.eventId === mutation.eventId && item.reviewer.id === "admin-1"));
+  const bodies = JSON.stringify(items);
+  for (const secret of ["Approved Synthetic Cat", "rename the synthetic cat", "e2e1@example.test", "555-030"]) assert.ok(!bodies.includes(secret), secret);
 });

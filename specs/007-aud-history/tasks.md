@@ -28,4 +28,6 @@
 | Integration | audit-history-integration: copied foreign-clinic rows never appear, unbound legacy rows are marked and protected values stay out | AC2, AC3 |
 | E2E (real OIDC sign-in, HTTP, SQLite) | audit-history-e2e: a signed-in admin searches, pages and exports linked history; each read is durably self-audited outside its snapshot | AC1, AC2, AC3 |
 | E2E | audit-history-e2e: veterinarian sessions, cross-clinic cursors and tenant selectors are denied | AC1, AC3 |
+| E2E (+#17, combined tree) | audit-history-e2e: an admin's HTTP chat run, proposal, approval and committed change are reconstructable through normal HTTP history | AC1, AC2 |
+| E2E (corrected at integration) | audit-history-e2e: veterinarian sessions, cross-clinic cursors and tenant selectors are denied (null-clinic items must be explicit unbound_legacy) | AC2, AC3 |
 | Regression (updated) | http-audit-unit: every registered HTTP route is in the documented route inventory (disclosure list adds the two routes) | AC3 |
