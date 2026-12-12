@@ -1,0 +1,67 @@
+npm notice run vet-agent-build@1.0.0 test:archive
+npm notice run node scripts/test-archive.js
+[archive-fixture] docker server 29.10.1; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:53635 (container vetscribe-archive-fixture-64250529)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+✔ archive-cli: operator archives, verifies and restores into isolated storage after the source is removed (773.230166ms)
+✔ archive-cli: draft and test-in-production policies are refused before any object is written (257.61275ms)
+✔ archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets (229.952792ms)
+✔ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance (723.797083ms)
+✔ archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes (115.8965ms)
+✔ archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object (501.427333ms)
+✔ archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions (239.800292ms)
+✔ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (407.743541ms)
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+✔ archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up (6604.097417ms)
+ℹ outage recovery path: uncertain outcome -> operator reconcile
+✔ archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically (79.104958ms)
+✔ archive-provider: version-aware verification flags new versions and delete markers and still reads the original (203.856291ms)
+✔ archive-provider: legal holds and disposition follow approved synthetic cases and provider locks (3649.895875ms)
+✖ C3R archive-cli: a hold case cannot place or release a legal hold on another clinic's archived evidence in a shared bucket (234.995792ms)
+✖ C3R archive-provider: an oversized object planted at the next batch key is reported from inventory size without being read, and reconcile quarantines (658.943083ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 12
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14940.509959
+
+✖ failing tests:
+
+test at test/archive/cycle3-claude-review.archive.test.js:57:1
+✖ C3R archive-cli: a hold case cannot place or release a legal hold on another clinic's archived evidence in a shared bucket (234.995792ms)
+  AssertionError [ERR_ASSERTION]: refused: {"caseId":"SYN-C3R-HOLD","status":"ON","applied":1}
+  
+  
+  0 !== 2
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/archive/cycle3-claude-review.archive.test.js:88:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/archive/cycle3-claude-review.archive.test.js:101:1
+✖ C3R archive-provider: an oversized object planted at the next batch key is reported from inventory size without being read, and reconcile quarantines (658.943083ms)
+  AssertionError [ERR_ASSERTION]: [{"code":"object_unreadable","archiveClass":"clinical","key":"vetscribe-audit-test/clinics/north/clinical/batches/000000000001-000000000000004-000000000000004.json"}]
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/archive/cycle3-claude-review.archive.test.js:120:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+[archive-fixture] cleanup: container vetscribe-archive-fixture-64250529 removed (with anonymous volumes)

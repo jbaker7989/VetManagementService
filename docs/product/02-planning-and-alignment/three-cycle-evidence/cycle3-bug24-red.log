@@ -1,0 +1,109 @@
+# cycle3 #24 RED 2026-12-12T18:12:14Z node v24.20.0 HEAD be1e3b3 (tests added, implementation unchanged)
+$ node --test test/bug24-assignment-atomic.test.js
+✖ #24 unit: decideAssignment selects the latest non-closed visit, clears it, and rejects a clear or a reasonless check-in without one (0.581541ms)
+✖ #24 integration (two real processes, real SQLite): simultaneous check-ins that both start before any visit exists commit ONE open visit (98.414458ms)
+✖ #24 integration (real processes, real SQLite): a close racing an assignment is linearized and the response is the committed visit (59.343375ms)
+✖ #24 integration (real SQLite): same request ID retry replays without a second event; a changed operation or principal is 409 (1.165209ms)
+✖ #24 integration (real SQLite trigger): an audit outage rolls the whole assignment back and the keyed retry commits exactly once (8.191334ms)
+✖ #24 e2e (two spawned node server.js on one volume): concurrent HTTP check-ins leave one open visit per patient, consistent responses and durable events after restart (493.42925ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1618.924542
+
+✖ failing tests:
+
+test at test/bug24-assignment-atomic.test.js:63:1
+✖ #24 unit: decideAssignment selects the latest non-closed visit, clears it, and rejects a clear or a reasonless check-in without one (0.581541ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/lib/assignmentDecision.js' imported from <repo>/test/bug24-assignment-atomic.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://<repo>/lib/assignmentDecision.js'
+  }
+
+test at test/bug24-assignment-atomic.test.js:88:1
+✖ #24 integration (two real processes, real SQLite): simultaneous check-ins that both start before any visit exists commit ONE open visit (98.414458ms)
+  AssertionError [ERR_ASSERTION]: expected one open visit, got ["v-0001","v-0002"]
+  + actual - expected
+  
+    [
+      'v-0001',
+  +   'v-0002'
+    ]
+  
+      at TestContext.<anonymous> (file://<repo>/test/bug24-assignment-atomic.test.js:99:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'v-0001', 'v-0002' ],
+    expected: [ 'v-0001' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bug24-assignment-atomic.test.js:109:1
+✖ #24 integration (real processes, real SQLite): a close racing an assignment is linearized and the response is the committed visit (59.343375ms)
+  AssertionError [ERR_ASSERTION]: an assignment to v-0001 must commit while v-0001 is still open, never onto a closed visit
+      at TestContext.<anonymous> (file://<repo>/test/bug24-assignment-atomic.test.js:124:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/bug24-assignment-atomic.test.js:135:1
+✖ #24 integration (real SQLite): same request ID retry replays without a second event; a changed operation or principal is 409 (1.165209ms)
+  TypeError: temp.store.assignOpenVisit is not a function
+      at TestContext.<anonymous> (file://<repo>/test/bug24-assignment-atomic.test.js:140:34)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/bug24-assignment-atomic.test.js:167:1
+✖ #24 integration (real SQLite trigger): an audit outage rolls the whole assignment back and the keyed retry commits exactly once (8.191334ms)
+  Error [StorageError]: This request ID was already used for a different operation
+      at requestConflict (file://<repo>/lib/storage/errors.js:17:38)
+      at replay (file://<repo>/lib/store.js:369:59)
+      at file://<repo>/lib/store.js:386:25
+      at file://<repo>/lib/storage/sqliteAuthority.js:265:24 {
+    code: 'REQUEST_CONFLICT',
+    status: 409,
+    expose: true
+  }
+
+test at test/bug24-assignment-atomic.test.js:232:1
+✖ #24 e2e (two spawned node server.js on one volume): concurrent HTTP check-ins leave one open visit per patient, consistent responses and durable events after restart (493.42925ms)
+  AssertionError [ERR_ASSERTION]: p-0001: both servers answered with the same single visit
+  
+  'v-0001' !== 'v-0002'
+  
+      at TestContext.<anonymous> (file://<repo>/test/bug24-assignment-atomic.test.js:251:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'v-0001',
+    expected: 'v-0002',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

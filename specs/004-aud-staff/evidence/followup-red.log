@@ -1,0 +1,445 @@
+# Follow-up RED (before fixes), HEAD d0c15de, #15 not integrated
+Sat Dec 12 04:43:48 UTC 2026
+v24.20.0
+$ node --test test/ui-paging.test.js test/http-audit-unit.test.js test/http-disclosure.test.js
+✔ AUD-016 unit: audit input allowlists metadata recursively and never keeps credentials, contacts, prompts or bodies (0.962792ms)
+✔ AUD-016 unit: disclosure scope and pages are bounded to the recorded maximum (0.213333ms)
+✖ AUD-016 unit: durable recorder awaits the datastore, rate-limits denials and never rejects (0.980167ms)
+✖ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (3.411709ms)
+{"ts":"2026-12-12T04:43:49.194Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+✔ AUD-016 http: protected bytes wait for the durable disclosure event to commit (126.578209ms)
+2026-12-12T04:43:49.208Z audit: durable append failed for patient_list_read request 03d5c480-f2d5-4ead-9336-a49460d18731
+2026-12-12T04:43:49.209Z audit: durable append failed for patient_contact_read request 87f89f45-8029-41b1-b139-c1092e7bcf61
+2026-12-12T04:43:49.212Z audit: durable append failed for visit_list_read request 6a6f65ff-e0f1-42a0-96cc-ceae189e27ce
+2026-12-12T04:43:49.215Z audit: durable append failed for veterinarian_list_read request 5f52db9a-cde0-41fd-b672-1c1027e180d3
+2026-12-12T04:43:49.217Z audit: durable append failed for approval_queue_read request 2a85d84f-1b6a-4c4b-9352-a33be973f2a8
+2026-12-12T04:43:49.220Z audit: durable append failed for agent_turn request aba4a86d-1663-458a-8932-3cfdaa99ec67
+2026-12-12T04:43:49.222Z audit: durable append failed for intake_preview request 82bee10d-cc21-4cff-bae2-0b4bcfcf806d
+2026-12-12T04:43:49.223Z audit: durable append failed for agent_turn request 49367c44-b047-42c4-8070-9b30af784e1f
+{"ts":"2026-12-12T04:43:49.227Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"b9786287-c10e-40a7-8bae-da810325ccbb"}
+{"ts":"2026-12-12T04:43:49.227Z","level":"alert","event":"approval_rejected","sessionId":"af11ebad5ff7e300e339705c126dab2d","ip":"127.0.0.1","actionId":"b9786287-c10e-40a7-8bae-da810325ccbb","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (28.49225ms)
+{"ts":"2026-12-12T04:43:49.234Z","level":"info","event":"api_activity","action":"visit_assignment","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"p-9999"}
+2026-12-12T04:43:49.236Z audit: durable append failed for approval_reject request 2ac15b33-f460-46fc-a7ec-78c9b87fa798
+{"ts":"2026-12-12T04:43:49.237Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"1d058ecf-03da-4e52-9c3b-cdcc9e633732"}
+{"ts":"2026-12-12T04:43:49.237Z","level":"alert","event":"approval_rejected","sessionId":"0177d8c826ae00e593a24f79b3593e0b","ip":"127.0.0.1","actionId":"1d058ecf-03da-4e52-9c3b-cdcc9e633732","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: staff review and mutations link to the request without duplicate success events (10.303333ms)
+2026-12-12T04:43:49.268Z audit: durable append failed for api_access request eb31545a-2797-4c4d-be00-f6ef3ab45c26
+{"ts":"2026-12-12T04:43:49.268Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:43:49.269Z audit: durable append failed for machine_authentication request 6c47f2e0-7ad4-431a-8297-44db5d8fa8ef
+{"ts":"2026-12-12T04:43:49.269Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:43:49.276Z audit: durable append failed for staff_login request 113b165a-098e-4e37-b7ff-32278b2cf85d
+{"ts":"2026-12-12T04:43:49.277Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (39.020833ms)
+✖ AUD-016 http: every rejected API request and contact miss is durably recorded before its response (2.798584ms)
+✔ AUD-016 http: a rejection whose evidence cannot be written is still refused, never accepted (5.708917ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/public/paging.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/ui-paging.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/public/paging.js'
+}
+
+Node.js v24.20.0
+✖ test/ui-paging.test.js (37.403458ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 7
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 930.767042
+
+✖ failing tests:
+
+test at test/http-audit-unit.test.js:83:1
+✖ AUD-016 unit: durable recorder awaits the datastore, rate-limits denials and never rejects (0.980167ms)
+  AssertionError [ERR_ASSERTION]: every denial is durably recorded, even past any window
+  
+  60 !== 150
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-audit-unit.test.js:103:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 60,
+    expected: 150,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/http-audit-unit.test.js:114:1
+✖ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (3.411709ms)
+  AssertionError [ERR_ASSERTION]: POST /api/logout records rejected requests
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-audit-unit.test.js:140:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/http-disclosure.test.js:213:1
+✖ AUD-016 http: every rejected API request and contact miss is durably recorded before its response (2.798584ms)
+  AssertionError [ERR_ASSERTION]: media_type (415) produced a durable event before the response
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-disclosure.test.js:238:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/ui-paging.test.js:1:1
+✖ test/ui-paging.test.js (37.403458ms)
+  'test failed'
+
+$ QA_CHROME=<chrome> node --test --test-name-pattern="pages|paged" test/browser/network.browser.test.js
+✖ Chromium shows every patient across advertised API pages instead of the first 100 (1156.601375ms)
+2026-12-12T04:43:51.272Z audit: durable append failed for patient_list_read request c33614dd-d8fc-46eb-8eaa-bb0940321b38
+2026-12-12T04:43:51.272Z audit: durable append failed for visit_list_read request 6e891afa-184d-4897-99b9-847b093a50d5
+2026-12-12T04:43:51.274Z audit: durable append failed for veterinarian_list_read request 32598506-56ce-409d-bca5-4482e0e77fea
+2026-12-12T04:43:51.360Z audit: durable append failed for approval_queue_read request c6af291a-35e2-4877-9b07-6db9f890aa7b
+✖ Chromium loads more than 100 real clinic patients through the paged API (609.760542ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2106.369458
+
+✖ failing tests:
+
+test at test/browser/network.browser.test.js:334:1
+✖ Chromium shows every patient across advertised API pages instead of the first 100 (1156.601375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /<body[^>]* data-patient-rows="105"/. Input:
+  
+  '<!DOCTYPE html>\n' +
+    '<html lang="en"><head>\n' +
+    '    <meta charset="UTF-8">\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '    <title>Willow Creek Veterinary — Front Desk Agent</title>\n' +
+    '    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n' +
+    '    <link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+    '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n' +
+    '    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n' +
+    '    <link rel="stylesheet" href="/styles.css">\n' +
+    '  </head>\n' +
+    '  <body data-patient-rows="100" data-last-patient="missing">\n' +
+    '    <div class="app">\n' +
+    '      <header class="topbar">\n' +
+    '        <div class="brand">\n' +
+    '          <span class="brand-mark">🐾</span>\n' +
+    '          <div class="brand-text">\n' +
+    '            <span class="brand-name">Willow Creek Veterinary</span>\n' +
+    '            <span class="brand-sub">Front-desk agent — live demo</span>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '        <div class="topbar-meta">\n' +
+    '          <span class="pulse-dot ready" id="statusDot"></span>\n' +
+    '          <span id="statusLabel">ready</span>\n' +
+    '        </div>\n' +
+    '      </header>\n' +
+    '\n' +
+    '      <main class="layout">\n' +
+    '        <section class="panel chat-panel">\n' +
+    '          <div class="panel-head">\n' +
+    '            <h1>Talk to the agent</h1>\n' +
+    '            <p>\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '            </p>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="chat-scroll" id="chatScroll">\n' +
+    '            <div class="msg msg-agent">\n' +
+    '              <div class="msg-avatar">🐾</div>\n' +
+    '              <div class="msg-bubble">\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '                owners, log visits and treatment, and answer questions about patients on file.\n' +
+    '                What can I help with?\n' +
+    '              </div>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div id="reviewStatus" class="assign-status" role="status"></div>\n' +
+    '          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n' +
+    '          <div class="pending-actions" id="pendingActions"></div>\n' +
+    '\n' +
+    '          <form class="composer" id="composer">\n' +
+    '            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n' +
+    '            <button type="submit" id="sendBtn" aria-label="Send">\n' +
+    '              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '            </button>\n' +
+    '          </form>\n' +
+    '        </section>\n' +
+    '\n' +
+    '        <aside class="panel side-panel">\n' +
+    '          <div class="card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Bulk intake</h2>\n' +
+    '              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n' +
+    '            </div>\n' +
+    '            <label class="dropzone" id="dropzone" for="fileInput">\n' +
+    '              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n' +
+    '              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n' +
+    '            </label>\n' +
+    '            <div class="upload-status" id="uploadStatus"></div>\n' +
+    '            <div class="upload-actions" id="uploadActions" hidden="">\n' +
+    '              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n' +
+    '              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="card records-card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Patients on file</h2>\n' +
+    '              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n' +
+    '            </div>\n' +
+    '            <div class="records-list" id="patientsList"><div class="patient-row" data-patient-id="p-100">\n' +
+    '        <div class="avatar">🐱</div>\n' +
+    '        <div class="info">\n' +
+    '          <div class="name">Paged Pet 100</div>\n' +
+    '          <div class="meta">cat · no owner on file</div>\n' +
+    '          <div class="care">No open visit</div>\n' +
+    '          <div class="contact" hidden=""></div>\n' +
+    '          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 100"><select aria-label="Veterinarian for Paged Pet 100"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-99">\n' +
+    '        <div class="avatar">🐱</div>\n' +
+    '        <div class="info">\n' +
+    '          <div class="name">Paged Pet 99</div>\n' +
+    '          <div class="meta">cat · no owner on file</div>\n' +
+    '          <div class="care">No open visit</div>\n' +
+    '          <div class="contact" hidden=""></div>\n' +
+    '          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 99"><select aria-label="Veterinarian for Paged Pet 99"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-98">\n' +
+    '        <div class="avatar">🐱</div>\n' +
+    '        <div class="info">\n' +
+    '          <div class="name">Paged Pet 98</div>\n' +
+    '          <div class="meta">cat · no owner on file</div>\n' +
+    '          <div class="care">No open visit</div>\n' +
+    '          <div class="contact" hidden=""></div>\n' +
+    '          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 98"><select aria-label="Veterinarian for Paged Pet 98"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-97">\n' +
+    '        <div class="avatar">🐱</div>\n' +
+    '        <div class="info">\n' +
+    '          <div class="name">Paged Pet 97</div>\n' +
+    '          <div class="meta">cat · no owner on file</div>\n' +
+    '          <div class="care">No open visit</div>\n' +
+    '          <div class="contact" hidden=""></div>\n' +
+    '          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 97"><select aria-label="Veterinarian for Paged Pet 97"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-96">\n' +
+    '        <div class="avatar">🐱</div>\n' +
+    '        <div class="info">\n' +
+    '          <div class="name">Paged Pet 96</div>\n' +
+    '          <div class="meta">cat · no owner on file</div>\n' +
+    '          <div class="care">No open visit</div>\n' +
+    '          <div class="contact" hidden=""></div>\n' +
+    '          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 96"><select aria-label="Veterinarian for Paged Pet 96"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-95">\n' +
+    '        <div class="avatar">🐱</div>\n' +
+    '        <div class="info">\n' +
+    '          <div class="name">Paged Pet 95</div>\n' +
+    '          <div class="meta">cat · no owner on file</div>\n' +
+    '          <div class="care">No open visit</div>\n' +
+    '          <div class="contact" hidden=""></div>\n' +
+    '          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 95"><select aria-label="Veterinarian for Paged Pet 95"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-94">\n' +
+    '        <div class="avatar">🐱</div>\n' +
+    '        <div class="info">\n' +
+    '          <div class="name">Paged Pet 94</div>\n' +
+    '          <div class="meta">cat · no owner on file</div>\n' +
+    '          <div class="care">No open visit</div>\n' +
+    '          <div class="contact" hidden=""></div>\n' +
+    '          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 94"><select aria-label="Veterinarian for Paged Pet 94"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-b'... 76034 more characters
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/browser/network.browser.test.js:359:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Front Desk Agent</title>\n    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n    <link rel="preconnect" href="https://fonts.googleapis.com">\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body data-patient-rows="100" data-last-patient="missing">\n    <div class="app">\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Willow Creek Veterinary</span>\n            <span class="brand-sub">Front-desk agent — live demo</span>\n          </div>\n        </div>\n        <div class="topbar-meta">\n          <span class="pulse-dot ready" id="statusDot"></span>\n          <span id="statusLabel">ready</span>\n        </div>\n      </header>\n\n      <main class="layout">\n        <section class="panel chat-panel">\n          <div class="panel-head">\n            <h1>Talk to the agent</h1>\n            <p>\n              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n              covered by the clinic's intake workflow.\n            </p>\n          </div>\n\n          <div class="chat-scroll" id="chatScroll">\n            <div class="msg msg-agent">\n              <div class="msg-avatar">🐾</div>\n              <div class="msg-bubble">\n                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n                owners, log visits and treatment, and answer questions about patients on file.\n                What can I help with?\n              </div>\n            </div>\n          </div>\n\n          <div id="reviewStatus" class="assign-status" role="status"></div>\n          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n          <div class="pending-actions" id="pendingActions"></div>\n\n          <form class="composer" id="composer">\n            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n            <button type="submit" id="sendBtn" aria-label="Send">\n              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n              </svg>\n            </button>\n          </form>\n        </section>\n\n        <aside class="panel side-panel">\n          <div class="card">\n            <div class="card-head">\n              <h2>Bulk intake</h2>\n              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n            </div>\n            <label class="dropzone" id="dropzone" for="fileInput">\n              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n              </svg>\n              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n            </label>\n            <div class="upload-status" id="uploadStatus"></div>\n            <div class="upload-actions" id="uploadActions" hidden="">\n              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n            </div>\n          </div>\n\n          <div class="card records-card">\n            <div class="card-head">\n              <h2>Patients on file</h2>\n              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n            </div>\n            <div class="records-list" id="patientsList"><div class="patient-row" data-patient-id="p-100">\n        <div class="avatar">🐱</div>\n        <div class="info">\n          <div class="name">Paged Pet 100</div>\n          <div class="meta">cat · no owner on file</div>\n          <div class="care">No open visit</div>\n          <div class="contact" hidden=""></div>\n          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 100"><select aria-label="Veterinarian for Paged Pet 100"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n        </div>\n        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-99">\n        <div class="avatar">🐱</div>\n        <div class="info">\n          <div class="name">Paged Pet 99</div>\n          <div class="meta">cat · no owner on file</div>\n          <div class="care">No open visit</div>\n          <div class="contact" hidden=""></div>\n          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 99"><select aria-label="Veterinarian for Paged Pet 99"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n        </div>\n        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-98">\n        <div class="avatar">🐱</div>\n        <div class="info">\n          <div class="name">Paged Pet 98</div>\n          <div class="meta">cat · no owner on file</div>\n          <div class="care">No open visit</div>\n          <div class="contact" hidden=""></div>\n          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 98"><select aria-label="Veterinarian for Paged Pet 98"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n        </div>\n        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-97">\n        <div class="avatar">🐱</div>\n        <div class="info">\n          <div class="name">Paged Pet 97</div>\n          <div class="meta">cat · no owner on file</div>\n          <div class="care">No open visit</div>\n          <div class="contact" hidden=""></div>\n          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 97"><select aria-label="Veterinarian for Paged Pet 97"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n        </div>\n        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-96">\n        <div class="avatar">🐱</div>\n        <div class="info">\n          <div class="name">Paged Pet 96</div>\n          <div class="meta">cat · no owner on file</div>\n          <div class="care">No open visit</div>\n          <div class="contact" hidden=""></div>\n          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 96"><select aria-label="Veterinarian for Paged Pet 96"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n        </div>\n        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-95">\n        <div class="avatar">🐱</div>\n        <div class="info">\n          <div class="name">Paged Pet 95</div>\n          <div class="meta">cat · no owner on file</div>\n          <div class="care">No open visit</div>\n          <div class="contact" hidden=""></div>\n          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 95"><select aria-label="Veterinarian for Paged Pet 95"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n        </div>\n        <button class="ghost-btn contact-btn" type="button">Show contact info</button></div><div class="patient-row" data-patient-id="p-94">\n        <div class="avatar">🐱</div>\n        <div class="info">\n          <div class="name">Paged Pet 94</div>\n          <div class="meta">cat · no owner on file</div>\n          <div class="care">No open visit</div>\n          <div class="contact" hidden=""></div>\n          <form class="assign-form"><input type="text" required="" maxlength="1000" placeholder="Reason for visit" aria-label="Reason for visit for Paged Pet 94"><select aria-label="Veterinarian for Paged Pet 94"><option value="">Unassigned</option></select><button class="ghost-btn" type="submit">Check in for care</button><div class="assign-status" role="status"></div></form>\n        </div>\n        <button class="ghost-b`... 76034 more characters,
+    expected: /<body[^>]* data-patient-rows="105"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:363:1
+✖ Chromium loads more than 100 real clinic patients through the paged API (609.760542ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Real Paged Pet 105</. Input:
+  
+  '<!DOCTYPE html>\n' +
+    '<html lang="en"><head>\n' +
+    '    <meta charset="UTF-8">\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '    <title>Willow Creek Veterinary — Front Desk Agent</title>\n' +
+    '    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n' +
+    '    <link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+    '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n' +
+    '    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n' +
+    '    <link rel="stylesheet" href="/styles.css">\n' +
+    '  </head>\n' +
+    '  <body>\n' +
+    '    <div class="app">\n' +
+    '      <header class="topbar">\n' +
+    '        <div class="brand">\n' +
+    '          <span class="brand-mark">🐾</span>\n' +
+    '          <div class="brand-text">\n' +
+    '            <span class="brand-name">Willow Creek Veterinary</span>\n' +
+    '            <span class="brand-sub">Front-desk agent — live demo</span>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '        <div class="topbar-meta">\n' +
+    '          <span class="pulse-dot ready" id="statusDot"></span>\n' +
+    '          <span id="statusLabel">ready</span>\n' +
+    '        </div>\n' +
+    '      </header>\n' +
+    '\n' +
+    '      <main class="layout">\n' +
+    '        <section class="panel chat-panel">\n' +
+    '          <div class="panel-head">\n' +
+    '            <h1>Talk to the agent</h1>\n' +
+    '            <p>\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '            </p>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="chat-scroll" id="chatScroll">\n' +
+    '            <div class="msg msg-agent">\n' +
+    '              <div class="msg-avatar">🐾</div>\n' +
+    '              <div class="msg-bubble">\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '                owners, log visits and treatment, and answer questions about patients on file.\n' +
+    '                What can I help with?\n' +
+    '              </div>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div id="reviewStatus" class="assign-status" role="status">Could not load the review queue. Try again.</div>\n' +
+    '          <button type="button" id="retryReview" class="ghost-btn">Retry loading proposals</button>\n' +
+    '          <div class="pending-actions" id="pendingActions"></div>\n' +
+    '\n' +
+    '          <form class="composer" id="composer">\n' +
+    '            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n' +
+    '            <button type="submit" id="sendBtn" aria-label="Send">\n' +
+    '              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '            </button>\n' +
+    '          </form>\n' +
+    '        </section>\n' +
+    '\n' +
+    '        <aside class="panel side-panel">\n' +
+    '          <div class="card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Bulk intake</h2>\n' +
+    '              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n' +
+    '            </div>\n' +
+    '            <label class="dropzone" id="dropzone" for="fileInput">\n' +
+    '              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n' +
+    '              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n' +
+    '            </label>\n' +
+    '            <div class="upload-status" id="uploadStatus"></div>\n' +
+    '            <div class="upload-actions" id="uploadActions" hidden="">\n' +
+    '              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n' +
+    '              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="card records-card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Patients on file</h2>\n' +
+    '              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n' +
+    '            </div>\n' +
+    `            <div class="records-list" id="patientsList"><p class="empty-hint">Couldn't load patients.</p></div>\n` +
+    '          </div>\n' +
+    '        </aside>\n' +
+    '      </main>\n' +
+    '\n' +
+    '      <footer class="footer">\n' +
+    '        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n' +
+    '        <span>Demo data only — not a real clinic</span>\n' +
+    '      </footer>\n' +
+    '    </div>\n' +
+    '\n' +
+    '    <script type="module" src="/app.js"></script>\n' +
+    '  \n' +
+    '\n' +
+    '</body></html>\n'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/browser/network.browser.test.js:376:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Front Desk Agent</title>\n    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n    <link rel="preconnect" href="https://fonts.googleapis.com">\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body>\n    <div class="app">\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Willow Creek Veterinary</span>\n            <span class="brand-sub">Front-desk agent — live demo</span>\n          </div>\n        </div>\n        <div class="topbar-meta">\n          <span class="pulse-dot ready" id="statusDot"></span>\n          <span id="statusLabel">ready</span>\n        </div>\n      </header>\n\n      <main class="layout">\n        <section class="panel chat-panel">\n          <div class="panel-head">\n            <h1>Talk to the agent</h1>\n            <p>\n              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n              covered by the clinic's intake workflow.\n            </p>\n          </div>\n\n          <div class="chat-scroll" id="chatScroll">\n            <div class="msg msg-agent">\n              <div class="msg-avatar">🐾</div>\n              <div class="msg-bubble">\n                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n                owners, log visits and treatment, and answer questions about patients on file.\n                What can I help with?\n              </div>\n            </div>\n          </div>\n\n          <div id="reviewStatus" class="assign-status" role="status">Could not load the review queue. Try again.</div>\n          <button type="button" id="retryReview" class="ghost-btn">Retry loading proposals</button>\n          <div class="pending-actions" id="pendingActions"></div>\n\n          <form class="composer" id="composer">\n            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n            <button type="submit" id="sendBtn" aria-label="Send">\n              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n              </svg>\n            </button>\n          </form>\n        </section>\n\n        <aside class="panel side-panel">\n          <div class="card">\n            <div class="card-head">\n              <h2>Bulk intake</h2>\n              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n            </div>\n            <label class="dropzone" id="dropzone" for="fileInput">\n              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n              </svg>\n              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n            </label>\n            <div class="upload-status" id="uploadStatus"></div>\n            <div class="upload-actions" id="uploadActions" hidden="">\n              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n            </div>\n          </div>\n\n          <div class="card records-card">\n            <div class="card-head">\n              <h2>Patients on file</h2>\n              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n            </div>\n            <div class="records-list" id="patientsList"><p class="empty-hint">Couldn't load patients.</p></div>\n          </div>\n        </aside>\n      </main>\n\n      <footer class="footer">\n        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n        <span>Demo data only — not a real clinic</span>\n      </footer>\n    </div>\n\n    <script type="module" src="/app.js"></script>\n  \n\n</body></html>\n`,
+    expected: /Real Paged Pet 105</,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+$ node --test --test-name-pattern="rejected requests" test/staff-access-audit.test.js
+✖ AUD-016 integration: rejected requests and contact misses persist through the real datastore (18.846666ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 388.619375
+
+✖ failing tests:
+
+test at test/staff-access-audit.test.js:255:1
+✖ AUD-016 integration: rejected requests and contact misses persist through the real datastore (18.846666ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:266:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

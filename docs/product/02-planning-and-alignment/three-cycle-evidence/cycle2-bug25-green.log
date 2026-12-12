@@ -1,0 +1,17 @@
+# #25 focused GREEN (node v24.20.0, npm 12.1.0)
+# command: node --test test/bug25-clinic-binding.test.js
+✔ #25 unit: guard allows unbound local and matching clinics, refuses missing/mismatched configuration generically (0.896875ms)
+✔ #25 integration: getClinicBinding reports actual marker and SQLite identities across close/reopen (20.859209ms)
+✔ #25 integration: a malformed marker on a legacy volume is refused before the authority imports anything (1.068292ms)
+{"ts":"2026-12-12T05:23:33.043Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T05:23:33.043Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ #25 integration: createApp on the retained bound volume blocks anonymous, machine and mismatched access (38.240791ms)
+✔ #25 e2e: node server.js without VET_CLINIC_ID on a bound volume returns 503 with no records; unbound local stays 200 (739.31625ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1364.440625

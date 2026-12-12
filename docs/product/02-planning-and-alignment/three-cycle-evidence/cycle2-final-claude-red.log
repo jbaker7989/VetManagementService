@@ -1,0 +1,41 @@
+✖ C2F-17-1 unit: the unknown-outcome sweep is driven by bounded expired-claim pages, never a full-history scan (0.42125ms)
+✖ C2F-17-1 integration (real SQLite): a sweep over a large delivery history reads a bounded number of events and still resolves every expired claim across sweeps (409.691958ms)
+✔ C2F-17-1 e2e (spawned server): the periodic recovery sweep resolves expired claims on a large history and leaves another process's live claim alone (927.700666ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1890.092333
+
+✖ failing tests:
+
+test at test/cycle2-final-review.test.js:93:1
+✖ C2F-17-1 unit: the unknown-outcome sweep is driven by bounded expired-claim pages, never a full-history scan (0.42125ms)
+  Error: a recovery sweep must not page through the whole audit history
+      at Object.listAuditEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-lease-final-review/test/cycle2-final-review.test.js:119:36)
+      at Object.recoverUnknown (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-lease-final-review/lib/deliveryOutbox.js:243:36)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-lease-final-review/test/cycle2-final-review.test.js:122:29)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/cycle2-final-review.test.js:133:1
+✖ C2F-17-1 integration (real SQLite): a sweep over a large delivery history reads a bounded number of events and still resolves every expired claim across sweeps (409.691958ms)
+  AssertionError [ERR_ASSERTION]: no unbounded scan of the audit history
+  
+  13 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-lease-final-review/test/cycle2-final-review.test.js:150:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 13,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,93 @@
+node:internal/modules/esm/resolve:202
+  const resolvedOption = FSLegacyMainResolve(pkgPath, packageConfig.main, baseStringified);
+                         ^
+
+Error: Cannot find package '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/node_modules/zod/index.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/lib/assignment.js
+    at legacyMainResolve (node:internal/modules/esm/resolve:202:26)
+    at packageResolve (node:internal/modules/esm/resolve:796:12)
+    at moduleResolve (node:internal/modules/esm/resolve:873:18)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v24.20.0
+✖ test/bug24-assignment-atomic.test.js (38.461166ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/node_modules/dotenv/config' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/server.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/node_modules/dotenv/config'
+}
+
+Node.js v24.20.0
+✖ test/legacy-history-e2e.test.js (37.019083ms)
+node:internal/modules/esm/resolve:202
+  const resolvedOption = FSLegacyMainResolve(pkgPath, packageConfig.main, baseStringified);
+                         ^
+
+Error: Cannot find package '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/node_modules/zod/index.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/lib/schema.js
+    at legacyMainResolve (node:internal/modules/esm/resolve:202:26)
+    at packageResolve (node:internal/modules/esm/resolve:796:12)
+    at moduleResolve (node:internal/modules/esm/resolve:873:18)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v24.20.0
+✖ test/legacy-history-integration.test.js (41.632959ms)
+✔ #21 unit: a verified legacy change keeps its original time, allowlisted field names and recorded actor, never values (2.446875ms)
+✔ #21 unit: missing identity is explicit unknown and unverified claims are dropped; IP and session never become identity (0.317709ms)
+✔ #21 unit: malformed, unsupported, mistimed, foreign-clinic and non-referenceable rows are rejected with closed codes (0.214416ms)
+✔ #21 unit: tool calls keep only the closed tool name; arguments, IPs and sessions are never copied (0.122709ms)
+✔ #21 unit: row identity is stable across file names and key order, and repeats are distinguished by occurrence (0.142958ms)
+✔ #21 unit: coverage reports the cutoff, source intervals, gaps and closed uncertainty codes (3.7575ms)
+✔ #21 unit: accepted, rejected and duplicate counts must reconcile exactly to the source total (0.1625ms)
+✔ #21 unit: imported provenance is a closed vocabulary and ordinary audit input cannot forge server fields (0.24775ms)
+✔ #21 unit (R-3): a stored record ID that an audit scope cannot name is invalid with a value-free message (0.15825ms)
+✔ #21 unit: history projection marks imported provenance, legacy attribution and the run's cutoff and gaps (0.547125ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 10
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58.943
+
+✖ failing tests:
+
+test at test/bug24-assignment-atomic.test.js:1:1
+✖ test/bug24-assignment-atomic.test.js (38.461166ms)
+  'test failed'
+
+test at test/legacy-history-e2e.test.js:1:1
+✖ test/legacy-history-e2e.test.js (37.019083ms)
+  'test failed'
+
+test at test/legacy-history-integration.test.js:1:1
+✖ test/legacy-history-integration.test.js (41.632959ms)
+  'test failed'

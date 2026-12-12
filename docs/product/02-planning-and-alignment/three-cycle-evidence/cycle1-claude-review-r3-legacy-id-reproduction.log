@@ -1,0 +1,12 @@
+# R-3 reproduction (cycle 3 candidate): unique legacy IDs that are not audit tokens; HEAD f8b6074 + review fixes
+#23 validator accepts the unique legacy ID; store imports it: [ 'p-0001', 'legacy patient 7' ]
+GET /readyz -> 200 {"status":"ok"}
+2026-12-12T05:05:42.061Z audit: durable append failed for patient_list_read request ffe80b2a-5787-4420-9a15-798feca4acbf
+GET /api/patients -> 503 {"error":"Service temporarily unavailable"}
+{"ts":"2026-12-12T05:05:42.062Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+GET /api/visits -> 200 [{"id":"v-0001","patientId":"legacy patient 7","reasonForVisit":"synthetic","status":"checked-in","flagged":false}]
+2026-12-12T05:05:42.063Z audit: durable append failed for patient_contact_read request 5b6585a4-9716-4c35-93e1-ef9dcc7b33a9
+GET /api/patients/legacy%20patient%207/contact -> 503 {"error":"Service temporarily unavailable"}
+POST assign (legacy id) -> 200 {"id":"v-0001","patientId":"legacy patient 7","reasonForVisit":"synthetic","status":"checked-in","assignedVeterinarian":null,"updatedAt":"2026-12-12T05:05:42.06
+store.upsertPatient(legacy id) -> AUDIT_INVALID Invalid audit target
+durable events: storage.migrate:success, visit_list_read:success, visit.update:success

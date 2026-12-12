@@ -1,0 +1,19 @@
+# QA_CHROME=<Chrome.app> npm run test:browser, lane + #25 (6faff2a) throwaway worktree; v24.20.0
+✔ Chromium loads same-origin clinic data and protects it from another local origin (1286.824292ms)
+✔ Chromium lets staff manually retry a failed integration approval (464.350625ms)
+✔ Chromium recovers an expired review session discovered by poll (447.130084ms)
+✔ Chromium recovers an expired review session discovered by decision (459.269916ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (453.523416ms)
+✔ a completed decision invalidates an older pending-list response (486.262833ms)
+✔ a late upload preview cannot restore an expired session or expose confirmation (478.060375ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (543.259958ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (571.274583ms)
+✔ Chromium loads more than 100 real clinic patients through the paged API (611.752166ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6151.11775

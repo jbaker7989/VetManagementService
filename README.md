@@ -97,7 +97,7 @@ marks the container unhealthy after 3 consecutive failures.
 
 | Route | Method | Purpose | Notes |
 |-------|--------|---------|-------|
-| `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both data files readable, else 503; no data leaked; Host header check applies |
+| `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both collections contain servable records and storage is writable, else generic 503; no data leaked |
 | `/livez` | GET / HEAD | Liveness check | Confirms the server can handle requests |
 | `/api/session` | POST | Get or resume a session | Returns `{ sessionId }` |
 | `/api/patients` | GET | List all patients (pet name, species, owner first name only) | Each patient includes a `flagged` boolean |
@@ -125,6 +125,14 @@ All routes validate the Host header. API calls require same-origin browser check
 | `ALLOWED_HOSTS` | — | Legacy comma-separated HTTPS authorities |
 | `HEALTH_HOSTS` | — | Additional authorities allowed for health probes only |
 | `VET_API_CLIENTS` | — | Machine client IDs, token digests, and endpoint permissions |
+| `VET_CLINIC_ID` | — | Enables clinic-scoped mode; each instance is bound to one clinic and requires OIDC on the web app |
+| `VET_DATA_DIR` | app memory volume | Absolute patient, visit, backup and clinic-marker directory |
+| `VET_OIDC_ISSUER` | — | Trusted OIDC issuer URL (HTTPS outside test fixtures) |
+| `VET_OIDC_CLIENT_ID` | — | Registered OIDC client ID |
+| `VET_OIDC_CLIENT_SECRET` | — | Optional OIDC client secret; store it in the deployment secret manager |
+| `VET_OIDC_REDIRECT_URI` | — | Exact HTTPS callback, `https://<clinic-host>/auth/callback` |
+| `VET_STAFF_MEMBERS` | — | JSON mapping of validated OIDC subjects to stable staff IDs and roles for the configured clinic |
+| `VET_MCP_INTEGRATION_ID` | — | Host-controlled stable integration ID for a clinic-scoped stdio MCP process |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
 | `BACKUP_INTERVAL_MS` | `3600000` (1 hr) | Scheduled snapshot interval |
 | `BACKUP_MAX_SNAPSHOTS` | `100` | Maximum point-in-time snapshots kept (oldest pruned first) |
@@ -135,7 +143,7 @@ Env vars are read via `dotenv/config` on startup. See `.env.example` for all var
 
 ## Security model at a glance
 
-This app has **no login** because it's designed for a single clinic's LAN or localhost. Browser access relies on network isolation and server-side controls. Scripts and integrations use scoped credentials.
+Local development remains anonymous by default. Clinic-scoped web deployments require OIDC staff authentication, server-side subject-to-staff mapping, and a single-clinic persistent data volume. Registered machine clients and clinic-scoped MCP processes receive stable integration identities from trusted server configuration. Configure these production boundaries using the [OIDC and clinic storage setup guide](docs/security/aud-001-oidc-setup.md).
 
 **Core principles:**
 - The LLM is never trusted with unguarded reads (records redacted before reaching the model) or unguarded writes (all mutations held for human approval).
@@ -185,7 +193,9 @@ the encoded token:
 ```
 
 Supported permissions are `read` (patient and visit summaries and veterinarian
-roster), `contact`, `chat`, `upload`, and `assignment`. The session
+roster), `contact`, `chat`, `upload`, `assignment`, and the tenant audit-history
+scopes `audit-read` (search `/api/audit/history`) and `audit-export` (`/api/audit/export`);
+no other permission implies an audit scope (see `docs/security/aud-019-audit-history.md`). The session
 endpoint is available to clients with chat or upload permission. Agent proposals
 from integrations appear in the clinic's browser review queue. Machine credentials
 cannot approve or reject agent proposals. Keep browser review routes behind the
@@ -281,36 +291,46 @@ For details, see [`docs/devops/`](docs/devops/): feature spec and architecture, 
 
 ## Backups and recovery
 
-Every change to `patients.json` or `visits.json` (from approved chat/intake actions,
-confirmed uploads, or MCP writes) triggers a point-in-time snapshot of both files.
-The running server also snapshots hourly if anything changed. Snapshots and an
-append-only change log (`changes.jsonl`: id, timestamp, source, session id, record
-id, before/after state) live in `agent-home/memory/backups/`, which is git-ignored.
-Data files are written atomically (temp file + rename), so crashes cannot leave a
-half-written file. Environment variables (see above) control:
+Clinic data is stored in a transactional datastore, `agent-home/memory/vetscribe.sqlite`
+(Node 24 `node:sqlite`). Each change to a patient or visit commits the record, a protected
+before/after revision and a versioned audit event together in one transaction, or commits none
+of them. `patients.json` and `visits.json` are kept up to date as compatibility exports, and
+existing JSON data is validated and imported automatically the first time the store opens. Every
+change also triggers a point-in-time snapshot in `agent-home/memory/backups/` (git-ignored), plus
+hourly snapshots if anything changed. Environment variables (see above) control:
 - `BACKUP_MAX_SNAPSHOTS` (default 100): oldest snapshots pruned when this limit is reached
-- `BACKUP_MAX_CHANGES` (default 5000): when the change log reaches this size, it rotates
-  to `changes.1.jsonl` and a new `changes.jsonl` is started
+- `BACKUP_MAX_CHANGES` (default 5000): when the `changes.jsonl` export reaches this size it rotates
+  to `changes.1.jsonl` (the datastore keeps every revision and event)
 - `BACKUP_INTERVAL_MS` (default 3600000 / 1 hour): how often the server takes a scheduled
   snapshot if anything changed
 
 To recover, **stop the server first**, then use the admin script (not available
 over HTTP). Each restore or revert saves a safety snapshot of the current state
-first, so it can itself be undone:
+first, so it can itself be undone, and is recorded as an audit event:
 
 ```bash
 npm run restore -- list-snapshots          # id, time, trigger, record counts
-npm run restore -- list-changes            # id, time, source, session, record
-npm run restore -- restore <snapshot-id>   # replace both data files from a snapshot
+npm run restore -- list-changes            # id, time, source, session, audit event, record
+npm run restore -- restore <snapshot-id>   # replace both collections from a snapshot
 npm run restore -- revert <change-id>      # undo one change; refuses if the record
                                            # changed since, unless --force is added
+npm run restore -- export-events           # audit events as NDJSON (dedupe by eventId)
+npm run restore -- verify                  # integrity, clinic binding and audit health
 ```
+
+See [docs/devops/storage-authority.md](docs/devops/storage-authority.md) for crash consistency,
+migration and rollback details.
+
+To bring pre-#15 history into audit history with its original times and provenance, use the
+admin-only `node scripts/legacy-history-import.js inventory|dry-run|apply|check-ids` CLI. See
+[docs/devops/legacy-history-import.md](docs/devops/legacy-history-import.md) for the coverage cutoff,
+gaps, reconciliation and the identifier repair path.
 
 ## Testing
 
 ```bash
-npm test                 # 115 tests: unit, integration, injection red-team, workflow and runbook checks (no Docker needed)
-npm run test:docker      # 15 tests: builds the image, runs it, lints the workflows, rehearses the deploy compose file
+npm test                 # Node suite: unit, integration, injection red-team, workflow and runbook checks (no Docker needed)
+npm run test:docker      # builds the image, tests the persistent data volume, lints workflows, rehearses deploy compose
                          # (about 1 minute; skips cleanly if no Docker daemon is available)
 ```
 

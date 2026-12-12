@@ -1,3 +1,5 @@
+import { collectPages, withOffset } from "./paging.js";
+
 const chatScroll = document.getElementById("chatScroll");
 const composer = document.getElementById("composer");
 const composerInput = document.getElementById("composerInput");
@@ -378,9 +380,9 @@ cancelBtn.addEventListener("click", () => {
 async function refreshPatients(notice) {
   try {
     const [patients, visits, roster] = await Promise.all([
-      fetchJson("/api/patients"),
-      fetchJson("/api/visits").catch(() => null),
-      fetchJson("/api/veterinarians").catch(() => null),
+      fetchAll("/api/patients"),
+      fetchAll("/api/visits").catch(() => null),
+      fetchAll("/api/veterinarians").catch(() => null),
     ]);
     renderPatients(patients, visits, roster, notice);
   } catch {
@@ -388,10 +390,10 @@ async function refreshPatients(notice) {
   }
 }
 
-async function fetchJson(url) {
-  const res = await fetch(url, { headers: { "X-Requested-With": "vet-agent" } });
-  if (!res.ok) throw new Error(`${url} failed`);
-  return res.json();
+// Protected lists arrive at most 100 rows per response; load every advertised page.
+async function fetchAll(url) {
+  const get = (target) => fetch(target, { headers: { "X-Requested-With": "vet-agent" } });
+  return collectPages(await get(url), (offset) => get(withOffset(url, offset)));
 }
 
 function speciesEmoji(species) {
@@ -587,7 +589,7 @@ async function loadReviewQueue({ expiredSession, message = "" }) {
         ? "Access to the review queue was denied."
         : "Could not load the review queue. Try again.");
     }
-    const actions = await res.json();
+    const actions = await collectPages(res, (offset) => fetchReviewQueue(requestSession, offset));
     if (!isCurrent()) return;
     const key = actions.map((action) => action.id).join();
     if (key !== lastPendingKey) {
@@ -611,8 +613,9 @@ async function loadReviewQueue({ expiredSession, message = "" }) {
   }
 }
 
-function fetchReviewQueue(id) {
-  return fetch(`/api/actions?sessionId=${encodeURIComponent(id)}`, {
+function fetchReviewQueue(id, offset) {
+  const url = `/api/actions?sessionId=${encodeURIComponent(id)}`;
+  return fetch(offset === undefined ? url : withOffset(url, offset), {
     headers: { "X-Requested-With": "vet-agent" },
     signal: AbortSignal.timeout(10000),
   });

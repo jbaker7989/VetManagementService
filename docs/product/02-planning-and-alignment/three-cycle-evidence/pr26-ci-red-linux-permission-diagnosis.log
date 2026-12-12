@@ -1,0 +1,10 @@
+total 16
+drwxr-xr-x 2 1001 118 4096 Dec 12 18:41 .
+drwx------ 3 1001 118 4096 Dec 12 18:41 ..
+-rw-r--r-- 1 1001 118   69 Dec 12 18:41 patients.json
+-rw-r--r-- 1 1001 118    3 Dec 12 18:41 visits.json
+--- node touch:
+uid=1000(node) gid=1000(node) groups=1000(node)
+touch: cannot touch '/app/agent-home/memory/x': Permission denied
+--- valid data readyz:
+503

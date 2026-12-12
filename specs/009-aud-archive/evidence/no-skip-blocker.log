@@ -1,0 +1,10 @@
+$ DOCKER_HOST=unix:///nonexistent.sock npm run test:archive
+[archive-fixture] BLOCKER: Docker daemon unavailable. Real provider tests were NOT run and are NOT skipped.
+[archive-fixture] no container was started
+exit=1
+$ node --test test/archive/archive-provider.archive.test.js   # without the runner/fixture
+  Error: Archive provider fixture not running: use `npm run test:archive` (no skip fallback)
+ℹ fail 8
+ℹ pass 0
+ℹ skipped 0
+ℹ tests 8

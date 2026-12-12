@@ -1,0 +1,54 @@
+# Follow-up 2 RED: multi-row upload confirm requestId conflict (before lib/intake.js fix)
+Sat Dec 12 04:51:38 UTC 2026
+v24.20.0
+$ node --test --test-name-pattern="operation ID" test/intake.test.js test/http-disclosure.test.js
+{"ts":"2026-12-12T04:51:38.771Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0002 (row 1)
+✖ AUD-016 http: a multi-row upload confirm gives each row its own operation ID under the request (29.162834ms)
+intake: created patient p-1 (row 1)
+✖ AUD-016 unit: commitIntake gives each row a deterministic operation ID linked to the request (0.938292ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 710.62325
+
+✖ failing tests:
+
+test at test/http-disclosure.test.js:273:1
+✖ AUD-016 http: a multi-row upload confirm gives each row its own operation ID under the request (29.162834ms)
+  AssertionError [ERR_ASSERTION]: both rows commit; the second is not a request conflict
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-disclosure.test.js:293:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/intake.test.js:244:1
+✖ AUD-016 unit: commitIntake gives each row a deterministic operation ID linked to the request (0.938292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:264:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

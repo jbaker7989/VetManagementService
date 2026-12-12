@@ -1,0 +1,52 @@
+✖ C3R #18 integration (real filesystem): a restore destination that resolves into the clinic data directory through a symlink is refused before any read (4.042042ms)
+✖ C3R #21 integration (real SQLite): canonical legacy revisions over the per-source row cap refuse the run before any write (15.744042ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90.808125
+
+✖ failing tests:
+
+test at test/cycle3-claude-review.test.js:272:1
+✖ C3R #18 integration (real filesystem): a restore destination that resolves into the clinic data directory through a symlink is refused before any read (4.042042ms)
+  AssertionError [ERR_ASSERTION]: /var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-c3r-out-xSUTqA/restore-here
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:282:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: Error: the archive must not be read for a forbidden destination
+        at Object.get (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:280:64)
+        at assertRoleTransport (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/lib/archive/port.js:28:31)
+        at verifyArchive (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/lib/archive/verify.js:16:3)
+        at restoreArchive (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/lib/archive/restore.js:31:24)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:282:5)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3),
+    expected: { code: 'RESTORE_DESTINATION_FORBIDDEN' },
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/cycle3-claude-review.test.js:289:1
+✖ C3R #21 integration (real SQLite): canonical legacy revisions over the per-source row cap refuse the run before any write (15.744042ms)
+  AssertionError [ERR_ASSERTION]: dry-run
+  
+  'ok' !== 'refused'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:305:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'ok',
+    expected: 'refused',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

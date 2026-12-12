@@ -1,0 +1,564 @@
+# Follow-up GREEN, no shim (#15 not integrated)
+Sat Dec 12 04:45:56 UTC 2026
+v24.20.0
+$ node --test test/ui-paging.test.js test/http-audit-unit.test.js test/http-disclosure.test.js
+✔ AUD-016 unit: audit input allowlists metadata recursively and never keeps credentials, contacts, prompts or bodies (1.378584ms)
+✔ AUD-016 unit: disclosure scope and pages are bounded to the recorded maximum (0.259458ms)
+✔ AUD-016 unit: durable recorder awaits the datastore, records every denial without suppression and never rejects (1.310542ms)
+✔ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (4.026458ms)
+{"ts":"2026-12-12T04:45:57.126Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+✔ AUD-016 http: protected bytes wait for the durable disclosure event to commit (130.153209ms)
+2026-12-12T04:45:57.140Z audit: durable append failed for patient_list_read request 0fa3694d-1929-402a-babd-bc9b615b4406
+2026-12-12T04:45:57.142Z audit: durable append failed for patient_contact_read request 9e576d5c-3d2e-4cdf-a8fb-6bd93fa6b4cb
+2026-12-12T04:45:57.144Z audit: durable append failed for visit_list_read request 06fcf100-3a27-437a-b6f9-5af1f7c373eb
+2026-12-12T04:45:57.147Z audit: durable append failed for veterinarian_list_read request 8ec2b175-592d-4cf7-9770-6a89220520ec
+2026-12-12T04:45:57.149Z audit: durable append failed for approval_queue_read request 50bca7a5-0197-4264-b02d-b3c3712f3baa
+2026-12-12T04:45:57.152Z audit: durable append failed for agent_turn request b3a41e8a-4cf3-41b7-af70-e5d1775eaeac
+2026-12-12T04:45:57.155Z audit: durable append failed for intake_preview request 02e446cf-1ef1-4a7d-984e-4db8c8d0b214
+2026-12-12T04:45:57.157Z audit: durable append failed for agent_turn request b26a414c-e136-4dc7-9ba6-1215e8dc50d1
+{"ts":"2026-12-12T04:45:57.161Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"617412e3-33cc-4156-bacf-49cb76d1b246"}
+{"ts":"2026-12-12T04:45:57.161Z","level":"alert","event":"approval_rejected","sessionId":"47da992f8c28ec86a66b57c1452e9667","ip":"127.0.0.1","actionId":"617412e3-33cc-4156-bacf-49cb76d1b246","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (31.059125ms)
+{"ts":"2026-12-12T04:45:57.169Z","level":"info","event":"api_activity","action":"visit_assignment","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"p-9999"}
+2026-12-12T04:45:57.171Z audit: durable append failed for approval_reject request 72781ccf-502e-45d8-b776-39d2ba84e471
+{"ts":"2026-12-12T04:45:57.173Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"09ffbd5f-03a7-4d99-b38d-525881479681"}
+{"ts":"2026-12-12T04:45:57.173Z","level":"alert","event":"approval_rejected","sessionId":"05d384eb9638964be857897df5252df1","ip":"127.0.0.1","actionId":"09ffbd5f-03a7-4d99-b38d-525881479681","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: staff review and mutations link to the request without duplicate success events (11.851166ms)
+2026-12-12T04:45:57.190Z audit: durable append failed for api_access request 16d8b5dd-dc1a-4462-b095-a736554c6dc2
+{"ts":"2026-12-12T04:45:57.190Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:45:57.191Z audit: durable append failed for machine_authentication request 58fcee41-059d-49bd-b7d5-ba7ee8049fa4
+{"ts":"2026-12-12T04:45:57.191Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:45:57.202Z audit: durable append failed for staff_login request 417c1f8c-0726-42ab-b7b7-2ed4b9fce0e3
+{"ts":"2026-12-12T04:45:57.203Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (29.689125ms)
+{"ts":"2026-12-12T04:45:57.209Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.211Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.222Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.225Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.227Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.229Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.233Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.235Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.237Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.239Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.240Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.242Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-12T04:45:57.244Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.245Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-4040"}
+{"ts":"2026-12-12T04:45:57.247Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.248Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.250Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.251Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.253Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.255Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.257Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.258Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.260Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.261Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.262Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.264Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.265Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.267Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.268Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.270Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.271Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.273Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.274Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.276Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.277Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.278Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.280Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.281Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.282Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.284Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.285Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.286Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.287Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.289Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.290Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.291Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.293Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.294Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.295Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.296Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.297Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.298Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.299Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.300Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.302Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.303Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.304Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.306Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.309Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.310Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.311Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.313Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.314Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.316Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.317Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.318Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.320Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.321Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.322Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.324Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.325Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.326Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.328Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.329Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.331Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.332Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.333Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.335Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.336Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.338Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.339Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.341Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.342Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.344Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.345Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.347Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.348Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.350Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.351Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.353Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.355Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.356Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.358Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.359Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.361Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.362Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.363Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.365Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.366Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.368Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.369Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.371Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.372Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.374Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.375Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.377Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.378Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.383Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.386Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.388Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.390Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.392Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.394Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.395Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.398Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.399Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.401Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.403Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.405Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.407Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.409Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.410Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.412Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.414Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.416Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.417Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.419Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.421Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.423Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.424Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.426Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.427Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.429Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.430Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.432Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.433Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.435Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.436Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.439Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.442Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.444Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.445Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.447Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:45:57.449Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AUD-016 http: every rejected API request and contact miss is durably recorded before its response (247.941084ms)
+2026-12-12T04:45:57.456Z audit: durable append failed for request_rejected request e4bf6361-f90a-42ff-898c-4f932aada463
+{"ts":"2026-12-12T04:45:57.456Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AUD-016 http: a rejection whose evidence cannot be written is still refused, never accepted (4.39075ms)
+✔ AUD-016 UI unit: collectPages follows every advertised page and refuses silent truncation (26.301167ms)
+✔ AUD-016 UI wiring: patient, visit, roster and review-queue loads use the paging helper (3.56425ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1188.570875
+
+$ QA_CHROME=<chrome> npm run test:browser   # 2 real-store browser tests expected RED until #15
+npm notice run vet-agent-build@1.0.0 test:browser
+npm notice run node --test test/browser/*.browser.test.js
+2026-12-12T04:45:58.655Z audit: durable append failed for patient_list_read request 5de23ce2-8728-4095-b451-d95bb48fcccb
+2026-12-12T04:45:58.655Z audit: durable append failed for visit_list_read request 6af1a8e5-572c-4fe7-99b7-50c0226b99bb
+2026-12-12T04:45:58.656Z audit: durable append failed for veterinarian_list_read request 9edb1f3a-9f40-4629-8cbc-a25f81d9623e
+2026-12-12T04:45:58.810Z audit: durable append failed for approval_queue_read request 8d9c500b-fb1f-45b7-a9a1-a3cbd95fb538
+✖ Chromium loads same-origin clinic data and protects it from another local origin (793.843292ms)
+✔ Chromium lets staff manually retry a failed integration approval (516.5675ms)
+✔ Chromium recovers an expired review session discovered by poll (674.170291ms)
+✔ Chromium recovers an expired review session discovered by decision (542.191167ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (496.721959ms)
+✔ a completed decision invalidates an older pending-list response (457.366125ms)
+✔ a late upload preview cannot restore an expired session or expose confirmation (477.119875ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (520.000708ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (542.410167ms)
+2026-12-12T04:46:03.547Z audit: durable append failed for patient_list_read request a40433d9-20c5-42c9-b7b4-70a74d99c2f0
+2026-12-12T04:46:03.547Z audit: durable append failed for visit_list_read request 918e8ee5-6cd2-4482-bdb4-9497fe392740
+2026-12-12T04:46:03.547Z audit: durable append failed for veterinarian_list_read request 849856b7-e574-462b-ac65-dbf09f0d0c14
+2026-12-12T04:46:03.624Z audit: durable append failed for approval_queue_read request b01ef024-847f-4798-a62f-cfd51b37fb66
+✖ Chromium loads more than 100 real clinic patients through the paged API (578.130833ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6081.972667
+
+✖ failing tests:
+
+test at test/browser/network.browser.test.js:14:1
+✖ Chromium loads same-origin clinic data and protects it from another local origin (793.843292ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Browser QA Cat/. Input:
+  
+  '<!DOCTYPE html>\n' +
+    '<html lang="en"><head>\n' +
+    '    <meta charset="UTF-8">\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '    <title>Willow Creek Veterinary — Front Desk Agent</title>\n' +
+    '    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n' +
+    '    <link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+    '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n' +
+    '    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n' +
+    '    <link rel="stylesheet" href="/styles.css">\n' +
+    '  </head>\n' +
+    '  <body>\n' +
+    '    <div class="app">\n' +
+    '      <header class="topbar">\n' +
+    '        <div class="brand">\n' +
+    '          <span class="brand-mark">🐾</span>\n' +
+    '          <div class="brand-text">\n' +
+    '            <span class="brand-name">Willow Creek Veterinary</span>\n' +
+    '            <span class="brand-sub">Front-desk agent — live demo</span>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '        <div class="topbar-meta">\n' +
+    '          <span class="pulse-dot ready" id="statusDot"></span>\n' +
+    '          <span id="statusLabel">ready</span>\n' +
+    '        </div>\n' +
+    '      </header>\n' +
+    '\n' +
+    '      <main class="layout">\n' +
+    '        <section class="panel chat-panel">\n' +
+    '          <div class="panel-head">\n' +
+    '            <h1>Talk to the agent</h1>\n' +
+    '            <p>\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '            </p>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="chat-scroll" id="chatScroll">\n' +
+    '            <div class="msg msg-agent">\n' +
+    '              <div class="msg-avatar">🐾</div>\n' +
+    '              <div class="msg-bubble">\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '                owners, log visits and treatment, and answer questions about patients on file.\n' +
+    '                What can I help with?\n' +
+    '              </div>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div id="reviewStatus" class="assign-status" role="status">Could not load the review queue. Try again.</div>\n' +
+    '          <button type="button" id="retryReview" class="ghost-btn">Retry loading proposals</button>\n' +
+    '          <div class="pending-actions" id="pendingActions"></div>\n' +
+    '\n' +
+    '          <form class="composer" id="composer">\n' +
+    '            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n' +
+    '            <button type="submit" id="sendBtn" aria-label="Send">\n' +
+    '              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '            </button>\n' +
+    '          </form>\n' +
+    '        </section>\n' +
+    '\n' +
+    '        <aside class="panel side-panel">\n' +
+    '          <div class="card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Bulk intake</h2>\n' +
+    '              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n' +
+    '            </div>\n' +
+    '            <label class="dropzone" id="dropzone" for="fileInput">\n' +
+    '              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n' +
+    '              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n' +
+    '            </label>\n' +
+    '            <div class="upload-status" id="uploadStatus"></div>\n' +
+    '            <div class="upload-actions" id="uploadActions" hidden="">\n' +
+    '              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n' +
+    '              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="card records-card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Patients on file</h2>\n' +
+    '              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n' +
+    '            </div>\n' +
+    `            <div class="records-list" id="patientsList"><p class="empty-hint">Couldn't load patients.</p></div>\n` +
+    '          </div>\n' +
+    '        </aside>\n' +
+    '      </main>\n' +
+    '\n' +
+    '      <footer class="footer">\n' +
+    '        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n' +
+    '        <span>Demo data only — not a real clinic</span>\n' +
+    '      </footer>\n' +
+    '    </div>\n' +
+    '\n' +
+    '    <script type="module" src="/app.js"></script>\n' +
+    '  \n' +
+    '\n' +
+    '</body></html>\n'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/browser/network.browser.test.js:39:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Front Desk Agent</title>\n    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n    <link rel="preconnect" href="https://fonts.googleapis.com">\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body>\n    <div class="app">\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Willow Creek Veterinary</span>\n            <span class="brand-sub">Front-desk agent — live demo</span>\n          </div>\n        </div>\n        <div class="topbar-meta">\n          <span class="pulse-dot ready" id="statusDot"></span>\n          <span id="statusLabel">ready</span>\n        </div>\n      </header>\n\n      <main class="layout">\n        <section class="panel chat-panel">\n          <div class="panel-head">\n            <h1>Talk to the agent</h1>\n            <p>\n              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n              covered by the clinic's intake workflow.\n            </p>\n          </div>\n\n          <div class="chat-scroll" id="chatScroll">\n            <div class="msg msg-agent">\n              <div class="msg-avatar">🐾</div>\n              <div class="msg-bubble">\n                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n                owners, log visits and treatment, and answer questions about patients on file.\n                What can I help with?\n              </div>\n            </div>\n          </div>\n\n          <div id="reviewStatus" class="assign-status" role="status">Could not load the review queue. Try again.</div>\n          <button type="button" id="retryReview" class="ghost-btn">Retry loading proposals</button>\n          <div class="pending-actions" id="pendingActions"></div>\n\n          <form class="composer" id="composer">\n            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n            <button type="submit" id="sendBtn" aria-label="Send">\n              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n              </svg>\n            </button>\n          </form>\n        </section>\n\n        <aside class="panel side-panel">\n          <div class="card">\n            <div class="card-head">\n              <h2>Bulk intake</h2>\n              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n            </div>\n            <label class="dropzone" id="dropzone" for="fileInput">\n              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n              </svg>\n              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n            </label>\n            <div class="upload-status" id="uploadStatus"></div>\n            <div class="upload-actions" id="uploadActions" hidden="">\n              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n            </div>\n          </div>\n\n          <div class="card records-card">\n            <div class="card-head">\n              <h2>Patients on file</h2>\n              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n            </div>\n            <div class="records-list" id="patientsList"><p class="empty-hint">Couldn't load patients.</p></div>\n          </div>\n        </aside>\n      </main>\n\n      <footer class="footer">\n        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n        <span>Demo data only — not a real clinic</span>\n      </footer>\n    </div>\n\n    <script type="module" src="/app.js"></script>\n  \n\n</body></html>\n`,
+    expected: /Browser QA Cat/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:363:1
+✖ Chromium loads more than 100 real clinic patients through the paged API (578.130833ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Real Paged Pet 105</. Input:
+  
+  '<!DOCTYPE html>\n' +
+    '<html lang="en"><head>\n' +
+    '    <meta charset="UTF-8">\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '    <title>Willow Creek Veterinary — Front Desk Agent</title>\n' +
+    '    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n' +
+    '    <link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+    '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n' +
+    '    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n' +
+    '    <link rel="stylesheet" href="/styles.css">\n' +
+    '  </head>\n' +
+    '  <body>\n' +
+    '    <div class="app">\n' +
+    '      <header class="topbar">\n' +
+    '        <div class="brand">\n' +
+    '          <span class="brand-mark">🐾</span>\n' +
+    '          <div class="brand-text">\n' +
+    '            <span class="brand-name">Willow Creek Veterinary</span>\n' +
+    '            <span class="brand-sub">Front-desk agent — live demo</span>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '        <div class="topbar-meta">\n' +
+    '          <span class="pulse-dot ready" id="statusDot"></span>\n' +
+    '          <span id="statusLabel">ready</span>\n' +
+    '        </div>\n' +
+    '      </header>\n' +
+    '\n' +
+    '      <main class="layout">\n' +
+    '        <section class="panel chat-panel">\n' +
+    '          <div class="panel-head">\n' +
+    '            <h1>Talk to the agent</h1>\n' +
+    '            <p>\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '            </p>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="chat-scroll" id="chatScroll">\n' +
+    '            <div class="msg msg-agent">\n' +
+    '              <div class="msg-avatar">🐾</div>\n' +
+    '              <div class="msg-bubble">\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '                owners, log visits and treatment, and answer questions about patients on file.\n' +
+    '                What can I help with?\n' +
+    '              </div>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div id="reviewStatus" class="assign-status" role="status">Could not load the review queue. Try again.</div>\n' +
+    '          <button type="button" id="retryReview" class="ghost-btn">Retry loading proposals</button>\n' +
+    '          <div class="pending-actions" id="pendingActions"></div>\n' +
+    '\n' +
+    '          <form class="composer" id="composer">\n' +
+    '            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n' +
+    '            <button type="submit" id="sendBtn" aria-label="Send">\n' +
+    '              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '            </button>\n' +
+    '          </form>\n' +
+    '        </section>\n' +
+    '\n' +
+    '        <aside class="panel side-panel">\n' +
+    '          <div class="card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Bulk intake</h2>\n' +
+    '              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n' +
+    '            </div>\n' +
+    '            <label class="dropzone" id="dropzone" for="fileInput">\n' +
+    '              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n' +
+    '              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n' +
+    '            </label>\n' +
+    '            <div class="upload-status" id="uploadStatus"></div>\n' +
+    '            <div class="upload-actions" id="uploadActions" hidden="">\n' +
+    '              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n' +
+    '              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="card records-card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Patients on file</h2>\n' +
+    '              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n' +
+    '            </div>\n' +
+    `            <div class="records-list" id="patientsList"><p class="empty-hint">Couldn't load patients.</p></div>\n` +
+    '          </div>\n' +
+    '        </aside>\n' +
+    '      </main>\n' +
+    '\n' +
+    '      <footer class="footer">\n' +
+    '        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n' +
+    '        <span>Demo data only — not a real clinic</span>\n' +
+    '      </footer>\n' +
+    '    </div>\n' +
+    '\n' +
+    '    <script type="module" src="/app.js"></script>\n' +
+    '  \n' +
+    '\n' +
+    '</body></html>\n'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/browser/network.browser.test.js:376:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Front Desk Agent</title>\n    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n    <link rel="preconnect" href="https://fonts.googleapis.com">\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body>\n    <div class="app">\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Willow Creek Veterinary</span>\n            <span class="brand-sub">Front-desk agent — live demo</span>\n          </div>\n        </div>\n        <div class="topbar-meta">\n          <span class="pulse-dot ready" id="statusDot"></span>\n          <span id="statusLabel">ready</span>\n        </div>\n      </header>\n\n      <main class="layout">\n        <section class="panel chat-panel">\n          <div class="panel-head">\n            <h1>Talk to the agent</h1>\n            <p>\n              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n              covered by the clinic's intake workflow.\n            </p>\n          </div>\n\n          <div class="chat-scroll" id="chatScroll">\n            <div class="msg msg-agent">\n              <div class="msg-avatar">🐾</div>\n              <div class="msg-bubble">\n                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n                owners, log visits and treatment, and answer questions about patients on file.\n                What can I help with?\n              </div>\n            </div>\n          </div>\n\n          <div id="reviewStatus" class="assign-status" role="status">Could not load the review queue. Try again.</div>\n          <button type="button" id="retryReview" class="ghost-btn">Retry loading proposals</button>\n          <div class="pending-actions" id="pendingActions"></div>\n\n          <form class="composer" id="composer">\n            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n            <button type="submit" id="sendBtn" aria-label="Send">\n              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n              </svg>\n            </button>\n          </form>\n        </section>\n\n        <aside class="panel side-panel">\n          <div class="card">\n            <div class="card-head">\n              <h2>Bulk intake</h2>\n              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n            </div>\n            <label class="dropzone" id="dropzone" for="fileInput">\n              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n              </svg>\n              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n            </label>\n            <div class="upload-status" id="uploadStatus"></div>\n            <div class="upload-actions" id="uploadActions" hidden="">\n              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n            </div>\n          </div>\n\n          <div class="card records-card">\n            <div class="card-head">\n              <h2>Patients on file</h2>\n              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n            </div>\n            <div class="records-list" id="patientsList"><p class="empty-hint">Couldn't load patients.</p></div>\n          </div>\n        </aside>\n      </main>\n\n      <footer class="footer">\n        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n        <span>Demo data only — not a real clinic</span>\n      </footer>\n    </div>\n\n    <script type="module" src="/app.js"></script>\n  \n\n</body></html>\n`,
+    expected: /Real Paged Pet 105</,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+$ node --test test/staff-access-audit.test.js   # expected RED until #15
+2026-12-12T04:46:04.166Z audit: durable append failed for patient_list_read request 29a2d88d-aa5c-4651-b9e0-e7c5525b8c5e
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (19.433083ms)
+2026-12-12T04:46:04.171Z audit: durable append failed for machine_authentication request cf346b03-8fed-4f94-bd76-b8fac0191187
+{"ts":"2026-12-12T04:46:04.172Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:46:04.177Z audit: durable append failed for request_guard request 30b1b450-d786-4830-8453-12096b44c562
+{"ts":"2026-12-12T04:46:04.177Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+2026-12-12T04:46:04.178Z audit: durable append failed for api_access request 324e7fee-d152-4f6a-abc0-45ca00a33a08
+{"ts":"2026-12-12T04:46:04.178Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:46:04.178Z audit: durable append failed for request_guard request fab1af00-e433-4ff1-9375-b99eda50785c
+{"ts":"2026-12-12T04:46:04.178Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (9.590333ms)
+2026-12-12T04:46:04.219Z audit: durable append failed for staff_login request 12cb5ca3-781a-408a-a993-ca46cbeb1621
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (40.629459ms)
+2026-12-12T04:46:04.228Z audit: durable append failed for patient_list_read request 7f292676-bb0f-4fe5-b698-01e25aa2f364
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.018375ms)
+2026-12-12T04:46:04.230Z audit: durable append failed for request_rejected request ae3ebe3e-c19c-40fe-ac32-3e6b042fb4b9
+{"ts":"2026-12-12T04:46:04.230Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http"}
+2026-12-12T04:46:04.236Z audit: durable append failed for patient_contact_read request 4622f850-2cdf-468c-80f3-c527d7e928b2
+2026-12-12T04:46:04.237Z audit: durable append failed for request_rejected request 8f4d8e9c-9cd1-4842-8358-8f9d4756feaa
+{"ts":"2026-12-12T04:46:04.237Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✖ AUD-016 integration: rejected requests and contact misses persist through the real datastore (8.669042ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 519.58675
+
+✖ failing tests:
+
+test at test/staff-access-audit.test.js:104:1
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (19.433083ms)
+  AssertionError [ERR_ASSERTION]: baseline read succeeds and initializes the durable audit authority
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:111:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:139:1
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (9.590333ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:154:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/staff-access-audit.test.js:177:1
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (40.629459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 302
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:192:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:231:1
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.018375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:237:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:255:1
+✖ AUD-016 integration: rejected requests and contact misses persist through the real datastore (8.669042ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:266:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

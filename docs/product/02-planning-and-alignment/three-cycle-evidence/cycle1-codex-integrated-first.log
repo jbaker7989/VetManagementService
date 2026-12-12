@@ -1,0 +1,78 @@
+✔ #15 unit 15-B: buildAuditEvent creates a versioned envelope with stable IDs and explicit identities (3.000334ms)
+✔ #15 unit 15-B: metadata allowlist rejects values, unknown keys and nested objects (0.908666ms)
+✔ #15 unit 15-B: public input cannot set server fields, invalid actions, clinic mismatches or unbounded scopes (1.957708ms)
+✔ #15 unit 15-B/C: changed field names carry no values and fingerprints are key-order stable (1.193042ms)
+✔ #23 unit: validator rejects duplicate patient and visit IDs, keeps unique legacy and cross-collection IDs (0.601ms)
+▶ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers
+  ✔ duplicate patients (13.106125ms)
+  ✔ duplicate visits (7.631125ms)
+✔ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers (21.163041ms)
+✔ #23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready (722.9815ms)
+{"ts":"2026-12-12T04:47:33.017Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http"}
+2026-12-12T04:47:43.395Z audit: durable append failed for patient_list_read request 243ac0cb-e629-4cce-9733-25326964bece
+2026-12-12T04:47:48.581Z audit: durable append failed for patient_contact_read request f754c974-bc0b-4049-a974-bd40e54151c6
+2026-12-12T04:47:53.775Z audit: durable append failed for visit_list_read request 4d5e612d-9230-40c4-a31d-8e340522a5dc
+{"ts":"2026-12-12T04:47:58.980Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http","recordId":"p-0001"}
+✔ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (25999.065083ms)
+{"ts":"2026-12-12T04:47:59.009Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-12T04:47:59.011Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T04:47:59.013Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-12T04:47:59.014Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (28.7445ms)
+{"ts":"2026-12-12T04:47:59.072Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+{"ts":"2026-12-12T04:47:59.073Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-12T04:47:59.073Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"p-0002"}
+{"ts":"2026-12-12T04:47:59.074Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-12T04:47:59.079Z","level":"info","event":"api_activity","action":"staff_logout","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+✔ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (63.246583ms)
+{"ts":"2026-12-12T04:47:59.101Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T04:47:59.107Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✔ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (43.114375ms)
+storage: compatibility projection deferred (EISDIR)
+✔ #15 integration 15-A RED reproduction: an evidence append failure never leaves a partial clinical mutation (15.916375ms)
+✔ #15 integration 15-A: a real audit-table insert failure rolls the clinical mutation back across restart (90.975ms)
+✔ #15 integration 15-B: committed mutation event is allowlisted and references a protected revision (13.847042ms)
+✔ #15 integration 15-C: concurrent writers in separate processes preserve every operation with unique ordered events (98.619958ms)
+✔ #15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart (76.75025ms)
+✔ #15 integration 15-A/C/D: process termination before and after COMMIT recovers consistently on restart (273.093625ms)
+✔ #15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON (8.6555ms)
+▶ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair
+  ✔ truncated JSON (5.993541ms)
+  ✔ malformed row (5.435875ms)
+  ✔ duplicate id (5.128625ms)
+  ✔ malformed change log (6.095375ms)
+✔ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair (26.2715ms)
+✔ #15 integration 15-B: public appendAuditEvent is a durable boundary that rejects mismatches and values; health fails closed (14.352625ms)
+✔ #15 e2e 15-A/B/C: HTTP assignment commits visit and event together; restart and CLI export observe the same event (173.075833ms)
+{"ts":"2026-12-12T04:47:33.172Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+✖ #15 e2e 15-A/B: HTTP structured upload confirm commits every patient with its own event (11.323083ms)
+✔ #15 e2e 15-D: CLI restore and revert route through the authority, retain the audit chain and refuse foreign clinics (176.756375ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 28
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26899.615
+
+✖ failing tests:
+
+test at test/storage-e2e.test.js:75:1
+✖ #15 e2e 15-A/B: HTTP structured upload confirm commits every patient with its own event (11.323083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-three-cycles/test/storage-e2e.test.js:83:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

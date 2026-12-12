@@ -1,0 +1,50 @@
+# #18 follow-up GREEN 2026-12-12T18:37:12Z base=dedb80b node=v24.20.0 npm=12.1.0 docker=29.10.1 @aws-sdk/client-s3=3.1189.0 provider=versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
+$ node --test test/archive-unit.test.js
+✔ archive-unit: draft, unapproved, test-in-production and default-less policies are refused (1.999875ms)
+✔ archive-unit: projection keeps only allowlisted metadata and never copies protected revisions or values (1.569083ms)
+✔ archive-unit: batches are bounded, class-homogeneous and stop at unclassified actions (0.688542ms)
+✔ archive-unit: manifests are deterministic, chained and signed; tampering, reordering, gaps and wrong keys are detected (3.633125ms)
+✔ archive-unit: hold and disposition cases require an enabled policy, two distinct approvers and exact versions (0.396958ms)
+✔ archive-unit: retry backoff is finite and bounded (0.15425ms)
+✔ archive-unit: pre-binding events keep an explicit unbound-legacy null clinic, #21 provenance is kept, other clinics stay refused (0.830667ms)
+✔ archive-unit: a pending batch intent is persisted before send and operator reconciliation fails safe (1.599167ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53.829959
+$ npm run test:archive
+npm notice run vet-agent-build@1.0.0 test:archive
+npm notice run node scripts/test-archive.js
+[archive-fixture] docker server 29.10.1; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:65496 (container vetscribe-archive-fixture-7d3d7912)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+✔ archive-cli: operator archives, verifies and restores into isolated storage after the source is removed (782.525333ms)
+✔ archive-cli: draft and test-in-production policies are refused before any object is written (261.11475ms)
+✔ archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets (219.94525ms)
+✔ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance (716.211708ms)
+✔ archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes (123.959584ms)
+✔ archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object (515.073125ms)
+✔ archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions (291.078375ms)
+✔ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (409.037625ms)
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+✔ archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up (6640.939334ms)
+ℹ outage recovery path: uncertain outcome -> operator reconcile
+✔ archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically (81.095958ms)
+✔ archive-provider: version-aware verification flags new versions and delete markers and still reads the original (255.224292ms)
+✔ archive-provider: legal holds and disposition follow approved synthetic cases and provider locks (3675.250333ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14134.077167
+[archive-fixture] cleanup: container vetscribe-archive-fixture-7d3d7912 removed (with anonymous volumes)
+$ docker ps -a --filter label=org.vetscribe.archive-fixture=1 -q | wc -l
+       0

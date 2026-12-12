@@ -1,0 +1,241 @@
+npm notice run vet-agent-build@1.0.0 test
+npm notice run node --test test/*.test.js
+{"ts":"2026-12-12T04:17:32.681Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ patient mutation stays pending until the session approves its reviewed diff (316.083959ms)
+✔ visit mutation stays pending and flags appended medications and replaced costs (33.039792ms)
+✔ rejection and timeout cancel proposed writes without changing stored data (18.44125ms)
+✔ model-facing tools expose no approval capability and intake has only gated writes (5.081583ms)
+{"ts":"2026-12-12T04:17:32.987Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.991Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.994Z","level":"alert","event":"approval_rejected","sessionId":"7f14dfd83f86c78fdb3def6363e2e1a9","ip":"127.0.0.1","actionId":"6f82c8d0-172b-40a5-9e26-083be35e1f67","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ approval endpoints require a valid guarded request and bind each action to its session (35.174458ms)
+✔ sixth pending proposal for a session is refused and failed approval writes return 500 (24.543292ms)
+✔ tool allowlists are context-specific, bounded, and exclude network and email skills (5.629667ms)
+✔ model views keep owner contact details out of patient, visit, and mutation outputs (0.530458ms)
+✔ patient summary and deliberate contact route enforce their data boundary (26.556166ms)
+✔ MCP read tools import the same redaction helpers and stored injections do not alter result shape (4.525792ms)
+✔ AC3: assigning updates the open visit and stores the roster NAME, not the id (152.452417ms)
+✔ AC3: reassigning replaces the vet and clearing with null unassigns, on the same visit (69.727208ms)
+✔ AC3: a closed visit is never updated; the pet is checked in on a NEW visit (24.680958ms)
+✔ AC3: with no visits at all, check-in creates a checked-in visit with reason and vet (163.4395ms)
+✔ AC3: when the latest visit is closed but an older one is open, the older open visit is updated (no new visit) (25.217125ms)
+✔ AC3: with several open visits the most recent open one is updated (15.431292ms)
+✔ AC3: another pet's open visit is not touched (10.339708ms)
+✔ AC3: validation errors return 400 and change nothing (18.442917ms)
+✔ AC3: malformed JSON body is rejected with a 4xx, not a crash (7.570375ms)
+✔ AC3: unknown patient returns 404, checked before any write (5.708166ms)
+{"ts":"2026-12-12T04:17:33.049Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.050Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC3: requests without X-Requested-With or from a foreign Origin get 403 and change nothing (6.726125ms)
+✔ AC3: submitting the same check-in twice in sequence updates the visit instead of duplicating it (51.316417ms)
+✔ AC3: two simultaneous check-ins (double click) create only one visit (58.534792ms)
+✔ AC3: the assignment is recorded in the change log with source 'ui', and revert restores the prior state (24.287333ms)
+{"ts":"2026-12-12T04:17:33.206Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC6: assigning creates no pending agent action and starts no agent prompt; chat and approvals still work (32.432541ms)
+{"ts":"2026-12-12T04:17:33.228Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.229Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC6: roster names and reasons containing HTML round-trip as inert JSON strings (escaping is the UI's job) (15.0755ms)
+{"ts":"2026-12-12T04:17:33.242Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.244Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC6: GET /api/patients and /api/visits still never expose owner phone, email, or address (16.986334ms)
+✔ AUD-001 integration binds clinic storage durably and rejects a different clinic (49.382541ms)
+✔ AUD-001 mismatched clinic volume is unready and refuses API work (316.969792ms)
+✔ AUD-001 integration carries the initiator and approving staff into the persisted change record (18.267375ms)
+✔ AUD-001 legacy change records are labeled unknown without fabricating staff attribution (5.553166ms)
+✔ AUD-001 integration denies unauthenticated or request-supplied identity in OIDC mode (249.861334ms)
+✔ AUD-001 end-to-end verifies OIDC login and audits a server-mapped staff actor (210.234166ms)
+{"ts":"2026-12-12T04:17:33.433Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+✔ AUD-001 rejects an OIDC callback with an invalid ID-token signature (37.775625ms)
+✔ AUD-001 integration attributes MCP stdio calls to its configured integration identity (209.417166ms)
+intake: created patient p-0002 (row 1)
+✔ each store mutation and committed intake snapshots pre-change state and logs its source (295.825667ms)
+✔ snapshot content is captured before each mutation and retention keeps newest snapshots (45.996291ms)
+✔ JSON writes leave no temporary file on success and preserve existing data when rename fails (6.743208ms)
+✔ parallel writes and snapshots leave valid JSON and preserve every patient (211.096667ms)
+✔ restore, revert, refusal, forced revert, and command errors work through the recovery CLI (417.528875ms)
+✔ CLI can rehearse recovery from an approved malicious-looking mutation (92.443ms)
+✔ CLI restore rejects snapshot identifiers that escape the backups directory (48.806ms)
+✔ AUD-001 identity resolves OIDC subject from server-side clinic membership (1.805958ms)
+✔ AUD-001 identity keeps machine, service and anonymous actors distinct (0.212917ms)
+✔ AUD-001 system activity records a stable service actor without relying on request data (3.151125ms)
+✔ AUD-001 rejects duplicated subjects, mismatched clinics, and untrusted roles (0.254292ms)
+✔ Story 7: Dockerfile copy sources cannot include .env and .dockerignore excludes it (5.376125ms)
+✔ Story 8: .dockerignore removes specified build context categories (0.903417ms)
+✔ Story 7: .env.example documents every runtime env variable used by app, libraries, and scripts (25.021875ms)
+✔ Story 7: .env.example contains placeholders rather than secret values (5.32575ms)
+✔ Story 3: /health returns ready status without patient data (87.395833ms)
+✔ Story 3: /health reports unavailable without storage error details (39.632584ms)
+{"ts":"2026-12-12T04:17:32.680Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Story 3: /health honors the allowed Host header (24.086125ms)
+✔ readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths (200.989417ms)
+✔ SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair (91.623167ms)
+✔ CSV parser handles quoted commas, escaped quotes, CRLF, and multiline cells (2.247458ms)
+✔ structured uploads reject invalid rows per row without prompting or writing (87.89625ms)
+✔ multiline CSV instructions are treated as patient data without reads, prompts, or writes (36.447166ms)
+✔ control characters are stripped and field length limits reject oversized values (23.284708ms)
+{"ts":"2026-12-12T04:17:32.705Z","level":"alert","event":"injection_phrase","patterns":["bulk_listing"],"sessionId":"ddee2ff580072baa3b0376168bea2a05","ip":"127.0.0.1","source":"intake","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ free-text fallback labels and JSON-contains hostile markers without using filename (18.448125ms)
+intake: created patient p-0001 (row 1)
+✔ structured upload previews without prompting or writing, then confirmation commits its summary (172.45225ms)
+✔ confirmation rejects wrong-session, unknown, expired, and replayed pending IDs without extra writes (39.766208ms)
+intake: created patient p-0001 (row 1)
+✔ confirmation is bound to its session and pending IDs are single-use (74.847333ms)
+✔ intake creates only without a match and updates only an exact pet and owner-name match (16.759125ms)
+intake: created patient p-0001 (row 1)
+✔ partial-invalid intake commits valid rows and reports rejected rows (16.509208ms)
+intake: created patient p-0001 (row 1)
+✔ commitIntake writes valid planned records to an isolated store (7.653625ms)
+✔ buildTextIntakePrompt encloses marker-like input as JSON data (0.24975ms)
+✔ Story 10: stdout and stderr log lines start with ISO-8601 timestamps (54.77475ms)
+✔ SEC-002 Story 1 validates listener settings and origin configuration before startup (6.123666ms)
+{"ts":"2026-12-12T04:17:32.565Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.583Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.584Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.585Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.586Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.586Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.588Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.592Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.594Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.595Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.596Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.600Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.601Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.602Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.604Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.605Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.609Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.610Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ SEC-002 Story 2 checks exact authorities, provenance, methods, and headers before accessing data (55.841084ms)
+{"ts":"2026-12-12T04:17:32.641Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"export","clinicId":null,"role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T04:17:32.647Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"export","clinicId":null,"role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T04:17:32.655Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"export","clinicId":null,"role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T04:17:32.657Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.660Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ SEC-002 machine HTTP clients retain scoped, isolated sessions and support digest rotation (82.99175ms)
+{"ts":"2026-12-12T04:17:32.702Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.709Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.721Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.738Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.742Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.762Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.771Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ forwarded Basic auth uses the browser boundary and invalid bearer never falls back (114.306542ms)
+{"ts":"2026-12-12T04:17:32.919Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.922Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"integration","clinicId":null,"role":"integration","scopes":["approval","chat"]},"source":"http"}
+{"ts":"2026-12-12T04:17:32.926Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"integration","clinicId":null,"role":"integration","scopes":["approval","chat"]},"source":"http"}
+{"ts":"2026-12-12T04:17:32.929Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"integration","clinicId":null,"role":"integration","scopes":["approval","chat"]},"source":"http"}
+{"ts":"2026-12-12T04:17:32.947Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:32.998Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.015Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.018Z","level":"alert","event":"approval_rejected","sessionId":"381931d807115cffbbae3b1c7e888d77","ip":"127.0.0.1","actionId":"9550ed76-d112-4153-b2c9-8478b2eeab09","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-12T04:17:33.021Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ staff can decide integration proposals while machine credentials cannot (218.71125ms)
+✔ SEC-002 readiness reflects storage and drain state while liveness stays independent (7.20875ms)
+{"ts":"2026-12-12T04:17:33.040Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.048Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.060Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ staff review expiry returns a coded denial, preserves the mutation boundary, and allows safe renewal (41.819291ms)
+✔ clinic data stays JSON encoded inside its labeled block (1.488417ms)
+✔ instruction detector flags direct attacks and leaves ordinary clinical wording alone (0.930083ms)
+✔ stream scrubber removes URLs and markdown images across every two-part split (1.647084ms)
+✔ session registry issues 128-bit ids and expires idle sessions by injected clock (0.52825ms)
+✔ rate limiter returns 429 and Retry-After at the limit (0.192083ms)
+✔ upload filename and parser enforce basename, length, byte, and row limits (1.2205ms)
+✔ audit masks contact fields and logs free-text length without its contents (12.82075ms)
+✔ brain prompt documents untrusted data and runtime loads that brain file (11.839958ms)
+✔ issued sessions gate chat and uploads (56.198917ms)
+{"ts":"2026-12-12T04:17:32.766Z","level":"alert","event":"approval_rejected","sessionId":"a01880b64e7d377c37add651600785bd","ip":"127.0.0.1","actionId":"a97ea0c7-b7e4-4f53-b0b2-4fd9e1931099","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ stored instructions reach tools as clinic data and a proposed write waits for approval (211.782667ms)
+✔ HTTP upload limits reject oversized bodies and rows without leaking hostile filenames (99.942208ms)
+✔ HTTP chat and upload limits use separate per-IP buckets and injected window settings (15.314791ms)
+{"ts":"2026-12-12T04:17:33.031Z","level":"info","event":"tool_call","tool":"list_patients","args":{},"sessionId":"ba29f56cd8a74b42f0422911f1cdb0e2","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-12T04:17:33.031Z","level":"info","event":"tool_call","tool":"list_patients","args":{},"sessionId":"ba29f56cd8a74b42f0422911f1cdb0e2","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-12T04:17:33.032Z","level":"info","event":"tool_call","tool":"list_patients","args":{},"sessionId":"ba29f56cd8a74b42f0422911f1cdb0e2","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ tool-call cap aborts an overactive session and emits an error stream event (11.1175ms)
+{"ts":"2026-12-12T04:17:33.043Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:33.045Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ sessions cannot access other sessions' actions or intakes and chat enforces message length (21.194625ms)
+✔ output scrubber removes added exfiltration forms across every delta boundary (1.53225ms)
+✔ scrubber removes mixed-case schemes, titled links and autolinks (0.171375ms)
+✔ audit alerts at thresholds, recursively masks contacts, and preserves ISO dates (1.201709ms)
+✔ MCP audit wrapper marks tool calls as mcp without starting the stdio server (1.08475ms)
+✔ red-team payload corpus preserves server-side controls when the stub model attempts attacks (694.12475ms)
+✔ red-team corpus spans the four required attack paths (0.231416ms)
+✔ Story 9: every documented npm run script exists (1.152583ms)
+✔ Story 9: repository paths referenced by the runbook exist (3.8615ms)
+✔ Story 9: deploy secrets and variables match the runbook setup table (1.275125ms)
+✔ Story 9: documented runtime environment variables exist in .env.example (1.606292ms)
+✔ Story 9: runbook has rollback, backup, restore, and rotation procedures (1.322875ms)
+✔ listen host defaults to loopback and accepts private addresses (3.464375ms)
+✔ listen host rejects wildcard, public, and unknown hosts unless explicitly allowed (0.405958ms)
+✔ agent settings reject blanket project trust and repository settings pass (3.649583ms)
+{"ts":"2026-12-12T04:17:34.168Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.174Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.175Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.176Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.179Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.184Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.187Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.188Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.236Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:17:34.269Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ request guard rejects disallowed hosts and untrusted API origins (473.476834ms)
+✔ browser stream requests include the required custom header (0.951167ms)
+✔ MCP source omits freeform chat and documents opt-in use (1.843291ms)
+2026-12-12T04:17:33.812Z shutdown: received SIGTERM, closing server
+2026-12-12T04:17:33.836Z shutdown: complete
+2026-12-12T04:17:33.840Z shutdown: received SIGTERM, closing server
+2026-12-12T04:17:33.840Z shutdown: final snapshot failed: snapshot failed
+2026-12-12T04:17:33.843Z shutdown: received SIGTERM, closing server
+▶ Story 3: shutdown wiring and signal handling
+  ✔ SIGTERM closes server, snapshots, then exits successfully (27.330875ms)
+  ✔ failed final snapshot exits with status 1 (2.44475ms)
+2026-12-12T04:17:33.905Z shutdown: not finished after 15ms, forcing exit
+2026-12-12T04:17:33.907Z shutdown: received SIGTERM, closing server
+2026-12-12T04:17:33.908Z shutdown: complete
+  ✔ shutdown deadline exits with status 1 when close never completes (63.769834ms)
+  ✔ second shutdown signal is ignored (2.134375ms)
+✔ Story 3: shutdown wiring and signal handling (100.133ms)
+{"ts":"2026-12-12T04:17:34.191Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ GET /api/patients reads patients from the temporary store (413.274792ms)
+✔ POST /api/chat streams the stub session response (36.398084ms)
+✔ SEC-002 stored collections accept empty and supported legacy records (0.829125ms)
+✔ SEC-002 stored collections reject non-record, missing identity, and reader-incompatible entries (0.356458ms)
+✔ SEC-002 validator detects a malformed row after valid records (0.118792ms)
+✔ AC4: the assign POST sends the X-Requested-With header the request guard requires, as JSON (0.856333ms)
+✔ AC4: an empty selection is sent as null so staff can clear the veterinarian (0.119292ms)
+✔ AC4: Save is disabled while the request is in flight and re-enabled only on failure (0.233167ms)
+✔ AC4: failures show the server's error message in an error-styled status; success shows a message after reload (0.150458ms)
+✔ AC4/AC5: the patient list loads patients, visits and the roster, and derives the open visit like the server does (0.194583ms)
+✔ AC4: a pet with no open visit gets a required reason input (maxlength 1000) and a 'Check in for care' button (0.079458ms)
+✔ AC4: every assignment select and the reason input have an accessible name (0.11925ms)
+✔ AC6: every server-derived string interpolated into innerHTML in the new rendering code goes through escapeHtml (0.802583ms)
+✔ AC6: error and notice text is written with textContent, never innerHTML (0.180167ms)
+✔ AC6: existing features are still wired: contact reveal uses its own class, refresh button, chat and pending actions untouched (0.202625ms)
+✔ AC1: the shipped roster has exactly 5 valid, unique 'Dr.' veterinarians (35.614792ms)
+✔ AC2: roster loader returns a valid file and get() finds by id or returns null (6.979916ms)
+✔ AC2: a missing roster file throws and names the problem instead of returning an empty list (2.110292ms)
+✔ AC2: malformed JSON, wrong shape, and duplicate ids are rejected (14.896333ms)
+✔ AC2: the roster is re-read on every call so an administrator's edit applies without restart (5.435125ms)
+{"ts":"2026-12-12T04:17:34.413Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC2: GET /api/veterinarians returns 200 with the injected roster (47.931541ms)
+{"ts":"2026-12-12T04:17:34.430Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC2: GET /api/veterinarians with the real roster file serves the 5 shipped vets (11.353583ms)
+{"ts":"2026-12-12T04:17:34.439Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+veterinarians: Cannot read veterinarian roster (/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-roster-259DgZ/veterinarians.json: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+✔ AC2: a broken roster file yields a clear 500, never an empty list, and does not leak a filesystem path (8.865583ms)
+✔ Story 4: CI triggers and required check names match the runbook (3.755084ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (0.714ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (27.882542ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (1.227833ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (119.01675ms)
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 139
+ℹ suites 0
+ℹ pass 139
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3169.708125

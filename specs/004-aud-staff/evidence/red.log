@@ -1,0 +1,176 @@
+# RED run before #16 implementation (base 6abdea3, #15 not integrated)
+Sat Dec 12 04:27:41 UTC 2026
+v24.20.0
+12.1.0
+$ node --test test/http-audit-unit.test.js test/http-disclosure.test.js test/staff-access-audit.test.js
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/lib/httpAudit.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-audit-unit.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/lib/httpAudit.js'
+}
+
+Node.js v24.20.0
+✖ test/http-audit-unit.test.js (26.925ms)
+{"ts":"2026-12-12T04:27:42.963Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+✖ AUD-016 http: protected bytes wait for the durable disclosure event to commit (133.4895ms)
+{"ts":"2026-12-12T04:27:43.071Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✖ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (6.690333ms)
+✖ AUD-016 http: staff review and mutations link to the request without duplicate success events (8.041167ms)
+{"ts":"2026-12-12T04:27:43.122Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-12T04:27:43.122Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-12T04:27:43.131Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+✖ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (51.393208ms)
+{"ts":"2026-12-12T04:27:42.954Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http"}
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (26.853833ms)
+{"ts":"2026-12-12T04:27:42.961Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-12T04:27:42.969Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T04:27:42.970Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-12T04:27:42.970Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (12.280542ms)
+{"ts":"2026-12-12T04:27:43.060Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+{"ts":"2026-12-12T04:27:43.066Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-12T04:27:43.067Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"p-0002"}
+{"ts":"2026-12-12T04:27:43.068Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-12T04:27:43.071Z","level":"info","event":"api_activity","action":"staff_logout","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (100.881917ms)
+{"ts":"2026-12-12T04:27:43.079Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.6455ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6011.416542
+
+✖ failing tests:
+
+test at test/http-audit-unit.test.js:1:1
+✖ test/http-audit-unit.test.js (26.925ms)
+  'test failed'
+
+test at test/http-disclosure.test.js:75:1
+✖ AUD-016 http: protected bytes wait for the durable disclosure event to commit (133.4895ms)
+  AssertionError [ERR_ASSERTION]: no response bytes before the audit append commits
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-disclosure.test.js:82:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/http-disclosure.test.js:94:1
+✖ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (6.690333ms)
+  AssertionError [ERR_ASSERTION]: /api/patients fails closed
+  
+  200 !== 503
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-disclosure.test.js:114:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/http-disclosure.test.js:130:1
+✖ AUD-016 http: staff review and mutations link to the request without duplicate success events (8.041167ms)
+  AssertionError [ERR_ASSERTION]: the mutation transaction receives the HTTP request ID
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-disclosure.test.js:137:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /^[0-9a-f-]{36}$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/http-disclosure.test.js:163:1
+✖ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (51.393208ms)
+  AssertionError [ERR_ASSERTION]: no staff session is issued without a durable login event
+  
+  302 !== 503
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/http-disclosure.test.js:201:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 302,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:104:1
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (26.853833ms)
+  TypeError: temp.store.listAuditEvents is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:112:34)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/staff-access-audit.test.js:139:1
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (12.280542ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:154:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/staff-access-audit.test.js:177:1
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (100.881917ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:208:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/staff-access-audit.test.js:231:1
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.6455ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  105 !== 100
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:238:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 105,
+    expected: 100,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

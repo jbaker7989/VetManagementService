@@ -1,0 +1,146 @@
+node v24.20.0
+$ node --test --test-timeout=120000 test/audit-history-unit.test.js test/audit-history-integration.test.js test/audit-history-e2e.test.js test/http-audit-unit.test.js
+✖ AUD-019 end-to-end: a signed-in admin searches, pages and exports linked history; each read is durably self-audited outside its snapshot (37.2535ms)
+✖ AUD-019 end-to-end: veterinarian sessions, cross-clinic cursors and tenant selectors are denied (8.541ms)
+✖ AUD-019 integration: audit scopes are explicit; ordinary read, wrong audit scope, anonymous and selectors are refused and persisted (10.283125ms)
+✖ AUD-019 integration: a real SQLite audit capture outage returns a generic 503 with no history bytes (7.983125ms)
+✖ AUD-019 integration: scans over 10000 events page with progress cursors even with zero matches, and over-limit exports are refused whole (1.471625ms)
+✖ AUD-019 integration: copied foreign-clinic rows never appear, unbound legacy rows are marked and protected values stay out (0.989584ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/lib/auditHistory.js' imported from <repo>/test/audit-history-unit.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file://<repo>/lib/auditHistory.js'
+}
+
+Node.js v24.20.0
+✖ test/audit-history-unit.test.js (25.539917ms)
+✔ AUD-016 unit: audit input allowlists metadata recursively and never keeps credentials, contacts, prompts or bodies (1.151375ms)
+✔ AUD-016 unit: disclosure scope and pages are bounded to the recorded maximum (0.231708ms)
+✔ AUD-016 unit: durable recorder awaits the datastore, records every denial without suppression and never rejects (1.143125ms)
+✖ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (4.107292ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 3
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 781.134959
+
+✖ failing tests:
+
+test at test/audit-history-e2e.test.js:27:1
+✖ AUD-019 end-to-end: a signed-in admin searches, pages and exports linked history; each read is durably self-audited outside its snapshot (37.2535ms)
+  Error: VET_API_CLIENTS must contain client IDs, unique SHA-256 digests, and valid permissions
+      at readMachineClients (file://<repo>/lib/requestGuard.js:61:11)
+      at createRequestGuard (file://<repo>/lib/requestGuard.js:91:19)
+      at createApp (file://<repo>/server.js:72:49)
+      at deployment (file://<repo>/test/audit-history-e2e.test.js:21:31)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/test/audit-history-e2e.test.js:30:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/audit-history-e2e.test.js:111:1
+✖ AUD-019 end-to-end: veterinarian sessions, cross-clinic cursors and tenant selectors are denied (8.541ms)
+  Error: VET_API_CLIENTS must contain client IDs, unique SHA-256 digests, and valid permissions
+      at readMachineClients (file://<repo>/lib/requestGuard.js:61:11)
+      at createRequestGuard (file://<repo>/lib/requestGuard.js:91:19)
+      at createApp (file://<repo>/server.js:72:49)
+      at deployment (file://<repo>/test/audit-history-e2e.test.js:21:31)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file://<repo>/test/audit-history-e2e.test.js:115:22)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-history-integration.test.js:28:1
+✖ AUD-019 integration: audit scopes are explicit; ordinary read, wrong audit scope, anonymous and selectors are refused and persisted (10.283125ms)
+  Error: VET_API_CLIENTS must contain client IDs, unique SHA-256 digests, and valid permissions
+      at readMachineClients (file://<repo>/lib/requestGuard.js:61:11)
+      at createRequestGuard (file://<repo>/lib/requestGuard.js:91:19)
+      at createApp (file://<repo>/server.js:72:49)
+      at clinicApp (file://<repo>/test/audit-history-integration.test.js:21:31)
+      at async TestContext.<anonymous> (file://<repo>/test/audit-history-integration.test.js:29:29)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/audit-history-integration.test.js:87:1
+✖ AUD-019 integration: a real SQLite audit capture outage returns a generic 503 with no history bytes (7.983125ms)
+  Error: VET_API_CLIENTS must contain client IDs, unique SHA-256 digests, and valid permissions
+      at readMachineClients (file://<repo>/lib/requestGuard.js:61:11)
+      at createRequestGuard (file://<repo>/lib/requestGuard.js:91:19)
+      at createApp (file://<repo>/server.js:72:49)
+      at clinicApp (file://<repo>/test/audit-history-integration.test.js:21:31)
+      at async TestContext.<anonymous> (file://<repo>/test/audit-history-integration.test.js:88:29)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-history-integration.test.js:117:1
+✖ AUD-019 integration: scans over 10000 events page with progress cursors even with zero matches, and over-limit exports are refused whole (1.471625ms)
+  Error: VET_API_CLIENTS must contain client IDs, unique SHA-256 digests, and valid permissions
+      at readMachineClients (file://<repo>/lib/requestGuard.js:61:11)
+      at createRequestGuard (file://<repo>/lib/requestGuard.js:91:19)
+      at createApp (file://<repo>/server.js:72:49)
+      at clinicApp (file://<repo>/test/audit-history-integration.test.js:21:31)
+      at async TestContext.<anonymous> (file://<repo>/test/audit-history-integration.test.js:118:29)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-history-integration.test.js:204:1
+✖ AUD-019 integration: copied foreign-clinic rows never appear, unbound legacy rows are marked and protected values stay out (0.989584ms)
+  Error: VET_API_CLIENTS must contain client IDs, unique SHA-256 digests, and valid permissions
+      at readMachineClients (file://<repo>/lib/requestGuard.js:61:11)
+      at createRequestGuard (file://<repo>/lib/requestGuard.js:91:19)
+      at createApp (file://<repo>/server.js:72:49)
+      at clinicApp (file://<repo>/test/audit-history-integration.test.js:21:31)
+      at async TestContext.<anonymous> (file://<repo>/test/audit-history-integration.test.js:205:29)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-history-unit.test.js:1:1
+✖ test/audit-history-unit.test.js (25.539917ms)
+  'test failed'
+
+test at test/http-audit-unit.test.js:114:1
+✖ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (4.107292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'GET /api/actions',
+  -   'GET /api/audit/export',
+  -   'GET /api/audit/history',
+      'GET /api/patients',
+      'GET /api/patients/:id/contact',
+      'GET /api/veterinarians',
+      'GET /api/visits',
+      'POST /api/chat',
+  
+      at TestContext.<anonymous> (file://<repo>/test/http-audit-unit.test.js:149:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'GET /api/actions', 'GET /api/patients', 'GET /api/patients/:id/contact', 'GET /api/veterinarians', 'GET /api/visits', 'POST /api/chat', 'POST /api/upload' ],
+    expected: [ 'GET /api/actions', 'GET /api/audit/export', 'GET /api/audit/history', 'GET /api/patients', 'GET /api/patients/:id/contact', 'GET /api/veterinarians', 'GET /api/visits', 'POST /api/chat', 'POST /api/upload' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit=1

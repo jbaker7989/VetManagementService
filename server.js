@@ -1,10 +1,12 @@
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 
-import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store } from "./lib/agentSession.js";
+import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, workflow as agentWorkflow } from "./lib/agentSession.js";
 import { createAudit } from "./lib/audit.js";
+import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
 import { findInstructionLike } from "./lib/injectionDetector.js";
 import { buildTextIntakePrompt, commitIntake, MAX_UPLOAD_BYTES, parseUpload, planIntake, previewIntake, sanitizeFilename } from "./lib/intake.js";
@@ -18,6 +20,12 @@ import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { createVeterinarianRoster } from "./lib/veterinarians.js";
+import { createClinicIdentity } from "./lib/clinicIdentity.js";
+import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
+import { createStaffOidc } from "./lib/staffOidc.js";
+import { agentExecutor, createWorkflowAudit, reasonFor, recoverExpiredRuns, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
+import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
+import { registerAuditHistoryRoutes } from "./lib/auditHistory.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -48,34 +56,147 @@ export function createApp({
   audit = createAudit(),
   limits = DEFAULT_LIMITS,
   veterinarians = createVeterinarianRoster(),
+  allowLoopbackOIDCForTests = false,
+  workflow,
 } = {}) {
   const app = express();
   const api = express.Router();
-  const { checkHost, checkApi, allowMachine } = createRequestGuard({ env });
+  const identity = createClinicIdentity(env);
+  // #25: the retained marker and SQL binding are checked even when VET_CLINIC_ID is absent, so a bound
+  // volume can never be served anonymously. Without a configured clinic the check repeats on every use
+  // (another process may bind the volume later); a configured clinic's verified binding is cached.
+  let clinicBinding;
+  const verifyClinicBinding = async () => {
+    await assertClinicConfiguration({ dataStore, clinicId: identity.clinicId });
+    if (!identity.clinicId) return;
+    if (typeof dataStore.bindClinic !== "function") throw new Error("Clinic storage cannot verify its binding");
+    await dataStore.bindClinic(identity.clinicId);
+  };
+  const ensureClinicBinding = () => {
+    if (!identity.clinicId) return verifyClinicBinding();
+    clinicBinding ??= verifyClinicBinding().catch((error) => { clinicBinding = undefined; throw error; });
+    return clinicBinding;
+  };
+  // Durable audit: every append first verifies this volume belongs to the configured clinic.
+  const httpAudit = createHttpAudit({ dataStore, diagnostics: audit, beforeAppend: ensureClinicBinding, logError });
+  const { record, recordDenial } = httpAudit;
+  const { checkHost, checkApi, allowMachine } = createRequestGuard({
+    env, audit, recordDenial, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
+  });
+  const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests });
+  if (identity.clinicId && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
   const parseBody = express.json({ limit: MAX_UPLOAD_BYTES });
   const get = (route, permissions, ...handlers) => api.get(route, allowMachine(...permissions), ...handlers);
   const post = (route, permissions, ...handlers) => api.post(route, allowMachine(...permissions), parseBody, ...handlers);
-  const owner = (res) => res.locals.machineClient ? `machine:${res.locals.machineClient.id}` : "browser";
+  const owner = (res) => {
+    if (res.locals.actor?.type === "staff") return `staff:${res.locals.actor.clinicId}:${res.locals.actor.id}`;
+    return res.locals.machineClient ? `machine:${res.locals.machineClient.id}` : "browser";
+  };
+
+  // Audit events carry only trusted server context: the authenticated actor and this request's ID.
+  // Before the API actor middleware runs (e.g. body parsing), fall back to the trusted transport identity.
+  const actorFor = (res) => res.locals.actor ?? (res.locals.machineClient ? identity.machine(res.locals.machineClient) : identity.anonymous());
+  const eventFor = (res, { metadata, ...fields }) => ({
+    actor: actorFor(res), requestId: res.locals.requestId, ...fields, metadata: { source: "http", ...metadata },
+  });
+  // Every refused API request (validation, media type, size, session, rate limit, unknown route)
+  // is durably recorded, one event per request, before the unchanged refusal is sent.
+  const rejectRequest = async (res, status, body, reason) => {
+    await recordDenial(eventFor(res, { action: "request_rejected", outcome: "denied", metadata: { reason, status } }));
+    return res.set("Cache-Control", "no-store").status(status).json(body);
+  };
+  const unavailable = (res) => res.set("Cache-Control", "no-store").status(503).json(AUDIT_UNAVAILABLE);
+  const internalError = (res) => res.status(500).json({ error: "Internal server error" });
+  // Commits the exact returned scope; resolves false when nothing durable was written.
+  const disclose = async (res, { action, target, rows, idOf = (row) => row.id, metadata }) => {
+    const ids = rows.map(idOf);
+    return Boolean(await record(eventFor(res, {
+      action, outcome: "success", target,
+      scope: { recordIds: ids, count: ids.length, truncated: ids.length > MAX_SCOPE_IDS || ids.some((id) => typeof id !== "string") },
+      metadata,
+    })));
+  };
+  // Collection reads return at most one durable scope (100 rows) per request; X-Next-Offset pages the rest.
+  const sendPage = async (req, res, rows, { action, target, project = (row) => row, metadata }) => {
+    let page;
+    try {
+      page = pageOf(rows, { offset: req.query.offset });
+    } catch (err) {
+      return rejectRequest(res, err.status ?? 400, { error: err.message }, "invalid");
+    }
+    const body = page.items.map(project);
+    const committed = await disclose(res, {
+      action, target, rows: page.items,
+      metadata: { ...metadata, totalCount: page.total, offset: page.offset, returnedCount: body.length },
+    });
+    if (!committed) return unavailable(res);
+    res.set("X-Total-Count", String(page.total));
+    if (page.nextOffset !== null) res.set("X-Next-Offset", String(page.nextOffset));
+    return res.json(body);
+  };
+  const recordFailure = (res, fields) => record(eventFor(res, { outcome: "failure", ...fields }));
 
 
   const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs });
-  const chatLimiter = rateLimit(limits.chatPerWindow);
-  const uploadLimiter = rateLimit(limits.uploadPerWindow);
+  // lib/rateLimiter.js answers 429 itself; capture its decision so the refusal is recorded first.
+  const recordedLimit = (limiter) => async (req, res, next) => {
+    let allowed = false;
+    const refusal = { headers: {} };
+    limiter(req, {
+      set(name, value) { refusal.headers[name] = value; return this; },
+      status(code) { refusal.status = code; return this; },
+      json(body) { refusal.body = body; return this; },
+    }, () => { allowed = true; });
+    if (allowed) return next();
+    res.set(refusal.headers);
+    return rejectRequest(res, refusal.status ?? 429, refusal.body ?? { error: "Too many requests" }, "rate_limited");
+  };
+  const chatLimiter = recordedLimit(rateLimit(limits.chatPerWindow));
+  const uploadLimiter = recordedLimit(rateLimit(limits.uploadPerWindow));
 
   // check is sessions.touch (refreshes the idle timer) or sessions.has.
-  const requireSession = (check) => (req, res, next) => {
+  const requireSession = (check) => async (req, res, next) => {
     if (check(req.body?.sessionId ?? req.query.sessionId, owner(res))) return next();
-    res.status(403).json({
+    return rejectRequest(res, 403, {
       code: "SESSION_UNAVAILABLE",
       error: "Unknown or expired session; request one from POST /api/session",
-    });
+    }, "session");
   };
   const activeSession = requireSession(sessions.touch);
   const knownSession = requireSession(sessions.has);
 
+  // #17: each agent turn is a durable workflow run executed by the agent principal for the trusted
+  // initiator, caused by the turn's own durable HTTP event. Tool calls inside it are traced by the session tools.
+  const turnWorkflow = workflow ?? createWorkflowAudit({
+    dataStore, executor: agentExecutor(identity.clinicId), beforeAppend: ensureClinicBinding, diagnostics: logError,
+  });
+  const startTurnRun = async (res, source, turnEvent) => {
+    try {
+      return await turnWorkflow.startRun({ initiator: actorFor(res), source, causationId: turnEvent.eventId });
+    } catch {
+      return null;
+    }
+  };
+  // Runs one turn inside its workflow run and always records how the run ended (never throws for audit).
+  async function runTurn(run, getTurnSession, prompt, send, audited) {
+    const stats = { toolCalls: 0 };
+    let outcome = "success";
+    let reason;
+    try {
+      await streamTurn(await getTurnSession(), prompt, send, audited, stats);
+    } catch (err) {
+      outcome = "failure";
+      reason = err.code === "TOOL_LIMIT" ? "tool_limit" : "agent_error";
+      throw err;
+    } finally {
+      await turnWorkflow.endRun(run, { outcome, ...(reason ? { reason } : {}), toolCount: stats.toolCalls })
+        .catch((error) => logError(`workflow: run end not recorded (${reasonFor(error)})`));
+    }
+  }
+
   // Streams one agent turn: scrubs text, audits tool calls, and aborts the
   // turn once it uses more tools than allowed.
-  async function streamTurn(session, prompt, send, audited) {
+  async function streamTurn(session, prompt, send, audited, stats = {}) {
     const scrubber = createStreamScrubber();
     const sendText = (delta) => delta && send({ type: "text", delta });
     let toolCalls = 0;
@@ -86,7 +207,8 @@ export function createApp({
       } else if (event.type === "tool_execution_start") {
         audit.toolCall({ tool: event.toolName, args: event.args, ...audited });
         send({ type: "tool_start", toolName: event.toolName });
-        if (++toolCalls === limits.maxToolCallsPerTurn + 1) session.abort();
+        stats.toolCalls = ++toolCalls;
+        if (toolCalls === limits.maxToolCallsPerTurn + 1) session.abort();
       } else if (event.type === "tool_execution_end") {
         send({ type: "tool_end", toolName: event.toolName, isError: event.isError });
       }
@@ -101,16 +223,27 @@ export function createApp({
       unsubscribe();
     }
     sendText(scrubber.flush());
-    if (tooManyToolCalls()) throw new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`);
+    if (tooManyToolCalls()) {
+      throw Object.assign(new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`), { code: "TOOL_LIMIT" });
+    }
   }
 
+  app.use((_req, res, next) => { res.locals.requestId = randomUUID(); next(); });
   app.use(checkHost);
   app.get("/livez", (_req, res) => res.set("Cache-Control", "no-store").json({ status: "ok" }));
 
   // /health remains a readiness alias for existing deployment probes.
-  const checkStorage = dataStore.checkReady
-    ? () => dataStore.checkReady()
-    : () => Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
+  // Readiness includes the durable audit authority: without it no protected read can succeed.
+  const checkStorage = async () => {
+    await ensureClinicBinding();
+    if (dataStore.checkReady) await dataStore.checkReady();
+    else await Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
+    if (typeof dataStore.appendAuditEvent !== "function" || typeof dataStore.getAuditHealth !== "function") throw new Error("Audit storage unavailable");
+    const health = await dataStore.getAuditHealth();
+    if (health && (health.ok === false || health.healthy === false || (health.status !== undefined && !["ok", "healthy", "ready"].includes(health.status)))) {
+      throw new Error("Audit storage unavailable");
+    }
+  };
   let checkingStorage;
   app.get(["/health", "/readyz"], async (_req, res) => {
     res.set("Cache-Control", "no-store");
@@ -130,7 +263,23 @@ export function createApp({
     }
   });
 
+  if (staffOidc) {
+    app.get("/auth/login", (req, res) => staffOidc.login(req, res));
+    app.get("/auth/callback", (req, res) => staffOidc.callback(req, res));
+    app.get("/", (req, res, next) => staffOidc.actorFor(req).type === "staff" ? next() : res.redirect(302, "/auth/login"));
+  }
+
   api.use(checkApi);
+  api.use(async (_req, res, next) => {
+    try {
+      await ensureClinicBinding();
+      res.locals.actor = res.locals.machineClient ? identity.machine(res.locals.machineClient) : identity.anonymous();
+      if (staffOidc) return staffOidc.authenticate(_req, res, next);
+      return next();
+    } catch {
+      return res.set("Cache-Control", "no-store").status(503).json({ error: "Clinic storage unavailable" });
+    }
+  });
   app.use("/api", api);
   app.use(express.static(path.join(__dirname, "public"), {
     setHeaders(res, file) {
@@ -139,6 +288,7 @@ export function createApp({
   }));
 
   // The only source of session ids. Passing a still-valid id resumes it.
+  if (staffOidc) post("/logout", [], (req, res) => staffOidc.logout(req, res));
   post("/session", ["chat", "upload"], (req, res) => {
     const requested = req.body?.sessionId;
     res.json({ sessionId: sessions.touch(requested, owner(res)) ? requested : sessions.issue(owner(res)) });
@@ -146,37 +296,57 @@ export function createApp({
 
   // --- Read-only data views (bypass the agent; safe direct reads for the UI) ---
 
-  get("/patients", ["read"], async (_req, res) => {
+  get("/patients", ["read"], async (req, res) => {
+    let patients;
     try {
-      res.json((await dataStore.listPatients()).map((p) => ({ ...summarizePatient(p), flagged: flagged(p) })));
-    } catch (err) {
-      res.status(500).json({ error: err.message });
+      patients = await dataStore.listPatients();
+    } catch {
+      await recordFailure(res, { action: "patient_list_read", target: { type: "patient" }, metadata: { reason: "error" } });
+      return internalError(res);
     }
+    return sendPage(req, res, patients, {
+      action: "patient_list_read", target: { type: "patient" }, project: (p) => ({ ...summarizePatient(p), flagged: flagged(p) }),
+    });
   });
 
   // The only way to see owner phone/email/address; it never passes through the model.
   get("/patients/:id/contact", ["contact"], async (req, res) => {
+    let patient;
     try {
-      const patient = await dataStore.findPatient({ id: req.params.id });
-      if (!patient) {
-        res.status(404).json({ error: "Patient not found" });
-        return;
-      }
-      console.log(`contact: viewed owner contact info for patient ${patient.id}`);
-      res.json({ id: patient.id, owner: patient.owner });
-    } catch (err) {
-      res.status(500).json({ error: err.message });
+      patient = await dataStore.findPatient({ id: req.params.id });
+    } catch {
+      await recordFailure(res, { action: "patient_contact_read", target: { type: "patient", id: req.params.id }, metadata: { reason: "error" } });
+      return internalError(res);
     }
+    if (!patient) {
+      // A miss discloses nothing but is still sensitive-access evidence.
+      await recordFailure(res, { action: "patient_contact_read", target: { type: "patient", id: req.params.id }, metadata: { reason: "not_found", status: 404 } });
+      return res.status(404).json({ error: "Patient not found" });
+    }
+    const body = { id: patient.id, owner: patient.owner };
+    if (!await disclose(res, { action: "patient_contact_read", target: { type: "patient", id: patient.id }, rows: [patient], metadata: { fields: ["owner"] } })) {
+      return unavailable(res);
+    }
+    return res.json(body);
   });
 
   get("/visits", ["read"], async (req, res) => {
-    try {
-      const visits = await dataStore.listVisits();
-      const filtered = req.query.patientId ? visits.filter((v) => v.patientId === req.query.patientId) : visits;
-      res.json(filtered.map((v) => ({ ...v, flagged: flagged(v) })));
-    } catch (err) {
-      res.status(500).json({ error: err.message });
+    const { patientId } = req.query;
+    if (patientId !== undefined && (typeof patientId !== "string" || patientId.length > 128)) {
+      return rejectRequest(res, 400, { error: "patientId must be a single identifier" }, "invalid");
     }
+    let visits;
+    try {
+      visits = await dataStore.listVisits();
+    } catch {
+      await recordFailure(res, { action: "visit_list_read", target: { type: "visit" }, metadata: { reason: "error" } });
+      return internalError(res);
+    }
+    const filtered = patientId ? visits.filter((v) => v.patientId === patientId) : visits;
+    return sendPage(req, res, filtered, {
+      action: "visit_list_read", target: { type: "visit" }, project: (v) => ({ ...v, flagged: flagged(v) }),
+      metadata: patientId ? { filter: ["patientId"] } : {},
+    });
   });
 
   // Only errors flagged `expose` show their message to the client; everything else is logged and sent generically.
@@ -185,20 +355,32 @@ export function createApp({
     res.status(err.status ?? 500).json({ error: err.expose ? err.message : "Internal server error" });
   };
 
-  get("/veterinarians", ["read"], async (_req, res) => {
+  get("/veterinarians", ["read"], async (req, res) => {
+    let roster;
     try {
-      res.json(await veterinarians.list());
+      roster = await veterinarians.list();
     } catch (err) {
-      failVeterinarianRequest(res, err);
+      await recordFailure(res, { action: "veterinarian_list_read", target: { type: "veterinarian" }, metadata: { reason: "error" } });
+      return failVeterinarianRequest(res, err);
     }
+    return sendPage(req, res, roster, { action: "veterinarian_list_read", target: { type: "veterinarian" } });
   });
 
   // --- Staff action: picking a vet in the UI is human-initiated, so it skips the agent and the approval gate ---
 
   post("/patients/:id/assign-veterinarian", ["assignment"], async (req, res) => {
+    // The store transaction records the successful change (with this request ID); HTTP adds
+    // no duplicate success event, only a durable failure outcome.
     try {
-      res.json(await assignVeterinarian({ dataStore, roster: veterinarians, patientId: req.params.id, input: req.body, context: { source: "ui" } }));
+      res.json(await assignVeterinarian({
+        dataStore, roster: veterinarians, patientId: req.params.id, input: req.body,
+        context: { source: "ui", actor: res.locals.actor, requestId: res.locals.requestId },
+      }));
     } catch (err) {
+      const recorded = await recordFailure(res, {
+        action: "visit_assignment", target: { type: "patient", id: req.params.id }, metadata: { source: "ui", status: err.status ?? 500 },
+      });
+      if (!recorded) return unavailable(res);
       failVeterinarianRequest(res, err);
     }
   });
@@ -209,22 +391,30 @@ export function createApp({
     const { message, sessionId } = req.body;
 
     if (typeof message !== "string" || !message.trim()) {
-      res.status(400).json({ error: "message is required" });
-      return;
+      return rejectRequest(res, 400, { error: "message is required" }, "invalid");
     }
     if (message.length > limits.maxMessageChars) {
-      res.status(413).json({ error: `message is too long (limit ${limits.maxMessageChars} characters)` });
-      return;
+      return rejectRequest(res, 413, { error: `message is too long (limit ${limits.maxMessageChars} characters)` }, "invalid_request");
     }
 
+    // The agent turn can disclose clinic data in streamed text, so its intent is durable before any byte.
+    const turnEvent = await record(eventFor(res, {
+      action: "agent_turn", outcome: "success", target: { type: "agent_session" }, metadata: { source: "chat", messageChars: message.length },
+    }));
+    if (!turnEvent) return unavailable(res);
+    const run = await startTurnRun(res, "chat", turnEvent);
+    if (!run) return unavailable(res);
+
     const send = openStream(res, sessionId);
-    const audited = { sessionId, ip: req.ip, source: "chat" };
+    const audited = { sessionId, ip: req.ip, source: "chat", actor: res.locals.actor };
     audit.screenText({ text: message, ...audited });
 
     try {
-      const session = await getSession(sessionId, "chat");
-      send({ type: "session", sessionId });
-      await streamTurn(session, message, send, audited);
+      await runTurn(run, async () => {
+        const session = await getSession(sessionId, "chat", res.locals.actor, run);
+        send({ type: "session", sessionId });
+        return session;
+      }, message, send, audited);
       send({ type: "done" });
     } catch (err) {
       send({ type: "error", message: err.message });
@@ -235,22 +425,48 @@ export function createApp({
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
 
-  get("/actions", [], knownSession, (req, res) => {
-    res.json(approvals.listForStaff(req.query.sessionId, sessions.isMachine));
-  });
+  get("/actions", [], knownSession, (req, res) => sendPage(req, res, approvals.listForStaff(req.query.sessionId, sessions.isMachine), {
+    action: "approval_queue_read", target: { type: "approval_action" },
+  }));
 
   for (const decision of ["approve", "reject"]) {
     post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
       const { sessionId } = req.body;
+      const notFound = () => res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
+      const proposalSession = approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
+      if (!proposalSession) return notFound();
+      // #17: the decision joins the proposal's workflow run (trusted, from the gate, never from the request).
+      const runId = approvals.describe?.(req.params.id)?.runId;
+      const review = {
+        action: `approval_${decision}`, target: { type: "approval_action", id: req.params.id }, ...(runId ? { runId } : {}), metadata: { decision },
+      };
+      // The staff decision is durable before it takes effect; an approved change's own
+      // success event is written by the store transaction with the reviewer attached.
+      const decided = await record(eventFor(res, { ...review, outcome: "success" }));
+      if (!decided) return unavailable(res);
+      // A decision that cannot be carried out is its own durable outcome (approval_apply), caused by
+      // the decision event. Reusing the decision's action under the same request ID would be refused
+      // by the store's (requestId, action) idempotency and leave only the "success" decision behind.
+      const applyFailed = (reason) => recordFailure(res, {
+        action: "approval_apply", target: review.target, causationId: decided.eventId, metadata: { decision, reason },
+      });
+      let found;
       try {
-        const proposalSession = approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
-        const found = proposalSession && await approvals[decision](proposalSession, req.params.id);
-        if (found && decision === "reject") audit.approvalRejected({ sessionId: proposalSession, ip: req.ip, actionId: req.params.id });
-        if (found) res.json({ status: decision === "approve" ? "approved" : "rejected" });
-        else res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
-      } catch (err) {
-        res.status(500).json({ error: err.message });
+        // The decision event causes the terminal outcome and any committed change.
+        found = await approvals[decision](proposalSession, req.params.id, res.locals.actor, {
+          requestId: res.locals.requestId, causationId: decided.eventId,
+        });
+        if (found) await approvals.whenSettled?.(req.params.id);
+      } catch {
+        await applyFailed("error");
+        return internalError(res);
       }
+      if (!found) {
+        await applyFailed("not_found");
+        return notFound();
+      }
+      if (decision === "reject") audit.approvalRejected({ sessionId: proposalSession, ip: req.ip, actionId: req.params.id, actor: res.locals.actor });
+      return res.json({ status: decision === "approve" ? "approved" : "rejected" });
     });
   }
 
@@ -261,37 +477,66 @@ export function createApp({
     const filename = sanitizeFilename(req.body.filename);
 
     if (typeof content !== "string" || !content.trim()) {
-      res.status(400).json({ error: "content is required" });
-      return;
+      return rejectRequest(res, 400, { error: "content is required" }, "invalid");
     }
 
     let upload;
     try {
       upload = parseUpload(filename, content);
     } catch (err) {
-      res.status(400).json({ error: `Could not parse ${filename || "file"}: ${err.message}` });
-      return;
+      return rejectRequest(res, 400, { error: `Could not parse ${filename || "file"}: ${err.message}` }, "invalid");
     }
 
     if (upload.records?.length === 0) {
-      res.status(400).json({ error: "No records found in file" });
-      return;
+      return rejectRequest(res, 400, { error: "No records found in file" }, "invalid");
+    }
+
+    // Structured previews name existing patients they match; free text starts an agent turn.
+    // Either way the disclosure is durable before the stream opens.
+    let plan;
+    if (upload.records) {
+      try {
+        plan = await planIntake(dataStore, upload.records);
+      } catch {
+        return internalError(res);
+      }
+      const matched = plan.items.filter((item) => item.action === "updated").map((item) => item.record.id);
+      if (matched.length > MAX_SCOPE_IDS) {
+        return rejectRequest(res, 413, { error: `An upload may update at most ${MAX_SCOPE_IDS} existing patients` }, "invalid_request");
+      }
+      const preview = previewIntake(plan);
+      const committed = await disclose(res, {
+        action: "intake_preview", target: { type: "patient" }, rows: matched, idOf: (id) => id,
+        metadata: {
+          source: "intake", format: /\.json$/i.test(filename) || /^[[{]/.test(content.trim()) ? "json" : "csv",
+          recordCount: upload.records.length, createdCount: preview.created, updatedCount: preview.updated, rejectedCount: preview.rejected.length,
+        },
+      });
+      if (!committed) return unavailable(res);
+    }
+    let intakeRun;
+    if (!plan) {
+      const turnEvent = await record(eventFor(res, {
+        action: "agent_turn", outcome: "success", target: { type: "agent_session" },
+        metadata: { source: "intake", format: "text", contentChars: upload.text.length },
+      }));
+      if (!turnEvent) return unavailable(res);
+      intakeRun = await startTurnRun(res, "intake", turnEvent);
+      if (!intakeRun) return unavailable(res);
     }
 
     const send = openStream(res, sessionId);
 
     try {
       send({ type: "session", sessionId });
-      if (upload.records) {
-        const plan = await planIntake(dataStore, upload.records);
+      if (plan) {
         const pendingId = plan.items.length ? pendingIntakes.add(sessionId, plan) : null;
         send({ type: "parsed", count: upload.records.length });
         send({ type: "preview", pendingId, ...previewIntake(plan) });
       } else {
-        const session = await getSession(sessionId, "intake");
-        const audited = { sessionId, ip: req.ip, source: "intake" };
+        const audited = { sessionId, ip: req.ip, source: "intake", actor: res.locals.actor };
         audit.screenText({ text: upload.text, ...audited });
-        await streamTurn(session, buildTextIntakePrompt(upload.text), send, audited);
+        await runTurn(intakeRun, () => getSession(sessionId, "intake", res.locals.actor, intakeRun), buildTextIntakePrompt(upload.text), send, audited);
       }
       send({ type: "done" });
     } catch (err) {
@@ -306,15 +551,14 @@ export function createApp({
     const plan = typeof pendingId === "string" ? pendingIntakes.take(sessionId, pendingId) : null;
 
     if (!plan) {
-      res.status(404).json({ error: "No pending intake found for this session (it may have expired)" });
-      return;
+      return rejectRequest(res, 404, { error: "No pending intake found for this session (it may have expired)" }, "not_found");
     }
 
     const send = openStream(res, sessionId);
 
     try {
       send({ type: "session", sessionId });
-      send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId })) });
+      send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor, requestId: res.locals.requestId })) });
       send({ type: "done" });
     } catch (err) {
       send({ type: "error", message: err.message });
@@ -323,34 +567,114 @@ export function createApp({
     }
   });
 
-  app.use((err, _req, res, next) => {
+  // --- Tenant audit history and export (#19): admin or explicit audit scopes, self-audited before bytes ---
+  registerAuditHistoryRoutes({ get, dataStore, record, recordDenial, eventFor, rejectRequest, unavailable });
+
+  // Unknown API routes are refused (and recorded) rather than falling through to static files.
+  api.use((_req, res) => rejectRequest(res, 404, { error: "Not found" }, "not_found"));
+
+  app.use(async (err, req, res, next) => {
     if (res.headersSent) return next(err);
-    res.status(err.status ?? 500).json({ error: err.expose ? err.message : "Internal server error" });
+    const status = err.status ?? 500;
+    const body = { error: err.expose ? err.message : "Internal server error" };
+    // Body parsing refusals (malformed JSON, oversized bodies) on the API are recorded denials.
+    if (status >= 400 && status < 500 && req.originalUrl.startsWith("/api/")) {
+      return rejectRequest(res, status, body, status === 413 ? "invalid_request" : "invalid");
+    }
+    res.status(status).json(body);
   });
 
+  // #17 background hooks (start()) verify the clinic binding through the same guard before writing evidence.
+  app.locals.ensureClinicBinding = ensureClinicBinding;
+  // Startup recovery must never close this app's own in-progress turn runs or pending proposals: the
+  // listener accepts requests while recovery is still running.
+  app.locals.isWorkflowLive = ({ runId, proposalId } = {}) =>
+    Boolean((runId && turnWorkflow.isActiveRun(runId)) || (proposalId && approvals.describe?.(proposalId)));
   return app;
 }
 
 export function start({
   snapshotIntervalMs = Number(process.env.BACKUP_INTERVAL_MS) || 60 * 60 * 1000,
   shutdownTimeoutMs = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10 * 1000,
+  recoveryIntervalMs = Number(process.env.VET_RECOVERY_INTERVAL_MS) || 60 * 1000,
 } = {}) {
   const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();
   let draining = false;
-  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, isDraining: () => draining });
+  const audit = createAudit();
+  const identity = createClinicIdentity(process.env);
+  const systemActor = identity.system("backup");
+  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining });
+  // #17: background work is durable evidence under configured system principals (never stdout-only).
+  const recordSystem = async (input) => {
+    try {
+      await app.locals.ensureClinicBinding();
+      await store.appendAuditEvent(input);
+    } catch (error) {
+      logError(`audit: ${input.action} not recorded (${reasonFor(error)})`);
+    }
+  };
+  const snapshot = async (trigger = "scheduled") => {
+    try {
+      const result = await store.snapshot();
+      audit.systemEvent({ action: "scheduled_backup", outcome: "success", actor: systemActor });
+      await recordSystem({
+        action: "system.snapshot", outcome: "success", actor: systemActor, target: { type: "snapshot", ...(result ? { id: result } : {}) },
+        metadata: { source: "system", trigger, recordCount: result ? 1 : 0 },
+      });
+      return result;
+    } catch (error) {
+      audit.systemEvent({ action: "scheduled_backup", outcome: "failure", actor: systemActor });
+      await recordSystem({
+        action: "system.snapshot", outcome: "failure", actor: systemActor, target: { type: "snapshot" },
+        metadata: { source: "system", trigger, reason: "storage_unavailable" },
+      });
+      throw error;
+    }
+  };
+  // Restart recovery: close runs/proposals and resolve delivery attempts a previous server process left open.
+  const recoveryActor = identity.system("recovery");
+  const sweepExpired = async () => {
+    await app.locals.ensureClinicBinding();
+    await recoverExpiredRuns({ dataStore: store, actor: recoveryActor });
+    await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
+  };
+  const recovered = (async () => {
+    await app.locals.ensureClinicBinding();
+    await recoverInterruptedWorkflows({
+      dataStore: store, actor: recoveryActor, sources: ["chat", "intake"], diagnostics: logError,
+      isLive: (work) => app.locals.isWorkflowLive(work) || Boolean(work.runId && agentWorkflow.isActiveRun(work.runId)),
+    });
+    await sweepExpired();
+  })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
+  // Lease-based recovery repeats: runs of crashed/stalled MCP connections and delivery attempts are only
+  // recoverable once their persisted leases expire, which may be after this server started.
+  setInterval(() => {
+    sweepExpired().catch((error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`));
+  }, recoveryIntervalMs).unref();
   const server = app.listen(port, host, () => {
     const address = server.address();
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
     log(`Vet clinic agent front end running at http://${hostname}:${address.port}`);
-    setInterval(() => store.snapshot().catch((err) => logError(`backup: scheduled snapshot failed: ${err.message}`)), snapshotIntervalMs).unref();
+    setInterval(() => snapshot().catch((err) => logError(`backup: scheduled snapshot failed: ${err.message}`)), snapshotIntervalMs).unref();
   });
   server.once("error", (err) => {
     logError(`Could not listen on configured HOST and PORT ${port}: ${err.code ?? "listener error"}`);
     process.exitCode = 1;
   });
-  installShutdown(server, { snapshot: () => store.snapshot(), timeoutMs: shutdownTimeoutMs, onDrain: () => { draining = true; } });
+  installShutdown(server, {
+    // Pending proposals are cancelled durably at once so in-flight agent turns can finish before close.
+    snapshot: async () => {
+      await recovered;
+      return snapshot("shutdown");
+    },
+    timeoutMs: shutdownTimeoutMs,
+    onDrain: () => {
+      draining = true;
+      approvalGate.cancelAll({ reason: "shutdown" }).catch((error) => logError(`shutdown: pending approvals not cancelled (${reasonFor(error)})`));
+    },
+  });
   return server;
 }
 

@@ -1,9 +1,11 @@
 import { availablePort, proxyRequest } from "../helpers/https-proxy.js";
 import { probe } from "../helpers/probe.js";
+import { createSharedGroupDir, writeSharedGroupFile } from "../helpers/shared-group-dir.js";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, rm, cp, readdir, readFile, writeFile } from "node:fs/promises";
+import { request } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
@@ -44,6 +46,17 @@ function inspect(name) {
 
 function labeledRunArgs(name) {
   return ["run", "-d", "--name", name, "--label", `vet-agent-test=${runId}`];
+}
+
+// Files the app creates in a shared-group fixture (e.g. node-owned 0755 backup directories) can only be
+// removed by the identity that created them, so cleanup runs as the image's node user before the host rm.
+async function removeSharedGroupFixture(fixture, directory) {
+  try {
+    docker(["run", "--rm", "--label", `vet-agent-test=${runId}`, ...fixture.runArgs, "-v", `${fixture.dir}:/mnt/fixture`,
+      "--entrypoint", "find", image, "/mnt/fixture", "-mindepth", "1", "-delete"]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
 async function waitFor(check, message, timeoutMs = 120000) {
@@ -376,6 +389,71 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
       }
     } finally {
       docker([...compose, "down", "-v"], options);
+    }
+  });
+
+  it("PR26: bind-mounted clinic storage fixture is writable by the image's node user only through the shared group", async (t) => {
+    const directory = await mkdtemp(path.join(tempDir, "fixture-permissions-"));
+    const fixture = await createSharedGroupDir(path.join(directory, "memory"));
+    t.after(() => removeSharedGroupFixture(fixture, directory));
+    await writeSharedGroupFile(fixture, "patients.json", "[]");
+    const probeScript = "set -e; id -un; cat /mnt/memory/patients.json; echo; touch /mnt/memory/created-by-container; " +
+      "printf repaired > /mnt/memory/patients.json; ls -ld /mnt/memory | cut -c1-10";
+    const output = docker(["run", "--rm", "--label", `vet-agent-test=${runId}`, ...fixture.runArgs,
+      "-v", `${fixture.dir}:/mnt/memory`, "--entrypoint", "sh", image, "-c", probeScript]).trim().split("\n");
+    assert.deepEqual(output, ["node", "[]", "drwxrws---"], "container must run as node and reach storage via the shared group");
+    assert.equal(await readFile(path.join(fixture.dir, "patients.json"), "utf8"), "repaired");
+    // The host repair/cleanup identity can still remove files the container created.
+    await rm(path.join(fixture.dir, "created-by-container"));
+    if (process.platform === "linux") {
+      // Without the shared group, Linux bind-mount ownership is enforced: this is the PR #26 CI failure mode.
+      const denied = spawnSync("docker", ["run", "--rm", "--label", `vet-agent-test=${runId}`, "-v", `${fixture.dir}:/mnt/memory`,
+        "--entrypoint", "sh", image, "-c", "touch /mnt/memory/denied"], { encoding: "utf8" });
+      assert.notEqual(denied.status, 0, "node wrote a host directory without the shared group; fixture would not test permissions");
+      assert.match(denied.stderr, /Permission denied/);
+    }
+  });
+
+  it("SEC-002: readiness detects malformed persisted rows and recovers after volume repair", async (t) => {
+    const directory = await mkdtemp(path.join(tempDir, "malformed-volume-"));
+    const name = `${runId}-malformed`;
+    // Shared group, not world-writable: the image's node user must be able to create the SQLite authority
+    // so 503 reflects the malformed rows, not an unwritable Linux bind mount.
+    const fixture = await createSharedGroupDir(path.join(directory, "memory"));
+    const memory = fixture.dir;
+    const patientsFile = await writeSharedGroupFile(fixture, "patients.json", "[null]");
+    await writeSharedGroupFile(fixture, "visits.json", "[]");
+    t.after(() => removeSharedGroupFixture(fixture, directory));
+    try {
+      docker([...labeledRunArgs(name), "--env-file", envFile, "-e", "HOST=0.0.0.0", "-e", "ALLOW_PUBLIC_BIND=true",
+        "-e", "ALLOWED_ORIGINS=http://127.0.0.1:3000", ...fixture.runArgs, "-v", `${memory}:/app/agent-home/memory`, "-p", "127.0.0.1::3000", image]);
+      const container = await waitFor(() => {
+        const current = inspect(name);
+        const published = current.NetworkSettings.Ports["3000/tcp"]?.[0]?.HostPort;
+        return published ? { current, port: published } : null;
+      }, "malformed-data container did not start");
+      await waitFor(async () => {
+        try { return (await probe(container.port)).status === 503; } catch { return false; }
+      }, "malformed persisted rows did not fail readiness");
+      const liveness = docker(["exec", name, "node", "-e", "fetch('http://127.0.0.1:3000/livez').then(r=>console.log(r.status))"]).trim();
+      assert.equal(liveness, "200");
+      assert.equal(docker(["exec", name, "sh", "-c", "test -w /app/agent-home/memory && id -un"]).trim(), "node",
+        "503 must come from malformed rows, not from storage the app cannot write");
+      await writeFile(patientsFile, JSON.stringify([{ id: "p-1", name: "QA Cat", species: "cat", owner: { name: null } }]));
+      assert.equal((await waitFor(async () => {
+        const result = await probe(container.port);
+        return result.status === 200 ? result : null;
+      }, "readiness did not recover after repairing persisted rows")).status, 200);
+      const read = await new Promise((resolve, reject) => {
+        const req = request(`http://127.0.0.1:${container.port}/api/patients`, { headers: {
+          Host: "127.0.0.1:3000", Origin: "http://127.0.0.1:3000", "X-Requested-With": "vet-agent",
+        } }, (response) => { const chunks = []; response.on("data", (chunk) => chunks.push(chunk)); response.on("end", () => resolve({ status: response.statusCode, body: Buffer.concat(chunks).toString() })); });
+        req.on("error", reject); req.end();
+      });
+      assert.equal(read.status, 200);
+      assert.match(read.body, /QA Cat/);
+    } finally {
+      try { docker(["rm", "-f", name]); } catch {}
     }
   });
 

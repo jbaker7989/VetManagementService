@@ -1,0 +1,14 @@
+▶ shared-group container fixture
+  ✔ grants owner and group full access, sets setgid, and grants nothing to others (1.606666ms)
+  ✔ shares the directory's actual group with the container, whatever the runner's GID is (1.382791ms)
+  ✔ writes data files readable and writable by the shared group only (1.618917ms)
+  ✔ refuses to reuse an existing directory with unknown permissions (1.057084ms)
+✔ shared-group container fixture (12.261292ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73.527167

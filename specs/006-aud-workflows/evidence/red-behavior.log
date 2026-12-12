@@ -1,0 +1,217 @@
+v24.20.0
+12.1.0
+--- RED (behavioral, interface skeletons only; production behavior unchanged)
+✖ 17 e2e AC1/AC3: an HTTP chat turn through real tool wrappers and HTTP approve/reject produces one durable causal graph (3.749125ms)
+✖ 17 e2e AC2: the real MCP SDK stdio server durably records its run, disclosures and mutations while stdout carries only protocol frames (138.818875ms)
+✖ 17 e2e AC2 (+#25 guard): the MCP server refuses a bound volume when VET_CLINIC_ID is missing, before any protocol data (5021.224083ms)
+✖ 17 e2e AC2/AC3: the real server process records restart recovery, scheduled snapshots and shutdown under system principals (60.20525ms)
+✖ 17 integration AC1: an approved agent change links run, tool start, disclosure, proposal, decision and committed mutation in SQLite (6.114541ms)
+✖ 17 integration AC3: reject, expiry, cancellation and an approve-versus-expiry race each settle once with a durable terminal and no mutation (3.505416ms)
+✖ 17 integration AC1: audit outage withholds disclosed data, blocks proposals from ever mutating and never hangs an approval (9.334333ms)
+✖ 17 integration AC3: tool failures are durable closed-code outcomes without raw error text (1.934166ms)
+✖ 17 integration AC2/AC3: delivery intent is durable before the side effect, partial completion retries only unresolved recipients and duplicates dedupe (1.614917ms)
+✖ 17 integration AC2/AC3: a crashed process leaves explicit unknown delivery and restart recovery closes its run and proposal exactly once (49.214791ms)
+✖ 17 unit AC1: a run carries a server runId, the stable agent executor and a separate initiator; tool operation ids are stable (0.429375ms)
+✖ 17 unit AC3: terminal latch settles a proposal exactly once and refuses unknown terminal states (0.531041ms)
+✖ 17 unit AC2: workflow metadata vocabulary is closed and never carries free text (0.143875ms)
+✖ 17 unit AC1: disclosure commits the actual bounded scope before returning data and withholds data on audit outage (0.121917ms)
+✖ 17 unit AC3: delivery planning retries only unresolved recipients and never reports unknown as delivered (0.196625ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 0
+ℹ fail 15
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6072.260791
+
+✖ failing tests:
+
+test at test/agent-workflow-e2e.test.js:59:1
+✖ 17 e2e AC1/AC3: an HTTP chat turn through real tool wrappers and HTTP approve/reject produces one durable causal graph (3.749125ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-e2e.test.js:61:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/agent-workflow-e2e.test.js:154:1
+✖ 17 e2e AC2: the real MCP SDK stdio server durably records its run, disclosures and mutations while stdout carries only protocol frames (138.818875ms)
+  AssertionError [ERR_ASSERTION]: stdout carried only MCP protocol frames
+  + actual - expected
+  
+  + [
+  +   `Unexpected token 'i', "intake: cr"... is not valid JSON`
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-e2e.test.js:177:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ `Unexpected token 'i', "intake: cr"... is not valid JSON` ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/agent-workflow-e2e.test.js:218:1
+✖ 17 e2e AC2 (+#25 guard): the MCP server refuses a bound volume when VET_CLINIC_ID is missing, before any protocol data (5021.224083ms)
+  AssertionError [ERR_ASSERTION]: the server must stop instead of serving anonymously
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-e2e.test.js:228:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'running',
+    expected: 'running',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/agent-workflow-e2e.test.js:242:1
+✖ 17 e2e AC2/AC3: the real server process records restart recovery, scheduled snapshots and shutdown under system principals (60.20525ms)
+  SyntaxError: Unexpected end of JSON input
+      at JSON.parse (<anonymous>)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-e2e.test.js:251:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/agent-workflow-integration.test.js:48:1
+✖ 17 integration AC1: an approved agent change links run, tool start, disclosure, proposal, decision and committed mutation in SQLite (6.114541ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at agentHarness (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:34:20)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:51:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/agent-workflow-integration.test.js:107:1
+✖ 17 integration AC3: reject, expiry, cancellation and an approve-versus-expiry race each settle once with a durable terminal and no mutation (3.505416ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at agentHarness (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:34:20)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:110:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/agent-workflow-integration.test.js:154:1
+✖ 17 integration AC1: audit outage withholds disclosed data, blocks proposals from ever mutating and never hangs an approval (9.334333ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at agentHarness (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:34:20)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:166:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/agent-workflow-integration.test.js:202:1
+✖ 17 integration AC3: tool failures are durable closed-code outcomes without raw error text (1.934166ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at agentHarness (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:34:20)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:206:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/agent-workflow-integration.test.js:220:1
+✖ 17 integration AC2/AC3: delivery intent is durable before the side effect, partial completion retries only unresolved recipients and duplicates dedupe (1.614917ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/deliveryOutbox.js:2:38)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:223:21)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/agent-workflow-integration.test.js:261:1
+✖ 17 integration AC2/AC3: a crashed process leaves explicit unknown delivery and restart recovery closes its run and proposal exactly once (49.214791ms)
+  AssertionError [ERR_ASSERTION]: file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2
+  const notImplemented = () => { throw new Error("not implemented"); };
+                                       ^
+  
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/helpers/workflow-crash-child.js:13:18
+      at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+      at async node:internal/modules/esm/loader:647:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+  
+  Node.js v24.20.0
+  
+  
+  null !== 'SIGKILL'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-integration.test.js:270:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'SIGKILL',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/agent-workflow-unit.test.js:35:1
+✖ 17 unit AC1: a run carries a server runId, the stable agent executor and a separate initiator; tool operation ids are stable (0.429375ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-unit.test.js:37:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/agent-workflow-unit.test.js:71:1
+✖ 17 unit AC3: terminal latch settles a proposal exactly once and refuses unknown terminal states (0.531041ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-unit.test.js:73:17)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/agent-workflow-unit.test.js:82:1
+✖ 17 unit AC2: workflow metadata vocabulary is closed and never carries free text (0.143875ms)
+  Error [AuditValidationError]: Invalid audit metadata
+      at invalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/auditEvents.js:68:38)
+      at validateMetadata (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/auditEvents.js:127:7)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-unit.test.js:83:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    code: 'AUDIT_INVALID',
+    status: 400,
+    expose: true
+  }
+
+test at test/agent-workflow-unit.test.js:95:1
+✖ 17 unit AC1: disclosure commits the actual bounded scope before returning data and withholds data on audit outage (0.121917ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/workflowAudit.js:2:38)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-unit.test.js:97:63)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/agent-workflow-unit.test.js:125:1
+✖ 17 unit AC3: delivery planning retries only unresolved recipients and never reports unknown as delivered (0.196625ms)
+  Error: not implemented
+      at notImplemented (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/lib/deliveryOutbox.js:2:38)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-workflow-tracing/test/agent-workflow-unit.test.js:127:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

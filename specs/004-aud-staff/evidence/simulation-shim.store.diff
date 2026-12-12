@@ -1,0 +1,31 @@
+diff --git a/lib/store.js b/lib/store.js
+index 2e5cc05..cdb6e05 100644
+--- a/lib/store.js
++++ b/lib/store.js
+@@ -224,5 +224,25 @@ export function createStore({ patientsPath, visitsPath }) {
+     return withLock(patientsPath, () => withLock(visitsPath, () => backups.snapshot("scheduled")));
+   }
+ 
+-  return { listPatients, listVisits, checkReady, bindClinic, findPatient, upsertPatient, upsertVisit, snapshot };
++  // TEMPORARY #16 PRE-INTEGRATION SIMULATION SHIM — NOT COMMITTED. Stands in for #15's durable interface.
++  const auditPath = path.join(path.dirname(patientsPath), "audit-sim.jsonl");
++  async function listAuditEvents() {
++    try { return (await fs.readFile(auditPath, "utf8")).trim().split("\n").filter(Boolean).map(JSON.parse); }
++    catch (error) { if (error.code === "ENOENT") return []; throw error; }
++  }
++  function appendAuditEvent(input) {
++    return withLock(auditPath, async () => {
++      const events = await listAuditEvents();
++      const event = { schemaVersion: 1, eventId: crypto.randomUUID(), sequence: events.length + 1, timestamp: new Date().toISOString(),
++        clinicId: input.actor?.clinicId ?? null, causationId: input.causationId ?? null, requestId: input.requestId ?? crypto.randomUUID(), ...input };
++      const handle = await fs.open(auditPath, "a", 0o600);
++      try { await handle.appendFile(JSON.stringify(event) + "\n"); await handle.sync(); } finally { await handle.close(); }
++      return event;
++    });
++  }
++  async function getAuditHealth() {
++    await fs.access(path.dirname(auditPath), constants.W_OK);
++    return { status: "ok" };
++  }
++  return { listPatients, listVisits, checkReady, bindClinic, findPatient, upsertPatient, upsertVisit, snapshot, appendAuditEvent, listAuditEvents, getAuditHealth };
+ }

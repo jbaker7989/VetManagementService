@@ -1,0 +1,45 @@
+# #18 GREEN 2026-12-12T18:26:35Z node=v24.20.0 npm=12.1.0 docker=29.10.1 @aws-sdk/client-s3=3.1189.0 provider=versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
+$ node --test test/archive-unit.test.js
+✔ archive-unit: draft, unapproved, test-in-production and default-less policies are refused (2.055792ms)
+✔ archive-unit: projection keeps only allowlisted metadata and never copies protected revisions or values (1.47625ms)
+✔ archive-unit: batches are bounded, class-homogeneous and stop at unclassified actions (0.744958ms)
+✔ archive-unit: manifests are deterministic, chained and signed; tampering, reordering, gaps and wrong keys are detected (3.463916ms)
+✔ archive-unit: hold and disposition cases require an enabled policy, two distinct approvers and exact versions (0.67725ms)
+✔ archive-unit: retry backoff is finite and bounded (0.164959ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52.948208
+$ npm run test:archive
+npm notice run vet-agent-build@1.0.0 test:archive
+npm notice run node scripts/test-archive.js
+[archive-fixture] docker server 29.10.1; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:63640 (container vetscribe-archive-fixture-573225a4)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+✔ archive-cli: operator archives, verifies and restores into isolated storage after the source is removed (647.251167ms)
+✔ archive-cli: draft and test-in-production policies are refused before any object is written (250.677792ms)
+✔ archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets (205.9165ms)
+✔ archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes (92.104417ms)
+✔ archive-provider: append-if-absent replays identical batches and quarantines a conflicting object without overwrite (283.900125ms)
+✔ archive-provider: a crash after provider ACK and before checkpoint replays without duplicate versions (151.036209ms)
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+✔ archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up (6480.150125ms)
+✔ archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically (67.988291ms)
+✔ archive-provider: version-aware verification flags new versions and delete markers and still reads the original (132.169667ms)
+✔ archive-provider: legal holds and disposition follow approved synthetic cases and provider locks (3611.842ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12082.704917
+[archive-fixture] cleanup: container vetscribe-archive-fixture-573225a4 removed (with anonymous volumes)
+$ docker ps -a --filter label=org.vetscribe.archive-fixture=1 -q | wc -l
+       0

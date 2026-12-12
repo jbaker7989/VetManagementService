@@ -45,14 +45,19 @@ async function runReviewFixture(t, harness, budget = 5000) {
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
   const profile = await mkdtemp(path.join(os.tmpdir(), "vet-review-browser-"));
   t.after(() => rm(profile, { recursive: true, force: true }));
-  const [html, script] = await Promise.all([
+  const [html, script, paging] = await Promise.all([
     readFile(new URL("../../public/index.html", import.meta.url), "utf8"),
     readFile(new URL("../../public/app.js", import.meta.url), "utf8"),
+    readFile(new URL("../../public/paging.js", import.meta.url), "utf8").catch(() => ""),
   ]);
   const app = createServer((req, res) => {
     if (req.url === "/app.js") {
       res.setHeader("Content-Type", "text/javascript");
       return res.end(script);
+    }
+    if (req.url === "/paging.js") {
+      res.setHeader("Content-Type", "text/javascript");
+      return res.end(paging);
     }
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.end(html.replace('<script type="module" src="/app.js"></script>', harness + '<script type="module" src="/app.js"></script>'));
@@ -323,4 +328,52 @@ test("a rejected replacement session backs off without an immediate renewal loop
     }, 50);
   </script>`;
   assert.match(await runReviewFixture(t, harness), /<body[^>]* data-approval-qa="passed"/);
+});
+
+// #16 follow-up: the API pages protected lists at 100 rows; the UI must show every existing record.
+test("Chromium shows every patient across advertised API pages instead of the first 100", { timeout: 30000 }, async (t) => {
+  const harness = `<script>
+    const patients = Array.from({ length: 105 }, (_, i) => ({ id: "p-" + (i + 1), name: "Paged Pet " + (i + 1), species: "cat" }));
+    const reply = (body, headers = {}) => new Response(JSON.stringify(body), { status: 200, headers });
+    const pageOf = (url, rows) => {
+      const offset = Number(new URL(url, location.href).searchParams.get("offset") ?? 0);
+      const next = offset + 100 < rows.length ? { "X-Next-Offset": String(offset + 100) } : {};
+      return reply(rows.slice(offset, offset + 100), { "X-Total-Count": String(rows.length), ...next });
+    };
+    window.fetch = async (url) => {
+      if (url === "/api/session") return reply({ sessionId: "staff-qa" });
+      if (url.startsWith("/api/patients")) return pageOf(url, patients);
+      if (url.startsWith("/api/visits") || url.startsWith("/api/veterinarians") || url.startsWith("/api/actions")) return pageOf(url, []);
+      return reply([]);
+    };
+    const timer = setInterval(() => {
+      const rendered = document.querySelectorAll(".patient-row").length;
+      if (rendered) {
+        document.body.dataset.patientRows = String(rendered);
+        document.body.dataset.lastPatient = document.querySelector('[data-patient-id="p-105"]') ? "present" : "missing";
+        if (rendered === 105) clearInterval(timer);
+      }
+    }, 40);
+  </script>`;
+  const dom = await runReviewFixture(t, harness);
+  assert.match(dom, /<body[^>]* data-patient-rows="105"/);
+  assert.match(dom, /data-last-patient="present"/);
+});
+
+test("Chromium loads more than 100 real clinic patients through the paged API", { timeout: 45000 }, async (t) => {
+  const browser = process.env.QA_CHROME;
+  assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
+  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-paging-browser-"));
+  t.after(() => rm(profile, { recursive: true, force: true }));
+  const clinic = await startTestApp({
+    patients: Array.from({ length: 105 }, (_, i) => ({ id: `p-${String(i + 1).padStart(4, "0")}`, name: `Real Paged Pet ${i + 1}`, species: "cat" })),
+  });
+  t.after(() => clinic.close());
+  const { stdout } = await run(browser, [
+    "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+    `--user-data-dir=${profile}`, "--virtual-time-budget=5000", "--dump-dom", clinic.url,
+  ], { timeout: 18000 });
+  assert.match(stdout, /Real Paged Pet 105</);
+  assert.match(stdout, /Real Paged Pet 1</);
+  assert.equal(stdout.match(/class="patient-row"/g)?.length, 105);
 });

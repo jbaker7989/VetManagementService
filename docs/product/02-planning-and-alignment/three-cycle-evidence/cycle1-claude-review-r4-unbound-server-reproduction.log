@@ -1,0 +1,3 @@
+# R-4 reproduction (pre-existing deployment risk): a clinic-bound volume served by a server started without VET_CLINIC_ID
+unconfigured server on north volume: GET /api/patients -> 200 [{"id":"p-0001","name":"Bound Pet","species":"cat","flagged":false}]
+event clinicId: north actor: {"type":"anonymous","id":null,"clinicId":null,"role":null}

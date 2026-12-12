@@ -17,12 +17,14 @@ export async function createTempStore({ patients = [], visits = [] } = {}) {
     writeFile(visitsPath, JSON.stringify(visits, null, 2)),
   ]);
 
+  const store = createStore({ patientsPath, visitsPath });
   return {
     directory,
     patientsPath,
     visitsPath,
-    store: createStore({ patientsPath, visitsPath }),
+    store,
     async close() {
+      await store.close?.();
       await rm(directory, { recursive: true, force: true });
     },
   };

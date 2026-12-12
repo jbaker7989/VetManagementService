@@ -1,0 +1,226 @@
+$ node --test --test-timeout=30000 test/audit-events.test.js test/storage-authority.test.js test/storage-e2e.test.js   # base 6abdea3 + final new tests only
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<base-6abdea3-worktree>/lib/auditEvents.js' imported from <base-6abdea3-worktree>/test/audit-events.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file://<base-6abdea3-worktree>/lib/auditEvents.js'
+}
+
+Node.js v24.20.0
+✖ test/audit-events.test.js (28.193833ms)
+✖ #15 integration 15-A RED reproduction: an evidence append failure never leaves a partial clinical mutation (6.485167ms)
+✖ #15 integration 15-A: a real audit-table insert failure rolls the clinical mutation back across restart (1.522292ms)
+✖ #15 integration 15-B: committed mutation event is allowlisted and references a protected revision (6.775333ms)
+✖ #15 integration 15-C: concurrent writers in separate processes preserve every operation with unique ordered events (4.331875ms)
+✖ #15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart (1.83625ms)
+✖ #15 integration 15-A/C/D: process termination before and after COMMIT recovers consistently on restart (38.118333ms)
+✖ #15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON (1.959167ms)
+▶ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair
+  ✖ truncated JSON (1.605209ms)
+  ✖ malformed row (1.326792ms)
+  ✖ duplicate id (1.413792ms)
+  ✖ malformed change log (1.251916ms)
+✖ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair (6.420292ms)
+✖ #15 integration 15-B: public appendAuditEvent is a durable boundary that rejects mismatches and values; health fails closed (6.005125ms)
+✖ #15 e2e 15-A/B/C: HTTP assignment commits visit and event together; restart and CLI export observe the same event (30.575333ms)
+intake: created patient p-0001 (row 1)
+intake: created patient p-0002 (row 2)
+✖ #15 e2e 15-A/B: HTTP structured upload confirm commits every patient with its own event (9.776375ms)
+✖ #15 e2e 15-D: CLI restore and revert route through the authority, retain the audit chain and refuse foreign clinics (8.219458ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 0
+ℹ fail 17
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 418.021208
+
+✖ failing tests:
+
+test at test/audit-events.test.js:1:1
+✖ test/audit-events.test.js (28.193833ms)
+  'test failed'
+
+test at test/storage-authority.test.js:50:1
+✖ #15 integration 15-A RED reproduction: an evidence append failure never leaves a partial clinical mutation (6.485167ms)
+  AssertionError [ERR_ASSERTION]: a rejected mutation must leave the prior state after restart
+  
+  'After' !== 'Before'
+  
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:68:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'After',
+    expected: 'Before',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-authority.test.js:77:1
+✖ #15 integration 15-A: a real audit-table insert failure rolls the clinical mutation back across restart (1.522292ms)
+  Error: no such table: main.audit_events
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:82:6)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    code: 'ERR_SQLITE_ERROR',
+    errcode: 1,
+    errstr: 'SQL logic error'
+  }
+
+test at test/storage-authority.test.js:103:1
+✖ #15 integration 15-B: committed mutation event is allowlisted and references a protected revision (6.775333ms)
+  TypeError: store.mutatePatient is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:109:41)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-authority.test.js:139:1
+✖ #15 integration 15-C: concurrent writers in separate processes preserve every operation with unique ordered events (4.331875ms)
+  TypeError: store.mutatePatient is not a function
+      at file://<base-6abdea3-worktree>/test/storage-authority.test.js:148:59
+      at Array.from (<anonymous>)
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:148:23)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-authority.test.js:165:1
+✖ #15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart (1.83625ms)
+  TypeError: store.mutatePatient is not a function
+      at file://<base-6abdea3-worktree>/test/storage-authority.test.js:170:75
+      at Array.from (<anonymous>)
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:170:43)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-authority.test.js:190:1
+✖ #15 integration 15-A/C/D: process termination before and after COMMIT recovers consistently on restart (38.118333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 'SIGKILL'
+  
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:193:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'SIGKILL',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-authority.test.js:214:1
+✖ #15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON (1.959167ms)
+  TypeError: store.listAuditEvents is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:224:32)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-authority.test.js:260:13
+✖ truncated JSON (1.605209ms)
+  TypeError: store.mutatePatient is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:266:34)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:260:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-authority.test.js:260:13
+✖ malformed row (1.326792ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection: malformed retained data is never an empty clinic
+      at async TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:265:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:260:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/storage-authority.test.js:260:13
+✖ duplicate id (1.413792ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:264:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:260:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/storage-authority.test.js:260:13
+✖ malformed change log (1.251916ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:264:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:260:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/storage-authority.test.js:253:1
+✖ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair (6.420292ms)
+  TypeError: fresh.close is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:280:15)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-authority.test.js:283:1
+✖ #15 integration 15-B: public appendAuditEvent is a durable boundary that rejects mismatches and values; health fails closed (6.005125ms)
+  TypeError: store.appendAuditEvent is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-authority.test.js:288:33)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-e2e.test.js:40:1
+✖ #15 e2e 15-A/B/C: HTTP assignment commits visit and event together; restart and CLI export observe the same event (30.575333ms)
+  TypeError: restarted.listAuditEvents is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-e2e.test.js:52:36)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/storage-e2e.test.js:75:1
+✖ #15 e2e 15-A/B: HTTP structured upload confirm commits every patient with its own event (9.776375ms)
+  TypeError: restarted.listAuditEvents is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-e2e.test.js:86:35)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-e2e.test.js:92:1
+✖ #15 e2e 15-D: CLI restore and revert route through the authority, retain the audit chain and refuse foreign clinics (8.219458ms)
+  TypeError: app.store.mutatePatient is not a function
+      at TestContext.<anonymous> (file://<base-6abdea3-worktree>/test/storage-e2e.test.js:97:45)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

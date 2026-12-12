@@ -1,0 +1,37 @@
+v24.20.0
+$ node --test test/audit-events.test.js test/storage-authority.test.js test/storage-e2e.test.js
+✔ #15 unit 15-B: buildAuditEvent creates a versioned envelope with stable IDs and explicit identities (2.154292ms)
+✔ #15 unit 15-B: metadata allowlist rejects values, unknown keys and nested objects (0.418292ms)
+✔ #15 unit 15-B: public input cannot set server fields, invalid actions, clinic mismatches or unbounded scopes (0.825834ms)
+✔ #15 unit 15-B/C: changed field names carry no values and fingerprints are key-order stable (0.4655ms)
+✔ #15 unit 15-C regression: operation fingerprints bind trusted principals, not just the input (0.1855ms)
+storage: compatibility projection deferred (EISDIR)
+✔ #15 integration 15-A RED reproduction: an evidence append failure never leaves a partial clinical mutation (10.807875ms)
+✔ #15 integration 15-A: a real audit-table insert failure rolls the clinical mutation back across restart (76.855791ms)
+✔ #15 integration 15-B: committed mutation event is allowlisted and references a protected revision (11.475ms)
+✔ #15 integration 15-C: concurrent writers in separate processes preserve every operation with unique ordered events (82.52925ms)
+✔ #15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart (69.501958ms)
+✔ #15 integration 15-A/C/D: process termination before and after COMMIT recovers consistently on restart (238.221709ms)
+✔ #15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON (6.363792ms)
+▶ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair
+  ✔ truncated JSON (3.751042ms)
+  ✔ malformed row (3.580459ms)
+  ✔ duplicate id (3.393208ms)
+  ✔ malformed change log (4.601041ms)
+✔ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair (17.922042ms)
+✔ #15 integration 15-B: public appendAuditEvent is a durable boundary that rejects mismatches and values; health fails closed (12.437416ms)
+✔ #15 integration 15-B/C regression: request replay is bound to the bound clinic and the trusted principals (111.95925ms)
+✔ #15 integration 15-B regression: appendAuditEvent replay is bound to clinic and actor (8.796417ms)
+✔ #15 e2e 15-A/B/C: HTTP assignment commits visit and event together; restart and CLI export observe the same event (166.747834ms)
+intake: created patient p-0001 (row 1)
+intake: created patient p-0002 (row 2)
+✔ #15 e2e 15-A/B: HTTP structured upload confirm commits every patient with its own event (11.1335ms)
+✔ #15 e2e 15-D: CLI restore and revert route through the authority, retain the audit chain and refuse foreign clinics (172.821792ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1079.397167

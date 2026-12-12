@@ -1,0 +1,88 @@
+# #23 expected RED (before lib/storedRecords.js change), base 6abdea3
+$ node -v && npm -v
+v24.20.0
+12.1.0
+$ node --test test/duplicate-identifiers.test.js
+✖ #23 unit: validator rejects duplicate patient and visit IDs, keeps unique legacy and cross-collection IDs (0.664334ms)
+▶ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers
+  ✖ duplicate patients (3.1835ms)
+  ✖ duplicate visits (1.634833ms)
+✖ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers (5.11325ms)
+✖ #23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready (588.254167ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 648.680042
+
+✖ failing tests:
+
+test at test/duplicate-identifiers.test.js:41:1
+✖ #23 unit: validator rejects duplicate patient and visit IDs, keeps unique legacy and cross-collection IDs (0.664334ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (<repo>/test/duplicate-identifiers.test.js:43:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Invalid patients collection/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test/duplicate-identifiers.test.js:74:13
+✖ duplicate patients (3.1835ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (<repo>/test/duplicate-identifiers.test.js:79:9)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (<repo>/test/duplicate-identifiers.test.js:74:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Invalid patients collection/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/duplicate-identifiers.test.js:74:13
+✖ duplicate visits (1.634833ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (<repo>/test/duplicate-identifiers.test.js:79:9)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (<repo>/test/duplicate-identifiers.test.js:74:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Invalid visits collection/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/duplicate-identifiers.test.js:128:1
+✖ #23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready (588.254167ms)
+  AssertionError [ERR_ASSERTION]: /readyz must fail closed on duplicate IDs
+  
+  200 !== 503
+  
+      at TestContext.<anonymous> (<repo>/test/duplicate-identifiers.test.js:141:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit=1

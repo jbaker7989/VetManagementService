@@ -1,0 +1,66 @@
+$ node --test --test-name-pattern='review #15' test/cycle1-review.test.js  # REVIEW-2/REVIEW-8 RED before the sqliteAuthority fix (approval fix already applied)
+✖ review #15 integration: concurrent first opens from separate processes import legacy JSON exactly once (433.447709ms)
+✔ review #15 integration: concurrent cross-process audit appends with one request ID commit one event (501.046625ms)
+✖ review #15 integration: opening while another process is creating the database waits instead of failing (650.671541ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2230.744583
+
+✖ failing tests:
+
+test at test/cycle1-review.test.js:108:1
+✖ review #15 integration: concurrent first opens from separate processes import legacy JSON exactly once (433.447709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file://<review-worktree>/test/cycle1-review.test.js:113:34)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle1-review.test.js:239:1
+✖ review #15 integration: opening while another process is creating the database waits instead of failing (650.671541ms)
+  Error [StorageError]: Clinic storage unavailable
+      at storageUnavailable (file://<review-worktree>/lib/storage/errors.js:14:46)
+      at open (file://<review-worktree>/lib/storage/sqliteAuthority.js:211:53)
+      at file://<review-worktree>/lib/storage/sqliteAuthority.js:223:53
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    code: 'STORAGE_UNAVAILABLE',
+    status: 503,
+    expose: true,
+    [cause]: Error: database is locked
+        at configure (file://<review-worktree>/lib/storage/sqliteAuthority.js:153:62)
+        at open (file://<review-worktree>/lib/storage/sqliteAuthority.js:186:7)
+        at file://<review-worktree>/lib/storage/sqliteAuthority.js:223:53
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+      code: 'ERR_SQLITE_ERROR',
+      errcode: 5,
+      errstr: 'database is locked'
+    }
+  }
+
+$ node /tmp race loop: 10 rounds x 4 processes concurrently opening a fresh legacy volume (pre-fix)
+round 0: failed=0 retainedDirs=1 
+round 1: failed=2 retainedDirs=1 {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}}  | {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}} 
+round 2: failed=2 retainedDirs=1 {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}}  | {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}} 
+round 3: failed=1 retainedDirs=1 {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}} 
+round 4: failed=1 retainedDirs=1 {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}} 
+round 5: failed=2 retainedDirs=1 {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}}  | {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}} 
+round 6: failed=2 retainedDirs=1 {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}}  | {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}} 
+round 7: failed=0 retainedDirs=1 
+round 8: failed=0 retainedDirs=1 
+round 9: failed=3 retainedDirs=1 {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}}  | {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}}  | {"error":{"code":"STORAGE_UNAVAILABLE","message":"Clinic storage unavailable"}} 
+rounds with failure: 7

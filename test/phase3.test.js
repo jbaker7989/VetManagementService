@@ -516,8 +516,10 @@ test("MCP audit wrapper marks tool calls as mcp without starting the stdio serve
   assert.ok(wrapperSource);
   const entries = [];
   const audit = createAudit({ sink: (entry) => entries.push(entry), now: () => 0 });
-  const run = new Function("audit", "textResult", "errorResult", "sessionId", `${wrapperSource}; return run;`)(
+  const actor = { type: "integration", id: "mcp-test", clinicId: "north", role: "integration", scopes: ["read"] };
+  const run = new Function("audit", "actor", "textResult", "errorResult", "sessionId", `${wrapperSource}; return run;`)(
     audit,
+    actor,
     (value) => ({ value }),
     (error) => ({ error: error.message }),
     "isolated-mcp-session",
@@ -525,7 +527,7 @@ test("MCP audit wrapper marks tool calls as mcp without starting the stdio serve
   const result = await run("list_patients", {}, async () => ({ patients: [] }));
   assert.deepEqual(result, { value: { patients: [] } });
   assert.deepEqual(
-    entries.map(({ event, source }) => ({ event, source })),
-    [{ event: "tool_call", source: "mcp" }],
+    entries.map(({ event, source, actor: entryActor }) => ({ event, source, actor: entryActor })),
+    [{ event: "tool_call", source: "mcp", actor }],
   );
 });

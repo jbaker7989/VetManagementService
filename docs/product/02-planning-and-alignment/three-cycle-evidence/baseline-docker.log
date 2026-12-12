@@ -1,0 +1,31 @@
+npm notice run vet-agent-build@1.0.0 test:docker
+npm notice run node --test --test-concurrency=1 --test-timeout=300000 test/docker/*.docker.test.js
+▶ DEVOPS-001 Docker acceptance
+  ✔ Story 1: runs as non-root (440.808333ms)
+  ✔ Story 1: excludes development and secret files (154.534667ms)
+  ✔ Story 2: declares persistent data volume (61.298583ms)
+  ✔ Story 2: preserves data across down and up, then removes it with down -v (12304.868333ms)
+  ✔ Story 2: dev override enables watch mode and source bind mount (57.349375ms)
+  ✔ Story 3: starts healthy and serves health endpoint (5573.453666ms)
+  ✔ Story 3: SIGTERM exits cleanly (5741.325625ms)
+  ✔ Story 3: SIGINT exits cleanly (5642.08ms)
+Story 8 measured image size: 550.7 MB (650 MB budget).
+  ✔ Story 7: runtime key is present but absent from image metadata and layers (7012.015708ms)
+  ✔ Story 8: image fits the 650 MB budget and has expected launch config (47.272709ms)
+  ✔ Story 8: reuses npm ci layer after only public file changes (769.173917ms)
+  ✔ Story 10: app logs go to Docker and it creates no .log files (6212.034334ms)
+  ✔ SEC-002: read-only clinic storage keeps the app live but unavailable for traffic (651.330583ms)
+  ✔ SEC-002: local HTTPS proxy exposes only the proxy and preserves browser, machine, and probe access (13538.067584ms)
+  ✔ SEC-002: readiness detects malformed persisted rows and recovers after volume repair (1258.241458ms)
+✔ DEVOPS-001 Docker acceptance (64346.622917ms)
+✔ Story 4/5/6: actionlint accepts the GitHub Actions workflows (254.601542ms)
+✔ Story 6/9: deploy Compose requires image inputs and resolves locked-down runtime settings (163.216416ms)
+✔ Story 6: deployed Compose project starts, serves health, and records the old image tag (13942.771375ms)
+ℹ tests 18
+ℹ suites 1
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 79926.803458

@@ -1,0 +1,118 @@
+✖ C2L unit: lease status and delivery-claim decisions (live, expired, released, recovered; busy, attempt, done) (0.760625ms)
+✖ C2L integration: an expired lease cannot be renewed or written under; recovery claims it exactly once even when raced (13.708583ms)
+✖ C2L integration: per-source recovery progress never hides MCP work, and only expired MCP leases are recovered (46.091583ms)
+✖ C2L integration: concurrent processes contend for one delivery; only the claim owner calls the transport (1539.167667ms)
+✖ C2L integration: SIGKILL after the claim leaves the attempt owned until expiry, then unknown is recorded before one keyed retry of unresolved recipients (98.34875ms)
+✖ C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is recovered by the next MCP start once its lease expires; a stalled one is fenced (11994.563625ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14401.042167
+
+✖ failing tests:
+
+test at test/cycle2-lease.test.js:49:1
+✖ C2L unit: lease status and delivery-claim decisions (live, expired, released, recovered; busy, attempt, done) (0.760625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'absent'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-independent-review/test/cycle2-lease.test.js:51:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'absent',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle2-lease.test.js:68:1
+✖ C2L integration: an expired lease cannot be renewed or written under; recovery claims it exactly once even when raced (13.708583ms)
+  TypeError: workflow.renewRun is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-independent-review/test/cycle2-lease.test.js:73:18)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/cycle2-lease.test.js:99:1
+✖ C2L integration: per-source recovery progress never hides MCP work, and only expired MCP leases are recovered (46.091583ms)
+  AssertionError [ERR_ASSERTION]: recovery progress is recorded per source set
+  + actual - expected
+  
+  + null
+  - 'chat.intake'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-independent-review/test/cycle2-lease.test.js:115:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'chat.intake',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle2-lease.test.js:128:1
+✖ C2L integration: concurrent processes contend for one delivery; only the claim owner calls the transport (1539.167667ms)
+  AssertionError [ERR_ASSERTION]: each recipient is sent once
+  + actual - expected
+  
+    [
+      'claim-op-1:r-1',
+  +   'claim-op-1:r-1',
+      'claim-op-1:r-2',
+  +   'claim-op-1:r-2',
+      'claim-op-1:r-3',
+  +   'claim-op-1:r-3'
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-independent-review/test/cycle2-lease.test.js:139:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'claim-op-1:r-1', 'claim-op-1:r-1', 'claim-op-1:r-2', 'claim-op-1:r-2', 'claim-op-1:r-3', 'claim-op-1:r-3' ],
+    expected: [ 'claim-op-1:r-1', 'claim-op-1:r-2', 'claim-op-1:r-3' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle2-lease.test.js:147:1
+✖ C2L integration: SIGKILL after the claim leaves the attempt owned until expiry, then unknown is recorded before one keyed retry of unresolved recipients (98.34875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'unknown'
+  - 'in_progress'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-independent-review/test/cycle2-lease.test.js:159:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'unknown',
+    expected: 'in_progress',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle2-lease.test.js:186:1
+✖ C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is recovered by the next MCP start once its lease expires; a stalled one is fenced (11994.563625ms)
+  Error: timed out waiting for recovered ends
+      at waitFor (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-independent-review/test/cycle2-lease.test.js:33:9)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c2-independent-review/test/cycle2-lease.test.js:223:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

@@ -3,8 +3,14 @@
 // MCP-speaking client (e.g. Claude Desktop). Reads/writes the same JSON files
 // as the Express app, via the same lib/store.js — no HTTP hop, no dependency
 // on server.js running. See SKILL.md in this folder for setup and tool docs.
+//
+// #17: one stdio connection is one durable workflow run (workflow.run_start/run_end) executed by the
+// configured integration identity. Every tool call is a durable workflow.tool_start; reads commit the
+// ACTUAL returned scope (workflow.tool_result) before the client receives data, mutations carry the run
+// and tool-call causation, and failures are durable closed-code outcomes. Audit evidence is written to
+// the clinic authority only: stdout carries MCP protocol frames only, diagnostics go to stderr.
 
-import "dotenv/config";
+import "./stdio.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
@@ -24,18 +30,34 @@ import {
   toDataBlock,
 } from "../../lib/modelViews.js";
 import { patientFields, visitFields } from "../../lib/schema.js";
+import { createClinicIdentity } from "../../lib/clinicIdentity.js";
+import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
+import { boundedScope } from "../../lib/auditEvents.js";
+import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
+import { DEFAULT_RUN_LEASE_MS, leaseMsFrom } from "../../lib/leases.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AGENT_DIR = path.resolve(__dirname, "..");
+const MEMORY_DIR = process.env.VET_DATA_DIR ? path.resolve(process.env.VET_DATA_DIR) : path.join(AGENT_DIR, "memory");
+if (process.env.VET_CLINIC_ID && process.env.VET_DATA_DIR && !path.isAbsolute(process.env.VET_DATA_DIR)) {
+  throw new Error("VET_DATA_DIR must be an absolute path when VET_CLINIC_ID is configured");
+}
+const identity = createClinicIdentity(process.env);
+if (identity.clinicId && !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(process.env.VET_MCP_INTEGRATION_ID ?? "")) {
+  throw new Error("VET_MCP_INTEGRATION_ID is required for clinic-scoped MCP deployments");
+}
+const actor = identity.clinicId
+  ? identity.machine({ id: process.env.VET_MCP_INTEGRATION_ID, permissions: new Set(["read", "upload"]) })
+  : identity.anonymous();
 
 const store = createStore({
-  patientsPath: path.join(AGENT_DIR, "memory", "patients.json"),
-  visitsPath: path.join(AGENT_DIR, "memory", "visits.json"),
+  patientsPath: path.join(MEMORY_DIR, "patients.json"),
+  visitsPath: path.join(MEMORY_DIR, "visits.json"),
 });
 
 const server = new McpServer({ name: "vet-clinic-mcp", version: "1.0.0" });
 
-const audit = createAudit();
+const audit = createAudit({ sink: (entry) => console.error(JSON.stringify(entry)) });
 const sessionId = crypto.randomUUID(); // one stdio connection = one session
 
 function textResult(value) {
@@ -46,9 +68,71 @@ function errorResult(err) {
   return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
 }
 
+// The integration itself executes MCP operations; it is also the run's initiator. The run holds a
+// persisted lease renewed by a heartbeat, so another process can recover it after a crash (#17).
+const leaseMs = leaseMsFrom(process.env.VET_WORKFLOW_LEASE_MS, DEFAULT_RUN_LEASE_MS);
+const workflow = createWorkflowAudit({ dataStore: store, executor: actor, diagnostics: (message) => console.error(message), leaseMs });
+let mcpRun; // started once the clinic binding has been verified (below)
+let heartbeat;
+
+const inputError = (message) => Object.assign(new Error(message), { status: 400 });
+const leaseLost = () => Object.assign(new Error("Workflow lease lost; reconnect"), { code: "LEASE_FENCED" });
+
+// Durable tool call: start event first, then the operation; an unrecorded failure is recorded here.
+async function traced(tool, fn) {
+  // #25: without a configured clinic another process may bind this volume after startup, so the guard
+  // runs again before every call (as server.js does); a bound volume is never served anonymously.
+  if (!identity.clinicId) await assertClinicConfiguration({ dataStore: store, clinicId: null });
+  if (fencedExit) throw leaseLost();
+  let operation;
+  try {
+    operation = await workflow.toolStart(mcpRun, { tool });
+  } catch (error) {
+    if (error?.code === "LEASE_FENCED") { setImmediate(stopFenced); throw leaseLost(); }
+    throw error;
+  }
+  try {
+    return await fn(operation);
+  } catch (error) {
+    if (error?.code === "LEASE_FENCED") { setImmediate(stopFenced); throw leaseLost(); }
+    if (!(error instanceof WorkflowAuditUnavailable) && !error.workflowOutcomeRecorded) {
+      await workflow.toolOutcome(mcpRun, operation, { outcome: "failure", reason: reasonFor(error) }).catch(() => {});
+    }
+    throw error;
+  }
+}
+
+const disclosed = (tool, collection, read, idsOf = (rows) => rows.map((row) => row.id)) =>
+  traced(tool, (operation) => workflow.disclose(mcpRun, operation, { collection, read, idsOf }));
+
+const mutationContext = (operation) => ({
+  source: "mcp", sessionId, actor, runId: mcpRun.runId, requestId: operation.operationId, causationId: operation.startEventId,
+  lease: mcpRun.lease,
+});
+
+// The mutation is committed with its own event; its returned record is disclosed only after that is durable too.
+const mutated = (tool, collection, write, view = (record) => record) => traced(tool, async (operation) => {
+  const record = await write(mutationContext(operation));
+  await workflow.toolOutcome(mcpRun, operation, { scope: boundedScope([record.id], { collection }) });
+  return view(record);
+});
+
+// A fenced lease means this run was recovered by another process (this one stalled or lost storage):
+// stop serving at once. Nothing more is written under the terminated run; the client must reconnect.
+let fencedExit;
+function stopFenced() {
+  fencedExit ??= (async () => {
+    clearInterval(heartbeat);
+    console.error("vet-clinic-mcp: workflow lease lost; stopping (lease_expired)");
+    await store.close?.().catch(() => {});
+    process.exit(2);
+  })();
+  return fencedExit;
+}
+
 // Every tool runs through here so each call is audited the same way.
 async function run(tool, args, fn) {
-  audit.toolCall({ tool, args, sessionId, source: "mcp" });
+  audit.toolCall({ tool, args, sessionId, source: "mcp", actor });
   try {
     return textResult(await fn());
   } catch (err) {
@@ -63,7 +147,7 @@ server.registerTool(
     description: `List patient (pet) records on file: id, pet name, species and owner first name only, up to ${MAX_LIST_RESULTS}.`,
     inputSchema: {},
   },
-  async () => run("list_patients", {}, () => listPatientsForModel(store)),
+  async () => run("list_patients", {}, () => disclosed("list_patients", "patients", () => listPatientsForModel(store))),
 );
 
 server.registerTool(
@@ -79,7 +163,8 @@ server.registerTool(
       ownerName: z.string().describe("Owner's name, to disambiguate").optional(),
     },
   },
-  async (params) => run("find_patient", params, () => findPatientForModel(store, params)),
+  async (params) => run("find_patient", params, () =>
+    disclosed("find_patient", "patients", () => findPatientForModel(store, params), (patient) => (patient ? [patient.id] : []))),
 );
 
 server.registerTool(
@@ -91,7 +176,8 @@ server.registerTool(
       "Follow the clinic's data model in brain.md: ask for any required field you don't have instead of inventing one.",
     inputSchema: patientFields,
   },
-  async (params) => run("upsert_patient", params, async () => redactPatient(await store.upsertPatient(params, { source: "mcp", sessionId }))),
+  async (params) => run("upsert_patient", params, () =>
+    mutated("upsert_patient", "patients", (context) => store.upsertPatient(params, context), redactPatient)),
 );
 
 server.registerTool(
@@ -103,7 +189,7 @@ server.registerTool(
       patientId: z.string().describe("Only return visits for this patient id").optional(),
     },
   },
-  async (params) => run("list_visits", params, () => listVisitsForModel(store, params.patientId)),
+  async (params) => run("list_visits", params, () => disclosed("list_visits", "visits", () => listVisitsForModel(store, params.patientId))),
 );
 
 server.registerTool(
@@ -116,7 +202,8 @@ server.registerTool(
       "costs, if passed, REPLACES the full cost list and totalCost is recomputed automatically.",
     inputSchema: visitFields,
   },
-  async (params) => run("upsert_visit", params, () => store.upsertVisit(params, { source: "mcp", sessionId })),
+  async (params) => run("upsert_visit", params, () =>
+    mutated("upsert_visit", "visits", (context) => store.upsertVisit(params, context))),
 );
 
 server.registerTool(
@@ -134,15 +221,65 @@ server.registerTool(
   },
   async ({ filename, content }) => {
     const name = sanitizeFilename(filename);
-    return run("bulk_intake", { filename: name, content }, async () => {
-      const upload = parseUpload(name, content);
-      if (!upload.records) throw new Error("Content is not structured CSV or JSON patient data");
-      if (upload.records.length === 0) throw new Error("No records found in file");
+    return run("bulk_intake", { filename: name, content }, () => traced("bulk_intake", async (operation) => {
+      let upload;
+      try {
+        upload = parseUpload(name, content);
+      } catch (err) {
+        throw inputError(err.message);
+      }
+      if (!upload.records) throw inputError("Content is not structured CSV or JSON patient data");
+      if (upload.records.length === 0) throw inputError("No records found in file");
 
-      return commitIntake(store, await planIntake(store, upload.records), { source: "mcp", sessionId });
-    });
+      // Each row commits with its own derived request ID and this tool call as causation (lib/intake.js rowContext).
+      const summary = await commitIntake(store, await planIntake(store, upload.records), mutationContext(operation));
+      await workflow.toolOutcome(mcpRun, operation, {
+        scope: boundedScope(summary.patients.map((patient) => patient.id), { collection: "patients" }),
+        metadata: { createdCount: summary.created, updatedCount: summary.updated, rejectedCount: summary.rejected.length },
+      });
+      return summary;
+    }));
   },
 );
+
+// #25 guard first: a clinic-bound volume is never served without (or with a different) clinic
+// configuration. Nothing is read, bound or answered until the guard and the durable run start succeed.
+try {
+  await assertClinicConfiguration({ dataStore: store, clinicId: identity.clinicId });
+  if (identity.clinicId) await store.bindClinic(identity.clinicId);
+  // Operator restart entry: runs of crashed or stalled MCP connections whose leases expired are closed
+  // by the trusted recovery principal. Live connections keep renewing and are never touched.
+  await recoverExpiredRuns({ dataStore: store, actor: identity.system("recovery") })
+    .catch((error) => console.error(`vet-clinic-mcp: expired run recovery failed (${reasonFor(error)})`));
+  mcpRun = await workflow.startRun({ initiator: actor, executor: actor, source: "mcp", runId: sessionId });
+} catch (error) {
+  console.error(`vet-clinic-mcp: refusing to start (${reasonFor(error)})`);
+  await new Promise((resolve) => process.stderr.write("", resolve));
+  process.exit(1);
+}
+
+// Heartbeat at a third of the lease: two consecutive failures still leave time before expiry. A busy or
+// briefly unavailable store is retried on the next beat; a fenced lease stops the process.
+heartbeat = setInterval(() => {
+  workflow.renewRun(mcpRun).catch((error) => {
+    if (error?.code === "LEASE_FENCED") stopFenced();
+    else console.error(`vet-clinic-mcp: lease renewal failed (${reasonFor(error)})`);
+  });
+}, Math.max(10, Math.floor(leaseMs / 3)));
+heartbeat.unref();
+
+// The run ends durably when the client disconnects or the process is asked to stop (bounded wait).
+let ending;
+function endRunAndExit(reason) {
+  clearInterval(heartbeat);
+  ending ??= Promise.race([
+    workflow.endRun(mcpRun, { outcome: "success", ...(reason ? { reason } : {}) }).catch(() => console.error("vet-clinic-mcp: run end not recorded")),
+    new Promise((resolve) => setTimeout(resolve, 2000).unref()),
+  ]).then(() => store.close?.()).catch(() => {}).finally(() => process.exit(0));
+  return ending;
+}
+process.stdin.once("end", () => endRunAndExit());
+for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => endRunAndExit("shutdown"));
 
 const transport = new StdioServerTransport();
 await server.connect(transport);

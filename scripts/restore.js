@@ -1,31 +1,42 @@
 #!/usr/bin/env node
-// Admin-only recovery tool for the clinic data files; deliberately not exposed over HTTP.
+// Admin-only recovery tool for the clinic datastore; deliberately not exposed over HTTP.
+// Every command goes through the transactional authority (lib/store.js): restore and revert are
+// recovery transactions that keep all prior audit events and record their own evidence.
 // Stop the server before restoring or reverting (see README, "Backups and recovery").
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createBackups } from "../lib/backups.js";
+import { createStore } from "../lib/store.js";
 
 const USAGE = `Usage: npm run restore -- <command> [--data-dir <dir>]
   list-snapshots                list point-in-time snapshots
-  list-changes                  list recorded record changes
-  restore <snapshot-id>         restore both data files from a snapshot
-  revert <change-id> [--force]  undo one change (refuses if the record changed since)`;
+  list-changes                  list recorded record changes with their audit event ids
+  restore <snapshot-id>         restore both collections from a snapshot (one recovery transaction)
+  revert <change-id> [--force]  undo one change (refuses if the record changed since)
+  export-events [--after <n>]   print committed audit events as NDJSON, ordered by sequence (dedupe by eventId)
+  verify                        check datastore integrity, clinic binding and audit health`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     "data-dir": { type: "string", default: path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "agent-home", "memory") },
     force: { type: "boolean", default: false },
+    after: { type: "string", default: "0" },
   },
 });
 const [command, id] = positionals;
 const dataDir = path.resolve(values["data-dir"]);
+const store = createStore({
+  patientsPath: path.join(dataDir, "patients.json"),
+  visitsPath: path.join(dataDir, "visits.json"),
+});
 const backups = createBackups({
   patientsPath: path.join(dataDir, "patients.json"),
   visitsPath: path.join(dataDir, "visits.json"),
   dir: path.join(dataDir, "backups"),
+  store,
 });
 
 try {
@@ -35,12 +46,27 @@ try {
     }
   } else if (command === "list-changes") {
     for (const c of await backups.listChanges()) {
-      console.log(`${c.id}  ${c.at}  ${c.source}  session=${c.sessionId ?? "-"}  ${c.before ? "updated" : "created"} ${c.type} ${c.recordId}`);
+      const kind = c.revertOf ? "reverted" : c.before ? "updated" : "created";
+      console.log(`${c.id}  ${c.at ?? "-"}  ${c.source ?? "unknown"}  session=${c.sessionId ?? "-"}  event=${c.eventId ?? "legacy"}  ${kind} ${c.type ?? "-"} ${c.recordId ?? "-"}`);
     }
   } else if (command === "restore" && id) {
     console.log(`Restored snapshot ${id}; previous state saved as snapshot ${await backups.restoreSnapshot(id)}`);
   } else if (command === "revert" && id) {
     console.log(`Reverted change ${id}; previous state saved as snapshot ${await backups.revertChange(id, { force: values.force })}`);
+  } else if (command === "export-events") {
+    if (!/^\d{1,15}$/.test(values.after)) throw new Error("--after must be a non-negative sequence number");
+    let after = Number(values.after);
+    for (;;) {
+      const page = await store.listAuditEvents({ afterSequence: after, limit: 1000 });
+      for (const event of page) process.stdout.write(JSON.stringify(event) + "\n");
+      if (page.length < 1000) break;
+      after = page.at(-1).sequence;
+    }
+  } else if (command === "verify") {
+    await store.checkReady();
+    const health = await store.getAuditHealth();
+    if (health.status !== "ok") throw new Error("Audit storage unavailable");
+    console.log(`ok  events=${health.eventCount}  lastSequence=${health.lastSequence}  clinicBound=${health.clinicBound}`);
   } else {
     console.error(USAGE);
     process.exitCode = 2;
@@ -48,4 +74,6 @@ try {
 } catch (err) {
   console.error(`error: ${err.message}`);
   process.exitCode = 1;
+} finally {
+  await store.close();
 }
