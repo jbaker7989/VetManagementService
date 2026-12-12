@@ -21,6 +21,8 @@ node scripts/legacy-history-import.js check-ids --data-dir <dir>
 
 Add `--json` to get a machine-readable report. Exit codes are 0 (done), 2 (refused, or identifiers need repair) and 1 (usage or storage error).
 
+`inventory`, `dry-run` and `apply` refuse with `AUTHORITY_ABSENT` (exit 2) on a volume that has no clinic authority yet. Opening such a volume would perform the irreversible #15 cutover, so start the clinic deployment once (it cuts over and binds the volume), then run the import. `check-ids` still works before cutover.
+
 1. Run `inventory` and check that every source you expect is listed. The tool always reads these:
    - the canonical legacy revisions
    - the retained cutover copies, `backups/legacy-import-*/changes*.jsonl`

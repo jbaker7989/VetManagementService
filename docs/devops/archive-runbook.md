@@ -76,8 +76,8 @@ versions and anyone with delete rights can add delete markers: `verify` reports 
 | `reconcile` | operator only + source read | verifies the archive, the pending intent and archived events against the source; advances the checkpoint, allows a resend, or quarantines |
 | `verify` | operator | version-aware integrity report; alert `archive_verify_failed` on problems |
 | `restore --to <empty dir>` | operator only | verifies first; writes `restored-audit.sqlite` + `restore-report.json` |
-| `hold apply|release --case <file>` | hold | exact versions; approved case with distinct approvers |
-| `dispose --manifest <file>` | operator + disposer | deletes only expired, unheld versions; prints a certificate |
+| `hold apply|release --case <file>` | hold | exact versions; approved case with distinct approvers; every key must be a batch key of the configured clinic, prefix and declared class |
+| `dispose --manifest <file>` | operator + disposer | deletes only expired, unheld versions of the configured clinic's own batch keys; prints a certificate |
 
 Exit codes: 0 ok · 1 usage/unexpected · 2 refused (policy, clinic, destination, disposition refusals) · 3 integrity
 (quarantine, verification failure) · 4 target unavailable or backlog. stderr carries only `archive: <CODE>`.
@@ -86,7 +86,8 @@ Exit codes: 0 ok · 1 usage/unexpected · 2 refused (policy, clinic, destination
 
 Run `run` on a schedule shorter than the approved alert threshold (proposal: every minute, alert after 5 minutes),
 from a single host per clinic (an exclusive lock refuses concurrent archivers; a stale lock is reclaimed only when its
-process is dead on the same host). Run `health` from monitoring and page on exit codes 3/4. Run `verify` daily and a
+process is dead on the same host; concurrent reclaimers serialize through `<clinic>.lock.reclaim`, and a reclaim file left
+by a crash keeps the archiver locked until an operator confirms no archiver runs and removes it). Run `health` from monitoring and page on exit codes 3/4. Run `verify` daily and a
 restore drill monthly into a fresh directory on an isolated host.
 
 Alerts (`alert`, `severity`, `clinicId`, `at`, `details` codes/counts only):

@@ -52,3 +52,14 @@ Node v24.20.0, npm 12.1.0, SQLite 3.53.4 (node:sqlite), Darwin arm64. I ran node
 
 ## Remaining gates
 Codex integration of #21 with #24 and #18, the full Node/Docker/browser suites on the integrated tree, an independent Claude review, Done/issue updates, and push with SHA verification. No package alias is added (#18 owns the package files). The coordinator may add `npm run legacy-history-import` after agreement.
+
+## Cycle 3 independent Claude review (reopen mapping)
+
+Review: docs/product/02-planning-and-alignment/cycle-3-claude-review.md (base db6a1f8).
+
+| Reopened | Requirement | RED test (now GREEN) | Fix |
+|---|---|---|---|
+| R21-1 | A1/C1 "dry-run writes nothing", C3/C4 "refuse before any write" | `C3R #21 e2e: inventory, dry-run and apply on a volume that was never cut over ...` and `C3R #21 integration: the import library refuses before opening ...` (pre-fix: `dry-run` created `vetscribe.sqlite`, the authority marker, a `backups/legacy-import-*` copy and an unbound `storage.migrate` event, then reported `CLINIC_UNBOUND`) | `lib/legacyHistoryImport.js` refuses `AUTHORITY_ABSENT` before the store is opened |
+| R21-2 | C3 per-source row/byte caps | `C3R #21 integration (real SQLite): canonical legacy revisions over the per-source row cap refuse the run before any write` (pre-fix: the canonical source ignored `maxRows`/`maxBytes`, status ok) | `lib/legacyHistoryImport.js` applies the caps to the canonical source and refuses before any write |
+
+All other #21 ACs re-examined with no defect found (see review). GREEN: `npm test` 287/287, provider 14/14.

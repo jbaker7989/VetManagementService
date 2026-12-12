@@ -372,7 +372,7 @@ test("archive-provider: legal holds and disposition follow approved synthetic ca
   const approvals = [{ by: "synthetic-owner", role: "compliance_owner" }, { by: "synthetic-security", role: "security_operator" }];
   const hold = createHoldTransport({ policy, credentials: credentials("hold") });
   const holdCase = { caseId: "SYN-HOLD-1", synthetic: true, reason: "investigation", approvals, objects: [{ archiveClass: "clinical", key: locked.Key, versionId: locked.VersionId }] };
-  assert.deepEqual(await applyLegalHold({ hold, policy, holdCase, status: "ON" }), { caseId: "SYN-HOLD-1", status: "ON", applied: 1 });
+  assert.deepEqual(await applyLegalHold({ hold, policy, holdCase, status: "ON", clinicId: "north" }), { caseId: "SYN-HOLD-1", status: "ON", applied: 1 });
   assert.equal((await operator.readVersion({ archiveClass: "clinical", key: locked.Key, versionId: locked.VersionId })).legalHold, "ON");
   // The writer identity cannot release it.
   const writer = rawClient("writer");
@@ -382,26 +382,28 @@ test("archive-provider: legal holds and disposition follow approved synthetic ca
   // Disposition: unexpired retention and active holds are refused by the tool; the provider refuses direct deletes too.
   const disposer = createDispositionTransport({ policy, credentials: credentials("disposer") });
   const manifest = { manifestId: "SYN-DISP-1", synthetic: true, approvals, objects: [{ archiveClass: "clinical", key: locked.Key, versionId: locked.VersionId }] };
-  const refused = await executeDisposition({ operator, disposer, policy, manifest, now: Date.now() });
+  const refused = await executeDisposition({ operator, disposer, policy, manifest, now: Date.now(), clinicId: "north" });
   assert.deepEqual(refused.refused.map((r) => r.code), ["held"]);
   assert.deepEqual(refused.deleted, []);
-  await applyLegalHold({ hold, policy, holdCase, status: "OFF" });
-  const stillLocked = await executeDisposition({ operator, disposer, policy, manifest, now: Date.now() });
+  await applyLegalHold({ hold, policy, holdCase, status: "OFF", clinicId: "north" });
+  const stillLocked = await executeDisposition({ operator, disposer, policy, manifest, now: Date.now(), clinicId: "north" });
   assert.deepEqual(stillLocked.refused.map((r) => r.code), ["retention_active"]);
   await assert.rejects(disposer.deleteVersion({ archiveClass: "clinical", key: locked.Key, versionId: locked.VersionId }), { code: "ARCHIVE_DENIED" });
 
   // A separate synthetic bucket with a per-object COMPLIANCE retain-until a few seconds ahead proves expired disposition.
   const short = await provisionBuckets(["expiring"], { retentionDays: null });
+  // Cycle 3 Claude review: disposition may only name the clinic's own archive keys, so the synthetic object uses one.
+  const EXPIRING_KEY = "vetscribe-audit-test/clinics/north/expiring/batches/000000000000-000000000000001-000000000000001.json";
   const shortPolicy = validatePolicy(syntheticPolicy({ ...buckets, expiring: short.expiring }));
   const root = rawClient("root");
-  const put = await root.send(new PutObjectCommand({ Bucket: short.expiring, Key: "synthetic/expiring.json", Body: "{}", ObjectLockMode: "COMPLIANCE", ObjectLockRetainUntilDate: new Date(Date.now() + 3000) }));
+  const put = await root.send(new PutObjectCommand({ Bucket: short.expiring, Key: EXPIRING_KEY, Body: "{}", ObjectLockMode: "COMPLIANCE", ObjectLockRetainUntilDate: new Date(Date.now() + 3000) }));
   root.destroy();
   const shortOperator = createOperatorTransport({ policy: shortPolicy, credentials: credentials("verifier") });
   const shortDisposer = createDispositionTransport({ policy: shortPolicy, credentials: credentials("disposer") });
-  const expiringManifest = { manifestId: "SYN-DISP-2", synthetic: true, approvals, objects: [{ archiveClass: "expiring", key: "synthetic/expiring.json", versionId: put.VersionId }] };
-  assert.deepEqual((await executeDisposition({ operator: shortOperator, disposer: shortDisposer, policy: shortPolicy, manifest: expiringManifest, now: Date.now() })).refused.map((r) => r.code), ["retention_active"]);
+  const expiringManifest = { manifestId: "SYN-DISP-2", synthetic: true, approvals, objects: [{ archiveClass: "expiring", key: EXPIRING_KEY, versionId: put.VersionId }] };
+  assert.deepEqual((await executeDisposition({ operator: shortOperator, disposer: shortDisposer, policy: shortPolicy, manifest: expiringManifest, now: Date.now(), clinicId: "north" })).refused.map((r) => r.code), ["retention_active"]);
   await new Promise((resolve) => setTimeout(resolve, 3500));
-  const certificate = await executeDisposition({ operator: shortOperator, disposer: shortDisposer, policy: shortPolicy, manifest: expiringManifest, now: Date.now() });
+  const certificate = await executeDisposition({ operator: shortOperator, disposer: shortDisposer, policy: shortPolicy, manifest: expiringManifest, now: Date.now(), clinicId: "north" });
   assert.deepEqual(certificate.deleted.map((d) => d.versionId), [put.VersionId]);
   assert.equal(certificate.policyVersion, "synthetic-test-1");
   assert.deepEqual(certificate.approvals.map((a) => a.by), ["synthetic-owner", "synthetic-security"]);

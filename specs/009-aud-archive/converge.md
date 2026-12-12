@@ -105,3 +105,20 @@ The images `versity/versitygw:v1.12.0` and `vetscribe-archive-fixture:test` rema
    roles, key lifecycle, alert owner, budget, sandbox) — then rerun these tests against the approved sandbox target.
 2. Codex independent focused / full Node / Docker / browser / provider-fixture execution.
 3. Independent Claude review/fix gate. Issue #18 Done only after 1-3.
+
+## Cycle 3 independent Claude review (reopen mapping)
+
+Review: docs/product/02-planning-and-alignment/cycle-3-claude-review.md (base db6a1f8). Three software contracts were
+reopened, reproduced RED with new tests, fixed and re-verified GREEN. #18 itself stays OPEN (approval/target blockers).
+
+| Reopened | Requirement | RED test (now GREEN) | Fix |
+|---|---|---|---|
+| R18-1 | SW-5 one archiver per journal | `C3R #18 integration (real processes): a stale lock left by a dead archiver ...` (pre-fix: 2+ holders, 18/30 probe trials) | `lib/archive/checkpoint.js` reclaim serialized by `.lock.reclaim` and holder re-read |
+| R18-2 | SW-12 holds/disposition on exact approved versions | `C3R #18 unit: hold cases and disposition manifests ...` and real provider `C3R archive-cli: a hold case cannot place or release a legal hold on another clinic's ...` (pre-fix: north operator set legal hold ON on south's version) | `lib/archive/holds.js` binds every object to the configured clinic, policy prefix and declared class via `KEY_PATTERN`; CLI passes `config.clinicId` |
+| R18-3 | SW-3/SW-10 finite IO, bounds before allocation | `C3R #18 integration (real HTTP + AWS SDK): an oversized archive object ...` and real provider `C3R archive-provider: an oversized object planted ...` (pre-fix: whole 128 MiB body buffered, `object_unreadable`) | `lib/archive/s3Transport.js` refuses declared length over cap and streams with a running cap; `lib/archive/verify.js` checks inventory size first (`object_too_large`); cap in `lib/archive/port.js` |
+| R18-4 | SW-10 never restore into clinic state | `C3R #18 integration (real filesystem): a restore destination that resolves into the clinic data directory through a symlink ...` (pre-fix: accepted and went on to read the archive) | `lib/archive/restore.js` compares physical (realpath) locations as well as lexical ones |
+
+Existing expectation changes (justified by R18-2): `test/archive-unit.test.js` hold/disposition cases now name a
+clinic batch key and pass `{ clinicId: "north" }`; `test/archive/archive-provider.archive.test.js` passes
+`clinicId: "north"` and its synthetic expiring object uses a clinic batch key. No assertion was weakened.
+GREEN: focused 41/41, `npm test` 287/287, `npm run test:archive` 14/14, zero skips.

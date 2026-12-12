@@ -1,0 +1,118 @@
+✖ C3R #21 e2e: inventory, dry-run and apply on a volume that was never cut over refuse value-free and leave it untouched (44.2975ms)
+✖ C3R #21 integration: the import library refuses before opening (and so before cutting over) an absent authority (6.516334ms)
+✖ C3R #18 integration (real processes): a stale lock left by a dead archiver is reclaimed by exactly one of several concurrent archivers (1467.931041ms)
+✖ C3R #18 unit: hold cases and disposition manifests may only name exact versions in the configured clinic's own archive keys (3.471083ms)
+✖ C3R #18 integration (real HTTP + AWS SDK): an oversized archive object is refused before its body is buffered, with or without a declared length (171.486625ms)
+✔ C3R #18 unit: reconcile quarantines a partial-prefix archive, a mismatched pending object and an archive behind the checkpoint (1.376541ms)
+✔ C3R #24 integration (two real processes, real SQLite): a concurrent retry of one request commits once; the same request ID from another principal is 409 (99.107459ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 2
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1901.0295
+
+✖ failing tests:
+
+test at test/cycle3-claude-review.test.js:65:1
+✖ C3R #21 e2e: inventory, dry-run and apply on a volume that was never cut over refuse value-free and leave it untouched (44.2975ms)
+  AssertionError [ERR_ASSERTION]: inventory names the refusal code
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:70:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'inventory refused (CLINIC_UNBOUND): The data volume is not bound to a clinic; start the clinic deployment once so it binds, then retry.\n',
+    expected: /AUTHORITY_ABSENT/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/cycle3-claude-review.test.js:76:1
+✖ C3R #21 integration: the import library refuses before opening (and so before cutting over) an absent authority (6.516334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'CLINIC_UNBOUND'
+  - 'AUTHORITY_ABSENT'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:82:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'CLINIC_UNBOUND',
+    expected: 'AUTHORITY_ABSENT',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle3-claude-review.test.js:89:1
+✖ C3R #18 integration (real processes): a stale lock left by a dead archiver is reclaimed by exactly one of several concurrent archivers (1467.931041ms)
+  AssertionError [ERR_ASSERTION]: trial 1: exactly one archiver holds the exclusive lock, got ["NO ARCHIVE_LOCKED","GOT","GOT","NO ARCHIVE_LOCKED"]
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:102:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle3-claude-review.test.js:127:1
+✖ C3R #18 unit: hold cases and disposition manifests may only name exact versions in the configured clinic's own archive keys (3.471083ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception: hold: another clinic's batch
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:143:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'HOLD_CASE_INVALID' },
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test/cycle3-claude-review.test.js:175:1
+✖ C3R #18 integration (real HTTP + AWS SDK): an oversized archive object is refused before its body is buffered, with or without a declared length (171.486625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    Comparison {
+  +   code: 'ARCHIVE_CONFLICT'
+  -   code: 'ARCHIVE_OBJECT_TOO_LARGE'
+    }
+  
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:181:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: ArchiveError: Archive object conflicts with existing evidence
+        at archiveError (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/lib/archive/errors.js:37:46)
+        at readBody (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/lib/archive/s3Transport.js:59:46)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Object.readVersion (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/lib/archive/s3Transport.js:134:18)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c3-independent-review/test/cycle3-claude-review.test.js:181:7)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7),
+    expected: { code: 'ARCHIVE_OBJECT_TOO_LARGE' },
+    operator: 'rejects',
+    diff: 'simple'
+  }

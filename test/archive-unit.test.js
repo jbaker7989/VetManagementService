@@ -172,20 +172,21 @@ test("archive-unit: manifests are deterministic, chained and signed; tampering, 
 test("archive-unit: hold and disposition cases require an enabled policy, two distinct approvers and exact versions", () => {
   const policy = validatePolicy(syntheticTestPolicy());
   const holdCase = { caseId: "SYN-CASE-1", synthetic: true, reason: "investigation", approvals: [{ by: "owner-a", role: "compliance_owner" }, { by: "sec-b", role: "security_operator" }],
-    objects: [{ archiveClass: "clinical", key: "k1", versionId: "v1" }] };
-  assert.doesNotThrow(() => validateHoldCase(policy, holdCase));
-  assert.throws(() => validateHoldCase(policy, { ...holdCase, approvals: [holdCase.approvals[0], { ...holdCase.approvals[0] }] }), { code: "HOLD_CASE_INVALID" });
-  assert.throws(() => validateHoldCase(policy, { ...holdCase, objects: [{ archiveClass: "clinical", key: "k1" }] }), { code: "HOLD_CASE_INVALID" });
-  assert.throws(() => validateHoldCase(policy, { ...holdCase, objects: [{ archiveClass: "unknown", key: "k1", versionId: "v1" }] }), { code: "HOLD_CASE_INVALID" });
-  assert.throws(() => validateHoldCase(validatePolicy(syntheticTestPolicy({ holds: { enabled: false, requiredApprovals: 2 } })), holdCase), { code: "HOLDS_DISABLED" });
-  assert.throws(() => validateHoldCase(validatePolicy(DRAFT), holdCase), { code: "POLICY_DRAFT" });
+    objects: [{ archiveClass: "clinical", key: "test-archive/clinics/north/clinical/batches/000000000000-000000000000001-000000000000003.json", versionId: "v1" }] };
+  const north = { clinicId: "north" }; // cycle 3 Claude review: cases bind to the configured clinic's archive keys
+  assert.doesNotThrow(() => validateHoldCase(policy, holdCase, north));
+  assert.throws(() => validateHoldCase(policy, { ...holdCase, approvals: [holdCase.approvals[0], { ...holdCase.approvals[0] }] }, north), { code: "HOLD_CASE_INVALID" });
+  assert.throws(() => validateHoldCase(policy, { ...holdCase, objects: [{ archiveClass: "clinical", key: "test-archive/clinics/north/clinical/batches/000000000000-000000000000001-000000000000003.json" }] }, north), { code: "HOLD_CASE_INVALID" });
+  assert.throws(() => validateHoldCase(policy, { ...holdCase, objects: [{ archiveClass: "unknown", key: "test-archive/clinics/north/clinical/batches/000000000000-000000000000001-000000000000003.json", versionId: "v1" }] }, north), { code: "HOLD_CASE_INVALID" });
+  assert.throws(() => validateHoldCase(validatePolicy(syntheticTestPolicy({ holds: { enabled: false, requiredApprovals: 2 } })), holdCase, north), { code: "HOLDS_DISABLED" });
+  assert.throws(() => validateHoldCase(validatePolicy(DRAFT), holdCase, north), { code: "POLICY_DRAFT" });
 
-  const manifest = { manifestId: "SYN-DISP-1", synthetic: true, approvals: holdCase.approvals, objects: [{ archiveClass: "clinical", key: "k1", versionId: "v1" }] };
-  assert.doesNotThrow(() => validateDispositionManifest(policy, manifest));
-  assert.throws(() => validateDispositionManifest(validatePolicy(syntheticTestPolicy({ disposition: { enabled: false, requiredApprovals: 2 } })), manifest), { code: "DISPOSITION_DISABLED" });
-  assert.throws(() => validateDispositionManifest(policy, { ...manifest, approvals: [holdCase.approvals[0]] }), { code: "DISPOSITION_MANIFEST_INVALID" });
-  assert.throws(() => validateDispositionManifest(policy, { ...manifest, objects: [] }), { code: "DISPOSITION_MANIFEST_INVALID" });
-  assert.throws(() => validateDispositionManifest(validatePolicy(DRAFT), manifest), { code: "POLICY_DRAFT" });
+  const manifest = { manifestId: "SYN-DISP-1", synthetic: true, approvals: holdCase.approvals, objects: [{ archiveClass: "clinical", key: "test-archive/clinics/north/clinical/batches/000000000000-000000000000001-000000000000003.json", versionId: "v1" }] };
+  assert.doesNotThrow(() => validateDispositionManifest(policy, manifest, north));
+  assert.throws(() => validateDispositionManifest(validatePolicy(syntheticTestPolicy({ disposition: { enabled: false, requiredApprovals: 2 } })), manifest, north), { code: "DISPOSITION_DISABLED" });
+  assert.throws(() => validateDispositionManifest(policy, { ...manifest, approvals: [holdCase.approvals[0]] }, north), { code: "DISPOSITION_MANIFEST_INVALID" });
+  assert.throws(() => validateDispositionManifest(policy, { ...manifest, objects: [] }, north), { code: "DISPOSITION_MANIFEST_INVALID" });
+  assert.throws(() => validateDispositionManifest(validatePolicy(DRAFT), manifest, north), { code: "POLICY_DRAFT" });
 });
 
 test("archive-unit: retry backoff is finite and bounded", () => {

@@ -199,7 +199,7 @@ async function main() {
     if (!["apply", "release"].includes(sub) || !values.case) throw archiveError("HOLD_CASE_INVALID");
     const hold = createHoldTransport({ policy, credentials: credentialsFor(config, "hold"), requestTimeoutMs: config.requestTimeoutMs });
     try {
-      return out(await applyLegalHold({ hold, policy, holdCase: await readJson(values.case), status: sub === "apply" ? "ON" : "OFF", nodeEnv }));
+      return out(await applyLegalHold({ hold, policy, holdCase: await readJson(values.case), status: sub === "apply" ? "ON" : "OFF", nodeEnv, clinicId: config.clinicId }));
     } finally { hold.close(); }
   }
 
@@ -208,7 +208,7 @@ async function main() {
     const operator = createOperatorTransport({ policy, credentials: credentialsFor(config, "operator"), requestTimeoutMs: config.requestTimeoutMs });
     const disposer = createDispositionTransport({ policy, credentials: credentialsFor(config, "disposer"), requestTimeoutMs: config.requestTimeoutMs });
     try {
-      const certificate = await executeDisposition({ operator, disposer, policy, manifest: await readJson(values.manifest), nodeEnv });
+      const certificate = await executeDisposition({ operator, disposer, policy, manifest: await readJson(values.manifest), nodeEnv, clinicId: config.clinicId });
       out(certificate);
       if (certificate.refused.length) process.exitCode = EXIT.refused;
     } finally { operator.close(); disposer.close(); }
