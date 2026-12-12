@@ -1,0 +1,35 @@
+uid=501(jbaker) gid=20(staff) groups=20(staff),12(everyone),61(localaccounts),79(_appserverusr),80(admin),81(_appserveradm),702(com.apple.sharepoint.group.2),701(com.apple.sharepoint.group.1),33(_appstore),98(_lpadmin),100(_lpoperator),204(_developer),250(_analyticsusers),395(com.apple.access_ftp),398(com.apple.access_screensharing),399(com.apple.access_ssh),400(com.apple.access_remote_ae)
+v24.20.0
+client 29.10.1 server 29.10.1 linux
+npm notice run vet-agent-build@1.0.0 test:docker
+npm notice run node --test --test-concurrency=1 --test-timeout=300000 test/docker/*.docker.test.js
+▶ DEVOPS-001 Docker acceptance
+  ✔ Story 1: runs as non-root (527.913417ms)
+  ✔ Story 1: excludes development and secret files (242.305709ms)
+  ✔ Story 2: declares persistent data volume (50.192584ms)
+  ✔ Story 2: preserves data across down and up, then removes it with down -v (12172.378833ms)
+  ✔ Story 2: dev override enables watch mode and source bind mount (49.010125ms)
+  ✔ Story 3: starts healthy and serves health endpoint (5452.56425ms)
+  ✔ Story 3: SIGTERM exits cleanly (5523.485958ms)
+  ✔ Story 3: SIGINT exits cleanly (5448.118708ms)
+Story 8 measured image size: 551.0 MB (650 MB budget).
+  ✔ Story 7: runtime key is present but absent from image metadata and layers (6793.461458ms)
+  ✔ Story 8: image fits the 650 MB budget and has expected launch config (46.647ms)
+  ✔ Story 8: reuses npm ci layer after only public file changes (863.724709ms)
+  ✔ Story 10: app logs go to Docker and it creates no .log files (6256.797917ms)
+  ✔ SEC-002: read-only clinic storage keeps the app live but unavailable for traffic (680.811916ms)
+  ✔ SEC-002: local HTTPS proxy exposes only the proxy and preserves browser, machine, and probe access (13401.313417ms)
+  ✔ PR26: bind-mounted clinic storage fixture is writable by the image's node user only through the shared group (367.060125ms)
+  ✔ SEC-002: readiness detects malformed persisted rows and recovers after volume repair (1481.037333ms)
+✔ DEVOPS-001 Docker acceptance (62060.4775ms)
+✔ Story 4/5/6: actionlint accepts the GitHub Actions workflows (259.138541ms)
+✔ Story 6/9: deploy Compose requires image inputs and resolves locked-down runtime settings (170.695291ms)
+✔ Story 6: deployed Compose project starts, serves health, and records the old image tag (14102.199583ms)
+ℹ tests 19
+ℹ suites 1
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77544.754334

@@ -1,0 +1,15 @@
+uid=1001(runner) gid=118(docker) groups=118(docker)
+0022
+▶ DEVOPS-001 Docker acceptance
+  ✔ SEC-002: read-only clinic storage keeps the app live but unavailable for traffic (887.624001ms)
+  ✔ PR26: bind-mounted clinic storage fixture is writable by the image's node user only through the shared group (369.961084ms)
+  ✔ SEC-002: readiness detects malformed persisted rows and recovers after volume repair (947.690375ms)
+✔ DEVOPS-001 Docker acceptance (2985.076543ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3101.257043

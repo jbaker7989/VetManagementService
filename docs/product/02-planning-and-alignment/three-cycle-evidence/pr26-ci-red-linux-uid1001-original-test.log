@@ -1,0 +1,32 @@
+uid=1001(runner) gid=118(docker) groups=118(docker)
+0022
+▶ DEVOPS-001 Docker acceptance
+  ✖ SEC-002: readiness detects malformed persisted rows and recovers after volume repair (121146.84268ms)
+✖ DEVOPS-001 Docker acceptance (132042.073644ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132127.133435
+
+✖ failing tests:
+
+test at test/docker/docker.docker.test.js:383:3
+✖ SEC-002: readiness detects malformed persisted rows and recovers after volume repair (121146.84268ms)
+  AssertionError [ERR_ASSERTION]: readiness did not recover after repairing persisted rows; last result: null
+      at waitFor (file:///work/repo/test/docker/docker.docker.test.js:62:10)
+      at async TestContext.<anonymous> (file:///work/repo/test/docker/docker.docker.test.js:406:21)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Promise.all (index 14)
+      at async Suite.run (node:internal/test_runner/test:1935:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
