@@ -47,7 +47,10 @@ test("#23 unit: validator rejects duplicate patient and visit IDs, keeps unique 
   assert.throws(() => validateStoredCollection("patients", duplicatePatients), /Invalid patients collection/);
   assert.throws(() => validateStoredCollection("visits", duplicateVisits), /Invalid visits collection/);
   // Non-adjacent duplicates and prototype-like keys are still detected.
-  assert.throws(() => validateStoredCollection("visits", [{ id: "__proto__" }, { id: "v-2" }, { id: "__proto__" }]), /Invalid visits collection/);
+  assert.throws(() => validateStoredCollection("visits", [{ id: "constructor" }, { id: "v-2" }, { id: "constructor" }]), /Invalid visits collection/);
+  // #21 / cycle 1 R-3: "__proto__" is not audit-referenceable, so it is now refused before the duplicate
+  // check (still rejected, value-free); the prototype-like duplicate case above keeps #23 coverage.
+  assert.throws(() => validateStoredCollection("visits", [{ id: "__proto__" }, { id: "v-2" }, { id: "__proto__" }]), /Invalid visits record identifier/);
 
   // Error text never echoes stored values.
   try {

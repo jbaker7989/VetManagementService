@@ -1,0 +1,174 @@
+# GREEN focused on worktree based on bd6baf3 (uncommitted implementation) node v24.20.0 npm 12.1.0 sqlite 3.53.4 Darwin arm64 2026-12-12T18:25:14Z
+# cmd: node --test test/legacy-history-unit.test.js test/legacy-history-integration.test.js test/legacy-history-e2e.test.js test/cycle1-review.test.js test/duplicate-identifiers.test.js test/storage-authority.test.js test/audit-history-unit.test.js test/audit-history-integration.test.js test/audit-history-e2e.test.js
+{"ts":"2026-12-12T18:25:15.626Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-12T18:25:15.629Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.630Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http","recordId":"p-0002"}
+{"ts":"2026-12-12T18:25:15.637Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.639Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.640Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.642Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.645Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.646Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.647Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.648Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.649Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ AUD-019 end-to-end: a signed-in admin searches, pages and exports linked history; each read is durably self-audited outside its snapshot (177.488ms)
+{"ts":"2026-12-12T18:25:15.696Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"south","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-12T18:25:15.730Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-12T18:25:15.785Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+{"ts":"2026-12-12T18:25:15.786Z","level":"alert","event":"api_activity","action":"audit_history_read","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.786Z","level":"alert","event":"api_activity","action":"audit_history_export","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.787Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"south","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.788Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.789Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.789Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.790Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.790Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.791Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.792Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-019 end-to-end: veterinarian sessions, cross-clinic cursors and tenant selectors are denied (141.330084ms)
+{"ts":"2026-12-12T18:25:15.818Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-12T18:25:15.822Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"chat"}
+{"ts":"2026-12-12T18:25:15.824Z","level":"info","event":"tool_call","tool":"find_patient","args":{"id":"p-0001"},"sessionId":"b2398c3e0a3d4959d07bf1f46b70e207","ip":"127.0.0.1","source":"chat","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"}}
+{"ts":"2026-12-12T18:25:15.825Z","level":"info","event":"tool_call","tool":"upsert_patient","args":{"id":"p-0001","name":"Approved Synthetic Cat"},"sessionId":"b2398c3e0a3d4959d07bf1f46b70e207","ip":"127.0.0.1","source":"chat","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"}}
+{"ts":"2026-12-12T18:25:15.826Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.827Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http","recordId":"d0b1af4e-a013-4d90-bc40-f6c14998d753"}
+{"ts":"2026-12-12T18:25:15.829Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.830Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.831Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.831Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ AUD-019 end-to-end (+#17): an admin's HTTP chat run, proposal, approval and committed change are reconstructable through normal HTTP history (37.140542ms)
+{"ts":"2026-12-12T18:25:15.516Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.519Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.522Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.523Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.524Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.525Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:15.527Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.530Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.531Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.534Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.535Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.536Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.537Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.538Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.564Z","level":"alert","event":"api_activity","action":"audit_history_read","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:15.567Z","level":"alert","event":"api_activity","action":"audit_history_export","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AUD-019 integration: audit scopes are explicit; ordinary read, wrong audit scope, anonymous and selectors are refused and persisted (102.27875ms)
+{"ts":"2026-12-12T18:25:15.590Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:15.592Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.189Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ AUD-019 integration: a real SQLite audit capture outage returns a generic 503 with no history bytes (15642.68475ms)
+{"ts":"2026-12-12T18:25:31.233Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.327Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.330Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.344Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.347Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.351Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.354Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.358Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.362Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.365Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.370Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.384Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.389Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.392Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.398Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+✔ AUD-019 integration: scans over 10000 events page with progress cursors even with zero matches, and over-limit exports are refused whole (183.222959ms)
+{"ts":"2026-12-12T18:25:31.410Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.413Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.413Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-12T18:25:31.414Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+✔ AUD-019 integration: copied foreign-clinic rows never appear, unbound legacy rows are marked and protected values stay out (14.21525ms)
+✔ AUD-019 unit: history filters are strictly validated and tenant selectors or repeated parameters are refused (5.103667ms)
+✔ AUD-019 unit: cursors bind position, upper watermark, filter fingerprint and clinic and never grant authority (0.825334ms)
+✔ AUD-019 unit: only staff admins or machines with the explicit audit scope may read or export tenant history (1.084833ms)
+✔ AUD-019 unit: CSV cells are always quoted and spreadsheet formulas are neutralized (1.351792ms)
+✔ AUD-019 unit: bounded scans stop at the upper watermark and return progress even when nothing matches (1.378875ms)
+✔ AUD-019 unit: filters match time, action, record, any principal and outcome inside the bound clinic only (0.136084ms)
+✔ AUD-019 unit: projection shows initiator, executor and reviewer, unknown and legacy provenance, and no protected revision (0.221542ms)
+✔ AUD-019 unit: handlers commit read/export evidence before any byte and fail closed with a generic 503 (1.245583ms)
+{"ts":"2026-12-12T18:25:15.576Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"d97251f0-7e89-4375-92a3-784e0013ee30"}
+{"ts":"2026-12-12T18:25:15.579Z","level":"info","event":"api_activity","action":"approval_apply","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"d97251f0-7e89-4375-92a3-784e0013ee30"}
+✔ review #16 integration: a failed approval is durably recorded as a failure after its decision event (117.705875ms)
+{"ts":"2026-12-12T18:25:15.608Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"d045dd2f-eece-49ba-b39e-2b53afc86441"}
+{"ts":"2026-12-12T18:25:15.609Z","level":"info","event":"api_activity","action":"approval_apply","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"d045dd2f-eece-49ba-b39e-2b53afc86441"}
+✔ review #16 integration: an approval that is gone by the time it is applied records not_found durably (23.464083ms)
+✔ review #15 integration: concurrent first opens from separate processes import legacy JSON exactly once (443.73375ms)
+✔ review #15 integration: concurrent cross-process audit appends with one request ID commit one event (449.290542ms)
+{"ts":"2026-12-12T18:25:16.514Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0003 (row 1)
+{"ts":"2026-12-12T18:25:16.518Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+{"ts":"2026-12-12T18:25:16.519Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:16.520Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:16.521Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-12T18:25:17.001Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"ee3da6a1-2a96-4799-92b8-c92d1678071c"}
+✔ review #16 e2e: real HTTP flows leave no contact, clinical, name or prompt values in stored audit events (499.202ms)
+{"ts":"2026-12-12T18:25:17.011Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.012Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.012Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.013Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.014Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.014Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.015Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.016Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T18:25:17.016Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ review #16 e2e: pagination boundaries disclose exactly the recorded scope and refuse malformed offsets (13.424458ms)
+✔ review #16 e2e: client-supplied actor, clinic and request IDs cannot alter the committed mutation event (9.336125ms)
+✔ review #16 e2e: a legacy ID the audit scope cannot name fails closed without disclosing the page (3.794167ms)
+✔ review #15 integration: opening while another process is creating the database waits instead of failing (665.179791ms)
+✔ #23 unit: validator rejects duplicate patient and visit IDs, keeps unique legacy and cross-collection IDs (1.186375ms)
+▶ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers
+  ✔ duplicate patients (18.714208ms)
+  ✔ duplicate visits (12.688875ms)
+✔ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers (32.076667ms)
+✔ #23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready (751.536417ms)
+{"ts":"2026-12-12T18:25:15.879Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-12T18:25:15.881Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.883Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.884Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.885Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-12T18:25:15.886Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ #21 e2e: the migration CLI dry-runs, applies and re-applies; a signed-in admin sees imported provenance, cutoff and gaps in history and export (414.265292ms)
+✔ #21 e2e (R-3): node server.js fails readiness on a non-token legacy ID while live, and check-ids gives value-free repair guidance (476.901792ms)
+✔ #21 integration: retained sources are inventoried by hash and count; dry-run writes nothing; apply, re-apply, restart and a renamed copy never duplicate (78.693334ms)
+✔ #21 integration: supplied logs and overlapping exports count malformed rows, tails and collisions; appended sources import only new rows (37.826375ms)
+✔ #21 integration: a real process crash after a committed batch and a rolled-back batch never duplicate or lose rows (105.157291ms)
+✔ #21 integration: large exports import in bounded batches; over-cap and mid-run-modified sources refuse before any write (763.83225ms)
+✔ #21 integration: the trusted import is unreachable through appendAuditEvent or forged batches; unbound or mismatched clinics refuse (18.632375ms)
+✔ #21 integration (R-3): a non-token legacy ID refuses cutover and readiness with value-free guidance; malformed collections still fail closed (15.166ms)
+✔ #21 unit: a verified legacy change keeps its original time, allowlisted field names and recorded actor, never values (6.823208ms)
+✔ #21 unit: missing identity is explicit unknown and unverified claims are dropped; IP and session never become identity (1.948667ms)
+✔ #21 unit: malformed, unsupported, mistimed, foreign-clinic and non-referenceable rows are rejected with closed codes (1.532208ms)
+✔ #21 unit: tool calls keep only the closed tool name; arguments, IPs and sessions are never copied (1.142958ms)
+✔ #21 unit: row identity is stable across file names and key order, and repeats are distinguished by occurrence (1.740625ms)
+✔ #21 unit: coverage reports the cutoff, source intervals, gaps and closed uncertainty codes (14.578417ms)
+✔ #21 unit: accepted, rejected and duplicate counts must reconcile exactly to the source total (0.278792ms)
+✔ #21 unit: imported provenance is a closed vocabulary and ordinary audit input cannot forge server fields (0.355292ms)
+✔ #21 unit (R-3): a stored record ID that an audit scope cannot name is invalid with a value-free message (0.184042ms)
+✔ #21 unit: history projection marks imported provenance, legacy attribution and the run's cutoff and gaps (0.731959ms)
+storage: compatibility projection deferred (EISDIR)
+✔ #15 integration 15-A RED reproduction: an evidence append failure never leaves a partial clinical mutation (28.53375ms)
+✔ #15 integration 15-A: a real audit-table insert failure rolls the clinical mutation back across restart (127.663125ms)
+✔ #15 integration 15-B: committed mutation event is allowlisted and references a protected revision (16.503625ms)
+✔ #15 integration 15-C: concurrent writers in separate processes preserve every operation with unique ordered events (137.890542ms)
+✔ #15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart (130.23125ms)
+✔ #15 integration 15-A/C/D: process termination before and after COMMIT recovers consistently on restart (434.468959ms)
+✔ #15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON (15.181333ms)
+▶ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair
+  ✔ truncated JSON (6.223166ms)
+  ✔ malformed row (6.818334ms)
+  ✔ duplicate id (5.72025ms)
+  ✔ malformed change log (9.708375ms)
+✔ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair (32.54675ms)
+✔ #15 integration 15-B: public appendAuditEvent is a durable boundary that rejects mismatches and values; health fails closed (11.371709ms)
+✔ #15 integration 15-B/C regression: request replay is bound to the bound clinic and the trusted principals (119.172167ms)
+✔ #15 integration 15-B regression: appendAuditEvent replay is bound to clinic and actor (8.932708ms)
+ℹ tests 62
+ℹ suites 0
+ℹ pass 62
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16726.26275

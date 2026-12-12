@@ -321,6 +321,11 @@ npm run restore -- verify                  # integrity, clinic binding and audit
 See [docs/devops/storage-authority.md](docs/devops/storage-authority.md) for crash consistency,
 migration and rollback details.
 
+To bring pre-#15 history into audit history with its original times and provenance, use the
+admin-only `node scripts/legacy-history-import.js inventory|dry-run|apply|check-ids` CLI. See
+[docs/devops/legacy-history-import.md](docs/devops/legacy-history-import.md) for the coverage cutoff,
+gaps, reconciliation and the identifier repair path.
+
 ## Testing
 
 ```bash

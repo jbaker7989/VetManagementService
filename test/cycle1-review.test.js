@@ -220,18 +220,24 @@ test("review #16 e2e: client-supplied actor, clinic and request IDs cannot alter
 });
 
 // REVIEW-7 (#23 x #16): a unique legacy ID that is valid for #23 but is not an audit token cannot be
-// named in a durable scope. Disclosure must then fail closed: generic 503, no protected bytes.
-// (Residual R-3 in the review report: the record stays unreadable over HTTP while /readyz is 200.)
+// named in a durable scope. Disclosure must fail closed: generic 503, no protected bytes.
+// Updated by #21 (resolves residual R-3): such an ID is now refused at cutover, so the clinic is not
+// served at all and readiness reports it (asserted in test/legacy-history-e2e.test.js). The no-disclosure
+// guarantee is unchanged: generic 503, no stored values, and no success event claims a disclosure.
 test("review #16 e2e: a legacy ID the audit scope cannot name fails closed without disclosing the page", async (t) => {
   const app = await startTestApp({ patients: [...patients, { id: "legacy patient 7", name: "Space Id Pet", species: "cat", owner: { name: "Space Owner", phone: "555-019-0707" } }] });
   t.after(() => app.close());
   const list = await app.fetch("/api/patients");
   const body = await list.text();
   assert.equal(list.status, 503);
-  assert.deepEqual(JSON.parse(body), { error: "Service temporarily unavailable" });
-  assert.doesNotMatch(body, /Space|Review Cat|555-019/);
-  assert.equal((await durableEvents(app)).filter((event) => event.action === "patient_list_read" && event.outcome === "success").length, 0,
-    "no success event claims a disclosure that did not happen");
+  // The refusal now comes from the storage layer (cutover), whose existing generic message is used.
+  assert.ok(["Service temporarily unavailable", "Clinic storage unavailable"].includes(JSON.parse(body).error), body);
+  assert.deepEqual(Object.keys(JSON.parse(body)), ["error"]);
+  assert.doesNotMatch(body, /Space|Review Cat|555-019|legacy patient/);
+  const readiness = await app.fetch("/readyz");
+  assert.equal(readiness.status, 503, "readiness no longer hides the unreadable clinic (R-3)");
+  // The unsupported ID refuses cutover: no authority exists, so no event (success or otherwise) was committed.
+  await assert.rejects(durableEvents(app), (error) => { assert.ok(!String(error.message).includes("legacy patient 7")); return true; });
 });
 
 // REVIEW-8 (#15-C concurrent processes, finite busy timeout): switching a brand-new database to WAL
