@@ -1,0 +1,64 @@
+# #25 expected RED before production change (204a2d2, node v24.20.0)
+# command: node --test test/bug25-clinic-binding.test.js
+✖ #25 unit: guard allows unbound local and matching clinics, refuses missing/mismatched configuration generically (0.42425ms)
+✖ #25 integration: getClinicBinding reports actual marker and SQLite identities across close/reopen (2.776709ms)
+✖ #25 integration: a malformed marker on a legacy volume is refused before the authority imports anything (1.470083ms)
+{"ts":"2026-12-12T05:17:34.126Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✖ #25 integration: createApp on the retained bound volume blocks anonymous, machine and mismatched access (41.021917ms)
+✖ #25 e2e: node server.js without VET_CLINIC_ID on a bound volume returns 503 with no records; unbound local stays 200 (413.283041ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 813.622875
+
+✖ failing tests:
+
+test at test/bug25-clinic-binding.test.js:94:1
+✖ #25 unit: guard allows unbound local and matching clinics, refuses missing/mismatched configuration generically (0.42425ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/lib/clinicBindingGuard.js' imported from <repo>/test/bug25-clinic-binding.test.js
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://<repo>/lib/clinicBindingGuard.js'
+  }
+
+test at test/bug25-clinic-binding.test.js:148:1
+✖ #25 integration: getClinicBinding reports actual marker and SQLite identities across close/reopen (2.776709ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/lib/clinicBindingGuard.js' imported from <repo>/test/bug25-clinic-binding.test.js
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://<repo>/lib/clinicBindingGuard.js'
+  }
+
+test at test/bug25-clinic-binding.test.js:201:1
+✖ #25 integration: a malformed marker on a legacy volume is refused before the authority imports anything (1.470083ms)
+  TypeError: store.getClinicBinding is not a function
+
+test at test/bug25-clinic-binding.test.js:210:1
+✖ #25 integration: createApp on the retained bound volume blocks anonymous, machine and mismatched access (41.021917ms)
+  AssertionError [ERR_ASSERTION]: anonymous local (VET_CLINIC_ID omitted): protected read must fail closed (bug #25 returned 200)
+  
+  200 !== 503
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bug25-clinic-binding.test.js:293:1
+✖ #25 e2e: node server.js without VET_CLINIC_ID on a bound volume returns 503 with no records; unbound local stays 200 (413.283041ms)
+  AssertionError [ERR_ASSERTION]: anonymous GET /api/patients on a north-bound volume must fail closed (bug #25: 200 [{"id":"p-0001","name":"Bound Synthetic )
+  
+  200 !== 503
+  
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 503,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

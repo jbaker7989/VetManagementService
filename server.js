@@ -21,6 +21,7 @@ import { installShutdown } from "./lib/shutdown.js";
 import { assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { createVeterinarianRoster } from "./lib/veterinarians.js";
 import { createClinicIdentity } from "./lib/clinicIdentity.js";
+import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
 import { createStaffOidc } from "./lib/staffOidc.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -57,13 +58,19 @@ export function createApp({
   const app = express();
   const api = express.Router();
   const identity = createClinicIdentity(env);
+  // #25: the retained marker and SQL binding are checked even when VET_CLINIC_ID is absent, so a bound
+  // volume can never be served anonymously. Without a configured clinic the check repeats on every use
+  // (another process may bind the volume later); a configured clinic's verified binding is cached.
   let clinicBinding;
+  const verifyClinicBinding = async () => {
+    await assertClinicConfiguration({ dataStore, clinicId: identity.clinicId });
+    if (!identity.clinicId) return;
+    if (typeof dataStore.bindClinic !== "function") throw new Error("Clinic storage cannot verify its binding");
+    await dataStore.bindClinic(identity.clinicId);
+  };
   const ensureClinicBinding = () => {
-    if (!identity.clinicId) return Promise.resolve();
-    if (!clinicBinding) clinicBinding = Promise.resolve().then(() => {
-      if (typeof dataStore.bindClinic !== "function") throw new Error("Clinic storage cannot verify its binding");
-      return dataStore.bindClinic(identity.clinicId);
-    }).catch((error) => { clinicBinding = undefined; throw error; });
+    if (!identity.clinicId) return verifyClinicBinding();
+    clinicBinding ??= verifyClinicBinding().catch((error) => { clinicBinding = undefined; throw error; });
     return clinicBinding;
   };
   // Durable audit: every append first verifies this volume belongs to the configured clinic.
