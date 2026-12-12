@@ -1,0 +1,30 @@
+# VetScribe three-cycle run — preserved blocked state
+
+This is a status/evidence index, not a completion claim for three cycles. Original tasktask_ac7544878941, dispatchctx_205853478a50, runrun_0af1e86a689f.
+Integration branch: jbaker7989/vetscribe-three-cycles. Original dirty checkout was never switched/reset/edited; its unrelated file status remains intact. Isolated lane was fast-forwarded from main to prerequisite054faa14f1ee0a96998b3c2022a1f2e3abc931a1 after remote ancestry inspection.
+Last published cycle SHA:1eb161132d3f008c342a5414c76cd79228529e56, ordinary push verified against remote branch. Cycle2 and later documentation remain unpushed.
+
+|Cycle|Items|Plan|State|
+|---|---|---|---|
+|1|[#15](https://github.com/jbaker7989/VetManagementService/issues/15),[#16](https://github.com/jbaker7989/VetManagementService/issues/16),bug[#23](https://github.com/jbaker7989/VetManagementService/issues/23)|[cycle1plan](cycle-1-audit-development-plan.md)|Complete, reviewed/fixed/tested/pushed|
+|2|[#17](https://github.com/jbaker7989/VetManagementService/issues/17),[#19](https://github.com/jbaker7989/VetManagementService/issues/19),bug[#25](https://github.com/jbaker7989/VetManagementService/issues/25)|[cycle2plan](cycle-2-audit-development-plan.md)|Development integrated; review incomplete;17/25reopened,19Done;unpublished|
+|3|[#18](https://github.com/jbaker7989/VetManagementService/issues/18),[#21](https://github.com/jbaker7989/VetManagementService/issues/21),bug[#24](https://github.com/jbaker7989/VetManagementService/issues/24)|[cycle3plan](cycle-3-audit-development-plan.md)|Planning only, no workers/tests/implementation|
+All six stories and three distinct real bug selections are accounted for.25securitybypass outranked24 after cycle1 review;24moved to3. Feature[#13](https://github.com/jbaker7989/VetManagementService/issues/13) stays open and reflects15/16/19complete,17pending. [#20releasecoverage](https://github.com/jbaker7989/VetManagementService/issues/20) is outside the six-story selection and remains open.
+
+## Completed evidence
+Cycle1 [completionreport](cycle-1-completion-report.md),[independentreview](cycle-1-claude-review.md): Codex55focused/195Node/18Docker/10browser,0fail/skip after review's2fixes. Plan/shared contracts and spec003/004/005 artifacts committed before work; named RED/GREEN and AC maps preserved.
+Cycle2 [integrationreport](cycle-2-completion-report.md),[partialreview](cycle-2-claude-review.md): pre-review Codex35focused/230Node/18Docker/10browser,0fail/skip. These historical green checks do not cover the newly reproduced review defect. Actual #17 links reconstructed over OIDC/HTTP history, essential MCP/SQLite boundaries exercised, no live model/email provider claim.
+Toolchain Node24.20.0/npm12.1.0/Docker29.10.1/Chrome158.0.8127.108. Log root [three-cycle-evidence](three-cycle-evidence/); spec-specific RED/GREEN logs under specs003/004/005/006/007/008. Bash3configured-case diagnostic is an honest preexisting limitation.
+
+## Claude dispatch record
+Cycle1 development:17notapplicable;15ctx_ecdf73ae2218,16ctx_85023b08b80d,23ctx_ecff4b4de839; followupsctx_e65d474082d9 andctx_6594e9b200a0. Independent reviewctx_7b2c3fccb3dd completed with2defects fixed.
+Cycle2 development17ctx_fbff6bffd9f2,19ctx_e2b4699c9340,25ctx_d7d3e24284d0;19integrationfollowupctx_781adaf4119f. Independent reviewctx_fa2cae5d8fe8/task_19b07da913cb failed on Claude usage limit after partial code reading. Preserve this exact failed task/dispatch.
+All workers were Claude via Orca local child worktrees. Codex planned/coordinated/integrated/tested; no production implementation substituted by Codex. No internal helper agents, force-push or merge.
+
+## Exact blockers and recovery
+1. Claude capacity: failed review produced candidates, no RED/fixes/suite reruns. Per version-matched Orca recovery guide, retry only after cause changes. Parent directed no retry until capacity changes, preserve all evidence.
+2. Codex independently reproduced one #17candidate via real SQLite: recover a live skipped run, checkpoint advances; recover after it is no longer live, run_end count0 instead of1. Exact JSON in cycle2-codex-recovery-checkpoint-reproduction.log, committedd58ccf6. Other candidate findings remain clearly unreproduced.
+3. Review candidates need Claude reproduction/fixes: approval mutation crash before terminal misclassifiedcancelled; wrong liveness instance; checkpointskips; MCP only startupbinding; assess SIGKILLMCP/outbox concurrency/unknown outcome against17ACs. #17/#25open;19has no review defect yet, review is still incomplete.
+4. #18needs actual independent immutable target/access plus user-approved retention/hold/disposition rules. PRD proposal is not approval; local SQLite/files/hashes are not independent immutability. No provider provisioning or policy invention occurred.
+
+Once Claude capacity changes: retry SAMEtask_19b07da913cb with --retry-ofctx_fa2cae5d8fe8 and --environmentlocal in its retained review workspace, using Orca guide/receipt. Reproduce/fix throughClaude, complete independent review, rerun Codex focused/fullNode/Docker/browser, restore eligible Done/13checkbox, finalize cycle2commit/ordinarypush/remoteSHA. Then revalidate committed cycle3contracts, dispatch3Claude child lanes when legitimate scope is available, execute/fix/review/publish under same gates. If18policytarget remains absent, independent21/24work may progress but18/13cannot be markedcomplete.

@@ -1,5 +1,7 @@
 # Cycle 2 integration evidence
 
+CURRENT STATUS: INCOMPLETE / UNPUBLISHED. Claude review ctx_fa2cae5d8fe8 failed on usage capacity after code reading only. Its partial report is cycle-2-claude-review.md. Codex subsequently reproduced the recovery-checkpoint orphan defect with real SQLite; evidence cycle2-codex-recovery-checkpoint-reproduction.log. #17 and #25 are reopened, parent13 child17 unchecked;19 remains Done from its prior gates. No final green review or cycle2 push is claimed. Preserve failed task task_19b07da913cb and retry only after capacity changes; do not substitute Codex production fixes.
+
 Branch jbaker7989/vetscribe-three-cycles; cycle1 completed/pushed1eb161132d3f008c342a5414c76cd79228529e56 with verified remote SHA.
 Cycle2 plan: cycle-2-audit-development-plan.md. Specs:006-aud-workflows,007-aud-history,008-bug-clinic-config.
 Issues: [17](https://github.com/jbaker7989/VetManagementService/issues/17),[19](https://github.com/jbaker7989/VetManagementService/issues/19),[25](https://github.com/jbaker7989/VetManagementService/issues/25).
@@ -42,3 +44,5 @@ MCP SIGKILL leaves an open run; web recovery deliberately does not cancel concur
 History has finite scan/export caps; cursors are validated clinic/filter/sequence data, not signed authority. Write outages may consume the finite SQLite busy timeout before503. No anonymous history access is added.
 SQLite remains local transactional durability, not independent immutability.18still waits approved target and retention/hold/disposition policy from user.
 After all Codex gates pass, issues17/19/25Done and parent13checkboxes17/19 update; independent Claude review/fix gate follows before final push. None of feature13/18/21/20 is claimed complete here.
+
+Those initial Done updates occurred before review as requested. The subsequent failed/incomplete review supersedes them for17/25. Reproduction, Claude-owned fixes, a completed independent review and Codex post-review gates remain mandatory. Original pre-review green suite counts above remain valid historical evidence, not proof against the newly identified recovery defect.
