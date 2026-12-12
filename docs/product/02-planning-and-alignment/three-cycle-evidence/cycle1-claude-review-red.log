@@ -1,0 +1,67 @@
+$ node --test test/cycle1-review.test.js  # HEAD f8b60740df3a70b32475a62ac5ff035754b72c25, before any production change
+{"ts":"2026-12-12T05:02:22.544Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"281a72a4-fc25-41f2-a522-6c8a5f03936d"}
+2026-12-12T05:02:22.546Z audit: durable append failed for approval_approve request e0c3c866-2c3b-4606-83f5-0537b05e24a4
+✖ review #16 integration: a failed approval is durably recorded as a failure after its decision event (111.189917ms)
+{"ts":"2026-12-12T05:02:22.569Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"6eaa757e-5412-470c-8a6d-868a1f909cb8"}
+2026-12-12T05:02:22.569Z audit: durable append failed for approval_approve request 1de051b9-83bf-4e3c-9dfb-f6411228e78e
+✖ review #16 integration: an approval that is gone by the time it is applied records not_found durably (22.160959ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 782.863958
+
+✖ failing tests:
+
+test at test/cycle1-review.test.js:52:1
+✖ review #16 integration: a failed approval is durably recorded as a failure after its decision event (111.189917ms)
+  AssertionError [ERR_ASSERTION]: the decision AND its failed outcome are both durable
+  + actual - expected
+  
+    [
+      'success',
+  -   'failure'
+    ]
+  
+      at TestContext.<anonymous> (file://<review-worktree>/test/cycle1-review.test.js:65:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'success' ],
+    expected: [ 'success', 'failure' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/cycle1-review.test.js:75:1
+✖ review #16 integration: an approval that is gone by the time it is applied records not_found durably (22.160959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        'success',
+        null
+      ],
+  -   [
+  -     'failure',
+  -     'not_found'
+  -   ]
+    ]
+  
+      at TestContext.<anonymous> (file://<review-worktree>/test/cycle1-review.test.js:91:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'success', null ] ],
+    expected: [ [ 'success', null ], [ 'failure', 'not_found' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -390,16 +390,23 @@ export function createApp({
       if (!proposalSession) return notFound();
       // The staff decision is durable before it takes effect; an approved change's own
       // success event is written by the store transaction with the reviewer attached.
-      if (!await record(eventFor(res, { ...review, outcome: "success" }))) return unavailable(res);
+      const decided = await record(eventFor(res, { ...review, outcome: "success" }));
+      if (!decided) return unavailable(res);
+      // A decision that cannot be carried out is its own durable outcome (approval_apply), caused by
+      // the decision event. Reusing the decision's action under the same request ID would be refused
+      // by the store's (requestId, action) idempotency and leave only the "success" decision behind.
+      const applyFailed = (reason) => recordFailure(res, {
+        action: "approval_apply", target: review.target, causationId: decided.eventId, metadata: { decision, reason },
+      });
       let found;
       try {
         found = await approvals[decision](proposalSession, req.params.id, res.locals.actor);
       } catch {
-        await recordFailure(res, { ...review, metadata: { decision, reason: "error" } });
+        await applyFailed("error");
         return internalError(res);
       }
       if (!found) {
-        await recordFailure(res, { ...review, metadata: { decision, reason: "not_found" } });
+        await applyFailed("not_found");
         return notFound();
       }
       if (decision === "reject") audit.approvalRejected({ sessionId: proposalSession, ip: req.ip, actionId: req.params.id, actor: res.locals.actor });
