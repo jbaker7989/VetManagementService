@@ -1,0 +1,30 @@
+✔ #15 unit 15-B: buildAuditEvent creates a versioned envelope with stable IDs and explicit identities (1.812042ms)
+✔ #15 unit 15-B: metadata allowlist rejects values, unknown keys and nested objects (0.409333ms)
+✔ #15 unit 15-B: public input cannot set server fields, invalid actions, clinic mismatches or unbounded scopes (0.624583ms)
+✔ #15 unit 15-B/C: changed field names carry no values and fingerprints are key-order stable (0.343792ms)
+✔ #15 unit 15-C regression: operation fingerprints bind trusted principals, not just the input (0.160584ms)
+storage: compatibility projection deferred (EISDIR)
+✔ #15 integration 15-A RED reproduction: an evidence append failure never leaves a partial clinical mutation (11.342375ms)
+✔ #15 integration 15-A: a real audit-table insert failure rolls the clinical mutation back across restart (97.785167ms)
+✔ #15 integration 15-B: committed mutation event is allowlisted and references a protected revision (12.312041ms)
+✔ #15 integration 15-C: concurrent writers in separate processes preserve every operation with unique ordered events (94.670291ms)
+✔ #15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart (69.131959ms)
+✔ #15 integration 15-A/C/D: process termination before and after COMMIT recovers consistently on restart (220.45475ms)
+✔ #15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON (6.710708ms)
+▶ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair
+  ✔ truncated JSON (4.042666ms)
+  ✔ malformed row (3.503958ms)
+  ✔ duplicate id (3.421208ms)
+  ✔ malformed change log (4.458292ms)
+✔ #15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair (17.815334ms)
+✔ #15 integration 15-B: public appendAuditEvent is a durable boundary that rejects mismatches and values; health fails closed (13.343584ms)
+✔ #15 integration 15-B/C regression: request replay is bound to the bound clinic and the trusted principals (98.994125ms)
+✔ #15 integration 15-B regression: appendAuditEvent replay is bound to clinic and actor (9.041917ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 694.4435

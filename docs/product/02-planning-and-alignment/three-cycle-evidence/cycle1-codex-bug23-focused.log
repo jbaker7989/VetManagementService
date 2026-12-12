@@ -1,0 +1,14 @@
+✔ #23 unit: validator rejects duplicate patient and visit IDs, keeps unique legacy and cross-collection IDs (0.557208ms)
+▶ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers
+  ✔ duplicate patients (3.83ms)
+  ✔ duplicate visits (1.486417ms)
+✔ #23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers (5.560083ms)
+✔ #23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready (728.932334ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 785.719833

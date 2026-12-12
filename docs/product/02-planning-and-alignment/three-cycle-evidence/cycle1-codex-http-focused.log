@@ -1,0 +1,37 @@
+✔ AUD-016 unit: audit input allowlists metadata recursively and never keeps credentials, contacts, prompts or bodies (0.990208ms)
+✔ AUD-016 unit: disclosure scope and pages are bounded to the recorded maximum (0.211708ms)
+✔ AUD-016 unit: durable recorder awaits the datastore, rate-limits denials and never rejects (0.314375ms)
+✔ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (3.355ms)
+{"ts":"2026-12-12T04:41:42.035Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+✔ AUD-016 http: protected bytes wait for the durable disclosure event to commit (128.30825ms)
+2026-12-12T04:41:42.048Z audit: durable append failed for patient_list_read request 822569aa-073d-41ed-ac80-aed05a6fdc6c
+2026-12-12T04:41:42.049Z audit: durable append failed for patient_contact_read request eb4442a2-1a02-4924-994c-ac4d172357d2
+2026-12-12T04:41:42.052Z audit: durable append failed for visit_list_read request 67793f72-967e-4425-829e-b61051497b09
+2026-12-12T04:41:42.055Z audit: durable append failed for veterinarian_list_read request eab0b0cf-5f52-4cbf-b231-05615b4fea40
+2026-12-12T04:41:42.057Z audit: durable append failed for approval_queue_read request 6126e9f2-a818-40b5-936c-1a5a6d6e2eb4
+2026-12-12T04:41:42.059Z audit: durable append failed for agent_turn request 5c2e7337-a406-4963-bf58-3bb152513beb
+2026-12-12T04:41:42.062Z audit: durable append failed for intake_preview request e7d24e6d-0440-4ddb-86e1-c7cd4c85b3e5
+2026-12-12T04:41:42.064Z audit: durable append failed for agent_turn request fd6b42a3-d024-43d3-a3c0-59a491e5f625
+{"ts":"2026-12-12T04:41:42.067Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"671a6fd7-861f-4eb5-a2b5-761385aaa41f"}
+{"ts":"2026-12-12T04:41:42.067Z","level":"alert","event":"approval_rejected","sessionId":"75cd51e73bff313dc8497886b9f4ca4d","ip":"127.0.0.1","actionId":"671a6fd7-861f-4eb5-a2b5-761385aaa41f","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (28.334542ms)
+{"ts":"2026-12-12T04:41:42.075Z","level":"info","event":"api_activity","action":"visit_assignment","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"p-9999"}
+2026-12-12T04:41:42.077Z audit: durable append failed for approval_reject request d7db61dd-45a9-4280-84c5-df790fb13b0f
+{"ts":"2026-12-12T04:41:42.078Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"195cd54c-fb20-4ba1-8d2c-bd4dd8ec943f"}
+{"ts":"2026-12-12T04:41:42.078Z","level":"alert","event":"approval_rejected","sessionId":"4400764b6ad5f3c5701aa571d017c712","ip":"127.0.0.1","actionId":"195cd54c-fb20-4ba1-8d2c-bd4dd8ec943f","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: staff review and mutations link to the request without duplicate success events (11.055875ms)
+2026-12-12T04:41:42.117Z audit: durable append failed for api_access request fd48e36a-ad6c-4b63-8fac-69053b4a16e2
+{"ts":"2026-12-12T04:41:42.117Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:41:42.118Z audit: durable append failed for machine_authentication request 30e93bce-93fc-4aa7-94a7-d97c7f153570
+{"ts":"2026-12-12T04:41:42.118Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:41:42.126Z audit: durable append failed for staff_login request 02f2ef76-034f-486b-845a-25386aa24186
+{"ts":"2026-12-12T04:41:42.126Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (47.698875ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 868.853875
