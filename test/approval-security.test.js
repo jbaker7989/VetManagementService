@@ -282,7 +282,8 @@ test("sixth pending proposal for a session is refused and failed approval writes
     sessionId: brokenApp.sessionId,
   });
   assert.equal(failed.status, 500);
-  assert.match((await failed.json()).error, /disk unavailable/);
+  // #16: storage errors are generic at the network boundary; the agent still receives the reason below.
+  assert.deepEqual(await failed.json(), { error: "Internal server error" });
   assert.deepEqual(await waiting, { approved: false, reason: "saving failed: disk unavailable" });
   assert.deepEqual(await temp.store.listPatients(), []);
 });

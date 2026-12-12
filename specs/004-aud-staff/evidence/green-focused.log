@@ -1,0 +1,132 @@
+# GREEN without shim at #16 commit (base 6abdea3; #15 not integrated)
+Sat Dec 12 04:31:32 UTC 2026
+v24.20.0
+12.1.0
+$ node --test test/http-audit-unit.test.js test/http-disclosure.test.js
+✔ AUD-016 unit: audit input allowlists metadata recursively and never keeps credentials, contacts, prompts or bodies (1.077041ms)
+✔ AUD-016 unit: disclosure scope and pages are bounded to the recorded maximum (0.224291ms)
+✔ AUD-016 unit: durable recorder awaits the datastore, rate-limits denials and never rejects (0.313208ms)
+✔ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (3.386959ms)
+{"ts":"2026-12-12T04:31:33.197Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+✔ AUD-016 http: protected bytes wait for the durable disclosure event to commit (125.914667ms)
+2026-12-12T04:31:33.211Z audit: durable append failed for patient_list_read request 627eea94-4e6c-4858-8d8c-b289eeb0600d
+2026-12-12T04:31:33.212Z audit: durable append failed for patient_contact_read request f7c708d0-8ca8-4ec0-a83d-6a8099672cde
+2026-12-12T04:31:33.214Z audit: durable append failed for visit_list_read request dfd3c363-2724-4fd7-87d3-32acd0ed8adc
+2026-12-12T04:31:33.217Z audit: durable append failed for veterinarian_list_read request 58613d04-281c-43ca-8c84-ca8bcd68bd6b
+2026-12-12T04:31:33.219Z audit: durable append failed for approval_queue_read request b7174a99-69b8-460a-b210-ad21fe8b253b
+2026-12-12T04:31:33.221Z audit: durable append failed for agent_turn request 92df7bbd-9b6d-46a6-a6ea-22c8ae226929
+2026-12-12T04:31:33.223Z audit: durable append failed for intake_preview request 32b13083-8690-4783-8bda-7b2aa8f075f1
+2026-12-12T04:31:33.226Z audit: durable append failed for agent_turn request 40aae594-c229-4110-803b-b84cde1f898d
+{"ts":"2026-12-12T04:31:33.230Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"c8b9600a-75c9-4a51-8482-bfb21ae6895f"}
+{"ts":"2026-12-12T04:31:33.230Z","level":"alert","event":"approval_rejected","sessionId":"b458d1038d509a9304c52db07e8ea203","ip":"127.0.0.1","actionId":"c8b9600a-75c9-4a51-8482-bfb21ae6895f","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (29.220375ms)
+{"ts":"2026-12-12T04:31:33.237Z","level":"info","event":"api_activity","action":"visit_assignment","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"p-9999"}
+2026-12-12T04:31:33.239Z audit: durable append failed for approval_reject request 9f0f9eb0-624f-47fc-a3b3-1bc9cdb6c4f5
+{"ts":"2026-12-12T04:31:33.241Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"a4c31518-45e8-4b8c-9b17-7ed79e89f2b3"}
+{"ts":"2026-12-12T04:31:33.241Z","level":"alert","event":"approval_rejected","sessionId":"06b0763cba7ba2df05061a9c49a07181","ip":"127.0.0.1","actionId":"a4c31518-45e8-4b8c-9b17-7ed79e89f2b3","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: staff review and mutations link to the request without duplicate success events (10.571791ms)
+2026-12-12T04:31:33.261Z audit: durable append failed for api_access request 08df2d44-ebf8-401e-95f3-3f76829b53d8
+{"ts":"2026-12-12T04:31:33.261Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:31:33.261Z audit: durable append failed for machine_authentication request 6d865c3b-c0d8-485d-96a5-b6ca3a2a6d72
+{"ts":"2026-12-12T04:31:33.262Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:31:33.269Z audit: durable append failed for staff_login request fa385a49-a800-4b42-99c4-1584d4a5f5f2
+{"ts":"2026-12-12T04:31:33.270Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (29.016375ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 582.820042
+
+$ node --test test/staff-access-audit.test.js   # expected RED until #15 provides listAuditEvents/appendAuditEvent
+2026-12-12T04:31:33.652Z audit: durable append failed for patient_list_read request 0091fcaa-8a17-44c8-8a66-9aa0b06d65d8
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (17.682708ms)
+2026-12-12T04:31:33.656Z audit: durable append failed for machine_authentication request e83e52a1-f648-431c-99c2-107bd9c57be5
+{"ts":"2026-12-12T04:31:33.656Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:31:33.662Z audit: durable append failed for request_guard request 211575b0-e490-4f14-9fd3-c2343bdf79c1
+{"ts":"2026-12-12T04:31:33.662Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+2026-12-12T04:31:33.662Z audit: durable append failed for api_access request 66028ed4-81f3-4b9f-a198-45d8fa8c26a0
+{"ts":"2026-12-12T04:31:33.662Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:31:33.663Z audit: durable append failed for request_guard request e838a8f3-5b0d-4c11-a1b3-2089f68c454d
+{"ts":"2026-12-12T04:31:33.663Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (8.755125ms)
+2026-12-12T04:31:33.693Z audit: durable append failed for staff_login request 78427b18-14c0-4306-8a3c-5d7a89c36466
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (30.674458ms)
+2026-12-12T04:31:33.703Z audit: durable append failed for patient_list_read request a2eb7ec1-1b7d-40ec-8e58-121c9824b700
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.139167ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 407.699666
+
+✖ failing tests:
+
+test at test/staff-access-audit.test.js:104:1
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (17.682708ms)
+  AssertionError [ERR_ASSERTION]: baseline read succeeds and initializes the durable audit authority
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:111:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:139:1
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (8.755125ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:154:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/staff-access-audit.test.js:177:1
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (30.674458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 302
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:192:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:231:1
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.139167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:237:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

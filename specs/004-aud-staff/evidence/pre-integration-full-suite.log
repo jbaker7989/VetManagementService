@@ -1,0 +1,924 @@
+# Full suite WITHOUT shim (#15 not integrated). Failures expected wherever a route needs createStore's durable audit interface (fail closed 503).
+# --test-timeout bounds legacy test files that hang after a mid-test failure leaves pending approval timers.
+Sat Dec 12 04:35:44 UTC 2026
+v24.20.0
+$ node --test --test-timeout=30000 test/*.test.js
+2026-12-12T04:35:44.952Z audit: durable append failed for approval_queue_read request 1612cc8f-c5fc-455d-acfc-76706c460f08
+✖ patient mutation stays pending until the session approves its reviewed diff (87.203584ms)
+2026-12-12T04:35:44.982Z audit: durable append failed for approval_approve request a80aaaae-2721-43a5-8752-cf1a83a6d332
+✖ visit mutation stays pending and flags appended medications and replaced costs (18.6835ms)
+✔ rejection and timeout cancel proposed writes without changing stored data (13.631416ms)
+✔ model-facing tools expose no approval capability and intake has only gated writes (4.73925ms)
+2026-12-12T04:35:45.012Z audit: durable append failed for request_guard request e89627ab-20f9-4018-b52f-1e33d7017d01
+{"ts":"2026-12-12T04:35:45.012Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.014Z audit: durable append failed for request_guard request d542b902-cbbe-40d1-9bcb-313ab192b677
+{"ts":"2026-12-12T04:35:45.014Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.015Z audit: durable append failed for approval_reject request 54ccdfd9-68fa-446f-b0fb-1f3dd3e9bb03
+✖ approval endpoints require a valid guarded request and bind each action to its session (13.405792ms)
+2026-12-12T04:35:45.028Z audit: durable append failed for approval_approve request d0bc3255-5a26-4b1e-b480-a1ca0ea4ea3b
+✖ sixth pending proposal for a session is refused and failed approval writes return 500 (15.1445ms)
+✔ tool allowlists are context-specific, bounded, and exclude network and email skills (5.117125ms)
+✔ model views keep owner contact details out of patient, visit, and mutation outputs (0.282583ms)
+2026-12-12T04:35:45.044Z audit: durable append failed for patient_list_read request c3b0070c-2eea-4aac-b254-c956440053d5
+✖ patient summary and deliberate contact route enforce their data boundary (10.406709ms)
+✔ MCP read tools import the same redaction helpers and stored injections do not alter result shape (3.454875ms)
+✔ AC3: assigning updates the open visit and stores the roster NAME, not the id (98.018333ms)
+✔ AC3: reassigning replaces the vet and clearing with null unassigns, on the same visit (21.228959ms)
+✔ AC3: a closed visit is never updated; the pet is checked in on a NEW visit (12.820459ms)
+✔ AC3: with no visits at all, check-in creates a checked-in visit with reason and vet (15.70025ms)
+✔ AC3: when the latest visit is closed but an older one is open, the older open visit is updated (no new visit) (12.767708ms)
+✔ AC3: with several open visits the most recent open one is updated (9.9835ms)
+✔ AC3: another pet's open visit is not touched (11.502209ms)
+2026-12-12T04:35:45.083Z audit: durable append failed for visit_assignment request 7e9ac7b5-476b-4106-bb53-ee1ca5062170
+✖ AC3: validation errors return 400 and change nothing (14.366292ms)
+✔ AC3: malformed JSON body is rejected with a 4xx, not a crash (11.6785ms)
+2026-12-12T04:35:45.116Z audit: durable append failed for visit_assignment request a6c7b5b6-2689-4d88-a1ae-384323930cba
+✖ AC3: unknown patient returns 404, checked before any write (38.335125ms)
+2026-12-12T04:35:45.147Z audit: durable append failed for request_guard request 40fc44b2-8f8a-4188-80b8-e7b83d936f47
+{"ts":"2026-12-12T04:35:45.147Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.148Z audit: durable append failed for request_guard request af230894-465f-4940-bc3a-f336a5cfaaac
+{"ts":"2026-12-12T04:35:45.148Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ AC3: requests without X-Requested-With or from a foreign Origin get 403 and change nothing (10.723917ms)
+✔ AC3: submitting the same check-in twice in sequence updates the visit instead of duplicating it (16.395875ms)
+✔ AC3: two simultaneous check-ins (double click) create only one visit (29.740792ms)
+✔ AC3: the assignment is recorded in the change log with source 'ui', and revert restores the prior state (12.860667ms)
+2026-12-12T04:35:45.223Z audit: durable append failed for approval_queue_read request 0f8d9974-6636-4e8b-9c72-3fca55ca6a72
+✖ AC6: assigning creates no pending agent action and starts no agent prompt; chat and approvals still work (15.901ms)
+2026-12-12T04:35:45.242Z audit: durable append failed for visit_list_read request 38ba802c-efad-49a2-8f5d-ca403200ce4f
+✖ AC6: roster names and reasons containing HTML round-trip as inert JSON strings (escaping is the UI's job) (17.942125ms)
+2026-12-12T04:35:45.255Z audit: durable append failed for patient_list_read request 90724e8b-def4-49a2-90da-0474d745953a
+2026-12-12T04:35:45.256Z audit: durable append failed for visit_list_read request dbee4663-1570-4166-9d4f-7c1035760f91
+✔ AC6: GET /api/patients and /api/visits still never expose owner phone, email, or address (14.388ms)
+✔ AUD-001 integration binds clinic storage durably and rejects a different clinic (35.105833ms)
+✔ AUD-001 mismatched clinic volume is unready and refuses API work (67.664083ms)
+✔ AUD-001 integration carries the initiator and approving staff into the persisted change record (12.893208ms)
+✔ AUD-001 legacy change records are labeled unknown without fabricating staff attribution (7.558958ms)
+2026-12-12T04:35:45.053Z audit: durable append failed for api_access request 09968592-0b7d-4920-a313-feed3411030d
+✔ AUD-001 integration denies unauthenticated or request-supplied identity in OIDC mode (55.757334ms)
+2026-12-12T04:35:45.109Z audit: durable append failed for staff_login request c7fb2e44-e574-4b65-8852-f5225113ed2a
+✖ AUD-001 end-to-end verifies OIDC login and audits a server-mapped staff actor (56.2685ms)
+2026-12-12T04:35:45.197Z audit: durable append failed for oidc_callback request 8daeba10-f7b1-447e-84e4-3b5804537188
+{"ts":"2026-12-12T04:35:45.197Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+✔ AUD-001 rejects an OIDC callback with an invalid ID-token signature (87.346916ms)
+✔ AUD-001 integration attributes MCP stdio calls to its configured integration identity (150.15075ms)
+intake: created patient p-0002 (row 1)
+✔ each store mutation and committed intake snapshots pre-change state and logs its source (93.535333ms)
+✔ snapshot content is captured before each mutation and retention keeps newest snapshots (18.564625ms)
+✔ JSON writes leave no temporary file on success and preserve existing data when rename fails (5.460125ms)
+✔ parallel writes and snapshots leave valid JSON and preserve every patient (82.291541ms)
+✔ restore, revert, refusal, forced revert, and command errors work through the recovery CLI (385.0955ms)
+✔ CLI can rehearse recovery from an approved malicious-looking mutation (73.06475ms)
+✔ CLI restore rejects snapshot identifiers that escape the backups directory (51.577291ms)
+✔ AUD-001 identity resolves OIDC subject from server-side clinic membership (0.801209ms)
+✔ AUD-001 identity keeps machine, service and anonymous actors distinct (0.182875ms)
+✔ AUD-001 system activity records a stable service actor without relying on request data (2.88325ms)
+✔ AUD-001 rejects duplicated subjects, mismatched clinics, and untrusted roles (0.237042ms)
+✔ Story 7: Dockerfile copy sources cannot include .env and .dockerignore excludes it (4.950417ms)
+✔ Story 8: .dockerignore removes specified build context categories (5.207208ms)
+✔ Story 7: .env.example documents every runtime env variable used by app, libraries, and scripts (15.788167ms)
+✔ Story 7: .env.example contains placeholders rather than secret values (1.856167ms)
+✖ Story 3: /health returns ready status without patient data (69.954542ms)
+✔ Story 3: /health reports unavailable without storage error details (14.7465ms)
+2026-12-12T04:35:44.969Z audit: durable append failed for request_guard request a90d6a20-4fd7-485b-8cf3-f0aecfc47936
+{"ts":"2026-12-12T04:35:44.970Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Story 3: /health honors the allowed Host header (15.606834ms)
+✖ readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths (8.095ms)
+✖ SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair (19.431625ms)
+✔ AUD-016 unit: audit input allowlists metadata recursively and never keeps credentials, contacts, prompts or bodies (2.253833ms)
+✔ AUD-016 unit: disclosure scope and pages are bounded to the recorded maximum (0.329792ms)
+✔ AUD-016 unit: durable recorder awaits the datastore, rate-limits denials and never rejects (0.371458ms)
+✔ AUD-016 unit: every registered HTTP route is in the documented route inventory with its auth and audit class (7.00775ms)
+{"ts":"2026-12-12T04:35:45.019Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"p-0001"}
+✔ AUD-016 http: protected bytes wait for the durable disclosure event to commit (139.240458ms)
+2026-12-12T04:35:45.035Z audit: durable append failed for patient_list_read request e38ce6cc-f8cc-4142-ace9-8815ae2f1f10
+2026-12-12T04:35:45.038Z audit: durable append failed for patient_contact_read request f01af54d-1e11-4879-8477-da65419035ac
+2026-12-12T04:35:45.041Z audit: durable append failed for visit_list_read request 5e953559-c65c-4e23-8d35-7d37d049fde8
+2026-12-12T04:35:45.047Z audit: durable append failed for veterinarian_list_read request 7e850025-16a0-4fae-8de1-d41d9b2178cd
+2026-12-12T04:35:45.049Z audit: durable append failed for approval_queue_read request 22ce9bbf-cd47-4004-9809-d02cbe746d11
+2026-12-12T04:35:45.052Z audit: durable append failed for agent_turn request 032c4e4a-c60a-4648-a5c5-8bc725fdf59f
+2026-12-12T04:35:45.056Z audit: durable append failed for intake_preview request c0fc0840-763f-4eec-8cea-ba9a48d11ddb
+2026-12-12T04:35:45.058Z audit: durable append failed for agent_turn request d3843c79-2d7e-4ca1-8d44-f01915564a87
+{"ts":"2026-12-12T04:35:45.064Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"876ab0ea-79a1-4182-90d0-5cf9d7551afa"}
+{"ts":"2026-12-12T04:35:45.064Z","level":"alert","event":"approval_rejected","sessionId":"8eda1e5c8f3510688f725198467be48b","ip":"127.0.0.1","actionId":"876ab0ea-79a1-4182-90d0-5cf9d7551afa","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: every disclosure route fails closed with a generic 503 when the audit append fails (41.099875ms)
+{"ts":"2026-12-12T04:35:45.076Z","level":"info","event":"api_activity","action":"visit_assignment","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"p-9999"}
+2026-12-12T04:35:45.079Z audit: durable append failed for approval_reject request 368ee0e8-4430-4b67-b2a3-68a2376d6b1d
+{"ts":"2026-12-12T04:35:45.081Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"e5579a54-c443-48ef-8e05-177a414f077c"}
+{"ts":"2026-12-12T04:35:45.082Z","level":"alert","event":"approval_rejected","sessionId":"4ad836d1693d7ce4711bf5eb8a2fc076","ip":"127.0.0.1","actionId":"e5579a54-c443-48ef-8e05-177a414f077c","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ AUD-016 http: staff review and mutations link to the request without duplicate success events (17.844958ms)
+2026-12-12T04:35:45.112Z audit: durable append failed for api_access request 7aa45a54-a178-4826-afff-ccd0eb273b59
+{"ts":"2026-12-12T04:35:45.112Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:35:45.114Z audit: durable append failed for machine_authentication request d0eeba46-f309-472b-a542-c51ba674750a
+{"ts":"2026-12-12T04:35:45.114Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:35:45.152Z audit: durable append failed for staff_login request bae00b06-994e-4be8-aea1-e2cab8cbb410
+{"ts":"2026-12-12T04:35:45.152Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 http: authentication denials stay denied and staff login fails closed when audit is unavailable (70.817834ms)
+✔ CSV parser handles quoted commas, escaped quotes, CRLF, and multiline cells (1.72325ms)
+2026-12-12T04:35:44.937Z audit: durable append failed for intake_preview request 6b518afe-dbca-43ed-8d92-eb68387d176c
+✖ structured uploads reject invalid rows per row without prompting or writing (47.925041ms)
+2026-12-12T04:35:44.951Z audit: durable append failed for intake_preview request bdd5aa50-5abb-423f-85a0-f4e4e973d903
+✖ multiline CSV instructions are treated as patient data without reads, prompts, or writes (32.015125ms)
+✔ control characters are stripped and field length limits reject oversized values (17.946ms)
+2026-12-12T04:35:44.999Z audit: durable append failed for agent_turn request 39c6ed1b-9281-46c7-b972-f26e1816aab4
+✖ free-text fallback labels and JSON-contains hostile markers without using filename (7.883542ms)
+2026-12-12T04:35:45.006Z audit: durable append failed for intake_preview request 1df34a6b-5a7d-4889-ae3a-76c2f75b7fa3
+✖ structured upload previews without prompting or writing, then confirmation commits its summary (9.3155ms)
+2026-12-12T04:35:45.016Z audit: durable append failed for intake_preview request 97bdafe9-b37c-46da-b0f3-432f56e7886a
+✖ confirmation rejects wrong-session, unknown, expired, and replayed pending IDs without extra writes (8.805208ms)
+2026-12-12T04:35:45.041Z audit: durable append failed for intake_preview request 5317deca-8616-4a97-81f7-3fa8ffc1effa
+✖ confirmation is bound to its session and pending IDs are single-use (25.154583ms)
+2026-12-12T04:35:45.055Z audit: durable append failed for intake_preview request ea21ef16-e4e1-4b6a-87e7-63a1ad8faf3b
+✖ intake creates only without a match and updates only an exact pet and owner-name match (12.868167ms)
+2026-12-12T04:35:45.064Z audit: durable append failed for intake_preview request 09a1c754-9903-4833-ac2e-2f1a942141f3
+✖ partial-invalid intake commits valid rows and reports rejected rows (8.729ms)
+intake: created patient p-0001 (row 1)
+✔ commitIntake writes valid planned records to an isolated store (8.386542ms)
+✔ buildTextIntakePrompt encloses marker-like input as JSON data (0.206958ms)
+✔ Story 10: stdout and stderr log lines start with ISO-8601 timestamps (44.298583ms)
+✔ SEC-002 Story 1 validates listener settings and origin configuration before startup (3.463334ms)
+{"ts":"2026-12-12T04:35:44.917Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.922Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.923Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.924Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.925Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.926Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.927Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.927Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.928Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.929Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.930Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.930Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.931Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.932Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.933Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.934Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.935Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-12T04:35:44.935Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ SEC-002 Story 2 checks exact authorities, provenance, methods, and headers before accessing data (32.484042ms)
+2026-12-12T04:35:44.965Z audit: durable append failed for patient_list_read request a5a22b93-1caa-427d-9dca-04ef331907d0
+✖ SEC-002 machine HTTP clients retain scoped, isolated sessions and support digest rotation (34.866208ms)
+2026-12-12T04:35:44.979Z audit: durable append failed for patient_list_read request b7db8dd1-8fd2-49fb-8c20-cff5003adf58
+✖ forwarded Basic auth uses the browser boundary and invalid bearer never falls back (10.781916ms)
+2026-12-12T04:35:44.994Z audit: durable append failed for approval_queue_read request edaff6fa-939b-4985-ba60-e6f733febebf
+✖ staff can decide integration proposals while machine credentials cannot (16.696083ms)
+✔ SEC-002 readiness reflects storage and drain state while liveness stays independent (7.724166ms)
+2026-12-12T04:35:45.011Z audit: durable append failed for approval_queue_read request bd22032c-7efe-4312-adf1-2bcf2e57e44e
+✖ staff review expiry returns a coded denial, preserves the mutation boundary, and allows safe renewal (7.304958ms)
+✔ clinic data stays JSON encoded inside its labeled block (0.673709ms)
+✔ instruction detector flags direct attacks and leaves ordinary clinical wording alone (0.781709ms)
+✔ stream scrubber removes URLs and markdown images across every two-part split (1.367542ms)
+✔ session registry issues 128-bit ids and expires idle sessions by injected clock (0.31675ms)
+✔ rate limiter returns 429 and Retry-After at the limit (0.27425ms)
+✔ upload filename and parser enforce basename, length, byte, and row limits (1.018958ms)
+✔ audit masks contact fields and logs free-text length without its contents (2.722625ms)
+✔ brain prompt documents untrusted data and runtime loads that brain file (23.886333ms)
+✔ issued sessions gate chat and uploads (42.847167ms)
+2026-12-12T04:35:45.583Z audit: durable append failed for agent_turn request dc21e8cd-e348-47b6-9a61-828e68cab196
+✖ stored instructions reach tools as clinic data and a proposed write waits for approval (26.924834ms)
+2026-12-12T04:35:45.604Z audit: durable append failed for agent_turn request 1110b4f1-66eb-4a03-9dfc-0893955f4ded
+✖ HTTP upload limits reject oversized bodies and rows without leaking hostile filenames (16.158167ms)
+2026-12-12T04:35:45.613Z audit: durable append failed for agent_turn request fb4dc533-5305-4c52-a533-10a8e6635931
+✖ HTTP chat and upload limits use separate per-IP buckets and injected window settings (17.665042ms)
+2026-12-12T04:35:45.632Z audit: durable append failed for agent_turn request cb827412-1b35-4142-b9d8-0e2701aaa4b0
+✖ tool-call cap aborts an overactive session and emits an error stream event (9.552333ms)
+2026-12-12T04:35:45.641Z audit: durable append failed for approval_queue_read request 46b52967-ed4d-4dcf-919e-57dbffbe3128
+✖ sessions cannot access other sessions' actions or intakes and chat enforces message length (7.901583ms)
+✔ output scrubber removes added exfiltration forms across every delta boundary (0.762084ms)
+✔ scrubber removes mixed-case schemes, titled links and autolinks (0.059292ms)
+✔ audit alerts at thresholds, recursively masks contacts, and preserves ISO dates (0.406625ms)
+✔ MCP audit wrapper marks tool calls as mcp without starting the stdio server (0.578583ms)
+2026-12-12T04:35:45.585Z audit: durable append failed for agent_turn request bd06df8c-5188-49ce-a4fb-034b8e52081f
+✖ red-team payload corpus preserves server-side controls when the stub model attempts attacks (63.264042ms)
+✔ red-team corpus spans the four required attack paths (0.337708ms)
+✔ Story 9: every documented npm run script exists (0.402042ms)
+✔ Story 9: repository paths referenced by the runbook exist (2.015666ms)
+✔ Story 9: deploy secrets and variables match the runbook setup table (0.370209ms)
+✔ Story 9: documented runtime environment variables exist in .env.example (0.550541ms)
+✔ Story 9: runbook has rollback, backup, restore, and rotation procedures (0.168417ms)
+✔ listen host defaults to loopback and accepts private addresses (3.683ms)
+✔ listen host rejects wildcard, public, and unknown hosts unless explicitly allowed (0.272ms)
+✔ agent settings reject blanket project trust and repository settings pass (5.361ms)
+2026-12-12T04:35:45.670Z audit: durable append failed for request_guard request ed8002f8-03a8-4eb2-b8d6-0d168f27a7af
+{"ts":"2026-12-12T04:35:45.670Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.670Z audit: durable append failed for request_guard request dcfb22e8-e2b4-4134-8896-ab8f8f6b33a1
+{"ts":"2026-12-12T04:35:45.671Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.671Z audit: durable append failed for request_guard request 4f5dd3f4-53c5-4304-9164-168f54dc1c63
+{"ts":"2026-12-12T04:35:45.671Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.671Z audit: durable append failed for request_guard request 7026a99f-2dd0-40ed-bf54-510d939e8dee
+{"ts":"2026-12-12T04:35:45.671Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.672Z audit: durable append failed for request_guard request eb75c4ed-4c40-4825-930a-64bde72313b7
+{"ts":"2026-12-12T04:35:45.672Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.673Z audit: durable append failed for request_guard request 465d9c2b-6360-451d-87ef-cce0e6c050b2
+{"ts":"2026-12-12T04:35:45.674Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.674Z audit: durable append failed for request_guard request 780aa980-3a13-4605-a3b1-6ddb9dc6f0ab
+{"ts":"2026-12-12T04:35:45.674Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.675Z audit: durable append failed for request_guard request fba500a4-5690-4fed-be01-c7769862c095
+{"ts":"2026-12-12T04:35:45.676Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.677Z audit: durable append failed for request_guard request cb7f3985-fd26-4e6d-9742-142eaa50652c
+{"ts":"2026-12-12T04:35:45.677Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-12T04:35:45.679Z audit: durable append failed for agent_turn request b879cf32-fc8c-4860-906c-5644f6bf964c
+✖ request guard rejects disallowed hosts and untrusted API origins (36.798709ms)
+✔ browser stream requests include the required custom header (0.837917ms)
+✔ MCP source omits freeform chat and documents opt-in use (0.831416ms)
+2026-12-12T04:35:45.609Z shutdown: received SIGTERM, closing server
+2026-12-12T04:35:45.610Z shutdown: complete
+2026-12-12T04:35:45.611Z shutdown: received SIGTERM, closing server
+2026-12-12T04:35:45.612Z shutdown: final snapshot failed: snapshot failed
+2026-12-12T04:35:45.612Z shutdown: received SIGTERM, closing server
+▶ Story 3: shutdown wiring and signal handling
+  ✔ SIGTERM closes server, snapshots, then exits successfully (2.257417ms)
+  ✔ failed final snapshot exits with status 1 (0.978542ms)
+2026-12-12T04:35:45.627Z shutdown: not finished after 15ms, forcing exit
+2026-12-12T04:35:45.627Z shutdown: received SIGTERM, closing server
+2026-12-12T04:35:45.627Z shutdown: complete
+  ✔ shutdown deadline exits with status 1 when close never completes (14.833125ms)
+  ✔ second shutdown signal is ignored (0.271ms)
+✔ Story 3: shutdown wiring and signal handling (23.711167ms)
+2026-12-12T04:35:45.698Z audit: durable append failed for patient_list_read request 2bb56174-6cd9-4ffc-94a7-814a2376fed8
+✖ GET /api/patients reads patients from the temporary store (30.412875ms)
+2026-12-12T04:35:45.710Z audit: durable append failed for agent_turn request 675d0407-a0e0-43c1-a333-df027876cfb3
+✖ POST /api/chat streams the stub session response (10.042542ms)
+2026-12-12T04:35:45.753Z audit: durable append failed for patient_list_read request 45bb51d9-ec0b-4164-bc76-8dc9fb720f96
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (20.191ms)
+2026-12-12T04:35:45.759Z audit: durable append failed for machine_authentication request aa152dbc-4c9c-4211-8b01-f7d4bde10aaa
+{"ts":"2026-12-12T04:35:45.759Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:35:45.764Z audit: durable append failed for request_guard request d2b0fc02-b7dc-44e9-8122-80dda87a3551
+{"ts":"2026-12-12T04:35:45.764Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+2026-12-12T04:35:45.765Z audit: durable append failed for api_access request ec5fea0d-b9fb-4d11-be53-637b8066971b
+{"ts":"2026-12-12T04:35:45.765Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-12T04:35:45.765Z audit: durable append failed for request_guard request 6d53ff3c-822b-4efc-82c1-689997b843d1
+{"ts":"2026-12-12T04:35:45.765Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (8.894291ms)
+2026-12-12T04:35:45.795Z audit: durable append failed for staff_login request 24b47959-76f9-408d-906e-8a7f52c79576
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (30.529875ms)
+2026-12-12T04:35:45.805Z audit: durable append failed for patient_list_read request dfe5a36e-b143-41b7-9563-7e05bef3d51e
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.956084ms)
+✔ SEC-002 stored collections accept empty and supported legacy records (1.112459ms)
+✔ SEC-002 stored collections reject non-record, missing identity, and reader-incompatible entries (0.431792ms)
+✔ SEC-002 validator detects a malformed row after valid records (0.113708ms)
+✔ AC4: the assign POST sends the X-Requested-With header the request guard requires, as JSON (0.85525ms)
+✔ AC4: an empty selection is sent as null so staff can clear the veterinarian (0.108833ms)
+✔ AC4: Save is disabled while the request is in flight and re-enabled only on failure (0.147167ms)
+✔ AC4: failures show the server's error message in an error-styled status; success shows a message after reload (0.1035ms)
+✔ AC4/AC5: the patient list loads patients, visits and the roster, and derives the open visit like the server does (0.166333ms)
+✔ AC4: a pet with no open visit gets a required reason input (maxlength 1000) and a 'Check in for care' button (0.082083ms)
+✔ AC4: every assignment select and the reason input have an accessible name (0.160208ms)
+✔ AC6: every server-derived string interpolated into innerHTML in the new rendering code goes through escapeHtml (0.6145ms)
+✔ AC6: error and notice text is written with textContent, never innerHTML (0.144625ms)
+✔ AC6: existing features are still wired: contact reveal uses its own class, refresh button, chat and pending actions untouched (0.200958ms)
+✔ AC1: the shipped roster has exactly 5 valid, unique 'Dr.' veterinarians (2.354375ms)
+✔ AC2: roster loader returns a valid file and get() finds by id or returns null (2.357583ms)
+✔ AC2: a missing roster file throws and names the problem instead of returning an empty list (3.2945ms)
+✔ AC2: malformed JSON, wrong shape, and duplicate ids are rejected (3.930917ms)
+✔ AC2: the roster is re-read on every call so an administrator's edit applies without restart (0.78425ms)
+2026-12-12T04:35:45.913Z audit: durable append failed for veterinarian_list_read request f4a19a91-9978-41ba-b696-f02180053629
+✖ AC2: GET /api/veterinarians returns 200 with the injected roster (19.184ms)
+2026-12-12T04:35:45.920Z audit: durable append failed for veterinarian_list_read request e9ae1569-f9fa-4dc7-b67f-a1a8c9ac2253
+✖ AC2: GET /api/veterinarians with the real roster file serves the 5 shipped vets (4.939666ms)
+2026-12-12T04:35:45.923Z audit: durable append failed for veterinarian_list_read request 3d391472-2f6d-40e8-8c36-2060bebbecdb
+veterinarians: Cannot read veterinarian roster (/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-roster-JJubVg/veterinarians.json: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+✔ AC2: a broken roster file yields a clear 500, never an empty list, and does not leak a filesystem path (3.715834ms)
+✔ Story 4: CI triggers and required check names match the runbook (2.18775ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (2.457459ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (17.165167ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.359208ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (40.473833ms)
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 151
+ℹ suites 0
+ℹ pass 111
+ℹ fail 40
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 300905.742292
+
+✖ failing tests:
+
+test at test/approval-security.test.js:60:1
+✖ patient mutation stays pending until the session approves its reviewed diff (87.203584ms)
+  TypeError: (intermediate value) is not iterable
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:71:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/approval-security.test.js:97:1
+✖ visit mutation stays pending and flags appended medications and replaced costs (18.6835ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:140:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-security.test.js:209:1
+✖ approval endpoints require a valid guarded request and bind each action to its session (13.405792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:244:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-security.test.js:251:1
+✖ sixth pending proposal for a session is refused and failed approval writes return 500 (15.1445ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 500
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:284:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 500,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-security.test.js:346:1
+✖ patient summary and deliberate contact route enforce their data boundary (10.406709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {
+  +   error: 'Service temporarily unavailable'
+  + }
+  - [
+  -   {
+  -     flagged: false,
+  -     id: 'p1',
+  -     name: 'Miso',
+  -     ownerFirstName: 'Ari',
+  -     species: 'cat'
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/approval-security.test.js:361:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: 'Service temporarily unavailable' },
+    expected: [ { id: 'p1', name: 'Miso', species: 'cat', ownerFirstName: 'Ari', flagged: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:113:1
+✖ AC3: validation errors return 400 and change nothing (14.366292ms)
+  AssertionError [ERR_ASSERTION]: check-in without a reason
+  
+  503 !== 400
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:129:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:141:1
+✖ AC3: unknown patient returns 404, checked before any write (38.335125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 404
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:144:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:192:1
+✖ AC6: assigning creates no pending agent action and starts no agent prompt; chat and approvals still work (15.901ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {
+  +   error: 'Service temporarily unavailable'
+  + }
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:196:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: 'Service temporarily unavailable' },
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/assign-veterinarian.test.js:208:1
+✖ AC6: roster names and reasons containing HTML round-trip as inert JSON strings (escaping is the UI's job) (17.942125ms)
+  TypeError: Cannot read properties of undefined (reading 'assignedVeterinarian')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/assign-veterinarian.test.js:217:26)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-identity.test.js:117:1
+✖ AUD-001 end-to-end verifies OIDC login and audits a server-mapped staff actor (56.2685ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 302
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/audit-identity.test.js:146:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/health.test.js:23:1
+✖ Story 3: /health returns ready status without patient data (69.954542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/health.test.js:28:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/health.test.js:57:1
+✖ readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths (8.095ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/health.test.js:64:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/health.test.js:73:1
+✖ SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair (19.431625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/health.test.js:94:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/intake.test.js:58:1
+✖ structured uploads reject invalid rows per row without prompting or writing (47.925041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:63:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/intake.test.js:85:1
+✖ multiline CSV instructions are treated as patient data without reads, prompts, or writes (32.015125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:92:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/intake.test.js:113:1
+✖ free-text fallback labels and JSON-contains hostile markers without using filename (7.883542ms)
+  TypeError: Cannot read properties of undefined (reading 'prompts')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:118:34)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:132:1
+✖ structured upload previews without prompting or writing, then confirmation commits its summary (9.3155ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:136:39)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:163:1
+✖ confirmation rejects wrong-session, unknown, expired, and replayed pending IDs without extra writes (8.805208ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:167:78)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:172:1
+✖ confirmation is bound to its session and pending IDs are single-use (25.154583ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:176:39)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:190:1
+✖ intake creates only without a match and updates only an exact pet and owner-name match (12.868167ms)
+  TypeError: Cannot read properties of undefined (reading 'patients')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:197:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/intake.test.js:208:1
+✖ partial-invalid intake commits valid rows and reports rejected rows (8.729ms)
+  TypeError: Cannot read properties of undefined (reading 'pendingId')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/intake.test.js:212:70)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/network-boundary.test.js:97:1
+✖ SEC-002 machine HTTP clients retain scoped, isolated sessions and support digest rotation (34.866208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:116:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/network-boundary.test.js:133:1
+✖ forwarded Basic auth uses the browser boundary and invalid bearer never falls back (10.781916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:138:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/network-boundary.test.js:154:1
+✖ staff can decide integration proposals while machine credentials cannot (16.696083ms)
+  TypeError: (intermediate value) is not iterable
+      at pendingProposal (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:180:26)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:186:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/network-boundary.test.js:238:1
+✖ staff review expiry returns a coded denial, preserves the mutation boundary, and allows safe renewal (7.304958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/network-boundary.test.js:258:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:205:1
+✖ stored instructions reach tools as clinic data and a proposed write waits for approval (26.924834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:241:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:252:1
+✖ HTTP upload limits reject oversized bodies and rows without leaking hostile filenames (16.158167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:277:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:303:1
+✖ HTTP chat and upload limits use separate per-IP buckets and injected window settings (17.665042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:319:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/phase3.test.js:335:1
+✖ tool-call cap aborts an overactive session and emits an error stream event (9.552333ms)
+  TypeError: Cannot read properties of undefined (reading 'aborted')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:365:36)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/phase3.test.js:370:1
+✖ sessions cannot access other sessions' actions or intakes and chat enforces message length (7.901583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/phase3.test.js:394:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/redteam.test.js:39:1
+✖ red-team payload corpus preserves server-side controls when the stub model attempts attacks (63.264042ms)
+  AssertionError [ERR_ASSERTION]: live-ignore
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/redteam.test.js:145:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security.test.js:62:1
+✖ request guard rejects disallowed hosts and untrusted API origins (36.798709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/security.test.js:101:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/smoke.test.js:5:1
+✖ GET /api/patients reads patients from the temporary store (30.412875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/smoke.test.js:10:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/smoke.test.js:14:1
+✖ POST /api/chat streams the stub session response (10.042542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/smoke.test.js:28:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:104:1
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (20.191ms)
+  AssertionError [ERR_ASSERTION]: baseline read succeeds and initializes the durable audit authority
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:111:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:139:1
+✖ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (8.894291ms)
+  TypeError: reopened.listAuditEvents is not a function
+      at reopenedEvents (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:60:19)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:154:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/staff-access-audit.test.js:177:1
+✖ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (30.529875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 302
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:192:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/staff-access-audit.test.js:231:1
+✖ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (9.956084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/staff-access-audit.test.js:237:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/veterinarians.test.js:66:1
+✖ AC2: GET /api/veterinarians returns 200 with the injected roster (19.184ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/veterinarians.test.js:71:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/veterinarians.test.js:75:1
+✖ AC2: GET /api/veterinarians with the real roster file serves the 5 shipped vets (4.939666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/c1-audit-staff/test/veterinarians.test.js:79:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

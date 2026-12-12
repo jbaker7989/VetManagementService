@@ -51,7 +51,8 @@ test("SEC-002 Story 2 checks exact authorities, provenance, methods, and headers
   let sessions = 0;
   const server = createApp({
     env: { ALLOWED_ORIGINS: "https://clinic.test,https://other.test", HEALTH_HOSTS: "probe.test:3000" },
-    dataStore: { listPatients: async () => { reads += 1; return []; } },
+    // #16: protected reads require the durable audit interface; denials are recorded through it too.
+    dataStore: { listPatients: async () => { reads += 1; return []; }, appendAuditEvent: async (input) => ({ ...input, eventId: "synthetic" }) },
     getSession: async () => { sessions += 1; },
   }).listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -217,6 +218,9 @@ test("SEC-002 readiness reflects storage and drain state while liveness stays in
     dataStore: {
       listPatients: async () => { if (!storageOk) throw new Error("internal storage details"); return []; },
       listVisits: async () => [],
+      // #16: readiness also requires the durable audit authority (fails closed when absent).
+      appendAuditEvent: async (input) => input,
+      getAuditHealth: async () => { if (!storageOk) throw new Error("internal audit details"); return { status: "ok" }; },
     },
   }).listen(0, "127.0.0.1");
   await once(server, "listening");
