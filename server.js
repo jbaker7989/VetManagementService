@@ -18,6 +18,8 @@ import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { createVeterinarianRoster } from "./lib/veterinarians.js";
+import { createClinicIdentity } from "./lib/clinicIdentity.js";
+import { createStaffOidc } from "./lib/staffOidc.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -48,14 +50,33 @@ export function createApp({
   audit = createAudit(),
   limits = DEFAULT_LIMITS,
   veterinarians = createVeterinarianRoster(),
+  allowLoopbackOIDCForTests = false,
 } = {}) {
   const app = express();
   const api = express.Router();
-  const { checkHost, checkApi, allowMachine } = createRequestGuard({ env });
+  const identity = createClinicIdentity(env);
+  const { checkHost, checkApi, allowMachine } = createRequestGuard({
+    env, audit, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
+  });
+  const staffOidc = createStaffOidc({ env, identity, audit, allowLoopbackOIDCForTests });
+  if (identity.clinicId && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
   const parseBody = express.json({ limit: MAX_UPLOAD_BYTES });
   const get = (route, permissions, ...handlers) => api.get(route, allowMachine(...permissions), ...handlers);
   const post = (route, permissions, ...handlers) => api.post(route, allowMachine(...permissions), parseBody, ...handlers);
-  const owner = (res) => res.locals.machineClient ? `machine:${res.locals.machineClient.id}` : "browser";
+  const owner = (res) => {
+    if (res.locals.actor?.type === "staff") return `staff:${res.locals.actor.clinicId}:${res.locals.actor.id}`;
+    return res.locals.machineClient ? `machine:${res.locals.machineClient.id}` : "browser";
+  };
+
+  let clinicBinding;
+  const ensureClinicBinding = () => {
+    if (!identity.clinicId) return Promise.resolve();
+    if (!clinicBinding) clinicBinding = Promise.resolve().then(() => {
+      if (typeof dataStore.bindClinic !== "function") throw new Error("Clinic storage cannot verify its binding");
+      return dataStore.bindClinic(identity.clinicId);
+    }).catch((error) => { clinicBinding = undefined; throw error; });
+    return clinicBinding;
+  };
 
 
   const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs });
@@ -108,9 +129,11 @@ export function createApp({
   app.get("/livez", (_req, res) => res.set("Cache-Control", "no-store").json({ status: "ok" }));
 
   // /health remains a readiness alias for existing deployment probes.
-  const checkStorage = dataStore.checkReady
-    ? () => dataStore.checkReady()
-    : () => Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
+  const checkStorage = async () => {
+    await ensureClinicBinding();
+    if (dataStore.checkReady) return dataStore.checkReady();
+    return Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
+  };
   let checkingStorage;
   app.get(["/health", "/readyz"], async (_req, res) => {
     res.set("Cache-Control", "no-store");
@@ -130,7 +153,23 @@ export function createApp({
     }
   });
 
+  if (staffOidc) {
+    app.get("/auth/login", (req, res) => staffOidc.login(req, res));
+    app.get("/auth/callback", (req, res) => staffOidc.callback(req, res));
+    app.get("/", (req, res, next) => staffOidc.actorFor(req).type === "staff" ? next() : res.redirect(302, "/auth/login"));
+  }
+
   api.use(checkApi);
+  api.use(async (_req, res, next) => {
+    try {
+      await ensureClinicBinding();
+      res.locals.actor = res.locals.machineClient ? identity.machine(res.locals.machineClient) : identity.anonymous();
+      if (staffOidc) return staffOidc.authenticate(_req, res, next);
+      return next();
+    } catch {
+      return res.set("Cache-Control", "no-store").status(503).json({ error: "Clinic storage unavailable" });
+    }
+  });
   app.use("/api", api);
   app.use(express.static(path.join(__dirname, "public"), {
     setHeaders(res, file) {
@@ -139,6 +178,7 @@ export function createApp({
   }));
 
   // The only source of session ids. Passing a still-valid id resumes it.
+  if (staffOidc) post("/logout", [], (req, res) => staffOidc.logout(req, res));
   post("/session", ["chat", "upload"], (req, res) => {
     const requested = req.body?.sessionId;
     res.json({ sessionId: sessions.touch(requested, owner(res)) ? requested : sessions.issue(owner(res)) });
@@ -148,6 +188,7 @@ export function createApp({
 
   get("/patients", ["read"], async (_req, res) => {
     try {
+      audit.activity({ action: "patient_list_read", actor: res.locals.actor, source: "http" });
       res.json((await dataStore.listPatients()).map((p) => ({ ...summarizePatient(p), flagged: flagged(p) })));
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -162,7 +203,7 @@ export function createApp({
         res.status(404).json({ error: "Patient not found" });
         return;
       }
-      console.log(`contact: viewed owner contact info for patient ${patient.id}`);
+      audit.activity({ action: "patient_contact_read", actor: res.locals.actor, source: "http", recordId: patient.id });
       res.json({ id: patient.id, owner: patient.owner });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -171,6 +212,7 @@ export function createApp({
 
   get("/visits", ["read"], async (req, res) => {
     try {
+      audit.activity({ action: "visit_list_read", actor: res.locals.actor, source: "http" });
       const visits = await dataStore.listVisits();
       const filtered = req.query.patientId ? visits.filter((v) => v.patientId === req.query.patientId) : visits;
       res.json(filtered.map((v) => ({ ...v, flagged: flagged(v) })));
@@ -187,6 +229,7 @@ export function createApp({
 
   get("/veterinarians", ["read"], async (_req, res) => {
     try {
+      audit.activity({ action: "veterinarian_list_read", actor: res.locals.actor, source: "http" });
       res.json(await veterinarians.list());
     } catch (err) {
       failVeterinarianRequest(res, err);
@@ -197,7 +240,7 @@ export function createApp({
 
   post("/patients/:id/assign-veterinarian", ["assignment"], async (req, res) => {
     try {
-      res.json(await assignVeterinarian({ dataStore, roster: veterinarians, patientId: req.params.id, input: req.body, context: { source: "ui" } }));
+        res.json(await assignVeterinarian({ dataStore, roster: veterinarians, patientId: req.params.id, input: req.body, context: { source: "ui", actor: res.locals.actor } }));
     } catch (err) {
       failVeterinarianRequest(res, err);
     }
@@ -218,11 +261,11 @@ export function createApp({
     }
 
     const send = openStream(res, sessionId);
-    const audited = { sessionId, ip: req.ip, source: "chat" };
+    const audited = { sessionId, ip: req.ip, source: "chat", actor: res.locals.actor };
     audit.screenText({ text: message, ...audited });
 
     try {
-      const session = await getSession(sessionId, "chat");
+      const session = await getSession(sessionId, "chat", res.locals.actor);
       send({ type: "session", sessionId });
       await streamTurn(session, message, send, audited);
       send({ type: "done" });
@@ -236,6 +279,7 @@ export function createApp({
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
 
   get("/actions", [], knownSession, (req, res) => {
+    audit.activity({ action: "approval_queue_read", actor: res.locals.actor, source: "http" });
     res.json(approvals.listForStaff(req.query.sessionId, sessions.isMachine));
   });
 
@@ -244,8 +288,8 @@ export function createApp({
       const { sessionId } = req.body;
       try {
         const proposalSession = approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
-        const found = proposalSession && await approvals[decision](proposalSession, req.params.id);
-        if (found && decision === "reject") audit.approvalRejected({ sessionId: proposalSession, ip: req.ip, actionId: req.params.id });
+        const found = proposalSession && await approvals[decision](proposalSession, req.params.id, res.locals.actor);
+        if (found && decision === "reject") audit.approvalRejected({ sessionId: proposalSession, ip: req.ip, actionId: req.params.id, actor: res.locals.actor });
         if (found) res.json({ status: decision === "approve" ? "approved" : "rejected" });
         else res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
       } catch (err) {
@@ -288,8 +332,8 @@ export function createApp({
         send({ type: "parsed", count: upload.records.length });
         send({ type: "preview", pendingId, ...previewIntake(plan) });
       } else {
-        const session = await getSession(sessionId, "intake");
-        const audited = { sessionId, ip: req.ip, source: "intake" };
+        const session = await getSession(sessionId, "intake", res.locals.actor);
+        const audited = { sessionId, ip: req.ip, source: "intake", actor: res.locals.actor };
         audit.screenText({ text: upload.text, ...audited });
         await streamTurn(session, buildTextIntakePrompt(upload.text), send, audited);
       }
@@ -314,7 +358,7 @@ export function createApp({
 
     try {
       send({ type: "session", sessionId });
-      send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId })) });
+      send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor })) });
       send({ type: "done" });
     } catch (err) {
       send({ type: "error", message: err.message });
@@ -339,18 +383,30 @@ export function start({
   const host = resolveListenHost();
   assertSafeAgentSettings();
   let draining = false;
-  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, isDraining: () => draining });
+  const audit = createAudit();
+  const systemActor = createClinicIdentity(process.env).system("backup");
+  const snapshot = async () => {
+    try {
+      const result = await store.snapshot();
+      audit.systemEvent({ action: "scheduled_backup", outcome: "success", actor: systemActor });
+      return result;
+    } catch (error) {
+      audit.systemEvent({ action: "scheduled_backup", outcome: "failure", actor: systemActor });
+      throw error;
+    }
+  };
+  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining });
   const server = app.listen(port, host, () => {
     const address = server.address();
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
     log(`Vet clinic agent front end running at http://${hostname}:${address.port}`);
-    setInterval(() => store.snapshot().catch((err) => logError(`backup: scheduled snapshot failed: ${err.message}`)), snapshotIntervalMs).unref();
+    setInterval(() => snapshot().catch((err) => logError(`backup: scheduled snapshot failed: ${err.message}`)), snapshotIntervalMs).unref();
   });
   server.once("error", (err) => {
     logError(`Could not listen on configured HOST and PORT ${port}: ${err.code ?? "listener error"}`);
     process.exitCode = 1;
   });
-  installShutdown(server, { snapshot: () => store.snapshot(), timeoutMs: shutdownTimeoutMs, onDrain: () => { draining = true; } });
+  installShutdown(server, { snapshot, timeoutMs: shutdownTimeoutMs, onDrain: () => { draining = true; } });
   return server;
 }
 

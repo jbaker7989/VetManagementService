@@ -3,7 +3,8 @@ import { probe } from "../helpers/probe.js";
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, rm, cp, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, cp, readdir, readFile, writeFile } from "node:fs/promises";
+import { request } from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
@@ -376,6 +377,47 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
       }
     } finally {
       docker([...compose, "down", "-v"], options);
+    }
+  });
+
+  it("SEC-002: readiness detects malformed persisted rows and recovers after volume repair", async () => {
+    const directory = await mkdtemp(path.join(tempDir, "malformed-volume-"));
+    const name = `${runId}-malformed`;
+    const memory = path.join(directory, "memory");
+    await mkdir(memory);
+    const patientsFile = path.join(memory, "patients.json");
+    const visitsFile = path.join(memory, "visits.json");
+    await writeFile(patientsFile, "[null]");
+    await writeFile(visitsFile, "[]");
+    try {
+      docker([...labeledRunArgs(name), "--env-file", envFile, "-e", "HOST=0.0.0.0", "-e", "ALLOW_PUBLIC_BIND=true",
+        "-e", "ALLOWED_ORIGINS=http://127.0.0.1:3000", "-v", `${memory}:/app/agent-home/memory`, "-p", "127.0.0.1::3000", image]);
+      const container = await waitFor(() => {
+        const current = inspect(name);
+        const published = current.NetworkSettings.Ports["3000/tcp"]?.[0]?.HostPort;
+        return published ? { current, port: published } : null;
+      }, "malformed-data container did not start");
+      await waitFor(async () => {
+        try { return (await probe(container.port)).status === 503; } catch { return false; }
+      }, "malformed persisted rows did not fail readiness");
+      const liveness = docker(["exec", name, "node", "-e", "fetch('http://127.0.0.1:3000/livez').then(r=>console.log(r.status))"]).trim();
+      assert.equal(liveness, "200");
+      await writeFile(patientsFile, JSON.stringify([{ id: "p-1", name: "QA Cat", species: "cat", owner: { name: null } }]));
+      assert.equal((await waitFor(async () => {
+        const result = await probe(container.port);
+        return result.status === 200 ? result : null;
+      }, "readiness did not recover after repairing persisted rows")).status, 200);
+      const read = await new Promise((resolve, reject) => {
+        const req = request(`http://127.0.0.1:${container.port}/api/patients`, { headers: {
+          Host: "127.0.0.1:3000", Origin: "http://127.0.0.1:3000", "X-Requested-With": "vet-agent",
+        } }, (response) => { const chunks = []; response.on("data", (chunk) => chunks.push(chunk)); response.on("end", () => resolve({ status: response.statusCode, body: Buffer.concat(chunks).toString() })); });
+        req.on("error", reject); req.end();
+      });
+      assert.equal(read.status, 200);
+      assert.match(read.body, /QA Cat/);
+    } finally {
+      try { docker(["rm", "-f", name]); } catch {}
+      await rm(directory, { recursive: true, force: true });
     }
   });
 

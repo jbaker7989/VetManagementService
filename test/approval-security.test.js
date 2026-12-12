@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createApprovalGate } from "../lib/approvalGate.js";
+import { createAudit } from "../lib/audit.js";
 import { createVetTools, TOOL_NAMES } from "../lib/tools.js";
 import {
   findPatientForModel,
@@ -342,6 +343,7 @@ test("model views keep owner contact details out of patient, visit, and mutation
 });
 
 test("patient summary and deliberate contact route enforce their data boundary", async (t) => {
+  const auditEvents = [];
   const app = await startTestApp({
     patients: [
       {
@@ -351,33 +353,28 @@ test("patient summary and deliberate contact route enforce their data boundary",
         owner: { name: "Ari", phone: "555-0100", email: "ari@example.test", address: "1 Main St" },
       },
     ],
+    audit: createAudit({ sink: (entry) => auditEvents.push(entry) }),
   });
   t.after(() => app.close());
-  const logs = [];
-  const originalLog = console.log;
-  console.log = (...args) => logs.push(args.join(" "));
-  try {
-    const summary = await (await app.fetch(`/api/patients`)).json();
-    assert.deepEqual(summary, [{ id: "p1", name: "Miso", species: "cat", ownerFirstName: "Ari", flagged: false }]);
-    const contact = await app.fetch(`/api/patients/p1/contact`);
-    assert.equal(contact.status, 200);
-    assert.deepEqual(await contact.json(), {
-      id: "p1",
-      owner: { name: "Ari", phone: "555-0100", email: "ari@example.test", address: "1 Main St" },
-    });
-    assert.equal((await app.fetch(`/api/patients/missing/contact`)).status, 404);
-    assert.equal((await rawGet(`${app.url}/api/patients/p1/contact`, { Host: "evil.example" })).status, 403);
-    assert.equal(
-      (await app.fetch(`/api/patients/p1/contact`, { headers: { Origin: "https://evil.example" } })).status,
-      403,
-    );
-  } finally {
-    console.log = originalLog;
-  }
-  assert.equal(logs.length, 1);
-  assert.match(logs[0], /p1/);
+  const summary = await (await app.fetch(`/api/patients`)).json();
+  assert.deepEqual(summary, [{ id: "p1", name: "Miso", species: "cat", ownerFirstName: "Ari", flagged: false }]);
+  const contact = await app.fetch(`/api/patients/p1/contact`);
+  assert.equal(contact.status, 200);
+  assert.deepEqual(await contact.json(), {
+    id: "p1",
+    owner: { name: "Ari", phone: "555-0100", email: "ari@example.test", address: "1 Main St" },
+  });
+  assert.equal((await app.fetch(`/api/patients/missing/contact`)).status, 404);
+  assert.equal((await rawGet(`${app.url}/api/patients/p1/contact`, { Host: "evil.example" })).status, 403);
+  assert.equal(
+    (await app.fetch(`/api/patients/p1/contact`, { headers: { Origin: "https://evil.example" } })).status,
+    403,
+  );
+  const readEvents = auditEvents.filter(({ action }) => action === "patient_list_read" || action === "patient_contact_read");
+  assert.deepEqual(readEvents.map(({ action }) => action), ["patient_list_read", "patient_contact_read"]);
+  assert.equal(readEvents[1].recordId, "p1");
   for (const secret of ["555-0100", "ari@example.test", "1 Main St", "Ari"])
-    assert.equal(logs.join(" ").includes(secret), false);
+    assert.equal(JSON.stringify(auditEvents).includes(secret), false);
 });
 
 test("MCP read tools import the same redaction helpers and stored injections do not alter result shape", async (t) => {

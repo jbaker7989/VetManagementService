@@ -24,18 +24,30 @@ import {
   toDataBlock,
 } from "../../lib/modelViews.js";
 import { patientFields, visitFields } from "../../lib/schema.js";
+import { createClinicIdentity } from "../../lib/clinicIdentity.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AGENT_DIR = path.resolve(__dirname, "..");
+const MEMORY_DIR = process.env.VET_DATA_DIR ? path.resolve(process.env.VET_DATA_DIR) : path.join(AGENT_DIR, "memory");
+if (process.env.VET_CLINIC_ID && process.env.VET_DATA_DIR && !path.isAbsolute(process.env.VET_DATA_DIR)) {
+  throw new Error("VET_DATA_DIR must be an absolute path when VET_CLINIC_ID is configured");
+}
+const identity = createClinicIdentity(process.env);
+if (identity.clinicId && !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(process.env.VET_MCP_INTEGRATION_ID ?? "")) {
+  throw new Error("VET_MCP_INTEGRATION_ID is required for clinic-scoped MCP deployments");
+}
+const actor = identity.clinicId
+  ? identity.machine({ id: process.env.VET_MCP_INTEGRATION_ID, permissions: new Set(["read", "upload"]) })
+  : identity.anonymous();
 
 const store = createStore({
-  patientsPath: path.join(AGENT_DIR, "memory", "patients.json"),
-  visitsPath: path.join(AGENT_DIR, "memory", "visits.json"),
+  patientsPath: path.join(MEMORY_DIR, "patients.json"),
+  visitsPath: path.join(MEMORY_DIR, "visits.json"),
 });
 
 const server = new McpServer({ name: "vet-clinic-mcp", version: "1.0.0" });
 
-const audit = createAudit();
+const audit = createAudit({ sink: (entry) => console.error(JSON.stringify(entry)) });
 const sessionId = crypto.randomUUID(); // one stdio connection = one session
 
 function textResult(value) {
@@ -48,7 +60,7 @@ function errorResult(err) {
 
 // Every tool runs through here so each call is audited the same way.
 async function run(tool, args, fn) {
-  audit.toolCall({ tool, args, sessionId, source: "mcp" });
+  audit.toolCall({ tool, args, sessionId, source: "mcp", actor });
   try {
     return textResult(await fn());
   } catch (err) {
@@ -91,7 +103,7 @@ server.registerTool(
       "Follow the clinic's data model in brain.md: ask for any required field you don't have instead of inventing one.",
     inputSchema: patientFields,
   },
-  async (params) => run("upsert_patient", params, async () => redactPatient(await store.upsertPatient(params, { source: "mcp", sessionId }))),
+  async (params) => run("upsert_patient", params, async () => redactPatient(await store.upsertPatient(params, { source: "mcp", sessionId, actor }))),
 );
 
 server.registerTool(
@@ -116,7 +128,7 @@ server.registerTool(
       "costs, if passed, REPLACES the full cost list and totalCost is recomputed automatically.",
     inputSchema: visitFields,
   },
-  async (params) => run("upsert_visit", params, () => store.upsertVisit(params, { source: "mcp", sessionId })),
+  async (params) => run("upsert_visit", params, () => store.upsertVisit(params, { source: "mcp", sessionId, actor })),
 );
 
 server.registerTool(
@@ -139,10 +151,11 @@ server.registerTool(
       if (!upload.records) throw new Error("Content is not structured CSV or JSON patient data");
       if (upload.records.length === 0) throw new Error("No records found in file");
 
-      return commitIntake(store, await planIntake(store, upload.records), { source: "mcp", sessionId });
+      return commitIntake(store, await planIntake(store, upload.records), { source: "mcp", sessionId, actor });
     });
   },
 );
 
 const transport = new StdioServerTransport();
+if (identity.clinicId) await store.bindClinic(identity.clinicId);
 await server.connect(transport);

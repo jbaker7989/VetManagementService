@@ -69,3 +69,29 @@ test("readiness accepts fresh storage and rejects incorrect collection shapes an
   assert.equal((await ready()).status, 503);
   assert.equal((await fetch(`${running.url}/livez`)).status, 200);
 });
+
+test("SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair", async (t) => {
+  const temp = await createTempStore({ patients: [{ id: "p-1", name: "Milo", species: "cat" }], visits: [{ id: "v-1", patientId: "p-1" }] });
+  const running = await serve(createApp({ dataStore: temp.store }));
+  t.after(async () => { await running.close(); await temp.close(); });
+  const probe = async (route) => {
+    const response = await fetch(`${running.url}${route}`);
+    return { status: response.status, body: await response.text(), cache: response.headers.get("cache-control") };
+  };
+  for (const file of [temp.patientsPath, temp.visitsPath]) {
+    await writeFile(file, JSON.stringify([file === temp.patientsPath ? { id: "p-1", name: "Milo", species: "cat" } : { id: "v-1", patientId: "p-1" }, null]));
+    for (const route of ["/readyz", "/health"]) {
+      const failed = await probe(route);
+      assert.equal(failed.status, 503);
+      assert.deepEqual(JSON.parse(failed.body), { status: "unavailable" });
+      assert.equal(failed.cache, "no-store");
+      const head = await fetch(`${running.url}${route}`, { method: "HEAD" });
+      assert.equal(head.status, 503);
+      assert.equal(await head.text(), "");
+    }
+    assert.equal((await probe("/livez")).status, 200);
+    await writeFile(file, JSON.stringify(file === temp.patientsPath ? [{ id: "p-1", name: "Milo", species: "cat" }] : [{ id: "v-1", patientId: "p-1" }]));
+    assert.equal((await probe("/readyz")).status, 200);
+    assert.equal((await probe("/health")).status, 200);
+  }
+});
