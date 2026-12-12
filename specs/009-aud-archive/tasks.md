@@ -1,11 +1,37 @@
-# Tasks #18
+# Tasks #18 (software lane)
 
 - [x] Issue and measurable ACs linked to detailed cycle3 plan.
 - [x] Record current blockers without completion claims.
-- [ ] Resolve applicable product/infrastructure blockers; cycle2 gate has passed.
-- [ ] Confirm prior-cycle review and shared contract commit.
-- [ ] Three new test levels FIRST, named AC map and expected RED.
-- [ ] Claude implementation, GREEN and operational evidence.
-- [ ] Codex focused/full relevant suites and actual provider gates.
-- [ ] Eligible issue Done then independent Claude review/fix gate.
-- [ ] Final report/commit/push/upstreamSHA verified.
+- [x] Refine spec/clarify/plan(contracts)/analysis/checklist for the software lane before code.
+- [x] Verify and pin a real local S3-compatible Object Lock provider (Versity v1.12.0 by digest).
+- [x] Write the new tests FIRST (below) and capture expected RED (evidence/red.log).
+- [x] Implement lib/archive/*, scripts/archive.js, fixture runner; GREEN (evidence/green-archive.log, evidence/full-node-suite.log).
+- [x] Operator runbook (docs/devops/archive-runbook.md) and converge.md with commands/versions/counts/limitations.
+- [x] Commit focused changes (no push/merge/issue closure).
+- [ ] BLOCKED (product/infra): approved independent target, production identities and approved retention/hold/disposition policy.
+- [ ] Codex independent focused/full Node/Docker/provider gates.
+- [ ] Independent Claude review/fix gate; issue Done only after blockers clear.
+
+## New tests and AC map
+
+Commands: unit in `npm test` (`test/archive-unit.test.js`); provider integration + CLI E2E in `npm run test:archive`
+(`test/archive/*.archive.test.js`, real Versity container started/removed by `scripts/test-archive.js`).
+
+| Level | Test (file: name) | SW | Issue AC |
+|---|---|---|---|
+| Unit | archive-unit: draft, unapproved, test-in-production and default-less policies are refused | SW-11 | AC3 |
+| Unit | archive-unit: projection keeps only allowlisted metadata and never copies protected revisions or values | SW-1, SW-6 | AC1, AC3 |
+| Unit | archive-unit: batches are bounded, class-homogeneous and stop at unclassified actions | SW-2, SW-11 | AC2, AC3 |
+| Unit | archive-unit: manifests are deterministic, chained and signed; tampering, reordering, gaps and wrong keys are detected | SW-2, SW-3 | AC2 |
+| Unit | archive-unit: hold and disposition cases require an enabled policy, two distinct approvers and exact versions | SW-12 | AC3 |
+| Unit | archive-unit: retry backoff is finite and bounded | SW-8 | AC2 |
+| Integration (real provider) | archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes | SW-9 | AC1 |
+| Integration (provider + SQLite) | archive-provider: append-if-absent replays identical batches and quarantines a conflicting object without overwrite | SW-4, SW-5 | AC1, AC2 |
+| Integration (provider + SQLite + process kill) | archive-provider: a crash after provider ACK and before checkpoint replays without duplicate versions | SW-5 | AC1, AC2 |
+| Integration (provider outage + real HTTP webhook) | archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up | SW-8, SW-7 | AC2 |
+| Integration (SQLite) | archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically | SW-6, SW-7 | AC1, AC2 |
+| Integration (provider) | archive-provider: version-aware verification flags new versions and delete markers and still reads the original | SW-3 | AC2 |
+| Integration (provider) | archive-provider: legal holds and disposition follow approved synthetic cases and provider locks | SW-12 | AC3 |
+| E2E (CLI) | archive-cli: operator archives, verifies and restores into isolated storage after the source is removed | SW-1..5, SW-10 | AC1, AC2 |
+| E2E (CLI) | archive-cli: draft and test-in-production policies are refused before any object is written | SW-11, SW-13 | AC3 |
+| E2E (CLI) | archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets | SW-7, SW-8 | AC2 |

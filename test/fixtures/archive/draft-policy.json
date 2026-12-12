@@ -1,0 +1,24 @@
+{
+  "policyFormat": 1,
+  "policyVersion": "aud-018-draft-2026-12-12",
+  "status": "draft",
+  "environment": "production",
+  "note": "Mirror of the UNAPPROVED proposal in docs/product/02-planning-and-alignment/aud-018-archive-retention-proposal.md. Exists only so tests prove drafts are refused. Placeholder target values; nothing here is approved.",
+  "target": { "provider": "s3", "region": "placeholder-region", "prefix": "vetscribe-audit" },
+  "classes": {
+    "clinical": { "bucket": "placeholder-clinical", "retention": { "mode": "COMPLIANCE", "days": 2557 } },
+    "governance": { "bucket": "placeholder-governance", "retention": { "mode": "COMPLIANCE", "days": 2557 } },
+    "security": { "bucket": "placeholder-security", "retention": { "mode": "COMPLIANCE", "days": 365 } },
+    "operations": { "bucket": "placeholder-operations", "retention": { "mode": "COMPLIANCE", "days": 90 } }
+  },
+  "classification": [
+    { "match": "patient.*", "class": "clinical" },
+    { "match": "visit.*", "class": "clinical" },
+    { "match": "audit.*", "class": "governance" },
+    { "match": "auth.*", "class": "security" }
+  ],
+  "batching": { "maxEvents": 500, "maxBytes": 1048576 },
+  "delivery": { "maxAttempts": 5, "baseDelayMs": 1000, "maxBatchesPerRun": 100, "alertAfterMs": 300000 },
+  "holds": { "enabled": false, "requiredApprovals": 2 },
+  "disposition": { "enabled": false, "requiredApprovals": 2 }
+}
