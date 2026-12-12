@@ -33,3 +33,41 @@ Not run in this lane. Both use the real default store, so readiness and protecte
 - [ ] Reconcile the input shape and health assumptions in clarify.md 1–3 against #15's final validator.
 - [ ] Independent Claude review.
 - Limits: the UI reads only the first 100 rows (no UI paging; public/ is outside ownership). Per-tool disclosure scope inside agent turns is deferred to #17. Approve has no causation link (needs approvalGate). Contact 404 lookups are not recorded. No history/export endpoint (#19).
+
+---
+
+# Follow-up converge (coordinator review of d0c15de)
+
+Commits: 26e032d (UI paging, request_rejected, contact 404, no suppression, per-row intake IDs), c685973 (align rejection reasons with #15's vocabulary). Ownership was extended to public/app.js and lib/intake.js. No storage-lane files were changed.
+
+## RED before the fixes
+- evidence/followup-red.log at d0c15de:
+  - `node --test test/ui-paging.test.js test/http-audit-unit.test.js test/http-disclosure.test.js` → 11 tests, 7 pass, 4 fail. Failures: the ui-paging file (public/paging.js missing), U3 (expected 150 denial events, got 60), U4 (inventory has no request_rejected or rejections), H5 (no durable event for 415). H6 passed: it guards existing behavior.
+  - Browser, with QA_CHROME set to Google Chrome: B1 failed with `data-patient-rows="100" data-last-patient="missing"`, the reported defect. B2 failed on the pre-#15 fail-closed 503.
+  - I3 failed: no listAuditEvents before #15.
+- evidence/followup-intake-red.log: `node --test --test-name-pattern="operation ID" test/intake.test.js test/http-disclosure.test.js` → 2 fail. H7 committed 1 of 2 rows (REQUEST_CONFLICT on row 2); U7 hit the same conflict.
+
+## GREEN
+- Lane, no #15, captured at 26e032d before the reason-vocabulary change (evidence/followup-green-focused.log):
+  - focused unit and HTTP tests: 12/12;
+  - browser: 8/10, where B2 and the legacy real-store browser test need #15;
+  - staff-access-audit: 0/5, needs #15.
+- Lane at c685973: `node --test test/ui-paging.test.js test/http-audit-unit.test.js test/http-disclosure.test.js` → 13/13 (including H7). The U7 unit test passed after the intake fix.
+- **Real #15 code**: a throwaway detached worktree at f09b0a4 with this lane merged (merge e4b26b8, scratch only, not committed anywhere). Results are in evidence/scratch-realstore-integration.log:
+  - focused #16, #15 storage-e2e and intake tests: 34/34. I1 held the real SQLite write lock (outage, about 26 s busy timeout). I3 persisted the 415 and the contact 404. The #15 upload-confirm E2E passes.
+  - `npm test`: 178 tests, 178 pass, 0 fail, 0 skipped.
+  - `QA_CHROME=… npm run test:browser`: 10/10, including B2 (105 real patients rendered).
+- Docker (scratch real-store merge, Docker 29.10.1): `npm run test:docker` → 18 tests, 18 pass, 0 fail, 0 skipped (evidence/scratch-realstore-docker.log).
+- Simulation-shim logs (followup-simulation.log, 156/156 and 10/10) predate the intake fix and are superseded by the real-store run.
+- Pre-integration full suite on the lane (followup-pre-integration-full-suite.log, 156 tests, 115 pass, 41 fail) shows only the intended fail-closed 503s. That run predates the intake tests.
+
+## Gaps that genuinely belong to #17 (agent, MCP and workflow tracing ACs)
+1. Per-tool record scope and outcome inside agent turns (lib/tools.js, MCP server). #16 records the turn's intent before any streamed byte.
+2. causationId from the #16 review event into the approved store transaction. This needs lib/approvalGate.js; #17 AC1 links proposal, decision and committed change. The review event already carries the decision identity: action, approval_action target ID, decision, reviewer, requestId.
+3. Background job events (scheduled backup) are still diagnostic.
+
+No other #16 acceptance criterion is deferred.
+
+## Remaining gates
+- [ ] Coordinator integration branch: focused tests, npm test, npm run test:docker, browser.
+- [ ] Independent Claude review.

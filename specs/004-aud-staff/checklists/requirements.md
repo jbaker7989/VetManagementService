@@ -6,5 +6,8 @@
 - [x] Three NEW distinct tests mapped by AC and test level (12 new tests; see tasks.md AC-test map).
 - [x] Expected RED evidenced before code change (evidence/red.log: 9/9 failing for expected reasons).
 - [x] No essential real boundary substituted by mocks/skips (controlled-store tests are labelled HTTP-behavior only; durable evidence is staff-access-audit.test.js on real createStore).
-- [ ] Real-boundary tests green against integrated #15 (pending; green only against uncommitted simulation shim).
+- [x] Real-boundary tests green against real #15 code (Claude scratch merge of f09b0a4; evidence/scratch-realstore-integration.log).
+- [x] UI no longer silently truncates paged lists (B1 RED→GREEN).
+- [x] Every covered denial/rejection durably recorded; no suppression.
+- [ ] Coordinator integration-branch gates (focused, npm test, Docker, browser).
 - [ ] Full integrated and review gates recorded.
