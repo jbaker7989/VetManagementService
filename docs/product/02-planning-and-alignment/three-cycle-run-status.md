@@ -53,7 +53,7 @@ Only eight UNPUBLISHED cycle-three commits were rebased onto the exact CI-fix co
 
 ## Remaining approval and honest limits
 
-The user requested [the archive/retention proposal](aud-018-archive-retention-proposal.md) as a draft. Its S3 target and7-year/1-year/90-day schedule have NOT been approved, and no AWS resources, credentials, long-term production locks or deletion jobs were provisioned.
+The user selected 90-day retention for ALL audit-event classes after reviewing [the proposal](aud-018-archive-retention-proposal.md). This replaces its earlier7-year/1-year durations. The S3 deployment target, retention clock, identities and hold/disposition controls remain draft; no AWS resources, credentials, production locks or deletion jobs were provisioned.
 
 #18 remains OPEN until an actual independent target, scoped identities, retention/hold/disposition policy, key lifecycle controls, alert owner and production isolated-restore proof are approved and verified. The Versity Object Lock fixture proves the software and its configured TEST controls only; it shares this host and is not host-loss-proof. Production activation rejects draft/test policies.
 

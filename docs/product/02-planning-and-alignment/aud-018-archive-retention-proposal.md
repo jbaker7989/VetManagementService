@@ -1,6 +1,6 @@
 # AUD-001 #18 archive and retention proposal
 
-Status: DRAFT FOR APPROVAL — 2026-12-12. The user requested a proposal, not provisioning or policy activation. No cloud resources, credentials, retention locks, holds or deletion jobs have been created. #18 remains open.
+Status: PARTIAL POLICY DECISION — 2026-12-12. The user specified 90-day retention for audit evidence; that duration is approved for all audit-event classes and supersedes the earlier 7-year/1-year proposals. The target, retention clock, identities, hold/disposition controls and deployment remain draft. No cloud resources, credentials, retention locks, holds or deletion jobs have been created. #18 remains open.
 
 Related: [issue18](https://github.com/jbaker7989/VetManagementService/issues/18), [cycle3plan](cycle-3-audit-development-plan.md), [auditPRD](prd-durable-audit-history.md).
 Assumptions: minimal versioned audit metadata, one clinic per authority volume, occasional investigation/restore, no raw clinical revisions/prompts/documents/contacts in the archive. Event volume, approved jurisdiction/region and AWS accounts are not yet supplied.
@@ -11,19 +11,19 @@ Use S3 general-purpose buckets in a dedicated archive AWS account, separate from
 
 Propose fixed-retention Object Lock in COMPLIANCE mode for approved production classes, with Versioning and bucket-owner-enforced ownership. Compliance-mode retained versions cannot have their retention shortened. Object Lock protects versions; it does not prevent new versions or delete markers, so verification must enumerate versions and reject unexpected duplicates. Governance mode permits privileged bypass and is suitable for a separate synthetic integration sandbox, not proof of the production requirement. [AWS Object Lock behavior](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)
 
-Use separate buckets per retention class with enforced default retention, so the runtime does not choose or weaken retention. Bucket names/account/region remain placeholders until approved. Do not enable long-lived compliance retention merely to test this draft.
+With a uniform 90-day period, one bucket per approved environment/region with clinic/class prefixes can enforce the same default without separate retention buckets. Separate buckets remain an isolation option. The runtime cannot choose or weaken retention. Bucket names/account/region remain placeholders until approved; no locks are activated by this document.
 
 An alternative is a managed WORM service already approved by the clinic. It must pass the same real append-only, locked-version, access-separation and isolated-restore tests through the adapter. A local file or container volume does not qualify as the independent target.
 
-## Draft retention schedule
+## User-selected retention duration
 
-These are proposed product settings for discussion, not a determination of veterinary or privacy-law obligations. The clinic owner must validate the schedule for its jurisdictions and contracts before activation.
+The user selected 90 days. Apply this duration to all audit-event classes. This is an audit-metadata decision; clinical records and protected revision payloads have a separate data-retention scope. Deployment and hold/disposition approval are still required before activation.
 
 |Class|Proposed minimum protected period|Included evidence|
 |---|---|---|
-|Clinical accountability|7 years|Clinical changes, proposals/decisions/outcomes, clinical disclosures, exports and linked integration actions|
-|Audit governance|7 years|History access/export, policy changes, holds/releases, disposition approvals, integrity manifests and restore signoffs|
-|Identity and security|1 year|Authentication outcomes, access denials and security-relevant principal/configuration changes|
+|Clinical accountability|90 days|Clinical changes, proposals/decisions/outcomes, clinical disclosures, exports and linked integration actions|
+|Audit governance|90 days|History access/export, policy changes, holds/releases, disposition approvals, integrity manifests and restore signoffs|
+|Identity and security|90 days|Authentication outcomes, access denials and security-relevant principal/configuration changes|
 |Routine operations|90 days|Successful routine heartbeat/backup/delivery diagnostics that are not needed to reconstruct clinical work|
 
 Classification follows the event's purpose. A failed/partial delivery or workflow affecting a clinical record is Clinical accountability, even when emitted by a background job. Unclassified actions stay queued and alert for classification; they never receive the shortest retention silently.
@@ -74,6 +74,6 @@ Collect average event size, events/day/clinic, clinic count, batch sizes and exp
 
 ## Approval record and #18 completion gate
 
-The approval record must name: target provider/account/region/buckets; retention schedule/clock and classification policy version; authorized owner/hold/disposition/security operators; key lifecycle controls; restore/alert targets; budget; sandbox integration target; and approver/date. No field is considered approved by this draft.
+Approved decision: the user selected 90 days for every audit-event class on 2026-12-12. Remaining approval fields: target provider/account/region/buckets; retention clock and classification policy version; authorized owner/hold/disposition/security operators; key lifecycle controls; restore/alert targets; budget; and sandbox integration target. Those fields remain unapproved by this draft.
 
 After approval, Claude implements the adapter/policy/verification/operational tools under cycle3 SDD/TDD. New tests must include unit policy/integrity rules, actual target permission/lock/retry/outage integration and normal CLI isolated archive/restore E2E. A synthetic sandbox proves only its own configured controls; production immutability requires verifying the approved deployment's actual lock, identities, key access and restore. Codex independently executes all required gates, then independent Claude review follows before #18 Done. #20 still owns wider release signoff.

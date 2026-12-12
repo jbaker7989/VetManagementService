@@ -1,14 +1,14 @@
 {
   "policyFormat": 1,
-  "policyVersion": "aud-018-draft-2026-12-12",
+  "policyVersion": "aud-018-draft-90d-2026-12-12",
   "status": "draft",
   "environment": "production",
-  "note": "Mirror of the UNAPPROVED proposal in docs/product/02-planning-and-alignment/aud-018-archive-retention-proposal.md. Exists only so tests prove drafts are refused. Placeholder target values; nothing here is approved.",
+  "note": "The user selected 90-day audit retention. This deployment policy remains DRAFT: target, identities, retention clock and hold/disposition controls are unapproved placeholders. Tests must continue proving drafts are refused.",
   "target": { "provider": "s3", "region": "placeholder-region", "prefix": "vetscribe-audit" },
   "classes": {
-    "clinical": { "bucket": "placeholder-clinical", "retention": { "mode": "COMPLIANCE", "days": 2557 } },
-    "governance": { "bucket": "placeholder-governance", "retention": { "mode": "COMPLIANCE", "days": 2557 } },
-    "security": { "bucket": "placeholder-security", "retention": { "mode": "COMPLIANCE", "days": 365 } },
+    "clinical": { "bucket": "placeholder-clinical", "retention": { "mode": "COMPLIANCE", "days": 90 } },
+    "governance": { "bucket": "placeholder-governance", "retention": { "mode": "COMPLIANCE", "days": 90 } },
+    "security": { "bucket": "placeholder-security", "retention": { "mode": "COMPLIANCE", "days": 90 } },
     "operations": { "bucket": "placeholder-operations", "retention": { "mode": "COMPLIANCE", "days": 90 } }
   },
   "classification": [
