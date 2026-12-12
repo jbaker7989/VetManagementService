@@ -11,6 +11,12 @@
 - [ ] Done evidence, then the independent Claude review/fix gate.
 - [ ] Final report commit/push and upstream SHA verified.
 
+## Review follow-up: leases and delivery claims (contract cycle-2-recovery-and-delivery-contract.md)
+- [x] Interface and state rules pinned in spec.md before tests.
+- [x] RED tests written FIRST in `test/cycle2-lease.test.js` and run (log `docs/product/02-planning-and-alignment/three-cycle-evidence/cycle2-lease-red.log`).
+- [x] Implement the storage lease, fenced writes, MCP heartbeat/recovery, per-source checkpoint and exclusive delivery claim.
+- [x] Focused + full Node GREEN recorded in converge.md; Codex reruns Docker/browser and the integrated gates.
+
 ## AC → named tests
 | Test | Level | AC |
 |---|---|---|

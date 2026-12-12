@@ -33,7 +33,8 @@ import { patientFields, visitFields } from "../../lib/schema.js";
 import { createClinicIdentity } from "../../lib/clinicIdentity.js";
 import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
 import { boundedScope } from "../../lib/auditEvents.js";
-import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor } from "../../lib/workflowAudit.js";
+import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
+import { DEFAULT_RUN_LEASE_MS, leaseMsFrom } from "../../lib/leases.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AGENT_DIR = path.resolve(__dirname, "..");
@@ -67,21 +68,33 @@ function errorResult(err) {
   return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
 }
 
-// The integration itself executes MCP operations; it is also the run's initiator.
-const workflow = createWorkflowAudit({ dataStore: store, executor: actor, diagnostics: (message) => console.error(message) });
+// The integration itself executes MCP operations; it is also the run's initiator. The run holds a
+// persisted lease renewed by a heartbeat, so another process can recover it after a crash (#17).
+const leaseMs = leaseMsFrom(process.env.VET_WORKFLOW_LEASE_MS, DEFAULT_RUN_LEASE_MS);
+const workflow = createWorkflowAudit({ dataStore: store, executor: actor, diagnostics: (message) => console.error(message), leaseMs });
 let mcpRun; // started once the clinic binding has been verified (below)
+let heartbeat;
 
 const inputError = (message) => Object.assign(new Error(message), { status: 400 });
+const leaseLost = () => Object.assign(new Error("Workflow lease lost; reconnect"), { code: "LEASE_FENCED" });
 
 // Durable tool call: start event first, then the operation; an unrecorded failure is recorded here.
 async function traced(tool, fn) {
   // #25: without a configured clinic another process may bind this volume after startup, so the guard
   // runs again before every call (as server.js does); a bound volume is never served anonymously.
   if (!identity.clinicId) await assertClinicConfiguration({ dataStore: store, clinicId: null });
-  const operation = await workflow.toolStart(mcpRun, { tool });
+  if (fencedExit) throw leaseLost();
+  let operation;
+  try {
+    operation = await workflow.toolStart(mcpRun, { tool });
+  } catch (error) {
+    if (error?.code === "LEASE_FENCED") { setImmediate(stopFenced); throw leaseLost(); }
+    throw error;
+  }
   try {
     return await fn(operation);
   } catch (error) {
+    if (error?.code === "LEASE_FENCED") { setImmediate(stopFenced); throw leaseLost(); }
     if (!(error instanceof WorkflowAuditUnavailable) && !error.workflowOutcomeRecorded) {
       await workflow.toolOutcome(mcpRun, operation, { outcome: "failure", reason: reasonFor(error) }).catch(() => {});
     }
@@ -94,6 +107,7 @@ const disclosed = (tool, collection, read, idsOf = (rows) => rows.map((row) => r
 
 const mutationContext = (operation) => ({
   source: "mcp", sessionId, actor, runId: mcpRun.runId, requestId: operation.operationId, causationId: operation.startEventId,
+  lease: mcpRun.lease,
 });
 
 // The mutation is committed with its own event; its returned record is disclosed only after that is durable too.
@@ -102,6 +116,19 @@ const mutated = (tool, collection, write, view = (record) => record) => traced(t
   await workflow.toolOutcome(mcpRun, operation, { scope: boundedScope([record.id], { collection }) });
   return view(record);
 });
+
+// A fenced lease means this run was recovered by another process (this one stalled or lost storage):
+// stop serving at once. Nothing more is written under the terminated run; the client must reconnect.
+let fencedExit;
+function stopFenced() {
+  fencedExit ??= (async () => {
+    clearInterval(heartbeat);
+    console.error("vet-clinic-mcp: workflow lease lost; stopping (lease_expired)");
+    await store.close?.().catch(() => {});
+    process.exit(2);
+  })();
+  return fencedExit;
+}
 
 // Every tool runs through here so each call is audited the same way.
 async function run(tool, args, fn) {
@@ -220,6 +247,10 @@ server.registerTool(
 try {
   await assertClinicConfiguration({ dataStore: store, clinicId: identity.clinicId });
   if (identity.clinicId) await store.bindClinic(identity.clinicId);
+  // Operator restart entry: runs of crashed or stalled MCP connections whose leases expired are closed
+  // by the trusted recovery principal. Live connections keep renewing and are never touched.
+  await recoverExpiredRuns({ dataStore: store, actor: identity.system("recovery") })
+    .catch((error) => console.error(`vet-clinic-mcp: expired run recovery failed (${reasonFor(error)})`));
   mcpRun = await workflow.startRun({ initiator: actor, executor: actor, source: "mcp", runId: sessionId });
 } catch (error) {
   console.error(`vet-clinic-mcp: refusing to start (${reasonFor(error)})`);
@@ -227,9 +258,20 @@ try {
   process.exit(1);
 }
 
+// Heartbeat at a third of the lease: two consecutive failures still leave time before expiry. A busy or
+// briefly unavailable store is retried on the next beat; a fenced lease stops the process.
+heartbeat = setInterval(() => {
+  workflow.renewRun(mcpRun).catch((error) => {
+    if (error?.code === "LEASE_FENCED") stopFenced();
+    else console.error(`vet-clinic-mcp: lease renewal failed (${reasonFor(error)})`);
+  });
+}, Math.max(10, Math.floor(leaseMs / 3)));
+heartbeat.unref();
+
 // The run ends durably when the client disconnects or the process is asked to stop (bounded wait).
 let ending;
 function endRunAndExit(reason) {
+  clearInterval(heartbeat);
   ending ??= Promise.race([
     workflow.endRun(mcpRun, { outcome: "success", ...(reason ? { reason } : {}) }).catch(() => console.error("vet-clinic-mcp: run end not recorded")),
     new Promise((resolve) => setTimeout(resolve, 2000).unref()),

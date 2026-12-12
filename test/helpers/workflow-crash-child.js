@@ -1,6 +1,7 @@
 // Real separate process for #17 crash/restart tests. It opens the clinic store, starts an agent run,
 // leaves a proposal pending and begins an external delivery attempt, then SIGKILLs itself in the
-// middle of the side effect, so no terminal or outcome event can be written by this process.
+// middle of the side effect, so no terminal or outcome event can be written by this process. Its delivery
+// claim uses a short injected lease (200 ms) so recovery may declare the outcome unknown soon after.
 // Usage: node workflow-crash-child.js <dataDir>
 import path from "node:path";
 import { createStore } from "../../lib/store.js";
@@ -25,7 +26,7 @@ const transport = createSyntheticTransport({
   // The side effect happens, then the process dies before it can record the outcome.
   onSend: ({ recipientId }) => { if (recipientId === "r-2") process.kill(process.pid, "SIGKILL"); },
 });
-const outbox = createDeliveryOutbox({ dataStore: store, actor: { type: "system", id: "delivery", clinicId: null, role: "service" }, transports: { synthetic: transport } });
+const outbox = createDeliveryOutbox({ dataStore: store, actor: { type: "system", id: "delivery", clinicId: null, role: "service" }, transports: { synthetic: transport }, leaseMs: 200 });
 process.stdout.write(`${JSON.stringify({ runId: run.runId, proposalId: pending.id })}\n`);
 await outbox.deliver({ operationId: "notify-crash-1", channel: "synthetic", recipientIds: ["r-1", "r-2"], runId: run.runId, initiator, causationId: operation.startEventId });
 process.stdout.write("unreachable\n");

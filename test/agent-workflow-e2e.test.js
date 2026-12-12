@@ -253,7 +253,7 @@ test("17 e2e AC2/AC3: the real server process records restart recovery, schedule
   const port = await freePort();
   const server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: temp.directory,
-    env: { ...cleanEnv(), VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), BACKUP_INTERVAL_MS: "150", SHUTDOWN_TIMEOUT_MS: "5000" },
+    env: { ...cleanEnv(), VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), BACKUP_INTERVAL_MS: "150", SHUTDOWN_TIMEOUT_MS: "5000", VET_RECOVERY_INTERVAL_MS: "100" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
@@ -267,6 +267,8 @@ test("17 e2e AC2/AC3: the real server process records restart recovery, schedule
   t.after(() => reader.close());
   const list = () => reader.listAuditEvents({ limit: 10000 });
   await waitFor(async () => byAction(await list(), "system.snapshot").length >= 1 && byAction(await list(), WORKFLOW_ACTIONS.recovery).length >= 1, "scheduled snapshot and recovery");
+  // The crashed delivery claim is declared unknown by the periodic sweep once its lease has expired.
+  await waitFor(async () => byAction(await list(), "delivery.outcome").some((event) => event.target.id === "notify-crash-1"), "unknown delivery outcome");
   server.kill("SIGTERM");
   const exit = await exited;
   assert.equal(exit.code, 0, output);

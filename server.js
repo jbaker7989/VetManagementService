@@ -23,7 +23,7 @@ import { createVeterinarianRoster } from "./lib/veterinarians.js";
 import { createClinicIdentity } from "./lib/clinicIdentity.js";
 import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
 import { createStaffOidc } from "./lib/staffOidc.js";
-import { agentExecutor, createWorkflowAudit, reasonFor, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
+import { agentExecutor, createWorkflowAudit, reasonFor, recoverExpiredRuns, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
 import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
 import { registerAuditHistoryRoutes } from "./lib/auditHistory.js";
 
@@ -596,6 +596,7 @@ export function createApp({
 export function start({
   snapshotIntervalMs = Number(process.env.BACKUP_INTERVAL_MS) || 60 * 60 * 1000,
   shutdownTimeoutMs = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10 * 1000,
+  recoveryIntervalMs = Number(process.env.VET_RECOVERY_INTERVAL_MS) || 60 * 1000,
 } = {}) {
   const port = resolveListenPort();
   const host = resolveListenHost();
@@ -634,14 +635,24 @@ export function start({
   };
   // Restart recovery: close runs/proposals and resolve delivery attempts a previous server process left open.
   const recoveryActor = identity.system("recovery");
+  const sweepExpired = async () => {
+    await app.locals.ensureClinicBinding();
+    await recoverExpiredRuns({ dataStore: store, actor: recoveryActor });
+    await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
+  };
   const recovered = (async () => {
     await app.locals.ensureClinicBinding();
     await recoverInterruptedWorkflows({
       dataStore: store, actor: recoveryActor, sources: ["chat", "intake"], diagnostics: logError,
       isLive: (work) => app.locals.isWorkflowLive(work) || Boolean(work.runId && agentWorkflow.isActiveRun(work.runId)),
     });
-    await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
+    await sweepExpired();
   })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
+  // Lease-based recovery repeats: runs of crashed/stalled MCP connections and delivery attempts are only
+  // recoverable once their persisted leases expire, which may be after this server started.
+  setInterval(() => {
+    sweepExpired().catch((error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`));
+  }, recoveryIntervalMs).unref();
   const server = app.listen(port, host, () => {
     const address = server.address();
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;

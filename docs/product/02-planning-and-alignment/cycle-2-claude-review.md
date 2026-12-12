@@ -42,3 +42,41 @@ RED run: `node --test test/cycle2-review.test.js` → 0/6 pass. Log: `three-cycl
 - **#17: reopen.** It has fixes C2R-17-1/2/3/4/5 and the open MCP SIGKILL recovery gap. The cross-process delivery claim is a residual. Rerun the focused tests, `npm test`, Docker and browser.
 - **#25: reopen** for C2R-25-1 (MCP binding re-check, fixed). Rerun the #25 tests and MCP e2e.
 - **#19: stays Done.** It has no defect, but rerun it because `server.js` changed.
+
+## Follow-up: MCP crash recovery and the exclusive delivery claim (contract `0877475`)
+Base `0877475`, which integrates `28ada72` as `a92b415`. The two gaps above that this review could not waive are now implemented to `cycle-2-recovery-and-delivery-contract.md`. The interface and state rules are pinned in `specs/006-aud-workflows/spec.md`, and the AC map, RED/GREEN results and limits are in `converge.md`.
+
+What changed:
+- **Storage (additive):** a `leases(kind, lease_key, owner, fence, expires_at, state)` table, with `lease_schema_version` 1. The port gains `getLease`, `putLease` and `listLeases`. `store.leaseTransaction` combines lease state and audit appends in one `BEGIN IMMEDIATE` transaction. `appendAuditEvent(input, {lease})` and mutations with `context.lease` are fenced inside the same transaction. Lease errors are `LEASE_HELD`, `LEASE_FENCED` and `LEASE_INVALID`, all with generic messages.
+- **MCP:**
+  - Each stdio connection's run holds a 30 s lease, with a heartbeat every TTL/3.
+  - A fenced process returns a generic error and exits with code 2. It never writes under a recovered run.
+  - MCP startup and the web server (at start and every `VET_RECOVERY_INTERVAL_MS`) call `recoverExpiredRuns`. It atomically claims an expired lease and records one `run_end` (`failure`, `lease_expired`) as `system/recovery`.
+  - Recovery decisions never use a local PID.
+- **Recovery progress** is keyed per source set (`workflow_recovery` target id `chat.intake`). MCP recovery uses leases and does not depend on any scan checkpoint.
+- **Delivery:**
+  - `deliver` takes the claim in one transaction: intent, the live-claim check, unknown outcomes for a dead owner's open attempts, the lease acquisition and the attempt.
+  - Losing processes return `in_progress` without calling the transport.
+  - The owner renews before each recipient. It records the outcome and releases the lease together, and stops (reporting `unknown`) if fenced.
+  - `recoverUnknown` never marks a live claim.
+
+RED: `test/cycle2-lease.test.js` 0/6 (`three-cycle-evidence/cycle2-lease-red.log`). It reproduced four real processes each sending every recipient twice.
+GREEN on the commit that adds this section:
+- Focused: 47/47 (`cycle2-lease-focused.log`).
+- `npm test`: 242/242, 0 skipped (`cycle2-lease-npm-test.log`).
+- Lease tests: 3 repeated runs, 6/6 each (`cycle2-lease-repeat.log`).
+- Browser: 10/10 (`cycle2-lease-browser.log`).
+- Docker: 18/18, 0 skipped (`cycle2-lease-docker.log`).
+
+All six earlier review regressions (C2R-*) stay green. Two of them, and two earlier #17 tests, now wait for the injected 200 ms delivery lease before expecting `unknown`, as the contract requires.
+
+Remaining honest risks:
+- Leases assume one host clock per volume.
+- Delivery is not exactly-once: a crash after the provider accepted a message causes a keyed resend.
+- The outbox still has no production caller or real transport.
+- MCP runs started before this change have no lease and are not auto-recovered.
+- `recoverUnknown` scans all delivery events, uncapped.
+- One web server per volume is still assumed for chat/intake liveness.
+
+Reopen mapping: **#17** has the full contract implemented, so it needs a Codex rerun before it can be marked Done. **#25** is unchanged since `28ada72`; rerun its MCP guard E2E because the MCP server changed. **#19**: no change.
+Process note: running the gates with npm 12 adds an `allowScripts` block to `package.json` (esbuild, fsevents, protobufjs, @google/genai). That tool side effect is not part of this change and was left out of the commit. An identical uncommitted modification from the earlier gate run was discarded when the worktree was reset to `0877475`. The coordinator should decide whether to commit it deliberately.

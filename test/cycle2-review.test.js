@@ -198,6 +198,8 @@ test("C2R-17-5 integration (real SIGKILL + SQLite): after restart recovery the c
   const keys = new Set();
   const transport = createSyntheticTransport();
   const outbox = createDeliveryOutbox({ dataStore: reader, actor: delivery, transports: { synthetic: transport } });
+  assert.equal(await outbox.recoverUnknown({ actor: recoveryActor }), 0, "the dead owner's claim is still unexpired: nothing is declared yet");
+  await sleep(250); // the crashed process's 200 ms delivery lease expires
   assert.equal(await outbox.recoverUnknown({ actor: recoveryActor }), 1);
   const history = await outbox.history("notify-crash-1");
   const plan = planDelivery({ intent: { recipientIds: ["r-1", "r-2"] }, ...history });
