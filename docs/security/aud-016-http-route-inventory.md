@@ -43,6 +43,8 @@ API denial paths (all `/api/*`): `request_guard` (403: host, origin, headers or 
 | POST | /api/actions/:id/reject | api | – (session) | staff review | `approval_reject` before effect (503 leaves the action pending); failure outcome |
 | POST | /api/upload | api | upload | disclosure | `intake_preview` scope = matched existing patient IDs plus counts; free text: `agent_turn` (contentChars) |
 | POST | /api/upload/confirm | api | upload | mutation | store transaction per row (`<requestId>:row-<n>`, causation = requestId); unknown pending intake is a `request_rejected` 404 |
+| GET | /api/audit/history | api | audit-read (staff: admin only) | disclosure, sequence-cursor paged (#19) | `audit_history_read` scope = returned event IDs, `filter` names, `page` progress; denied `audit_history_read` for non-admin/anonymous |
+| GET | /api/audit/export | api | audit-export (staff: admin only) | disclosure, JSON/CSV attachment (#19) | `audit_history_export` scope = exported event IDs (bounded to 100 + count), `format`; over-limit `request_rejected` 413 |
 | ANY | /api/* (unregistered) | api | – | none | `request_rejected` 404 |
 
 Static assets under `public/` contain no clinic records.

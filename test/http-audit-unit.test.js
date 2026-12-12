@@ -147,7 +147,7 @@ test("AUD-016 unit: every registered HTTP route is in the documented route inven
   assert.ok(ROUTE_INVENTORY.some((entry) => entry.path === "/api/*" && entry.denials.includes("request_rejected")), "unknown API routes are inventoried");
   const protectedReads = ROUTE_INVENTORY.filter((entry) => entry.kind === "disclosure").map((entry) => `${entry.method} ${entry.path}`).sort();
   assert.deepEqual(protectedReads, [
-    "GET /api/actions", "GET /api/patients", "GET /api/patients/:id/contact", "GET /api/veterinarians", "GET /api/visits",
+    "GET /api/actions", "GET /api/audit/export", "GET /api/audit/history", "GET /api/patients", "GET /api/patients/:id/contact", "GET /api/veterinarians", "GET /api/visits",
     "POST /api/chat", "POST /api/upload",
   ]);
 });

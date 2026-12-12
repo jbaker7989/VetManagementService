@@ -1,0 +1,40 @@
+✔ AUD-019 unit: history filters are strictly validated and tenant selectors or repeated parameters are refused (2.139584ms)
+✔ AUD-019 unit: cursors bind position, upper watermark, filter fingerprint and clinic and never grant authority (0.606584ms)
+✔ AUD-019 unit: only staff admins or machines with the explicit audit scope may read or export tenant history (0.213417ms)
+✔ AUD-019 unit: CSV cells are always quoted and spreadsheet formulas are neutralized (0.403125ms)
+✖ AUD-019 unit: bounded scans stop at the upper watermark and return progress even when nothing matches (0.631458ms)
+✔ AUD-019 unit: filters match time, action, record, any principal and outcome inside the bound clinic only (0.074959ms)
+✔ AUD-019 unit: projection shows initiator, executor and reviewer, unknown and legacy provenance, and no protected revision (0.162917ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43.020583
+
+✖ failing tests:
+
+test at test/audit-history-unit.test.js:127:1
+✖ AUD-019 unit: bounded scans stop at the upper watermark and return progress even when nothing matches (0.631458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   complete: true,
+  +   position: 5
+  -   complete: false,
+  -   position: 2
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/test/audit-history-unit.test.js:146:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { position: 5, complete: true },
+    expected: { position: 2, complete: false },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -193,7 +193,9 @@ the encoded token:
 ```
 
 Supported permissions are `read` (patient and visit summaries and veterinarian
-roster), `contact`, `chat`, `upload`, and `assignment`. The session
+roster), `contact`, `chat`, `upload`, `assignment`, and the tenant audit-history
+scopes `audit-read` (search `/api/audit/history`) and `audit-export` (`/api/audit/export`);
+no other permission implies an audit scope (see `docs/security/aud-019-audit-history.md`). The session
 endpoint is available to clients with chat or upload permission. Agent proposals
 from integrations appear in the clinic's browser review queue. Machine credentials
 cannot approve or reject agent proposals. Keep browser review routes behind the

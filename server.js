@@ -25,6 +25,7 @@ import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
 import { createStaffOidc } from "./lib/staffOidc.js";
 import { agentExecutor, createWorkflowAudit, reasonFor, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
 import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
+import { registerAuditHistoryRoutes } from "./lib/auditHistory.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -565,6 +566,9 @@ export function createApp({
       res.end();
     }
   });
+
+  // --- Tenant audit history and export (#19): admin or explicit audit scopes, self-audited before bytes ---
+  registerAuditHistoryRoutes({ get, dataStore, record, recordDenial, eventFor, rejectRequest, unavailable });
 
   // Unknown API routes are refused (and recorded) rather than falling through to static files.
   api.use((_req, res) => rejectRequest(res, 404, { error: "Not found" }, "not_found"));
