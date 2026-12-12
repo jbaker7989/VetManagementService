@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 
-import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store } from "./lib/agentSession.js";
+import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, workflow as agentWorkflow } from "./lib/agentSession.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
@@ -23,6 +23,8 @@ import { createVeterinarianRoster } from "./lib/veterinarians.js";
 import { createClinicIdentity } from "./lib/clinicIdentity.js";
 import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
 import { createStaffOidc } from "./lib/staffOidc.js";
+import { agentExecutor, createWorkflowAudit, reasonFor, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
+import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -54,6 +56,7 @@ export function createApp({
   limits = DEFAULT_LIMITS,
   veterinarians = createVeterinarianRoster(),
   allowLoopbackOIDCForTests = false,
+  workflow,
 } = {}) {
   const app = express();
   const api = express.Router();
@@ -161,9 +164,38 @@ export function createApp({
   const activeSession = requireSession(sessions.touch);
   const knownSession = requireSession(sessions.has);
 
+  // #17: each agent turn is a durable workflow run executed by the agent principal for the trusted
+  // initiator, caused by the turn's own durable HTTP event. Tool calls inside it are traced by the session tools.
+  const turnWorkflow = workflow ?? createWorkflowAudit({
+    dataStore, executor: agentExecutor(identity.clinicId), beforeAppend: ensureClinicBinding, diagnostics: logError,
+  });
+  const startTurnRun = async (res, source, turnEvent) => {
+    try {
+      return await turnWorkflow.startRun({ initiator: actorFor(res), source, causationId: turnEvent.eventId });
+    } catch {
+      return null;
+    }
+  };
+  // Runs one turn inside its workflow run and always records how the run ended (never throws for audit).
+  async function runTurn(run, getTurnSession, prompt, send, audited) {
+    const stats = { toolCalls: 0 };
+    let outcome = "success";
+    let reason;
+    try {
+      await streamTurn(await getTurnSession(), prompt, send, audited, stats);
+    } catch (err) {
+      outcome = "failure";
+      reason = err.code === "TOOL_LIMIT" ? "tool_limit" : "agent_error";
+      throw err;
+    } finally {
+      await turnWorkflow.endRun(run, { outcome, ...(reason ? { reason } : {}), toolCount: stats.toolCalls })
+        .catch((error) => logError(`workflow: run end not recorded (${reasonFor(error)})`));
+    }
+  }
+
   // Streams one agent turn: scrubs text, audits tool calls, and aborts the
   // turn once it uses more tools than allowed.
-  async function streamTurn(session, prompt, send, audited) {
+  async function streamTurn(session, prompt, send, audited, stats = {}) {
     const scrubber = createStreamScrubber();
     const sendText = (delta) => delta && send({ type: "text", delta });
     let toolCalls = 0;
@@ -174,7 +206,8 @@ export function createApp({
       } else if (event.type === "tool_execution_start") {
         audit.toolCall({ tool: event.toolName, args: event.args, ...audited });
         send({ type: "tool_start", toolName: event.toolName });
-        if (++toolCalls === limits.maxToolCallsPerTurn + 1) session.abort();
+        stats.toolCalls = ++toolCalls;
+        if (toolCalls === limits.maxToolCallsPerTurn + 1) session.abort();
       } else if (event.type === "tool_execution_end") {
         send({ type: "tool_end", toolName: event.toolName, isError: event.isError });
       }
@@ -189,7 +222,9 @@ export function createApp({
       unsubscribe();
     }
     sendText(scrubber.flush());
-    if (tooManyToolCalls()) throw new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`);
+    if (tooManyToolCalls()) {
+      throw Object.assign(new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`), { code: "TOOL_LIMIT" });
+    }
   }
 
   app.use((_req, res, next) => { res.locals.requestId = randomUUID(); next(); });
@@ -362,18 +397,23 @@ export function createApp({
     }
 
     // The agent turn can disclose clinic data in streamed text, so its intent is durable before any byte.
-    if (!await record(eventFor(res, {
+    const turnEvent = await record(eventFor(res, {
       action: "agent_turn", outcome: "success", target: { type: "agent_session" }, metadata: { source: "chat", messageChars: message.length },
-    }))) return unavailable(res);
+    }));
+    if (!turnEvent) return unavailable(res);
+    const run = await startTurnRun(res, "chat", turnEvent);
+    if (!run) return unavailable(res);
 
     const send = openStream(res, sessionId);
     const audited = { sessionId, ip: req.ip, source: "chat", actor: res.locals.actor };
     audit.screenText({ text: message, ...audited });
 
     try {
-      const session = await getSession(sessionId, "chat", res.locals.actor);
-      send({ type: "session", sessionId });
-      await streamTurn(session, message, send, audited);
+      await runTurn(run, async () => {
+        const session = await getSession(sessionId, "chat", res.locals.actor, run);
+        send({ type: "session", sessionId });
+        return session;
+      }, message, send, audited);
       send({ type: "done" });
     } catch (err) {
       send({ type: "error", message: err.message });
@@ -392,9 +432,13 @@ export function createApp({
     post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
       const { sessionId } = req.body;
       const notFound = () => res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
-      const review = { action: `approval_${decision}`, target: { type: "approval_action", id: req.params.id }, metadata: { decision } };
       const proposalSession = approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
       if (!proposalSession) return notFound();
+      // #17: the decision joins the proposal's workflow run (trusted, from the gate, never from the request).
+      const runId = approvals.describe?.(req.params.id)?.runId;
+      const review = {
+        action: `approval_${decision}`, target: { type: "approval_action", id: req.params.id }, ...(runId ? { runId } : {}), metadata: { decision },
+      };
       // The staff decision is durable before it takes effect; an approved change's own
       // success event is written by the store transaction with the reviewer attached.
       const decided = await record(eventFor(res, { ...review, outcome: "success" }));
@@ -407,7 +451,11 @@ export function createApp({
       });
       let found;
       try {
-        found = await approvals[decision](proposalSession, req.params.id, res.locals.actor);
+        // The decision event causes the terminal outcome and any committed change.
+        found = await approvals[decision](proposalSession, req.params.id, res.locals.actor, {
+          requestId: res.locals.requestId, causationId: decided.eventId,
+        });
+        if (found) await approvals.whenSettled?.(req.params.id);
       } catch {
         await applyFailed("error");
         return internalError(res);
@@ -464,10 +512,17 @@ export function createApp({
         },
       });
       if (!committed) return unavailable(res);
-    } else if (!await record(eventFor(res, {
-      action: "agent_turn", outcome: "success", target: { type: "agent_session" },
-      metadata: { source: "intake", format: "text", contentChars: upload.text.length },
-    }))) return unavailable(res);
+    }
+    let intakeRun;
+    if (!plan) {
+      const turnEvent = await record(eventFor(res, {
+        action: "agent_turn", outcome: "success", target: { type: "agent_session" },
+        metadata: { source: "intake", format: "text", contentChars: upload.text.length },
+      }));
+      if (!turnEvent) return unavailable(res);
+      intakeRun = await startTurnRun(res, "intake", turnEvent);
+      if (!intakeRun) return unavailable(res);
+    }
 
     const send = openStream(res, sessionId);
 
@@ -478,10 +533,9 @@ export function createApp({
         send({ type: "parsed", count: upload.records.length });
         send({ type: "preview", pendingId, ...previewIntake(plan) });
       } else {
-        const session = await getSession(sessionId, "intake", res.locals.actor);
         const audited = { sessionId, ip: req.ip, source: "intake", actor: res.locals.actor };
         audit.screenText({ text: upload.text, ...audited });
-        await streamTurn(session, buildTextIntakePrompt(upload.text), send, audited);
+        await runTurn(intakeRun, () => getSession(sessionId, "intake", res.locals.actor, intakeRun), buildTextIntakePrompt(upload.text), send, audited);
       }
       send({ type: "done" });
     } catch (err) {
@@ -526,6 +580,8 @@ export function createApp({
     res.status(status).json(body);
   });
 
+  // #17 background hooks (start()) verify the clinic binding through the same guard before writing evidence.
+  app.locals.ensureClinicBinding = ensureClinicBinding;
   return app;
 }
 
@@ -538,18 +594,46 @@ export function start({
   assertSafeAgentSettings();
   let draining = false;
   const audit = createAudit();
-  const systemActor = createClinicIdentity(process.env).system("backup");
-  const snapshot = async () => {
+  const identity = createClinicIdentity(process.env);
+  const systemActor = identity.system("backup");
+  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining });
+  // #17: background work is durable evidence under configured system principals (never stdout-only).
+  const recordSystem = async (input) => {
+    try {
+      await app.locals.ensureClinicBinding();
+      await store.appendAuditEvent(input);
+    } catch (error) {
+      logError(`audit: ${input.action} not recorded (${reasonFor(error)})`);
+    }
+  };
+  const snapshot = async (trigger = "scheduled") => {
     try {
       const result = await store.snapshot();
       audit.systemEvent({ action: "scheduled_backup", outcome: "success", actor: systemActor });
+      await recordSystem({
+        action: "system.snapshot", outcome: "success", actor: systemActor, target: { type: "snapshot", ...(result ? { id: result } : {}) },
+        metadata: { source: "system", trigger, recordCount: result ? 1 : 0 },
+      });
       return result;
     } catch (error) {
       audit.systemEvent({ action: "scheduled_backup", outcome: "failure", actor: systemActor });
+      await recordSystem({
+        action: "system.snapshot", outcome: "failure", actor: systemActor, target: { type: "snapshot" },
+        metadata: { source: "system", trigger, reason: "storage_unavailable" },
+      });
       throw error;
     }
   };
-  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining });
+  // Restart recovery: close runs/proposals and resolve delivery attempts a previous server process left open.
+  const recoveryActor = identity.system("recovery");
+  const recovered = (async () => {
+    await app.locals.ensureClinicBinding();
+    await recoverInterruptedWorkflows({
+      dataStore: store, actor: recoveryActor, sources: ["chat", "intake"], diagnostics: logError,
+      isLive: ({ runId, proposalId }) => Boolean((runId && agentWorkflow.isActiveRun(runId)) || (proposalId && approvalGate.describe(proposalId))),
+    });
+    await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
+  })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
   const server = app.listen(port, host, () => {
     const address = server.address();
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
@@ -560,7 +644,18 @@ export function start({
     logError(`Could not listen on configured HOST and PORT ${port}: ${err.code ?? "listener error"}`);
     process.exitCode = 1;
   });
-  installShutdown(server, { snapshot, timeoutMs: shutdownTimeoutMs, onDrain: () => { draining = true; } });
+  installShutdown(server, {
+    // Pending proposals are cancelled durably at once so in-flight agent turns can finish before close.
+    snapshot: async () => {
+      await recovered;
+      return snapshot("shutdown");
+    },
+    timeoutMs: shutdownTimeoutMs,
+    onDrain: () => {
+      draining = true;
+      approvalGate.cancelAll({ reason: "shutdown" }).catch((error) => logError(`shutdown: pending approvals not cancelled (${reasonFor(error)})`));
+    },
+  });
   return server;
 }
 

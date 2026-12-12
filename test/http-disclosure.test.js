@@ -119,7 +119,8 @@ test("AUD-016 http: every disclosure route fails closed with a generic 503 when 
   }
   assert.deepEqual(app.prompts, [], "no agent turn starts without its durable intent event");
   assert.equal(app.approvals.listForStaff(app.sessionId, () => false).length, 1, "the pending action is untouched");
-  assert.equal(app.dataStore.events.length, 0);
+  // #17: the proposal itself is durable before the outage; nothing at all is recorded during it.
+  assert.deepEqual(app.dataStore.events.map(({ action }) => action), ["workflow.proposal"]);
   assert.equal((await app.fetchApi("/readyz")).status, 503);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(unhandled, []);

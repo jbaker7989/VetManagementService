@@ -80,7 +80,8 @@ test("AUD-001 integration carries the initiator and approving staff into the per
   assert.equal(await gate.approve("session", action.id, reviewer), true);
   await pending;
   const changes = (await readFile(path.join(path.dirname(temp.patientsPath), "backups/changes.jsonl"), "utf8")).trim().split("\n").map(JSON.parse);
-  assert.deepEqual(changes[0].actor, initiator);
+  // #17 (cycle-2 contract): the stable agent principal executes approved changes; initiator and reviewer stay separate.
+  assert.deepEqual(changes[0].actor, { type: "system", id: "agent", clinicId: null, role: "service" });
   assert.deepEqual(changes[0].initiator, initiator);
   assert.deepEqual(changes[0].reviewer, reviewer);
 });

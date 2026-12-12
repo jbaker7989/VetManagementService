@@ -1,0 +1,14 @@
+# lane-only (no #25 module): npm test; v24.20.0
+✖ 17 e2e AC2: the real MCP SDK stdio server durably records its run, disclosures and mutations while stdout carries only protocol frames (84.357917ms)
+✖ AUD-001 integration attributes MCP stdio calls to its configured integration identity (99.663667ms)
+ℹ cancelled 0
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ duration_ms 29105.190458
+ℹ fail 2
+✖ failing tests:
+ℹ pass 208
+ℹ skipped 0
+ℹ suites 0
+ℹ tests 210
+ℹ todo 0
+# failing MCP spawns: ERR_MODULE_NOT_FOUND lib/clinicBindingGuard.js (true #25 integration dependency)
