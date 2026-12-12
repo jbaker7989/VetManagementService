@@ -1,8 +1,12 @@
 # Checklist #21
 
 - [x] ACs and test matrix planned.
-- [x] Ownership, rollback, identity, resource and operational gates documented.
-- [ ] Actual prerequisites approved/available.
-- [ ] >=3new distinct tests written FIRST and RED evidenced.
+- [x] Ownership, rollback, identity, resource and operational gates documented (plan.md).
+- [x] Interfaces pinned before code (plan.md "Pinned interfaces").
+- [x] Prerequisites: cycle 2 gate passed (be1e3b3); minimal classification approved by parent. No retention approval needed for #21.
+- [x] Every requirement is testable and value-free (spec.md A1-C4, R1-R3).
+- [x] No requirement depends on mocks for SQLite, files, HTTP or the CLI.
+- [x] Synthetic fixtures only; no real clinic data, network calls, keys or cloud resources.
+- [ ] >=3 new distinct tests written FIRST and RED evidenced (see tasks.md).
 - [ ] Full ACs implemented and actual boundaries green.
 - [ ] Independent Codex and Claude review completion evidence.
