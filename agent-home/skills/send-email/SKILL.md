@@ -28,3 +28,4 @@ Sends an email to a pet owner on behalf of the clinic. Use this after key events
 
 - Never include another owner's or patient's data in an email.
 - Keep tone professional and concise; this is a clinic communication, not a marketing message.
+- Receipts list every cost line. If the visit has an `office-charge` cost line, list it as its own line item (e.g. "Office charge (10% of veterinarian fee)"). Never fold it into the vet fee or another item. It is not taxable.

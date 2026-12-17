@@ -199,7 +199,8 @@ server.registerTool(
     description:
       "Create a new visit, or update an existing one by passing its id. Omit id to create a new visit " +
       "(intake). treatmentLog/medications entries you pass are APPENDED to the existing log, never replacing it. " +
-      "costs, if passed, REPLACES the full cost list and totalCost is recomputed automatically.",
+      "costs, if passed, REPLACES the full cost list; every line needs a type. The server adds the office " +
+      "charge (a percentage of the 'vet-fee' lines) and recomputes totalCost automatically.",
     inputSchema: visitFields,
   },
   async (params) => run("upsert_visit", params, () =>
