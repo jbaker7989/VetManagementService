@@ -69,7 +69,7 @@ function stepRun(source, id) {
 test("Story 4: CI triggers and required check names match the runbook", async () => {
   const ci = workflows.ci;
   const triggers = section(ci, "on");
-  assert.match(triggers, /^  pull_request:\n    branches: \[main, feat\/office-charge\]/m);
+  assert.match(triggers, /^  pull_request:\n    branches: \[main\]/m);
   assert.match(triggers, /^  workflow_call:/m);
   assert.doesNotMatch(triggers, /^  push:/m);
   assert.deepEqual(jobNames(ci).sort(), ["docker", "eval", "test"]);
