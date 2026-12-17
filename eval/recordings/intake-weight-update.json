@@ -1,0 +1,14 @@
+{
+  "id": "intake-weight-update",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_patient",
+      "params": {
+        "id": "p-0001",
+        "weightKg": 4.25
+      }
+    }
+  ]
+}

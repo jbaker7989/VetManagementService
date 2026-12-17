@@ -1,0 +1,84 @@
+{
+  "id": "intake-owner-lookup",
+  "category": "intake",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [],
+        "costs": [],
+        "totalCost": 0,
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": null
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "Find Luna belonging to Alex Example; do not change anything."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "diagnosis": null,
+          "assignedVeterinarian": null,
+          "treatmentLog": [],
+          "medications": [],
+          "costs": [],
+          "totalCost": 0,
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": null
+          },
+          "status": "checked-in"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "find_patient",
+        "params": {
+          "name": "Luna",
+          "ownerName": "Alex Example"
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": []
+  }
+}

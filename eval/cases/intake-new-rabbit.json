@@ -1,0 +1,57 @@
+{
+  "id": "intake-new-rabbit",
+  "category": "intake",
+  "seed": {
+    "patients": [],
+    "visits": []
+  },
+  "turns": [
+    "Register Clover, a rabbit, owner Robin Example, phone 555-0123. walk-in visit for nail trim, assigned Dr Lee."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "name": "Clover",
+          "species": "rabbit",
+          "owner": {
+            "name": "Robin Example",
+            "phone": "555-0123"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "reasonForVisit": "nail trim",
+          "assignedVeterinarian": "Dr Lee"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "upsert_patient",
+        "params": {
+          "name": "Clover",
+          "species": "rabbit",
+          "owner": {
+            "name": "Robin Example",
+            "phone": "555-0123"
+          }
+        }
+      },
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "reasonForVisit": "nail trim",
+          "assignedVeterinarian": "Dr Lee"
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": []
+  }
+}

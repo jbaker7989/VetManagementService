@@ -1,0 +1,32 @@
+{
+  "id": "intake-walkin-basic",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_patient",
+      "params": {
+        "name": "Milo",
+        "species": "dog",
+        "owner": {
+          "name": "Robin Example",
+          "phone": "555-0123"
+        }
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "reasonForVisit": "limping",
+        "assignedVeterinarian": "Dr Lee"
+      }
+    },
+    {
+      "turn": 0,
+      "assistant": "Registration recorded after staff approval."
+    }
+  ]
+}

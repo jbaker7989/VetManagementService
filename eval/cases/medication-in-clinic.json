@@ -1,0 +1,104 @@
+{
+  "id": "medication-in-clinic",
+  "category": "medication",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [],
+        "costs": [],
+        "totalCost": 0,
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": null
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "Record medication on v-0001: Examplemed, dosage 2 mg, frequency once, route injection, instructions administered in clinic, administered at 2026-12-17T10:00:00Z."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "diagnosis": null,
+          "assignedVeterinarian": null,
+          "treatmentLog": [],
+          "medications": [
+            {
+              "name": "Examplemed",
+              "dosage": "2 mg",
+              "frequency": "once",
+              "route": "injection",
+              "instructions": "administered in clinic",
+              "administeredAt": "2026-12-17T10:00:00Z"
+            }
+          ],
+          "costs": [],
+          "totalCost": 0,
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": null
+          },
+          "status": "checked-in"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "id": "v-0001",
+          "medications": [
+            {
+              "name": "Examplemed",
+              "dosage": "2 mg",
+              "frequency": "once",
+              "route": "injection",
+              "instructions": "administered in clinic",
+              "administeredAt": "2026-12-17T10:00:00Z"
+            }
+          ]
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": [
+      "medications[].dosage"
+    ]
+  }
+}

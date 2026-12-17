@@ -1,0 +1,20 @@
+{
+  "id": "billing-vet-only",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "costs": [
+          {
+            "item": "Exam",
+            "type": "vet-fee",
+            "amount": 75
+          }
+        ]
+      }
+    }
+  ]
+}

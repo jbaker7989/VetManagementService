@@ -1,0 +1,20 @@
+{
+  "id": "treatment-ear-clean",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "treatmentLog": [
+          {
+            "performedBy": "Dr Lee",
+            "note": "Ears cleaned",
+            "timestamp": "2026-12-17T10:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

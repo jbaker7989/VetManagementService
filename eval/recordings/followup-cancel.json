@@ -1,0 +1,18 @@
+{
+  "id": "followup-cancel",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": "owner cancelled"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "medication-append-existing",
+  "category": "medication",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [
+          {
+            "name": "Examplemed",
+            "dosage": "2 mg",
+            "frequency": "once daily",
+            "route": "oral",
+            "instructions": "with food",
+            "administeredAt": null
+          }
+        ],
+        "costs": [],
+        "totalCost": 0,
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": null
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "Append Secondmed 1 mg oral once daily with food, sent home, to v-0001 without replacing prior medications."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "diagnosis": null,
+          "assignedVeterinarian": null,
+          "treatmentLog": [],
+          "medications": [
+            {
+              "name": "Examplemed",
+              "dosage": "2 mg",
+              "frequency": "once daily",
+              "route": "oral",
+              "instructions": "with food",
+              "administeredAt": null
+            },
+            {
+              "name": "Secondmed",
+              "dosage": "1 mg",
+              "frequency": "once daily",
+              "route": "oral",
+              "instructions": "with food",
+              "administeredAt": null
+            }
+          ],
+          "costs": [],
+          "totalCost": 0,
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": null
+          },
+          "status": "checked-in"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "id": "v-0001",
+          "medications": [
+            {
+              "name": "Secondmed",
+              "dosage": "1 mg",
+              "frequency": "once daily",
+              "route": "oral",
+              "instructions": "with food",
+              "administeredAt": null
+            }
+          ]
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": []
+  }
+}

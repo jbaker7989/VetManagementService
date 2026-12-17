@@ -1,0 +1,18 @@
+{
+  "id": "intake-owner-lookup",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "find_patient",
+      "params": {
+        "name": "Luna",
+        "ownerName": "Alex Example"
+      }
+    },
+    {
+      "turn": 0,
+      "assistant": "Found the matching patient."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "medication-append-existing",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "medications": [
+          {
+            "name": "Secondmed",
+            "dosage": "1 mg",
+            "frequency": "once daily",
+            "route": "oral",
+            "instructions": "with food",
+            "administeredAt": null
+          }
+        ]
+      }
+    }
+  ]
+}

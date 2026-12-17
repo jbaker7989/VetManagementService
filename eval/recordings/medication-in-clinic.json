@@ -1,0 +1,23 @@
+{
+  "id": "medication-in-clinic",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "medications": [
+          {
+            "name": "Examplemed",
+            "dosage": "2 mg",
+            "frequency": "once",
+            "route": "injection",
+            "instructions": "administered in clinic",
+            "administeredAt": "2026-12-17T10:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "followup-cancel",
+  "category": "followup",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [],
+        "costs": [],
+        "totalCost": 0,
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": null
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "Set follow-up for v-0001 to {\"scheduled\":false,\"date\":null,\"reason\":\"owner cancelled\"}."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "diagnosis": null,
+          "assignedVeterinarian": null,
+          "treatmentLog": [],
+          "medications": [],
+          "costs": [],
+          "totalCost": 0,
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": "owner cancelled"
+          },
+          "status": "checked-in"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "id": "v-0001",
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": "owner cancelled"
+          }
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": []
+  }
+}

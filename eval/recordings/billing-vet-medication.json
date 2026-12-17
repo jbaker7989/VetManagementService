@@ -1,0 +1,25 @@
+{
+  "id": "billing-vet-medication",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "costs": [
+          {
+            "item": "Vet consultation",
+            "type": "vet-fee",
+            "amount": 400
+          },
+          {
+            "item": "Medication",
+            "type": "medication",
+            "amount": 150
+          }
+        ]
+      }
+    }
+  ]
+}

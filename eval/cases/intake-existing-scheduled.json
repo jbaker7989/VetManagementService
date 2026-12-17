@@ -1,0 +1,93 @@
+{
+  "id": "intake-existing-scheduled",
+  "category": "intake",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [],
+        "costs": [],
+        "totalCost": 0,
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": null
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "For visit v-0001 schedule Luna with Dr Chen at 2026-12-19T10:00:00Z."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "scheduled",
+          "diagnosis": null,
+          "assignedVeterinarian": "Dr Chen",
+          "treatmentLog": [],
+          "medications": [],
+          "costs": [],
+          "totalCost": 0,
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": null
+          },
+          "status": "checked-in",
+          "scheduledAt": "2026-12-19T10:00:00Z"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "find_patient",
+        "params": {
+          "id": "p-0001"
+        }
+      },
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "id": "v-0001",
+          "intakeType": "scheduled",
+          "scheduledAt": "2026-12-19T10:00:00Z",
+          "assignedVeterinarian": "Dr Chen"
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": []
+  }
+}

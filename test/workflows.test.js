@@ -72,11 +72,22 @@ test("Story 4: CI triggers and required check names match the runbook", async ()
   assert.match(triggers, /^  pull_request:\n    branches: \[main\]/m);
   assert.match(triggers, /^  workflow_call:/m);
   assert.doesNotMatch(triggers, /^  push:/m);
-  assert.deepEqual(jobNames(ci).sort(), ["docker", "test"]);
+  assert.deepEqual(jobNames(ci).sort(), ["docker", "eval", "test"]);
   const runbook = await readFile(path.join(root, "docs/devops/production-runbook.md"), "utf8");
-  const required = runbook.match(/selecting \*\*`([^`]+)`\*\* and \*\*`([^`]+)`\*\*/);
+  const required = runbook.match(/selecting \*\*`([^`]+)`\*\*, \*\*`([^`]+)`\*\* and \*\*`([^`]+)`\*\*/);
   assert.ok(required, "runbook must name the required branch protection checks");
   assert.deepEqual(required.slice(1).sort(), jobNames(ci).sort());
+});
+
+test('29: eval CI always replays and gates capped live mode on PR agent paths and a secret', () => {
+  const body = section(workflows.ci, 'eval', 2);
+  assert.match(body, /run: npm run test:eval -- --replay/);
+  assert.match(body, /VET_EVAL_API_KEY: \$\{\{ secrets\.VET_EVAL_API_KEY \}\}/);
+  assert.match(body, /if: github\.event_name == 'pull_request' && steps\.paths\.outputs\.agent == 'true' && env\.VET_EVAL_API_KEY != ''/);
+  assert.match(body, /EVAL_MAX_CASES: 5/);
+  for (const agentPath of ['lib/agentSession.js', 'lib/tools.js', 'lib/schema.js', 'agent-home/brain/']) assert.ok(body.includes(agentPath));
+  assert.match(body, /fetch-depth: 0/);
+  assert.match(body, /actions\/upload-artifact@v4/);
 });
 
 test("Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions", () => {

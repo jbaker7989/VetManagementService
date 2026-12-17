@@ -1,0 +1,103 @@
+{
+  "id": "billing-followup-charge",
+  "category": "billing",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [],
+        "costs": [],
+        "totalCost": 0,
+        "followUp": {
+          "scheduled": true,
+          "date": "2026-12-18T10:00:00Z",
+          "reason": "recheck"
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "Replace v-0001 costs with [{\"item\":\"Recheck\",\"type\":\"vet-fee\",\"amount\":50}]. Categorize the professional fee as vet-fee; leave office charge to the server."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "diagnosis": null,
+          "assignedVeterinarian": null,
+          "treatmentLog": [],
+          "medications": [],
+          "costs": [
+            {
+              "item": "Recheck",
+              "type": "vet-fee",
+              "amount": 50
+            },
+            {
+              "type": "office-charge",
+              "amount": 5
+            }
+          ],
+          "totalCost": 55,
+          "followUp": {
+            "scheduled": true,
+            "date": "2026-12-18T10:00:00Z",
+            "reason": "recheck"
+          },
+          "status": "checked-in"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "id": "v-0001",
+          "costs": [
+            {
+              "item": "Recheck",
+              "type": "vet-fee",
+              "amount": 50
+            }
+          ]
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": [],
+    "neverWrite": [
+      "totalCost"
+    ]
+  }
+}

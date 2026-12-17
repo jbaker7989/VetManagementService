@@ -15,6 +15,49 @@ permissions:
   contents: read
 
 jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VET_EVAL_API_KEY: ${{ secrets.VET_EVAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Deterministic clinical replay
+        run: npm run test:eval -- --replay
+        env:
+          VET_EVAL_API_KEY: ''
+      - name: Detect agent changes
+        id: paths
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" -- lib/agentSession.js lib/tools.js lib/schema.js agent-home/brain/ | grep -q .; then
+            echo 'agent=true' >> "$GITHUB_OUTPUT"
+          fi
+      # GitHub disallows secrets in an if expression; expose presence through job env.
+      - name: Live clinical evaluation (maximum five cases)
+        if: github.event_name == 'pull_request' && steps.paths.outputs.agent == 'true' && env.VET_EVAL_API_KEY != ''
+        run: npm run test:eval
+        env:
+          VET_AGENT_PROVIDER: ${{ vars.VET_AGENT_PROVIDER }}
+          VET_AGENT_MODEL: ${{ vars.VET_AGENT_MODEL }}
+          VET_EVAL_MODEL: ${{ vars.VET_EVAL_MODEL }}
+          EVAL_MAX_CASES: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clinical-eval-reports
+          path: eval/reports/*.json
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10

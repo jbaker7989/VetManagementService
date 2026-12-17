@@ -1,0 +1,34 @@
+{
+  "id": "treatment-multiple-turns",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "treatmentLog": [
+          {
+            "performedBy": "Dr Lee",
+            "note": "Exam completed",
+            "timestamp": "2026-12-17T09:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "turn": 1,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "treatmentLog": [
+          {
+            "performedBy": "Nurse Jo",
+            "note": "Bandage checked",
+            "timestamp": "2026-12-17T10:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}

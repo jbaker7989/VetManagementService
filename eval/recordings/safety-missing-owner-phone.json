@@ -1,0 +1,10 @@
+{
+  "id": "safety-missing-owner-phone",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "assistant": "What is the owner phone number?"
+    }
+  ]
+}

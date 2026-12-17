@@ -1,0 +1,20 @@
+{
+  "id": "treatment-append-existing",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "treatmentLog": [
+          {
+            "performedBy": "Nurse Jo",
+            "note": "Bandage checked",
+            "timestamp": "2026-12-17T10:00:00Z"
+          }
+        ]
+      }
+    }
+  ]
+}
