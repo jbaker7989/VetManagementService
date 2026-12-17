@@ -1,0 +1,29 @@
+Initial RED before production implementation:
+$ node --test test/audit-history-view.test.js
+✖ /api/me gives admin only the existing audit permissions without identity data (62.890792ms)
+✖ /api/me gives veterinarian only the existing audit permissions without identity data (40.81225ms)
+✖ /api/me local anonymous use has no audit capabilities (10.519792ms)
+✔ history view HTTP integration pages a redacted record snapshot and audits reads and role denials (79.766167ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 898.785167
+Admin and veterinarian /api/me: expected 200, actual 404.
+The local request initially used raw fetch without Origin, yielding 403; corrected to existing app.fetch helper.
+$ node --test test/audit-history-view-unit.test.js test/audit-history-view-wiring.test.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/story-30-audit-history/public/history.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/story-30-audit-history/test/audit-history-view-unit.test.js
+✖ test/audit-history-view-unit.test.js (36.222708ms)
+✖ History panel starts hidden, exposes all filters and capability-gated record buttons (0.691542ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44.187084
+✖ failing tests:

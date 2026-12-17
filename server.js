@@ -25,7 +25,7 @@ import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
 import { createStaffOidc } from "./lib/staffOidc.js";
 import { agentExecutor, createWorkflowAudit, reasonFor, recoverExpiredRuns, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
 import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
-import { registerAuditHistoryRoutes } from "./lib/auditHistory.js";
+import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -292,6 +292,19 @@ export function createApp({
   post("/session", ["chat", "upload"], (req, res) => {
     const requested = req.body?.sessionId;
     res.json({ sessionId: sessions.touch(requested, owner(res)) ? requested : sessions.issue(owner(res)) });
+  });
+
+  // Staff UI capabilities only: machine audit scopes never grant a browser session.
+  get("/me", [], (_req, res) => {
+    const actor = res.locals.actor;
+    const staff = actor?.type === "staff";
+    res.set("Cache-Control", "no-store").json({
+      role: staff ? actor.role : null,
+      capabilities: {
+        auditRead: staff && auditPermission(res.locals, "read"),
+        auditExport: staff && auditPermission(res.locals, "export"),
+      },
+    });
   });
 
   // --- Read-only data views (bypass the agent; safe direct reads for the UI) ---

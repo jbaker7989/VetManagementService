@@ -1,0 +1,23 @@
+$ QA_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:browser
+Output excerpt (routine diagnostic JSON omitted):
+✔ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (1554.739959ms)
+✔ Chromium unauthorized staff have no History entry and direct history denial is audited (789.044042ms)
+✔ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (1185.853792ms)
+✔ Chromium loads same-origin clinic data and protects it from another local origin (2094.174834ms)
+✔ Chromium lets staff manually retry a failed integration approval (567.400833ms)
+✔ Chromium recovers an expired review session discovered by poll (1060.072333ms)
+✔ Chromium recovers an expired review session discovered by decision (948.416666ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (763.73375ms)
+✔ a completed decision invalidates an older pending-list response (801.071042ms)
+✔ a late upload preview cannot restore an expired session or expose confirmation (873.980458ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (654.614292ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (625.834084ms)
+✔ Chromium loads more than 100 real clinic patients through the paged API (1002.924833ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10100.089042
