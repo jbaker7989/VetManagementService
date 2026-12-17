@@ -658,6 +658,20 @@ function pollPendingActions(options, followUp = false) {
   return reviewRequest;
 }
 
+function renderCostLines(costs) {
+  if (!Array.isArray(costs)) return escapeHtml(formatValue(costs));
+  if (!costs.length) return "(no cost lines)";
+  return `<table class="cost-lines"><thead><tr><th>Item</th><th>Type</th><th>Amount</th></tr></thead><tbody>${costs.map((cost) => `
+    <tr><td>${escapeHtml(cost.item)}${cost.type === "office-charge" ? ' <span class="calculated-badge">office charge</span>' : ""}</td>
+    <td>${escapeHtml(cost.type ?? "uncategorized")}</td><td class="cost-amount">${escapeHtml(Number(cost.amount).toFixed(2))}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function renderChangeValue(change, value) {
+  if (change.field === "costs") return renderCostLines(value);
+  if (change.field === "totalCost" && change.derived && typeof value === "number") return escapeHtml(value.toFixed(2));
+  return escapeHtml(formatValue(value));
+}
+
 function renderPendingActions(actions, cardSession, generation) {
   pendingActions.innerHTML = "";
   actions.forEach((action) => {
@@ -668,10 +682,10 @@ function renderPendingActions(actions, cardSession, generation) {
       .map(
         (c) => `
           <tr class="${c.highRisk ? "high-risk" : ""}">
-            <th>${escapeHtml(c.field)}${c.highRisk ? ' <span class="risk-flag">⚠ high risk</span>' : ""}</th>
-            <td class="before">${c.appended ? "(added to existing)" : escapeHtml(formatValue(c.before))}</td>
-            <td class="after">${escapeHtml(formatValue(c.after))}</td>
-          </tr>`,
+            <th>${escapeHtml(c.field)}${c.derived ? ' <span class="calculated-badge" title="Calculated by the server">calculated</span>' : ""}${c.highRisk ? ' <span class="risk-flag">⚠ high risk</span>' : ""}</th>
+            <td class="before">${c.appended ? "(added to existing)" : renderChangeValue(c, c.before)}</td>
+            <td class="after">${renderChangeValue(c, c.after)}</td>
+          </tr>${c.notes?.length ? `<tr class="diff-notes"><td colspan="3">${c.notes.map((note) => `<div>${escapeHtml(note)}</div>`).join("")}</td></tr>` : ""}`,
       )
       .join("");
     card.innerHTML = `

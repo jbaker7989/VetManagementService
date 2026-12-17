@@ -8,8 +8,52 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { startTestApp } from "../helpers/app.js";
+import { buildDiff } from "../../lib/approvalGate.js";
 
 const run = promisify(execFile);
+
+test("Chromium approval card shows escaped bill line items, office charge and calculated total", { timeout: 30000 }, async (t) => {
+  const existing = { costs: [{ item: "Old exam", type: "vet-fee", amount: 200 }], totalCost: 200 };
+  const diff = buildDiff("upsert_visit", { costs: [
+    { item: '<img src=x onerror="window.billXss=true">', type: "vet-fee", amount: 400 },
+    { item: "Medication", type: "medication", amount: 150 },
+    { item: "Untrusted office", type: "office-charge", amount: 999 },
+  ] }, existing);
+  // Keep clinical HTML in a JSON string, outside the HTML parser's script boundary.
+  const action = JSON.stringify({ id: "bill-preview", ...diff }).replaceAll("<", "\\u003c");
+  const harness = `<script>
+    const action = ${action};
+    window.fetch = async (url) => {
+      const reply = (value) => new Response(JSON.stringify(value));
+      if (url === "/api/session") return reply({ sessionId: "staff-bill" });
+      if (url.startsWith("/api/actions?")) return reply([action]);
+      return reply([]);
+    };
+    const timer = setInterval(() => {
+      const card = document.getElementById("pending-bill-preview");
+      if (!card) return;
+      const before = card.querySelector(".before .cost-lines");
+      const after = card.querySelector(".after .cost-lines");
+      const total = [...card.querySelectorAll(".diff > tbody > tr")].find(row => row.querySelector("th")?.textContent.includes("totalCost"));
+      if (before?.textContent.includes("Old exam") && before.textContent.includes("200.00") &&
+          after?.textContent.includes('img src=x') && after.textContent.includes("vet-fee") &&
+          after.textContent.includes("400.00") && after.textContent.includes("Medication") &&
+          after.textContent.includes("150.00") && after.textContent.includes("Office charge") &&
+          after.textContent.includes("40.00") && !after.textContent.includes("999.00") &&
+          total?.querySelector(".calculated-badge")?.textContent.includes("calculated") &&
+          total.querySelector(".before").textContent.includes("200.00") &&
+          total.querySelector(".after").textContent.includes("590.00") &&
+          card.textContent.includes("agent-supplied office charge replaced") &&
+          !card.querySelector("img") && !window.billXss) {
+        document.body.dataset.billPreview = "passed";
+        clearInterval(timer);
+      }
+    }, 40);
+  </script>`;
+  const dom = await runReviewFixture(t, harness);
+  assert.match(dom, /data-bill-preview="passed"/);
+  assert.match(dom, /&lt;img src=x/);
+});
 
 test("Chromium loads same-origin clinic data and protects it from another local origin", { timeout: 45000 }, async (t) => {
   const browser = process.env.QA_CHROME;

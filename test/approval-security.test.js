@@ -134,7 +134,9 @@ test("visit mutation stays pending and flags appended medications and replaced c
       after: [{ item: "medication", amount: 12 }],
       appended: false,
       highRisk: true,
+      notes: ["no office charge: lines not categorized"],
     },
+    { field: "totalCost", before: null, after: 12, derived: true, highRisk: true },
   ]);
   assert.equal((await temp.store.listVisits())[0].medications[0].name, "Old");
   assert.equal(

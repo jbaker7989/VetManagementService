@@ -81,7 +81,8 @@ Persistent records live in `../memory/` as JSON. Treat these as the database, bu
   "costs": [
     {
       "item": "string, e.g. 'Exam fee', 'Rabies vaccine', 'Amoxicillin (30ct)'",
-      "amount": 0.00
+      "amount": 0.00,
+      "type": "vet-fee | office-charge | medication | procedure | other"
     }
   ],
   "totalCost": 0.00,
@@ -95,7 +96,7 @@ Persistent records live in `../memory/` as JSON. Treat these as the database, bu
 }
 ```
 
-`totalCost` is always the sum of `costs[].amount`; recompute it any time `costs` changes rather than editing it directly.
+`totalCost` is always the sum of `costs[].amount` (including the office charge). The server recomputes it any time `costs` changes; never edit it directly.
 
 ## Workflows
 
@@ -120,7 +121,10 @@ Persistent records live in `../memory/` as JSON. Treat these as the database, bu
 ### 4. Costs
 
 1. Add one `costs` entry per billable item (exam fee, each medication, each procedure/test) — do not lump everything into a single line.
-2. Recompute `totalCost` as the sum of all `costs[].amount` whenever the list changes.
+2. Give every entry a `type`. The veterinarian's professional fee is `vet-fee`; use `medication`, `procedure`, or `other` for everything else.
+3. **Office charge:** the server automatically adds one `office-charge` line equal to 10% of the total `vet-fee` amount (rounded to the cent). Never add, edit, or remove it yourself; any `office-charge` line you send is replaced. It is charged on the vet fee only, applies to every visit type (no exemptions), and is **not taxable**. A visit with no vet fee has no office charge.
+4. **Legacy bills:** older visits may have cost lines with no `type`. Do not change those bills unless asked. When you do need to update one, **ask staff which line(s) are the veterinarian fee** (never guess from the item name), then resend the full list with every line typed. No office charge is added until the lines are categorized.
+5. The server recomputes `totalCost` whenever the list changes; never set it yourself.
 
 ### 5. Follow-up scheduling
 
