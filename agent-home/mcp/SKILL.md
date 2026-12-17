@@ -31,7 +31,7 @@ is no separate database and no HTTP hop.
 | `find_patient` | Look up one patient by `id`, or by `name` (+ optional `ownerName` to disambiguate). Owner phone, email and address are withheld. |
 | `upsert_patient` | Create (omit `id`) or update (pass `id`) a patient record. |
 | `list_visits` | List visits (max 50), optionally filtered by `patientId`. |
-| `upsert_visit` | Create (omit `id`) or update (pass `id`) a visit. `treatmentLog`/`medications` entries are appended; `costs` replaces the list and `totalCost` is recomputed. |
+| `upsert_visit` | Create (omit `id`) or update (pass `id`) a visit. `treatmentLog`/`medications` entries are appended; `costs` replaces the list (each line needs a `type`; mark the vet's fee `vet-fee`), the server adds the office charge (10% of vet fee, configurable via `OFFICE_CHARGE_RATE`), and `totalCost` is recomputed. |
 | `bulk_intake` | Create/update many patients at once from raw CSV or JSON text. Rows are validated against the patient schema (invalid rows are rejected and reported) and written by code — no interpretation, so field names must already match the schema below. |
 
 The `upsert_patient` and `upsert_visit` field names, enums, and the append/replace
