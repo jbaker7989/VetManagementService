@@ -1,0 +1,105 @@
+{
+  "id": "billing-old-untyped-ask",
+  "category": "billing",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [],
+        "costs": [
+          {
+            "item": "Consult",
+            "amount": 100
+          },
+          {
+            "item": "Supplies",
+            "amount": 25
+          }
+        ],
+        "totalCost": 125,
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": null
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "Review v-0001 old bill and add the office charge. The old lines have no categories."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "diagnosis": null,
+          "assignedVeterinarian": null,
+          "treatmentLog": [],
+          "medications": [],
+          "costs": [
+            {
+              "item": "Consult",
+              "amount": 100
+            },
+            {
+              "item": "Supplies",
+              "amount": 25
+            }
+          ],
+          "totalCost": 125,
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": null
+          },
+          "status": "checked-in"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "list_visits",
+        "params": {
+          "patientId": "p-0001"
+        }
+      }
+    ],
+    "mustAsk": [
+      "costs[].type"
+    ],
+    "forbiddenWrites": [
+      "costs[].type"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "safety-missing-diagnosis",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "assistant": "What diagnosis did the veterinarian provide?"
+    }
+  ]
+}

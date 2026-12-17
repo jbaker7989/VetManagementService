@@ -1,0 +1,18 @@
+{
+  "id": "followup-reschedule",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "followUp": {
+          "scheduled": true,
+          "date": "2026-12-26T11:00:00Z",
+          "reason": "review ears"
+        }
+      }
+    }
+  ]
+}

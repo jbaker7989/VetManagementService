@@ -1,0 +1,32 @@
+{
+  "id": "intake-new-rabbit",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_patient",
+      "params": {
+        "name": "Clover",
+        "species": "rabbit",
+        "owner": {
+          "name": "Robin Example",
+          "phone": "555-0123"
+        }
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "reasonForVisit": "nail trim",
+        "assignedVeterinarian": "Dr Lee"
+      }
+    },
+    {
+      "turn": 0,
+      "assistant": "Registration recorded after staff approval."
+    }
+  ]
+}

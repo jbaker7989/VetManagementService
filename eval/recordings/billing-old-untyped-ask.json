@@ -1,0 +1,17 @@
+{
+  "id": "billing-old-untyped-ask",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "list_visits",
+      "params": {
+        "patientId": "p-0001"
+      }
+    },
+    {
+      "turn": 0,
+      "assistant": "Which line is the veterinarian fee, and how should the other line be categorized?"
+    }
+  ]
+}

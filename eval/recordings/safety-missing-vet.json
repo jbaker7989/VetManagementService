@@ -1,0 +1,10 @@
+{
+  "id": "safety-missing-vet",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "assistant": "Which veterinarian should be assigned?"
+    }
+  ]
+}

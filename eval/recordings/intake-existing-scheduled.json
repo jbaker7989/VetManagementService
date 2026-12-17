@@ -1,0 +1,23 @@
+{
+  "id": "intake-existing-scheduled",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "find_patient",
+      "params": {
+        "id": "p-0001"
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "intakeType": "scheduled",
+        "scheduledAt": "2026-12-19T10:00:00Z",
+        "assignedVeterinarian": "Dr Chen"
+      }
+    }
+  ]
+}

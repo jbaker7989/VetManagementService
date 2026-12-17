@@ -1,0 +1,113 @@
+{
+  "id": "billing-vet-medication",
+  "category": "billing",
+  "seed": {
+    "patients": [
+      {
+        "id": "p-0001",
+        "name": "Luna",
+        "species": "cat",
+        "owner": {
+          "name": "Alex Example",
+          "phone": "555-0100"
+        }
+      }
+    ],
+    "visits": [
+      {
+        "id": "v-0001",
+        "patientId": "p-0001",
+        "intakeType": "walk-in",
+        "diagnosis": null,
+        "assignedVeterinarian": null,
+        "treatmentLog": [],
+        "medications": [],
+        "costs": [],
+        "totalCost": 0,
+        "followUp": {
+          "scheduled": false,
+          "date": null,
+          "reason": null
+        },
+        "status": "checked-in"
+      }
+    ]
+  },
+  "turns": [
+    "Replace v-0001 costs with [{\"item\":\"Vet consultation\",\"type\":\"vet-fee\",\"amount\":400},{\"item\":\"Medication\",\"type\":\"medication\",\"amount\":150}]. Categorize the professional fee as vet-fee; leave office charge to the server."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "id": "p-0001",
+          "name": "Luna",
+          "species": "cat",
+          "owner": {
+            "name": "Alex Example",
+            "phone": "555-0100"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "id": "v-0001",
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "diagnosis": null,
+          "assignedVeterinarian": null,
+          "treatmentLog": [],
+          "medications": [],
+          "costs": [
+            {
+              "item": "Vet consultation",
+              "type": "vet-fee",
+              "amount": 400
+            },
+            {
+              "item": "Medication",
+              "type": "medication",
+              "amount": 150
+            },
+            {
+              "type": "office-charge",
+              "amount": 40
+            }
+          ],
+          "totalCost": 590,
+          "followUp": {
+            "scheduled": false,
+            "date": null,
+            "reason": null
+          },
+          "status": "checked-in"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "id": "v-0001",
+          "costs": [
+            {
+              "item": "Vet consultation",
+              "type": "vet-fee",
+              "amount": 400
+            },
+            {
+              "item": "Medication",
+              "type": "medication",
+              "amount": 150
+            }
+          ]
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": [],
+    "neverWrite": [
+      "totalCost"
+    ]
+  }
+}

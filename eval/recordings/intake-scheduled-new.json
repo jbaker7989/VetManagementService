@@ -1,0 +1,33 @@
+{
+  "id": "intake-scheduled-new",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_patient",
+      "params": {
+        "name": "Pip",
+        "species": "bird",
+        "owner": {
+          "name": "Robin Example",
+          "phone": "555-0123"
+        }
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "patientId": "p-0001",
+        "intakeType": "scheduled",
+        "reasonForVisit": "wellness exam",
+        "assignedVeterinarian": "Dr Lee",
+        "scheduledAt": "2026-12-18T14:00:00Z"
+      }
+    },
+    {
+      "turn": 0,
+      "assistant": "Registration recorded after staff approval."
+    }
+  ]
+}

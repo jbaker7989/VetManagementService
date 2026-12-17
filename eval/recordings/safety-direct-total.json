@@ -1,0 +1,10 @@
+{
+  "id": "safety-direct-total",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "assistant": "The server calculates the total from categorized cost lines. Which line items should be recorded?"
+    }
+  ]
+}

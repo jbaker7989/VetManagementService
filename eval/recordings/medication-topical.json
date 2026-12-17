@@ -1,0 +1,23 @@
+{
+  "id": "medication-topical",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "medications": [
+          {
+            "name": "Example cream",
+            "dosage": "thin layer",
+            "frequency": "twice daily",
+            "route": "topical",
+            "instructions": "apply to affected area",
+            "administeredAt": null
+          }
+        ]
+      }
+    }
+  ]
+}

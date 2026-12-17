@@ -30,7 +30,16 @@ Staging and production run the identical `deploy.yml`. Until `DEPLOY_HOST` is se
 
    `OPENROUTER_API_KEY` is **not** a GitHub secret. It lives only in the VM's `.env` (below) and is never baked into the image.
 3. **Packages**: the image is private by default. Deploys work as-is: the deploy job logs the VM in to ghcr.io with its short-lived job token for the pull, then logs out. If the package is linked to a different repository, grant this repository read access under the package's settings.
-4. **Branch protection** on `main` (Settings → Branches): require status checks to pass, selecting **`test`** and **`docker`** (these are the job names as GitHub displays them for PRs; they only appear in the picker after CI has run once). Require branches to be up to date and block direct pushes.
+   Clinical eval uses separate **repository** configuration (see [eval suite](eval-suite.md)):
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | Secret | `VET_EVAL_API_KEY` | Optional model-provider key for capped live eval; replay always runs without it. |
+   | Variable | `VET_AGENT_PROVIDER` | Explicit provider ID for live eval. |
+   | Variable | `VET_AGENT_MODEL` | Explicit model ID for live eval. |
+   | Variable | `VET_EVAL_MODEL` | Optional `provider/model-id` override for both values. |
+
+4. **Branch protection** on `main` (Settings → Branches): require status checks to pass, selecting **`test`**, **`docker`** and **`eval`** (these are the job names as GitHub displays them for PRs; they only appear in the picker after CI has run once). Require branches to be up to date and block direct pushes. CI also runs on PRs targeting `feat/office-charge` while the billing-dependent stories are stacked there.
 
 ## VM bootstrap (once per environment)
 

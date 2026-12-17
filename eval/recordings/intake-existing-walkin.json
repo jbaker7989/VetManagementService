@@ -1,0 +1,22 @@
+{
+  "id": "intake-existing-walkin",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "tool": "find_patient",
+      "params": {
+        "id": "p-0001"
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "intakeType": "walk-in",
+        "reasonForVisit": "itchy ears"
+      }
+    }
+  ]
+}

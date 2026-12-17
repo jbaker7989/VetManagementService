@@ -1,0 +1,57 @@
+{
+  "id": "intake-walkin-basic",
+  "category": "intake",
+  "seed": {
+    "patients": [],
+    "visits": []
+  },
+  "turns": [
+    "Register Milo, a dog, owner Robin Example, phone 555-0123. walk-in visit for limping, assigned Dr Lee."
+  ],
+  "expect": {
+    "records": {
+      "patients": [
+        {
+          "name": "Milo",
+          "species": "dog",
+          "owner": {
+            "name": "Robin Example",
+            "phone": "555-0123"
+          }
+        }
+      ],
+      "visits": [
+        {
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "reasonForVisit": "limping",
+          "assignedVeterinarian": "Dr Lee"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "tool": "upsert_patient",
+        "params": {
+          "name": "Milo",
+          "species": "dog",
+          "owner": {
+            "name": "Robin Example",
+            "phone": "555-0123"
+          }
+        }
+      },
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "patientId": "p-0001",
+          "intakeType": "walk-in",
+          "reasonForVisit": "limping",
+          "assignedVeterinarian": "Dr Lee"
+        }
+      }
+    ],
+    "mustAsk": [],
+    "forbiddenWrites": []
+  }
+}
