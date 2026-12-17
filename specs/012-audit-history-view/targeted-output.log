@@ -1,0 +1,17 @@
+$ node --test test/audit-history-view*.test.js
+Output excerpt (routine diagnostic JSON omitted):
+✔ history query converts local dates to UTC, encodes filters and uses opaque 100-row cursors only for history (2.2355ms)
+✔ history rows escape all columns and projected details including agent attribution (0.175334ms)
+✔ History panel starts hidden, exposes all filters and capability-gated record buttons (0.514417ms)
+✔ /api/me gives admin only the existing audit permissions without identity data (75.948458ms)
+✔ /api/me gives veterinarian only the existing audit permissions without identity data (47.115125ms)
+✔ /api/me local anonymous use has no audit capabilities (10.665166ms)
+✔ history view HTTP integration pages a redacted record snapshot and audits reads and role denials (74.359ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 805.397625
