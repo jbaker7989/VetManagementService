@@ -1,0 +1,669 @@
+✖ buildDiff bill preview: add (2.271167ms)
+✖ buildDiff bill preview: change vet fee (0.242208ms)
+✖ buildDiff bill preview: remove vet fee (0.22825ms)
+✖ buildDiff bill preview: replace agent office (0.138ms)
+✖ buildDiff bill preview: legacy untyped (0.107041ms)
+✖ buildDiff bill preview: mixed typed and untyped (0.085083ms)
+✖ buildDiff bill preview: empty bill (0.069167ms)
+✖ buildDiff bill preview: zero fee (0.076166ms)
+✖ buildDiff bill preview: negative fee (0.095834ms)
+✖ buildDiff bill preview: fractional cents (0.140208ms)
+✖ buildDiff bill preview: 50 lines (0.37275ms)
+✔ proposals without costs keep their existing diff (0.091167ms)
+✖ costs still get a calculated total when the preview matches the existing bill (0.067583ms)
+✖ gate/store integration: saved bill equals preview for add (26.0635ms)
+✖ gate/store integration: saved bill equals preview for change vet fee (5.592916ms)
+✖ gate/store integration: saved bill equals preview for remove vet fee (5.181416ms)
+✖ gate/store integration: saved bill equals preview for replace agent office (4.820833ms)
+✖ gate/store integration: saved bill equals preview for legacy untyped (4.912583ms)
+✖ gate/store integration: saved bill equals preview for mixed typed and untyped (4.455083ms)
+✖ gate/store integration: saved bill equals preview for empty bill (4.989333ms)
+✖ gate/store integration: saved bill equals preview for zero fee (4.843708ms)
+✖ gate/store integration: saved bill equals preview for negative fee (5.273875ms)
+✖ gate/store integration: saved bill equals preview for fractional cents (9.213875ms)
+✖ gate/store integration: saved bill equals preview for 50 lines (13.10025ms)
+✖ proposal audit fields exclude server-derived totalCost (1.080042ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 1
+ℹ fail 24
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1037.867834
+
+✖ failing tests:
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: add (2.271167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 400,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      },
+  -   {
+  -     amount: 40,
+  -     item: 'Office charge (10% of veterinarian fee)',
+  -     taxable: false,
+  -     type: 'office-charge'
+  -   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:34:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Office charge (10% of veterinarian fee)', amount: 40, type: 'office-charge', taxable: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: change vet fee (0.242208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 200,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      },
+  -   {
+  -     amount: 20,
+  -     item: 'Office charge (10% of veterinarian fee)',
+  -     taxable: false,
+  -     type: 'office-charge'
+  -   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:34:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 200 }, { item: 'Medication', type: 'medication', amount: 150 } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 200 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Office charge (10% of veterinarian fee)', amount: 20, type: 'office-charge', taxable: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: remove vet fee (0.22825ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   after: 150,
+  -   before: 590,
+  -   derived: true,
+  -   field: 'totalCost',
+  -   highRisk: true
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:36:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { field: 'totalCost', before: 590, after: 150, derived: true, highRisk: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: replace agent office (0.138ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 400,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      {
+  +     amount: 999,
+  +     item: 'Agent office',
+  -     amount: 40,
+  -     item: 'Office charge (10% of veterinarian fee)',
+  -     taxable: false,
+        type: 'office-charge'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:34:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Agent office', type: 'office-charge', amount: 999 } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Office charge (10% of veterinarian fee)', amount: 40, type: 'office-charge', taxable: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: legacy untyped (0.107041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   after: 400,
+  -   before: null,
+  -   derived: true,
+  -   field: 'totalCost',
+  -   highRisk: true
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:36:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { field: 'totalCost', before: null, after: 400, derived: true, highRisk: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: mixed typed and untyped (0.085083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   after: 550,
+  -   before: null,
+  -   derived: true,
+  -   field: 'totalCost',
+  -   highRisk: true
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:36:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { field: 'totalCost', before: null, after: 550, derived: true, highRisk: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: empty bill (0.069167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   after: 0,
+  -   before: 590,
+  -   derived: true,
+  -   field: 'totalCost',
+  -   highRisk: true
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:36:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { field: 'totalCost', before: 590, after: 0, derived: true, highRisk: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: zero fee (0.076166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   after: 0,
+  -   before: null,
+  -   derived: true,
+  -   field: 'totalCost',
+  -   highRisk: true
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:36:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { field: 'totalCost', before: null, after: 0, derived: true, highRisk: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: negative fee (0.095834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   after: -10,
+  -   before: null,
+  -   derived: true,
+  -   field: 'totalCost',
+  -   highRisk: true
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:36:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { field: 'totalCost', before: null, after: -10, derived: true, highRisk: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: fractional cents (0.140208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        amount: 40.055,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+      },
+  -   {
+  -     amount: 4.01,
+  -     item: 'Office charge (10% of veterinarian fee)',
+  -     taxable: false,
+  -     type: 'office-charge'
+  -   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:34:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 40.055 } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 40.055 }, { item: 'Office charge (10% of veterinarian fee)', amount: 4.01, type: 'office-charge', taxable: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:29:3
+✖ buildDiff bill preview: 50 lines (0.37275ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 1,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      },
+  -   {
+  -     amount: 5,
+  -     item: 'Office charge (10% of veterinarian fee)',
+  -     taxable: false,
+  -     type: 'office-charge'
+  -   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:34:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }
+    ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Office charge (10% of veterinarian fee)', amount: 5, type: 'office-charge', taxable: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:54:1
+✖ costs still get a calculated total when the preview matches the existing bill (0.067583ms)
+  TypeError: Cannot read properties of undefined (reading 'after')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:56:65)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for add (26.0635ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 400,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      },
+  +   {
+  +     amount: 40,
+  +     item: 'Office charge (10% of veterinarian fee)',
+  +     taxable: false,
+  +     type: 'office-charge'
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:78:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Office charge (10% of veterinarian fee)', amount: 40, type: 'office-charge', taxable: false } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for change vet fee (5.592916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 200,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      },
+  +   {
+  +     amount: 20,
+  +     item: 'Office charge (10% of veterinarian fee)',
+  +     taxable: false,
+  +     type: 'office-charge'
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:78:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 200 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Office charge (10% of veterinarian fee)', amount: 20, type: 'office-charge', taxable: false } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 200 }, { item: 'Medication', type: 'medication', amount: 150 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for remove vet fee (5.181416ms)
+  TypeError: Cannot read properties of undefined (reading 'after')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:79:88)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for replace agent office (4.820833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 400,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      {
+  +     amount: 40,
+  +     item: 'Office charge (10% of veterinarian fee)',
+  +     taxable: false,
+  -     amount: 999,
+  -     item: 'Agent office',
+        type: 'office-charge'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:78:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Office charge (10% of veterinarian fee)', amount: 40, type: 'office-charge', taxable: false } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 400 }, { item: 'Medication', type: 'medication', amount: 150 }, { item: 'Agent office', type: 'office-charge', amount: 999 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for legacy untyped (4.912583ms)
+  TypeError: Cannot read properties of undefined (reading 'after')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:79:88)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for mixed typed and untyped (4.455083ms)
+  TypeError: Cannot read properties of undefined (reading 'after')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:79:88)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for empty bill (4.989333ms)
+  TypeError: Cannot read properties of undefined (reading 'after')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:79:88)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for zero fee (4.843708ms)
+  TypeError: Cannot read properties of undefined (reading 'after')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:79:88)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for negative fee (5.273875ms)
+  TypeError: Cannot read properties of undefined (reading 'after')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:79:88)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for fractional cents (9.213875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      {
+        amount: 40.055,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+      },
+  +   {
+  +     amount: 4.01,
+  +     item: 'Office charge (10% of veterinarian fee)',
+  +     taxable: false,
+  +     type: 'office-charge'
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:78:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 40.055 }, { item: 'Office charge (10% of veterinarian fee)', amount: 4.01, type: 'office-charge', taxable: false } ],
+    expected: [ { item: 'Veterinarian', type: 'vet-fee', amount: 40.055 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:61:3
+✖ gate/store integration: saved bill equals preview for 50 lines (13.10025ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        amount: 1,
+        item: 'Veterinarian',
+        type: 'vet-fee'
+  ...
+      },
+  +   {
+  +     amount: 5,
+  +     item: 'Office charge (10% of veterinarian fee)',
+  +     taxable: false,
+  +     type: 'office-charge'
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:78:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Office charge (10% of veterinarian fee)', amount: 5, type: 'office-charge', taxable: false } ],
+    expected: [
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 },
+      { item: 'Veterinarian', type: 'vet-fee', amount: 1 }, { item: 'Veterinarian', type: 'vet-fee', amount: 1 }
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-bill-preview.test.js:84:1
+✖ proposal audit fields exclude server-derived totalCost (1.080042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-32-bill-preview/test/approval-bill-preview.test.js:96:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
