@@ -135,3 +135,26 @@ test("store: add, update, remove office charge as the vet fee changes; no backfi
   assert.deepEqual(closed.costs, [{ item: "Old professional fee", amount: 400 }]);
   assert.equal(closed.totalCost, 400);
 });
+
+test("amounts must be whole cents; 50-line cap excludes the office charge", () => {
+  const Visit = z.object(visitFields);
+  assert.equal(Visit.safeParse({ costs: [{ item: "A", amount: 1.005, type: "medication" }] }).success, false);
+  assert.equal(Visit.safeParse({ costs: [{ item: "A", amount: 19.99, type: "medication" }] }).success, true);
+  assert.equal(Visit.safeParse({ costs: [{ item: "A", amount: 0.07, type: "medication" }] }).success, true);
+  const fifty = [{ item: "Fee", amount: 10, type: "vet-fee" }, ...Array.from({ length: 49 }, (_, i) => ({ item: `L${i}`, amount: 10, type: "procedure" }))];
+  const saved = applyOfficeCharge(fifty);
+  assert.equal(saved.length, 51);
+  assert.equal(Visit.safeParse({ costs: saved }).success, true, "a full saved bill can be resent unchanged");
+  assert.equal(Visit.safeParse({ costs: [...fifty, { item: "extra", amount: 1, type: "other" }] }).success, false);
+});
+
+test("store refuses fractional-cent amounts and over-long bills on every path", async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  await assert.rejects(
+    temp.store.upsertVisit({ patientId: "p-0001", costs: [{ item: "A", amount: 1.005, type: "medication" }] }, { source: "ui" }),
+    /whole cents/,
+  );
+  const tooMany = Array.from({ length: 51 }, (_, i) => ({ item: `L${i}`, amount: 1, type: "procedure" }));
+  await assert.rejects(temp.store.upsertVisit({ patientId: "p-0001", costs: tooMany }, { source: "ui" }), /at most 50/);
+});
