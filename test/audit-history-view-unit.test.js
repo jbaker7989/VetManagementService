@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { historyQuery, historyRows } from "../public/history.js";
+import { actorLabel, historyQuery, historyRows } from "../public/history.js";
 const escapeHtml = (s) => String(s ?? "").replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 
 test("history query converts local dates to UTC, encodes filters and uses opaque 100-row cursors only for history", () => {
@@ -25,4 +25,15 @@ test("history rows escape all columns and projected details including agent attr
   assert.match(html, /&lt;script&gt;/);
   for (const token of ['img', 'action', 'record', 'outcome', 'reviewer']) assert.ok(html.includes(`&lt;${token}&gt;`));
   assert.match(html, /agent/);
+});
+
+test("actor column names the requesting and approving staff for agent changes", () => {
+  assert.equal(
+    actorLabel({ executor: { type: "system", id: "agent-executor" }, initiator: { type: "staff", id: "csr-1" }, reviewer: { type: "staff", id: "dvm-2" } }),
+    "system / agent-executor · requested by staff / csr-1 · approved by staff / dvm-2",
+  );
+  assert.equal(
+    actorLabel({ executor: { type: "staff", id: "admin-1" }, initiator: { attribution: "not_recorded" }, reviewer: { attribution: "not_recorded" } }),
+    "staff / admin-1",
+  );
 });

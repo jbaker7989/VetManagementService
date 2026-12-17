@@ -19,9 +19,21 @@ export function historyQuery(filters, { cursor, format } = {}) {
   return query.toString();
 }
 
+const who = (p) => `${p?.type ?? "unknown"} / ${p?.id ?? "unknown"}`;
+const recorded = (p) => p && typeof p === "object" && p.attribution !== "not_recorded" && (p.id || p.type);
+
+// For agent changes the executor is the system principal; the staff who asked for and approved the
+// change are the initiator and reviewer, so they are shown too when the event recorded them.
+export function actorLabel(event) {
+  const parts = [who(event.executor)];
+  if (recorded(event.initiator)) parts.push(`requested by ${who(event.initiator)}`);
+  if (recorded(event.reviewer)) parts.push(`approved by ${who(event.reviewer)}`);
+  return parts.join(" · ");
+}
+
 export function historyRows(events, escapeHtml) {
   return events.map((event) => {
-    const cells = [event.timestamp ?? "Unknown", `${event.executor?.type ?? "unknown"} / ${event.executor?.id ?? "unknown"}`,
+    const cells = [event.timestamp ?? "Unknown", actorLabel(event),
       event.action, event.target ? `${event.target.type} / ${event.target.id ?? "unknown"}` : event.scope?.recordIds?.join(", ") ?? "—", event.outcome];
     // The details contain exactly the already-redacted projectEvent returned by the API.
     return `<tr>${cells.map((value) => `<td>${escapeHtml(value)}</td>`).join("")}<td><details><summary>Details</summary><pre>${escapeHtml(JSON.stringify(event, null, 2))}</pre></details></td></tr>`;
