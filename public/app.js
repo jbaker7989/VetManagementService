@@ -1,4 +1,5 @@
 import { collectPages, withOffset } from "./paging.js";
+import { historyQuery, historyRows } from "./history.js";
 
 const chatScroll = document.getElementById("chatScroll");
 const composer = document.getElementById("composer");
@@ -17,6 +18,14 @@ const refreshBtn = document.getElementById("refreshBtn");
 const pendingActions = document.getElementById("pendingActions");
 const reviewStatus = document.getElementById("reviewStatus");
 const retryReview = document.getElementById("retryReview");
+
+let capabilities = { auditRead: false, auditExport: false };
+const capabilitiesReady = fetch("/api/me", { headers: { "X-Requested-With": "vet-agent" } })
+  .then(async (res) => {
+    if (!res.ok) return;
+    const me = await res.json();
+    capabilities = { auditRead: me.capabilities?.auditRead === true, auditExport: me.capabilities?.auditExport === true };
+  }).catch(() => {}); // Fail closed when identity cannot be established.
 
 let sessionId = localStorage.getItem("vetAgentSessionId") || null;
 let streaming = false;
@@ -379,6 +388,7 @@ cancelBtn.addEventListener("click", () => {
 // notice: { patientId, message } of a just-saved assignment, shown on that pet's row after the reload.
 async function refreshPatients(notice) {
   try {
+    await capabilitiesReady;
     const [patients, visits, roster] = await Promise.all([
       fetchAll("/api/patients"),
       fetchAll("/api/visits").catch(() => null),
@@ -483,6 +493,16 @@ function renderPatients(patients, visits, roster, notice) {
         </div>
         <button class="ghost-btn contact-btn" type="button">Show contact info</button>`;
       row.querySelector(".contact-btn").addEventListener("click", (e) => toggleContact(p.id, e.currentTarget, row.querySelector(".contact")));
+      addHistoryButton(row.querySelector(".info"), p.id, "History", "History for patient " + p.name);
+      if (capabilities.auditRead) {
+        for (const v of (visits || []).filter((v) => v.patientId === p.id)) {
+          const entry = document.createElement("div");
+          entry.className = "visit-history-entry";
+          entry.textContent = [v.date || v.id, v.reasonForVisit || "Visit", v.status || "unknown", ""].join(" · ");
+          addHistoryButton(entry, v.id, "History", "History for visit " + v.id);
+          row.querySelector(".info").appendChild(entry);
+        }
+      }
       const form = row.querySelector(".assign-form");
       if (form && notice?.patientId === p.id) {
         const status = form.querySelector(".assign-status");
@@ -638,6 +658,20 @@ function pollPendingActions(options, followUp = false) {
   return reviewRequest;
 }
 
+function renderCostLines(costs) {
+  if (!Array.isArray(costs)) return escapeHtml(formatValue(costs));
+  if (!costs.length) return "(no cost lines)";
+  return `<table class="cost-lines"><thead><tr><th>Item</th><th>Type</th><th>Amount</th></tr></thead><tbody>${costs.map((cost) => `
+    <tr><td>${escapeHtml(cost.item)}${cost.type === "office-charge" ? ' <span class="calculated-badge">office charge</span>' : ""}</td>
+    <td>${escapeHtml(cost.type ?? "uncategorized")}</td><td class="cost-amount">${escapeHtml(Number(cost.amount).toFixed(2))}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function renderChangeValue(change, value) {
+  if (change.field === "costs") return renderCostLines(value);
+  if (change.field === "totalCost" && change.derived && typeof value === "number") return escapeHtml(value.toFixed(2));
+  return escapeHtml(formatValue(value));
+}
+
 function renderPendingActions(actions, cardSession, generation) {
   pendingActions.innerHTML = "";
   actions.forEach((action) => {
@@ -648,10 +682,10 @@ function renderPendingActions(actions, cardSession, generation) {
       .map(
         (c) => `
           <tr class="${c.highRisk ? "high-risk" : ""}">
-            <th>${escapeHtml(c.field)}${c.highRisk ? ' <span class="risk-flag">⚠ high risk</span>' : ""}</th>
-            <td class="before">${c.appended ? "(added to existing)" : escapeHtml(formatValue(c.before))}</td>
-            <td class="after">${escapeHtml(formatValue(c.after))}</td>
-          </tr>`,
+            <th>${escapeHtml(c.field)}${c.derived ? ' <span class="calculated-badge" title="Calculated by the server">calculated</span>' : ""}${c.highRisk ? ' <span class="risk-flag">⚠ high risk</span>' : ""}</th>
+            <td class="before">${c.appended ? "(added to existing)" : renderChangeValue(c, c.before)}</td>
+            <td class="after">${renderChangeValue(c, c.after)}</td>
+          </tr>${c.notes?.length ? `<tr class="diff-notes"><td colspan="3">${c.notes.map((note) => `<div>${escapeHtml(note)}</div>`).join("")}</td></tr>` : ""}`,
       )
       .join("");
     card.innerHTML = `
@@ -719,6 +753,113 @@ function renderPendingActions(actions, cardSession, generation) {
 
 retryReview.addEventListener("click", () => pollPendingActions({}));
 setInterval(pollPendingActions, 1500);
+
+// ---------- Admin audit history (existing redacted API only) ----------
+const historyPanel = document.getElementById("historyPanel");
+const historyFilters = document.getElementById("historyFilters");
+const historyBody = document.getElementById("historyRows");
+const historyStatus = document.getElementById("historyStatus");
+const historyMore = document.getElementById("historyMore");
+const historyExports = document.getElementById("historyExports");
+let historyCursor = null;
+let historySearch = {};
+let historyEvents = [];
+let historyGeneration = 0;
+let historyOpener;
+
+function addHistoryButton(parent, recordId, label, accessibleLabel) {
+  if (!capabilities.auditRead) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ghost-btn history-btn";
+  button.textContent = label;
+  button.setAttribute("aria-label", accessibleLabel);
+  button.addEventListener("click", () => {
+    historyOpener = button;
+    historyFilters.reset();
+    historyFilters.elements.recordId.value = recordId;
+    historyPanel.hidden = false;
+    historyExports.hidden = !capabilities.auditExport;
+    document.getElementById("historyTitle").focus();
+    startHistorySearch();
+  });
+  parent.appendChild(button);
+}
+
+async function historyFailure(res) {
+  if (res.status === 403) return "You don't have permission to view history";
+  return describeFailure(res); // Includes the existing unavailable and export-refusal messages.
+}
+
+function startHistorySearch() {
+  historyGeneration++;
+  historySearch = Object.fromEntries(new FormData(historyFilters));
+  historyCursor = null;
+  historyEvents = [];
+  historyBody.innerHTML = "";
+  loadHistory();
+}
+
+async function loadHistory() {
+  const generation = historyGeneration;
+  historyMore.disabled = true;
+  historyMore.hidden = !historyCursor;
+  historyStatus.textContent = "Loading history…";
+  try {
+    const query = historyQuery(historySearch, { cursor: historyCursor });
+    const res = await fetch(`/api/audit/history?${query}`, { headers: { "X-Requested-With": "vet-agent" } });
+    if (!res.ok) throw new Error(await historyFailure(res));
+    const page = await res.json();
+    if (generation !== historyGeneration) return;
+    historyEvents.push(...page.items);
+    historyBody.innerHTML = historyRows(historyEvents, escapeHtml);
+    historyCursor = page.page.nextCursor;
+    historyMore.hidden = !historyCursor;
+    historyStatus.textContent = historyEvents.length ? `${historyEvents.length} events shown · oldest first` : historyCursor ? "No matching events yet. Load more to continue searching." : "No matching events.";
+  } catch (error) {
+    if (generation === historyGeneration) historyStatus.textContent = error.message;
+  } finally {
+    if (generation === historyGeneration) historyMore.disabled = false;
+  }
+}
+
+historyFilters.addEventListener("submit", (event) => { event.preventDefault(); startHistorySearch(); });
+historyMore.addEventListener("click", loadHistory);
+document.getElementById("closeHistory").addEventListener("click", () => {
+  historyPanel.hidden = true;
+  historyGeneration++;
+  historyEvents = [];
+  historyBody.innerHTML = "";
+  historyOpener?.focus();
+});
+
+historyExports.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-history-format]");
+  if (!button || !capabilities.auditExport) return;
+  const generation = historyGeneration;
+  button.disabled = true;
+  try {
+    // Export the visible search, excluding paging cursors; the API bounds/refuses whole windows.
+    const format = button.dataset.historyFormat;
+    const res = await fetch(`/api/audit/export?${historyQuery(historySearch, { format })}`, { headers: { "X-Requested-With": "vet-agent" } });
+    if (!res.ok) throw new Error(await historyFailure(res));
+    const blob = await res.blob();
+    if (generation !== historyGeneration) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `audit-history.${format}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    historyStatus.textContent = "Export downloaded.";
+  } catch (error) {
+    if (generation === historyGeneration) historyStatus.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // ---------- Init ----------
 

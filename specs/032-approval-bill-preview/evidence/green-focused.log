@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: buildDiff bill preview: add
+ok 1 - buildDiff bill preview: add
+  ---
+  duration_ms: 0.886625
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: change vet fee
+ok 2 - buildDiff bill preview: change vet fee
+  ---
+  duration_ms: 0.082334
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: remove vet fee
+ok 3 - buildDiff bill preview: remove vet fee
+  ---
+  duration_ms: 0.058041
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: replace agent office
+ok 4 - buildDiff bill preview: replace agent office
+  ---
+  duration_ms: 0.052583
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: legacy untyped
+ok 5 - buildDiff bill preview: legacy untyped
+  ---
+  duration_ms: 0.049833
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: mixed typed and untyped
+ok 6 - buildDiff bill preview: mixed typed and untyped
+  ---
+  duration_ms: 0.045917
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: empty bill
+ok 7 - buildDiff bill preview: empty bill
+  ---
+  duration_ms: 0.042333
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: zero fee
+ok 8 - buildDiff bill preview: zero fee
+  ---
+  duration_ms: 0.043667
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: negative fee
+ok 9 - buildDiff bill preview: negative fee
+  ---
+  duration_ms: 0.051542
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: fractional cents
+ok 10 - buildDiff bill preview: fractional cents
+  ---
+  duration_ms: 0.091916
+  type: 'test'
+  ...
+# Subtest: buildDiff bill preview: 50 lines
+ok 11 - buildDiff bill preview: 50 lines
+  ---
+  duration_ms: 0.127916
+  type: 'test'
+  ...
+# Subtest: proposals without costs keep their existing diff
+ok 12 - proposals without costs keep their existing diff
+  ---
+  duration_ms: 0.047834
+  type: 'test'
+  ...
+# Subtest: costs still get a calculated total when the preview matches the existing bill
+ok 13 - costs still get a calculated total when the preview matches the existing bill
+  ---
+  duration_ms: 0.056583
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for add
+ok 14 - gate/store integration: saved bill equals preview for add
+  ---
+  duration_ms: 26.481583
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for change vet fee
+ok 15 - gate/store integration: saved bill equals preview for change vet fee
+  ---
+  duration_ms: 5.414125
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for remove vet fee
+ok 16 - gate/store integration: saved bill equals preview for remove vet fee
+  ---
+  duration_ms: 10.118
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for replace agent office
+ok 17 - gate/store integration: saved bill equals preview for replace agent office
+  ---
+  duration_ms: 4.587708
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for legacy untyped
+ok 18 - gate/store integration: saved bill equals preview for legacy untyped
+  ---
+  duration_ms: 4.291792
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for mixed typed and untyped
+ok 19 - gate/store integration: saved bill equals preview for mixed typed and untyped
+  ---
+  duration_ms: 4.603208
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for empty bill
+ok 20 - gate/store integration: saved bill equals preview for empty bill
+  ---
+  duration_ms: 4.589833
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for zero fee
+ok 21 - gate/store integration: saved bill equals preview for zero fee
+  ---
+  duration_ms: 4.071042
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for negative fee
+ok 22 - gate/store integration: saved bill equals preview for negative fee
+  ---
+  duration_ms: 4.160583
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for fractional cents
+ok 23 - gate/store integration: saved bill equals preview for fractional cents
+  ---
+  duration_ms: 4.478542
+  type: 'test'
+  ...
+# Subtest: gate/store integration: saved bill equals preview for 50 lines
+ok 24 - gate/store integration: saved bill equals preview for 50 lines
+  ---
+  duration_ms: 6.505666
+  type: 'test'
+  ...
+# Subtest: proposal audit fields exclude server-derived totalCost
+ok 25 - proposal audit fields exclude server-derived totalCost
+  ---
+  duration_ms: 0.840583
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 706.46625

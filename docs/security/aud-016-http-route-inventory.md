@@ -31,6 +31,7 @@ API denial paths (all `/api/*`): `request_guard` (403: host, origin, headers or 
 | GET | /auth/callback | oidc | – | auth | `staff_login` success (session issued only after commit, otherwise 503), `oidc_callback` denied |
 | GET | / | oidc | – | redirect to login or static UI | request_guard |
 | POST | /api/logout | api | – | auth | `staff_logout` (session always ends; 503 if the event cannot be written) |
+| GET | /api/me | api (staff; anonymous local returns false) | – | capability summary, no record or identity data; no-store | denials only |
 | POST | /api/session | api | chat, upload | session issue (no record data) | denials only |
 | GET | /api/patients | api | read | disclosure, paged | `patient_list_read` scope = returned patient IDs |
 | GET | /api/patients/:id/contact | api | contact | disclosure | `patient_contact_read` target patient, metadata `fields:["owner"]`; 404 records a failure outcome |

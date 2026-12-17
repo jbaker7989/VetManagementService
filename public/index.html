@@ -107,6 +107,32 @@
         </aside>
       </main>
 
+      <section class="panel history-panel" id="historyPanel" aria-labelledby="historyTitle" hidden>
+        <div class="card-head">
+          <h2 id="historyTitle" tabindex="-1">History</h2>
+          <button class="ghost-btn" id="closeHistory" type="button">Close history</button>
+        </div>
+        <p>Oldest first (audit sequence order). Up to 100 events per page. Dates use your local time.</p>
+        <form id="historyFilters" class="history-filters">
+          <label>From <input type="datetime-local" name="from" /></label>
+          <label>To <input type="datetime-local" name="to" /></label>
+          <label>Action <input name="action" maxlength="100" placeholder="patient.update" /></label>
+          <label>Actor ID <input name="actorId" maxlength="128" /></label>
+          <label>Outcome <select name="outcome"><option value="">All</option><option>success</option><option>denied</option><option>failure</option></select></label>
+          <label>Record ID <input name="recordId" maxlength="128" /></label>
+          <button class="ghost-btn" type="submit">Apply filters</button>
+        </form>
+        <div class="history-exports" id="historyExports" hidden>
+          <button class="ghost-btn" type="button" data-history-format="csv">Export CSV</button>
+          <button class="ghost-btn" type="button" data-history-format="json">Export JSON</button>
+        </div>
+        <p id="historyStatus" role="status" aria-live="polite"></p>
+        <div class="history-table-wrap">
+          <table class="history-table"><thead><tr><th>Time (UTC)</th><th>Actor (type / ID)</th><th>Action</th><th>Record</th><th>Outcome</th><th>Redacted event</th></tr></thead><tbody id="historyRows"></tbody></table>
+        </div>
+        <button class="ghost-btn" id="historyMore" type="button" hidden>Load more</button>
+      </section>
+
       <footer class="footer">
         <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>
         <span>Demo data only — not a real clinic</span>
