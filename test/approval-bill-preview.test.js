@@ -21,7 +21,9 @@ const cases = [
   { name: "empty bill", existing: old, costs: [], total: 0 },
   { name: "zero fee", costs: [{ ...vet, amount: 0 }], total: 0 },
   { name: "negative fee", costs: [{ ...vet, amount: -10 }], total: -10 },
-  { name: "fractional cents", costs: [{ ...vet, amount: 40.055 }], total: 44.07 },
+  // Refused before a proposal exists (agent tool, MCP schema and store all require whole cents), so it is
+  // only exercised by buildDiff here and never reaches approval or the store.
+  { name: "fractional cents", costs: [{ ...vet, amount: 40.055 }], total: 44.07, refusedBeforeProposal: true },
   { name: "50 lines", costs: Array.from({ length: 50 }, () => ({ ...vet, amount: 1 })), total: 55 },
 ];
 
@@ -57,7 +59,7 @@ test("costs still get a calculated total when the preview matches the existing b
   assert.equal(diff.changes.find((c) => c.field === "totalCost").after, 590);
 });
 
-for (const fixture of cases) {
+for (const fixture of cases.filter((c) => !c.refusedBeforeProposal)) {
   test(`gate/store integration: saved bill equals preview for ${fixture.name}`, async (t) => {
     const existing = fixture.existing && { id: "v-0001", patientId: "p-0001", ...fixture.existing };
     const temp = await createTempStore({ visits: existing ? [existing] : [] });
