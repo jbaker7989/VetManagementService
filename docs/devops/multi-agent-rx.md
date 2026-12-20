@@ -59,7 +59,7 @@ Every **new** medication entry is a prescription record. The store completes and
 
 If any value is missing, the whole change is refused and nothing is saved. The agent tool checks before creating a proposal, so staff never approve something that cannot be saved. Existing medication entries are not backfilled.
 
-**Deployment action:** set `VET_CLINIC_LOCATION` in each environment (staging and production) before deploying this change. Until it is set, no medication can be saved there.
+**Deployment action:** set the `VET_CLINIC_LOCATION`, `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL` variables on each GitHub environment (staging, production). `deploy.yml` writes them into the VM's `.env` on every deploy, and a deploy fails if any is missing. For local runs, set them in `.env`.
 
 ## Model
 

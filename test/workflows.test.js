@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -167,6 +167,9 @@ test("Story 6/9: deploy scripts take untrusted values from environment and keep 
     "DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}",
     "DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}",
     "REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    "VET_CLINIC_LOCATION: ${{ vars.VET_CLINIC_LOCATION }}",
+    "VET_AGENT_PROVIDER: ${{ vars.VET_AGENT_PROVIDER }}",
+    "VET_AGENT_MODEL: ${{ vars.VET_AGENT_MODEL }}",
   ]) assert.ok(deploy.includes(mapping), `untrusted deploy value must be passed through env: ${mapping}`);
   assert.doesNotMatch(deploy, /StrictHostKeyChecking\s+no|UserKnownHostsFile=\/dev\/null/i);
   assert.match(deploy, /StrictHostKeyChecking yes/);
@@ -189,6 +192,9 @@ test("Story 6: deploy target script validates its tag and reports configured sta
       DEPLOY_HOST: "",
       DEPLOY_USER: "deploy",
       APP_URL: "https://clinic.internal",
+      VET_CLINIC_LOCATION: "St. Mary's Vet Clinic, #4, 12 Main St, Springfield, IL",
+      VET_AGENT_PROVIDER: "openrouter",
+      VET_AGENT_MODEL: "minimax/minimax-m2.7",
       ENVIRONMENT: "staging",
       GITHUB_REPOSITORY: "Owner/Repo",
       GITHUB_OUTPUT: output,
@@ -211,7 +217,12 @@ test("Story 6: deploy target script validates its tag and reports configured sta
     const valid = await execute({ IMAGE_TAG });
     assert.equal(valid.result.status, 0, `${IMAGE_TAG}: ${valid.result.stderr}`);
   }
-  for (const missing of [{ DEPLOY_USER: "" }, { APP_URL: "" }]) {
+  for (const missing of [
+    { DEPLOY_USER: "" }, { APP_URL: "" }, { VET_CLINIC_LOCATION: "" }, { VET_AGENT_PROVIDER: "" }, { VET_AGENT_MODEL: "" },
+    { VET_CLINIC_LOCATION: "Costs $HOME" }, { VET_CLINIC_LOCATION: 'Say "hi"' }, { VET_CLINIC_LOCATION: "back\\slash" },
+    { VET_CLINIC_LOCATION: "two\nlines" }, { VET_CLINIC_LOCATION: "tab\there" }, { VET_CLINIC_LOCATION: "x".repeat(301) },
+    { VET_AGENT_PROVIDER: "open router" }, { VET_AGENT_MODEL: "model;rm -rf /" },
+  ]) {
     const invalid = await execute({ DEPLOY_HOST: "vm.example", ...missing });
     assert.notEqual(invalid.result.status, 0);
   }
@@ -221,6 +232,52 @@ test("Story 6: deploy target script validates its tag and reports configured sta
   }
   const configured = await execute({ DEPLOY_HOST: "vm.example" });
   assert.equal(configured.result.status, 0, configured.result.stderr);
+  assert.doesNotMatch(configured.result.stdout, /::error::/, "apostrophes, commas and # are allowed in the location");
   assert.match(configured.output, /^configured=true$/m);
   assert.match(configured.env, /^IMAGE_REPO=owner\/repo$/m);
+});
+
+test("Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys", async (t) => {
+  const script = stepRun(workflows.deploy, "settings");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-settings-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  // A fake `ssh target ...` that runs the remote command in a stand-in VM home directory.
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(bin, { recursive: true });
+  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  const run = (overrides = {}) => spawnSync(process.env.BASH ?? "bash", ["-c", script], {
+    encoding: "utf8",
+    env: {
+      ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome,
+      VET_CLINIC_LOCATION: "St. Mary's Vet Clinic, #4, 12 Main St, Springfield, IL",
+      VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", ...overrides,
+    },
+  });
+
+  await mkdir(vmHome, { recursive: true });
+  const missing = run();
+  assert.notEqual(missing.status, 0, "a VM without vet-agent/.env fails instead of creating one");
+  assert.match(missing.stderr, /vet-agent\/\.env is missing/);
+
+  const envPath = path.join(vmHome, "vet-agent", ".env");
+  await mkdir(path.dirname(envPath), { recursive: true });
+  await writeFile(envPath, "OPENROUTER_API_KEY=sk-test\nVET_AGENT_MODEL=old/model\n# note\nVET_CLINIC_ID=north\n", { mode: 0o600 });
+  const first = run();
+  assert.equal(first.status, 0, first.stderr);
+  const written = await readFile(envPath, "utf8");
+  assert.equal(written, [
+    "OPENROUTER_API_KEY=sk-test", "# note", "VET_CLINIC_ID=north",
+    `VET_CLINIC_LOCATION="St. Mary's Vet Clinic, #4, 12 Main St, Springfield, IL"`,
+    "VET_AGENT_PROVIDER=openrouter", "VET_AGENT_MODEL=minimax/minimax-m2.7", "",
+  ].join("\n"));
+  assert.equal((await stat(envPath)).mode & 0o777, 0o600, ".env stays private");
+
+  const second = run({ VET_AGENT_MODEL: "anthropic/claude-sonnet-4.5" });
+  assert.equal(second.status, 0, second.stderr);
+  const rewritten = await readFile(envPath, "utf8");
+  assert.equal(rewritten.match(/^VET_AGENT_MODEL=/gm).length, 1, "re-deploys replace, never duplicate");
+  assert.match(rewritten, /^VET_AGENT_MODEL=anthropic\/claude-sonnet-4\.5$/m);
+  assert.match(rewritten, /^OPENROUTER_API_KEY=sk-test$/m);
+  assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env"], "no temporary file is left behind");
 });

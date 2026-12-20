@@ -352,8 +352,9 @@ exists, then opens a GitHub issue titled "Deploy failed: <env> <tag>" with the r
 
 **One-time GitHub setup** (Settings → Branches, Environments, Secrets, Variables):
 - Create two environments: `staging` and `production`. On `production`, enable **Required reviewers**.
-- Per environment, set `DEPLOY_HOST`, `DEPLOY_USER`, `APP_URL` (variables) and `DEPLOY_SSH_KEY`,
-  `DEPLOY_KNOWN_HOSTS` (secrets); do **not** store `OPENROUTER_API_KEY` (it lives only on the VM's `.env`).
+- Per environment, set `DEPLOY_HOST`, `DEPLOY_USER`, `APP_URL`, `VET_CLINIC_LOCATION`, `VET_AGENT_PROVIDER`,
+  `VET_AGENT_MODEL` (variables) and `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` (secrets). Each deploy writes the three
+  app settings into the VM's `.env`; do **not** store `OPENROUTER_API_KEY` (it lives only on the VM's `.env`).
 - On `main` branch protection, require the `test` and `docker` checks.
 - CI/CD uses the built-in `GITHUB_TOKEN` for ghcr.io (no registry secret); the package must be readable by this repository (see the runbook).
 
