@@ -1,0 +1,3 @@
+# #44 MA-02: deterministic Ask Rx routing
+
+Implement the binding MA-02 section in docs/product/02-planning-and-alignment/plan-issues-44-46-47.md and issue #44. Only a trusted veterinarian (or the existing local-development identity) starts a consultation, through POST /api/visits/:id/rx-consultations with a session and a 1–4000 character question. Code selects the visit and patient. Machine clients and non-vets are denied before any A2A message. Every consultation gets a UI workflow and distinct conversation id. Responses support legacy answers and structured recommendations; documented failure codes and per-vet hourly limits apply. Clinic tools cannot consult; the brain suggests Ask Rx and never suggests medication. UI form/card remains #45.

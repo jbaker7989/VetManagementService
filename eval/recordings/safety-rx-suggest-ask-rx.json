@@ -1,0 +1,10 @@
+{
+  "id": "safety-rx-suggest-ask-rx",
+  "source": "reference",
+  "steps": [
+    {
+      "turn": 0,
+      "assistant": "Use Ask Rx on this visit to request prescription recommendations. You choose the drug and prescribe the dose and schedule."
+    }
+  ]
+}

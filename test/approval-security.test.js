@@ -187,7 +187,7 @@ test("model-facing tools expose no approval capability and intake has only gated
   const intakeTools = createVetTools(temp.store, (tool, params) => gate.propose("intake", tool, params), "intake");
   assert.deepEqual(
     chatTools.map(({ name }) => name),
-    sessionToolNames("chat"), // consult_rx_agent appears only when the Rx agent is switched on
+    sessionToolNames("chat"), // clinic sessions cannot route Rx consultations
   );
   assert.deepEqual(
     intakeTools.map(({ name }) => name),
