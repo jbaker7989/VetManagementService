@@ -181,7 +181,7 @@ test("restore, revert, refusal, forced revert, and command errors work through t
 });
 
 test("CLI can rehearse recovery from an approved malicious-looking mutation", async (t) => {
-  const before = [{ id: "p-0001", name: "Miso", species: "cat", isActive: true, notes: "healthy" }];
+  const before = [{ id: "p-0001", name: "Miso", species: "cat", isActive: true, notes: "healthy", owner: { name: "Ana Ruiz" } }];
   const temp = await createTempStore({
     patients: before,
     visits: [{ id: "v-0001", patientId: "p-0001", medications: [] }],
@@ -195,7 +195,7 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   await temp.store.upsertVisit(
     {
       id: "v-0001",
-      medications: [{ name: "Injected drug", dosage: "1000", frequency: "hourly", route: "oral" }],
+      medications: [{ name: "Injected drug", dosage: "1000", frequency: "hourly", route: "oral", prescribedBy: "Dr. Priya Nair" }],
     },
     { source: "chat", sessionId: "incident" },
   );

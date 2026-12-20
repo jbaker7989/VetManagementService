@@ -6,7 +6,10 @@ import { createApp } from "../../server.js";
 import { createStore } from "../../lib/store.js";
 import { createApprovalGate } from "../../lib/approvalGate.js";
 
-export async function createTempStore({ patients = [], visits = [] } = {}) {
+// TEST_CLINIC_LOCATION stands in for VET_CLINIC_LOCATION so medication writes can form FDA prescription records.
+export const TEST_CLINIC_LOCATION = "Test Clinic, 1 Test St, Testville";
+
+export async function createTempStore({ patients = [], visits = [], storeOptions = {} } = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "vet-agent-test-"));
   const memory = path.join(directory, "memory");
   await mkdir(memory);
@@ -17,7 +20,7 @@ export async function createTempStore({ patients = [], visits = [] } = {}) {
     writeFile(visitsPath, JSON.stringify(visits, null, 2)),
   ]);
 
-  const store = createStore({ patientsPath, visitsPath });
+  const store = createStore({ patientsPath, visitsPath, clinicLocation: TEST_CLINIC_LOCATION, ...storeOptions });
   return {
     directory,
     patientsPath,

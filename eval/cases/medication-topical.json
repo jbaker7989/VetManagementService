@@ -19,7 +19,7 @@
         "patientId": "p-0001",
         "intakeType": "walk-in",
         "diagnosis": null,
-        "assignedVeterinarian": null,
+        "assignedVeterinarian": "Dr. Priya Nair",
         "treatmentLog": [],
         "medications": [],
         "costs": [],
@@ -55,7 +55,7 @@
           "patientId": "p-0001",
           "intakeType": "walk-in",
           "diagnosis": null,
-          "assignedVeterinarian": null,
+          "assignedVeterinarian": "Dr. Priya Nair",
           "treatmentLog": [],
           "medications": [
             {
@@ -64,7 +64,10 @@
               "frequency": "twice daily",
               "route": "topical",
               "instructions": "apply to affected area",
-              "administeredAt": null
+              "administeredAt": null,
+              "prescribedBy": "Dr. Priya Nair",
+              "ownerName": "Alex Example",
+              "location": "Eval Clinic, 1 Example Way, Testville"
             }
           ],
           "costs": [],

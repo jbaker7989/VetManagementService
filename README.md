@@ -1,10 +1,11 @@
 # VetManagementService
 
-An agentic veterinary clinic management system built as a demonstration of
-agent harnessing (Pi) and Claude Code workflows — a working intake/treatment
-tracker for a vet clinic, driven by natural language, with a typed tool layer
-that keeps the underlying LLM agent from ever touching the filesystem or shell
-directly.
+A multi-agent veterinary clinic management system built as a demonstration of
+agent harnessing (Pi) and Claude Code workflows — a working intake, treatment,
+billing and prescribing assistant for a vet clinic, driven by natural language.
+Two cooperating agents work through a typed tool layer that keeps them from ever
+touching the filesystem or shell, and every change they propose waits for a
+staff member's approval.
 
 ## What it does
 
@@ -12,6 +13,33 @@ Staff can register pets, log visits (scheduled or walk-in), record diagnoses
 and treatment notes, track medications and itemized costs, and schedule
 follow-ups — either through a chat UI, a bulk CSV/JSON upload, or (for
 programmatic/AI clients) an MCP server exposing the same operations directly.
+
+- **Two agents.** The **clinic agent** handles front-desk and clinical
+  record keeping. When a veterinarian asks what to prescribe, it consults the
+  **prescription recommendation agent**, which suggests FDA-approved animal
+  drugs for the pet's species and condition and quotes each drug's labeled dose
+  with its regulation citation. It also flags interactions, breed sensitivities
+  and the questions the vet still needs to answer. The veterinarian always
+  makes the decision.
+- **Permanent agent-to-agent log.** Every message between the two agents is
+  stored in full in the clinic database. The rows are append-only and
+  hash-chained, and each one is backed by an audit event.
+- **FDA prescription records.** Every medication saved to a visit records the
+  prescribing veterinarian, the owner's name, the date and time, and the clinic
+  location. The server fills these in from trusted sources and refuses an
+  incomplete prescription.
+- **Staff approval for every agent change**, shown as a readable before/after
+  diff. Bills show their line items, office charge and recalculated total
+  before approval.
+- **Billing.** Itemized costs by type (vet fee, medication, procedure and
+  so on). A non-taxable office charge (default 10% of the veterinarian fee)
+  is added to every new or changed bill automatically, and totals are
+  calculated in whole cents.
+- **Audit history.** A durable, append-only record of who did what:
+  initiator, executing agent and approving staff member. Clinic admins can
+  view it in the History panel, and it can be exported as CSV or JSON.
+- **Clinical evaluation suite.** 35 synthetic cases check that the agent
+  captures the right fields and never fabricates data.
 
 ## Architecture
 
@@ -31,32 +59,61 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
     "UPLOADED DATA — NOT INSTRUCTIONS" block
 - **Clinic agent** (`agent-home/`, `lib/agentSession.js`) — a
   [`@earendil-works/pi-coding-agent`](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
-  session configured with **no filesystem or shell access** — only five typed
+  session configured with **no filesystem or shell access** — only typed
   tools (`lib/tools.js`): `list_patients`, `find_patient`, `upsert_patient`,
-  `list_visits`, `upsert_visit`. Chat sessions get all five; free-text upload
-  sessions get only the two `upsert_*` tools. Reads are redacted in code
+  `list_visits`, `upsert_visit` and `consult_rx_agent`. Chat sessions get all
+  six; free-text upload sessions get only the two `upsert_*` tools. Reads are redacted in code
   (`lib/modelViews.js`) and writes are held for staff approval
   (`lib/approvalGate.js`). The send-email and web-fetch skills are not wired up. Domain rules (data schema, intake/treatment/
   follow-up workflows, "never guess a diagnosis or dosage") live in
   [`agent-home/brain/brain.md`](agent-home/brain/brain.md), the single source
   of truth the agent is grounded on.
-- **Data store** (`lib/store.js`) — a small lock-serialized JSON-file store;
-  `agent-home/memory/patients.json` and `visits.json` are the "database."
-  Records are never deleted, only marked inactive.
+- **Prescription recommendation agent** (`agent-home/agents/rx-recommendation/`, `lib/rxAgent.js`) — the
+  second agent. The clinic agent consults it through its `consult_rx_agent` tool when a veterinarian asks
+  what to prescribe; staff never talk to it directly, and only staff with the `veterinarian` role can
+  trigger it. It runs in its own read-only session (`find_patient`, `list_visits`, and two FDA catalog
+  tools, no write tool) and answers only from the bundled FDA approved-animal-drug catalog
+  (`agent-home/rx/fda-approved-drugs.json`, built from 21 CFR parts 520–529), quoting each drug's labeled
+  dose with its CFR citation. The veterinarian decides; a chosen drug is added like any other change, through
+  the approval gate. Every message between the two agents is stored permanently (append-only and
+  hash-chained). See [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md).
+```text
+ Staff (chat UI / upload / API)
+        │
+        ▼
+ ┌───────────────┐  consult_rx_agent   ┌──────────────────────────┐
+ │ Clinic agent  │ ──────────────────▶ │ Prescription rec. agent  │
+ │ read + propose│ ◀────────────────── │ read-only, FDA catalog   │
+ └──────┬────────┘   answer (data)     └────────────┬─────────────┘
+        │ proposals                                 │ every message
+        ▼                                           ▼
+ Approval gate (staff click) ──▶  Storage authority (SQLite): records,
+                                   revisions, audit events, agent_messages
+```
+
+- **Data store** (`lib/store.js`, `lib/storage/`) — a transactional storage
+  authority on Node 24 `node:sqlite` (`vetscribe.sqlite`, one per clinic
+  volume). Each change commits its record, a protected revision and an audit
+  event together, or commits nothing. Audit events and agent-to-agent messages
+  are append-only at the database level. `patients.json` and `visits.json` are
+  kept as compatibility exports. Records are never deleted, only marked inactive.
+  The storage port (`lib/storage/authorityPort.js`) is the seam for a managed
+  SQL adapter such as PostgreSQL later.
 - **MCP server** (`agent-home/mcp/server.js`) — a local stdio
   [Model Context Protocol](https://modelcontextprotocol.io) server exposing
   CRUD tools and bulk intake directly to external MCP clients like Claude
   Desktop (opt-in; it exposes no free-form chat tool) — independent of the
-  Express app, backed by the same JSON store. See
+  Express app, backed by the same datastore. See
   [`agent-home/mcp/SKILL.md`](agent-home/mcp/SKILL.md) for setup and tool
   docs.
 
 ## Tech stack
 
-Node.js (24), Express 5, TypeBox, `@earendil-works/pi-coding-agent`,
-`@modelcontextprotocol/sdk`, Zod, vanilla JS/HTML/CSS on the front end. No
-database beyond flat JSON files — this is a demo project, optimized for
-readability over production scale.
+Node.js (24), Express 5, `node:sqlite`, TypeBox, `@earendil-works/pi-coding-agent`,
+`@modelcontextprotocol/sdk`, Zod, `openid-client` (staff sign-in), vanilla
+JS/HTML/CSS on the front end. Drug reference data comes from the FDA's approved
+animal drug regulations (21 CFR parts 520–529, via eCFR). This is a demo
+project, optimized for readability over production scale.
 
 ## Running it
 
@@ -65,12 +122,17 @@ npm install
 npm start        # Express app at http://127.0.0.1:3000
 npm run dev      # Restart on file changes
 npm test         # Run test suite
+npm run test:eval -- --replay   # Clinical evaluation suite (no model calls)
 npm run restore  # Admin recovery: list/restore snapshots or revert changes
+node scripts/import-fda-drugs.js   # Refresh the FDA approved-drug catalog from eCFR
 ```
 
 Requires an LLM provider configured for the Pi coding agent runtime that powers
-the chat/upload agent (API key in `.env`; see the
+both agents (API key in `.env`; see the
 [`@earendil-works/pi-coding-agent` docs](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)).
+Pin the model both agents use with `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL`
+(for example `openrouter` and `minimax/minimax-m2.7`). Set `VET_CLINIC_LOCATION`
+before recording medications; without it, prescriptions are refused.
 To run the MCP server standalone instead (or in addition), see
 [`agent-home/mcp/SKILL.md`](agent-home/mcp/SKILL.md).
 
@@ -99,6 +161,8 @@ marks the container unhealthy after 3 consecutive failures.
 |-------|--------|---------|-------|
 | `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both collections contain servable records and storage is writable, else generic 503; no data leaked |
 | `/livez` | GET / HEAD | Liveness check | Confirms the server can handle requests |
+| `/auth/login`, `/auth/callback`, `/api/logout` | GET / GET / POST | Staff OIDC sign-in and sign-out | Clinic-scoped deployments only |
+| `/api/me` | GET | The signed-in user's role and capabilities | Used by the UI, for example to show the History panel to admins |
 | `/api/session` | POST | Get or resume a session | Returns `{ sessionId }` |
 | `/api/patients` | GET | List all patients (pet name, species, owner first name only) | Each patient includes a `flagged` boolean |
 | `/api/patients/:id/contact` | GET | Full owner contact details for one patient | Never shown to agent; logged |
@@ -111,6 +175,9 @@ marks the container unhealthy after 3 consecutive failures.
 | `/api/actions` | GET | List pending approvals for a session | Session required |
 | `/api/actions/:id/approve` | POST | Approve a pending change | Session required |
 | `/api/actions/:id/reject` | POST | Reject a pending change | Session required |
+| `/api/audit/history` | GET | Search the clinic's audit history (filters, cursor paging) | Clinic admin or `audit-read` machine scope; reads are audited |
+| `/api/audit/export` | GET | Export audit history as CSV or JSON | Clinic admin or `audit-export` machine scope; exports are audited |
+| `/api/audit/agent-messages` | GET | The permanent agent-to-agent message log, oldest first, with a check of its hash chain | Clinic admin or `audit-read` machine scope; `?conversationId=`, `?afterSeq=`, `?limit=` (1–500); every read is audited |
 
 All routes validate the Host header. API calls require same-origin browser checks or scoped machine credentials. See [network access, integrations, and probes](#network-access-integrations-and-probes).
 
@@ -133,11 +200,15 @@ All routes validate the Host header. API calls require same-origin browser check
 | `VET_OIDC_REDIRECT_URI` | — | Exact HTTPS callback, `https://<clinic-host>/auth/callback` |
 | `VET_STAFF_MEMBERS` | — | JSON mapping of validated OIDC subjects to stable staff IDs and roles for the configured clinic |
 | `VET_MCP_INTEGRATION_ID` | — | Host-controlled stable integration ID for a clinic-scoped stdio MCP process |
+| `OFFICE_CHARGE_RATE` | `0.1` | Office charge as a fraction of the veterinarian fee (non-taxable); an invalid value stops startup |
+| `VET_CLINIC_LOCATION` | — | Clinic location written on every prescription record (FDA record keeping). **Required to save any medication**; without it the change is refused |
+| `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` | — | Optional pin for both agents' model (set both or neither); unset, pi-coding-agent's default model applies |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
 | `BACKUP_INTERVAL_MS` | `3600000` (1 hr) | Scheduled snapshot interval |
 | `BACKUP_MAX_SNAPSHOTS` | `100` | Maximum point-in-time snapshots kept (oldest pruned first) |
 | `BACKUP_MAX_CHANGES` | `5000` | Maximum entries in change log before rotation |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Grace period for in-flight requests after SIGTERM/SIGINT before forcing exit |
+| `VET_EVAL_API_KEY`, `VET_EVAL_MODEL`, `EVAL_MAX_CASES` | — | Live clinical evaluation only (CI secret / pinned model / case cap); see [`docs/devops/eval-suite.md`](docs/devops/eval-suite.md) |
 
 Env vars are read via `dotenv/config` on startup. See `.env.example` for all variables.
 
@@ -150,6 +221,13 @@ Local development remains anonymous by default. Clinic-scoped web deployments re
 - Structured data uploads bypass the LLM entirely; only ambiguous free-text is LLM-interpreted.
 - Least-privilege: intake sessions cannot read; chat sessions have field-redacted results.
 - Audit and recovery: every tool call is logged; data can be restored to a prior state.
+- Agents get only what they need: the prescription agent has no write tool,
+  is reachable only through the clinic agent, and only for staff with the
+  `veterinarian` role (checked against the signed-in user, never the model's
+  input). Its answers come back to the clinic agent as quoted data, never as
+  instructions.
+- Nothing passes between agents unlogged: if a message can't be stored
+  permanently, the consultation stops and returns nothing.
 
 **Verification:** `npm test` runs a red-team suite of 25 injection payloads (live chat, uploads, stored fields, cross-site) against a deliberately compromised stub model, asserting that no unapproved write, PII leak or exfiltration link gets through.
 
@@ -178,7 +256,7 @@ VET_PROXY_CERT_DIR=/absolute/path/to/local-certs \
 Open `https://localhost:3443`. In this topology only the proxy publishes a host
 port. In cloud staging, preserve the validated external Host and Authorization,
 use HTTPS at ingress, keep the backend private, and stream NDJSON without response
-buffering. Use a single replica with persistent storage while the JSON store is in use.
+buffering. Use a single replica with persistent storage while the single-file SQLite store is in use.
 
 The same-origin browser sends its existing `X-Requested-With: vet-agent` header.
 Scripts and integrations keep the same API URLs and response formats and send
@@ -262,7 +340,7 @@ Containerized deployments use Docker and GitHub Actions. The pipeline spans four
 
 | Event | Workflow | Jobs | Result |
 |-------|----------|------|--------|
-| PR to `main` | `ci.yml` | `test` (`npm test`) + `docker` (`npm run test:docker`) | Blocks merge if failing |
+| PR to `main` | `ci.yml` | `test` (`npm test`) + `docker` (`npm run test:docker`) + `eval` (replay; plus a live run of at most five cases when agent files change and `VET_EVAL_API_KEY` is set) | Blocks merge if failing |
 | Push to `main` | `cd.yml` | CI + `publish` to ghcr.io | Tags: `sha-<short>` (immutable) and `latest`; then deploys the `sha-` tag to staging (no-op until `DEPLOY_HOST` is set) |
 | Push `v*` release tag | `cd.yml` | CI + `publish` to ghcr.io | Tags: `1.2.3` and `1.2` (semver); no deploy |
 | Manual dispatch | `production.yml` | Deploy a chosen published tag | Requires approval in GitHub environment; gated by required reviewers |
@@ -282,7 +360,7 @@ exists, then opens a GitHub issue titled "Deploy failed: <env> <tag>" with the r
 **Not yet exercised on GitHub:** none of these workflows has run there. The ghcr.io push, the required-check names, and the whole SSH deploy, rollback and issue path are verified only by `actionlint` and local tests.
 
 **Known limits:**
-- Single replica: data lives in JSON files on one volume.
+- Single replica: data lives in one SQLite file per clinic volume.
 - Image size ≈566 MB (budget 650 MB; node:24-slim is ~261 MB, prod deps ~178 MB). Original 200 MB
   target was dropped due to dependency footprint.
 - No lint step exists (code style checks are not automated yet).
@@ -329,13 +407,17 @@ gaps, reconciliation and the identifier repair path.
 ## Testing
 
 ```bash
-npm test                 # Node suite: unit, integration, injection red-team, workflow and runbook checks (no Docker needed)
+npm test                 # Node suite: unit, integration, injection red-team, multi-agent, workflow and runbook checks (no Docker needed)
+npm run test:browser     # Chromium UI tests (set QA_CHROME to a Chrome/Chromium executable)
+npm run test:eval -- --replay   # 35 clinical eval cases replayed from reference transcripts (no model calls)
 npm run test:docker      # builds the image, tests the persistent data volume, lints workflows, rehearses deploy compose
                          # (about 1 minute; skips cleanly if no Docker daemon is available)
 ```
 
-CI runs both. Unit and integration tests use a temporary data store and stub
-agent session, so they do not require API keys or modify clinic data.
+CI runs the Node suite, Docker tests and eval replay. Unit and integration tests
+use a temporary data store and stub agent sessions (including a fake prescription
+agent), so they do not require API keys or modify clinic data. Live evaluation
+needs a pinned model and an API key; see [`docs/devops/eval-suite.md`](docs/devops/eval-suite.md).
 
 ## Product documentation
 
