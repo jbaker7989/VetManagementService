@@ -151,7 +151,24 @@ jobs:
         # APP_URL's origin must be listed in ALLOWED_ORIGINS on the VM, or the app answers 403.
         run: curl --fail --silent --show-error --max-time 10 --retry 5 --retry-delay 5 --retry-connrefused "$APP_URL/health"
 
-      - if: failure() && (steps.switch.outcome == 'failure' || steps.smoke.outcome == 'failure')
+      - id: rx_smoke
+        if: steps.target.outputs.configured == 'true'
+        name: Prescription smoke test
+        # Staging records one synthetic medication on a dedicated smoke-test patient and checks it is a complete
+        # FDA prescription record (vet, owner, date and time, location). Every other environment runs the
+        # read-only --config-only check, so production clinical records never get a synthetic prescription.
+        run: |
+          mode=config-only
+          [ "$ENVIRONMENT" = staging ] && mode=full
+          ssh target bash -s -- "$IMAGE_REPO" "$IMAGE_TAG" "$mode" <<'REMOTE'
+          set -euo pipefail
+          cd vet-agent
+          args=()
+          [ "$3" = full ] || args=(--config-only)
+          IMAGE_REPO=$1 IMAGE_TAG=$2 docker compose -f docker-compose.deploy.yml exec -T app node scripts/smoke-prescription.js ${args[@]+"${args[@]}"}
+          REMOTE
+
+      - if: failure() && (steps.switch.outcome == 'failure' || steps.smoke.outcome == 'failure' || steps.rx_smoke.outcome == 'failure')
         id: rollback
         name: Roll back to the previous image
         run: |

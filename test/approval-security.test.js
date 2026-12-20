@@ -4,7 +4,7 @@ import { request as httpRequest } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createAudit } from "../lib/audit.js";
-import { createVetTools, TOOL_NAMES } from "../lib/tools.js";
+import { createVetTools, sessionToolNames, TOOL_NAMES } from "../lib/tools.js";
 import {
   findPatientForModel,
   listPatientsForModel,
@@ -187,7 +187,7 @@ test("model-facing tools expose no approval capability and intake has only gated
   const intakeTools = createVetTools(temp.store, (tool, params) => gate.propose("intake", tool, params), "intake");
   assert.deepEqual(
     chatTools.map(({ name }) => name),
-    TOOL_NAMES.chat,
+    sessionToolNames("chat"), // consult_rx_agent appears only when the Rx agent is switched on
   );
   assert.deepEqual(
     intakeTools.map(({ name }) => name),
@@ -301,7 +301,7 @@ test("tool allowlists are context-specific, bounded, and exclude network and ema
   const intake = createVetTools(temp.store, async () => ({ approved: false, reason: "no" }), "intake");
   assert.deepEqual(
     chat.map(({ name }) => name),
-    TOOL_NAMES.chat,
+    sessionToolNames("chat"),
   );
   assert.deepEqual(
     intake.map(({ name }) => name),
