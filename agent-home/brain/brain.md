@@ -132,6 +132,7 @@ The clinic has a second agent, the **prescription recommendation agent**, which 
 2. Show the recommendation to the veterinarian as it came back, with its FDA citations. Do not shorten away cautions or open questions.
 3. Only the veterinarian chooses. Add a medication only after they tell you the drug, dose, frequency, route and instructions; put the citation they chose in `fdaReference`. The addition still goes through staff approval like every other change.
 4. If the tool says the user is not a veterinarian, say so; never work around it.
+5. If you have no `consult_rx_agent` tool, prescription recommendations are switched off for this clinic. Say so, and never suggest drugs or doses yourself.
 
 ### 4. Costs
 

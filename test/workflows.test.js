@@ -281,3 +281,34 @@ test("Deploy writes the app settings from the GitHub Environment into the VM's .
   assert.match(rewritten, /^OPENROUTER_API_KEY=sk-test$/m);
   assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env"], "no temporary file is left behind");
 });
+
+test("Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure", async (t) => {
+  const deploy = workflows.deploy;
+  assert.ok(deploy.indexOf("- id: rx_smoke") > deploy.indexOf("id: smoke"), "runs after the health smoke test");
+  assert.match(deploy, /steps\.rx_smoke\.outcome == 'failure'/, "a failed prescription smoke test rolls back");
+  const script = stepRun(deploy, "rx_smoke");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-rx-smoke-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(path.join(vmHome, "vet-agent"), { recursive: true });
+  await mkdir(bin, { recursive: true });
+  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  // A fake docker that records its arguments and the image variables compose would see.
+  await writeFile(path.join(bin, "docker"), `#!/usr/bin/env bash\nprintf '%s|%s|%s\\n' "$IMAGE_REPO" "$IMAGE_TAG" "$*" > "$VM_HOME/docker-call"\nexit "\${DOCKER_EXIT:-0}"\n`, { mode: 0o755 });
+  const run = (ENVIRONMENT, extra = {}) => spawnSync(process.env.BASH ?? "bash", ["-c", script], {
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ENVIRONMENT, IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-1a2b3c4", ...extra },
+  });
+  const call = () => readFile(path.join(vmHome, "docker-call"), "utf8");
+
+  const staging = run("staging");
+  assert.equal(staging.status, 0, staging.stderr);
+  assert.equal(await call(), "owner/repo|sha-1a2b3c4|compose -f docker-compose.deploy.yml exec -T app node scripts/smoke-prescription.js\n");
+  for (const environment of ["production", "dev"]) {
+    const other = run(environment);
+    assert.equal(other.status, 0, other.stderr);
+    assert.match(await call(), /smoke-prescription\.js --config-only\n$/, `${environment} never writes a synthetic prescription`);
+  }
+  assert.notEqual(run("staging", { DOCKER_EXIT: "1" }).status, 0, "a failing smoke test fails the step");
+});

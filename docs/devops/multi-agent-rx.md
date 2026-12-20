@@ -7,6 +7,14 @@ The clinic now runs two agents.
 | **Clinic agent** (`clinic`) | Staff, in chat and free-text uploads | Patient and visit reads and proposed writes, plus `consult_rx_agent` (chat only) | `agent-home/AGENTS.md`, `agent-home/brain/brain.md` |
 | **Prescription recommendation agent** (`rx-recommendation`) | The clinic agent only | `find_patient`, `list_visits`, `search_approved_drugs`, `get_approved_drug`; no write tool | `agent-home/agents/rx-recommendation/AGENTS.md` (the clinic's agent definition, verbatim) and `brain.md` (how it works here) |
 
+## Switching the Rx agent on and off
+
+The Rx agent is **off by default**. It runs only when `VET_RX_AGENT_ENABLED=true`; unset, empty or `false` keeps it off, and any other value stops the server at startup. While it is off, the clinic agent has no `consult_rx_agent` tool and tells vets that prescription recommendations are switched off. Keep it off for real clinics until the agent's evaluation gate (#49) passes; #49 replaces this switch with a per-clinic, eval-gated flag. Set it in the VM's `.env` (or a local `.env`), then recreate the container.
+
+## Post-deploy prescription smoke test
+
+After every deploy, `deploy.yml` runs `scripts/smoke-prescription.js` inside the app container. On staging it records one synthetic medication on the `ZZ Deploy Smoke Test` patient and checks all four prescription fields. On every other environment it runs `--config-only` and writes nothing. A failure rolls the deploy back and opens an issue. See the production runbook for details.
+
 ## How a consultation runs
 
 1. A veterinarian asks the clinic agent what to prescribe. The clinic agent calls `consult_rx_agent` with the patient id, the visit id and the question.

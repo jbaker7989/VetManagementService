@@ -79,7 +79,10 @@ The first pipeline run copies `docker-compose.deploy.yml` into `~/vet-agent` and
 2. Actions → **Deploy production** → **Run workflow** → enter the tag.
 3. A required reviewer approves the `production` deployment.
 4. The job checks the tag exists in ghcr.io, pulls it on the VM, records the running tag in `~/vet-agent/.previous-tag`, runs `docker compose up -d --wait`, then smoke-tests `$APP_URL/health` (5 retries, 5 s apart).
-5. If the switch or smoke test fails, the job restores the tag in `.previous-tag`, fails the run, and opens a GitHub issue titled “Deploy failed: <env> <tag>” with the run link and rollback outcome. With no recorded previous tag (first ever deploy) there is nothing to restore; the failed container stays up and the issue says so.
+   It then runs the prescription smoke test inside the app container (`scripts/smoke-prescription.js`):
+   - **Staging:** records one synthetic medication on a dedicated patient named `ZZ Deploy Smoke Test` (owner `Deploy Smoke Owner`, created on the first run and reused afterwards). It checks the saved entry carries the prescribing vet, the owner name, the date and time, and `VET_CLINIC_LOCATION`. The entries are labelled synthetic, never dispensed, and attributed to the `deploy-smoke` system principal in the audit log. Ignore that patient in staging data.
+   - **Production and any other environment:** runs `--config-only`, which checks the location, the veterinarian roster and the store, and writes nothing.
+5. If the switch, the health smoke test or the prescription smoke test fails, the job restores the tag in `.previous-tag`, fails the run, and opens a GitHub issue titled “Deploy failed: <env> <tag>” with the run link and rollback outcome. With no recorded previous tag (first ever deploy) there is nothing to restore; the failed container stays up and the issue says so.
 
 Deploys to one environment never overlap; a second queues behind the first.
 
@@ -182,6 +185,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 | `pull access denied` / `unauthorized` on the VM | Package access not granted to this repository (see setup step 3) |
 | Compose: `env file .../.env not found` | `.env` not created on the VM |
 | Smoke test gets 403 | `APP_URL` origin missing from `ALLOWED_ORIGINS` in the VM's `.env` |
+| Prescription smoke test fails | The step log prints one JSON line plus a `FAIL <check>` line per failed check. `clinic location configured`: set `VET_CLINIC_LOCATION` on the GitHub environment. `veterinarian roster readable`: fix `agent-home/veterinarians.json`. `store ready` or `smoke write`: `docker compose ... logs app` and `npm run restore -- verify` |
 | Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; a corrupt `patients.json` or `visits.json` fails `/health` |
 | Container restarts at start | Startup check failed (public bind needs `ALLOW_PUBLIC_BIND`, set by the compose file) or invalid `.env`; read the logs |
 | Chat replies fail with auth errors | `OPENROUTER_API_KEY` missing or revoked in `.env` |

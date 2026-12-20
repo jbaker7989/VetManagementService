@@ -76,7 +76,8 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   (`agent-home/rx/fda-approved-drugs.json`, built from 21 CFR parts 520–529), quoting each drug's labeled
   dose with its CFR citation. The veterinarian decides; a chosen drug is added like any other change, through
   the approval gate. Every message between the two agents is stored permanently (append-only and
-  hash-chained). See [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md).
+  hash-chained). It is **off by default** (`VET_RX_AGENT_ENABLED=true` turns it on). See
+  [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md).
 ```text
  Staff (chat UI / upload / API)
         │
@@ -201,6 +202,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `VET_STAFF_MEMBERS` | — | JSON mapping of validated OIDC subjects to stable staff IDs and roles for the configured clinic |
 | `VET_MCP_INTEGRATION_ID` | — | Host-controlled stable integration ID for a clinic-scoped stdio MCP process |
 | `OFFICE_CHARGE_RATE` | `0.1` | Office charge as a fraction of the veterinarian fee (non-taxable); an invalid value stops startup |
+| `VET_RX_AGENT_ENABLED` | `false` | Turns on the prescription recommendation agent (`true` only; any other value except `false` stops startup). Keep off until its evaluation gate passes |
 | `VET_CLINIC_LOCATION` | — | Clinic location written on every prescription record (FDA record keeping). **Required to save any medication**; without it the change is refused |
 | `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` | — | Optional pin for both agents' model (set both or neither); unset, pi-coding-agent's default model applies |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
@@ -346,8 +348,9 @@ Containerized deployments use Docker and GitHub Actions. The pipeline spans four
 | Manual dispatch | `production.yml` | Deploy a chosen published tag | Requires approval in GitHub environment; gated by required reviewers |
 
 Staging and production both run `deploy.yml`, which (if configured) SSHes to a VM, pulls the
-published image, runs `docker compose -f docker-compose.deploy.yml up -d --wait`, and smoke-tests
-`$APP_URL/health`. On failure, it reverts to the previous tag (saved in `.previous-tag`) when one
+published image, runs `docker compose -f docker-compose.deploy.yml up -d --wait`, smoke-tests
+`$APP_URL/health`, then runs the prescription smoke test in the container (a synthetic prescription on staging,
+a read-only configuration check elsewhere). On failure, it reverts to the previous tag (saved in `.previous-tag`) when one
 exists, then opens a GitHub issue titled "Deploy failed: <env> <tag>" with the run link.
 
 **One-time GitHub setup** (Settings → Branches, Environments, Secrets, Variables):
