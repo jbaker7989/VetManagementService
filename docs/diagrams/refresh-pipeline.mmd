@@ -1,0 +1,23 @@
+flowchart TD
+  cron["GitHub Actions cron<br/>0 11 1-8 1 * (Jan, EST)<br/>0 10 1-8 7 * (Jul, EDT)"] --> done{"This cycle already<br/>merged or PR open?"}
+  manual["Run workflow<br/>(manual / dry-run)"] --> done
+  done -- yes --> exit["Exit early"]
+  done -- no --> build["build-catalog.js (#96)"]
+  subgraph sources["FDA CVM sources"]
+    ecfr["eCFR<br/>21 CFR 520–529"]
+    green["Green Book (#97)"]
+    labels["Animal Drugs @ FDA<br/>labels, all species (#98)"]
+    notices["Withdrawal + safety<br/>notices (#99)"]
+  end
+  sources --> build
+  build --> ok{"All sources parsed<br/>above their floors?"}
+  ok -- no --> day8{"Day 8<br/>(last retry)?"}
+  day8 -- no --> red["Red run · retry tomorrow"]
+  day8 -- yes --> issue["Open P1 issue<br/>(or comment on it)"]
+  ok -- yes --> pr["Commit catalog + manifest + diff<br/>open PR as GitHub App (#100)"]
+  pr --> gates{"Gates (#101):<br/>removals ≤ 5%<br/>count ≥ floor<br/>sources agree"}
+  gates -- "any trips" --> hold["Label catalog-needs-review<br/>held for a person"]
+  gates -- pass --> auto["Auto-merge when CI passes"]
+  auto --> cd["cd.yml: publish image<br/>deploy + smoke tests"]
+  cd --> live["New catalog live<br/>staleness clock reset (#102)"]
+  live --> flags["Flag affected active<br/>prescriptions for their vet (#103)"]

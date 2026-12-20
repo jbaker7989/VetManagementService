@@ -1,0 +1,30 @@
+flowchart LR
+  staff["Clinic staff<br/>chat · upload"]
+  vet["Veterinarian<br/>Ask Rx on a visit"]
+  mcp["MCP clients<br/>(stdio)"]
+  subgraph app["Express server"]
+    clinic["Clinic agent<br/>5 typed tools<br/>reads redacted"]
+    route["Ask Rx route<br/>role · switch · rate limit"]
+    rx["Rx recommendation agent<br/>read-only + FDA catalog tools"]
+    validate["Code validation<br/>citation · species · quotes"]
+    dose["Dose calculator<br/>no model"]
+    gate["Approval gate<br/>staff Approve / Reject"]
+  end
+  catalog[("FDA CVM catalog<br/>21 CFR 520–529")]
+  subgraph db["Storage authority (SQLite)"]
+    records[("Records +<br/>revisions")]
+    audit[("Audit events<br/>append-only")]
+    a2a[("agent_messages<br/>hash-chained")]
+  end
+  staff --> clinic
+  clinic -- "proposed change" --> gate
+  clinic -. "suggests Ask Rx" .-> vet
+  vet --> route --> rx
+  rx <--> catalog
+  rx --> validate --> dose --> vet
+  rx -- "every message" --> a2a
+  vet -- "chooses a drug" --> gate
+  gate -- "approved" --> records
+  mcp -- "writes directly (bug #78)" --> records
+  records --- audit
+  a2a --- audit

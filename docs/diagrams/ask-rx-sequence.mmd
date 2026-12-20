@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  actor Vet as Veterinarian
+  participant API as Ask Rx route
+  participant Store as Storage authority
+  participant Rx as Rx agent
+  participant Cat as FDA catalog
+  participant Val as Code validation
+  Vet->>API: POST /api/visits/:id/rx-consultations {question}
+  API->>API: veterinarian role? (403 + audit if not)
+  API->>API: question 1–4000 chars (400) · switch on? (409)
+  API->>Store: look up visit + patient (404 if missing)
+  API->>API: per-vet hourly limit (429)
+  API->>Store: audit rx_consultation + start workflow run
+  API->>Rx: consult(patient, visit, question, initiator)
+  Rx->>Store: A2A "request" (hash-chained, same transaction as audit)
+  Rx->>Cat: search_approved_drugs / get_approved_drug
+  Rx->>Store: A2A "response" (raw JSON)
+  Rx->>Val: validate options against the catalog
+  alt errors on first attempt
+    Val-->>Rx: errors fed back · one retry in the same session
+  end
+  Val->>Store: A2A "validation" (kept options + rejected count)
+  alt verified
+    API-->>Vet: 200 {conversationId, recommendation, answer}
+  else unverifiable after retry
+    API-->>Vet: 422 (nothing shown)
+  else log unavailable / agent failed
+    API-->>Vet: 503 / 502
+  end
+  Note over Vet: The vet decides. A chosen drug goes through the approval gate (#45, #48).

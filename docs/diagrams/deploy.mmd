@@ -1,0 +1,12 @@
+flowchart LR
+  pr["PR to main"] --> ci["ci.yml<br/>test · docker · eval"]
+  ci --> merge["Merge"] --> cd["cd.yml<br/>CI + publish to ghcr.io<br/>sha- and latest tags"]
+  cd --> deploy["deploy.yml → staging<br/>(skipped until DEPLOY_HOST set)"]
+  deploy --> up["compose up --wait"] --> health{"/health ok?"}
+  health -- yes --> sw{"Rx switch<br/>check ok?"}
+  sw -- yes --> smoke{"Prescription smoke<br/>full on staging<br/>config-only in prod"}
+  smoke -- pass --> done["Live"]
+  health -- no --> rb["Roll back to .previous-tag<br/>open 'Deploy failed' issue"]
+  sw -- no --> rb
+  smoke -- fail --> rb
+  tag["Manual: production.yml<br/>required reviewers"] --> deploy

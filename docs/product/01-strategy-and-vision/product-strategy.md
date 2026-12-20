@@ -2,7 +2,7 @@
 
 **Category:** Strategy & Vision
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 
 ---
 
@@ -38,7 +38,10 @@ VetScribe is the system of record.
    and nothing is ever deleted (death is a state change, not a delete). This is a
    credible, demonstrable safety story for a clinical buyer.
 3. **Clinically humble by design.** "Never guess a diagnosis or dosage" is
-   enforced in the grounding. We sell *time back*, not medical automation — which
+   enforced in the grounding. Prescribing support is evidence, not advice: the
+   Rx agent cites FDA approvals and quotes labels, code verifies every
+   citation and quote, a twice-yearly refresh keeps the reference current, and
+   the vet decides. We sell *time back*, not medical automation — which
    is exactly what keeps DVMs comfortable adopting it.
 4. **Open by protocol.** MCP + (planned) REST means we integrate rather than
    trap. Bulk CSV/JSON import lowers the cost of trying us with real data.
@@ -48,7 +51,8 @@ VetScribe is the system of record.
 ```
 LAND:   Intake & treatment capture co-pilot  (what works today)
           ↓ prove: minutes saved/visit, charge-capture lift, record completeness
-EXPAND: + follow-up automation & owner comms
+EXPAND: + prescribing decision support (Ask Rx, FDA catalog kept current)  (API built)
+        + follow-up automation & owner comms
           + scheduling
           + billing/invoicing export → integration
           + lab / imaging / e-fax integrations

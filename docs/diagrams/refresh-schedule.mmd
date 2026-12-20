@@ -1,0 +1,15 @@
+gantt
+  title FDA CVM catalog refresh cycles (06:00 US Eastern, retries to day 8)
+  dateFormat YYYY-MM-DD
+  axisFormat %b %Y
+  section Scheduled runs
+  1 Jul 2027 · first automated run   :crit, milestone, r1, 2027-07-01, 0d
+  1 Jan 2028                         :milestone, r2, 2028-01-01, 0d
+  1 Jul 2028                         :milestone, r3, 2028-07-01, 0d
+  1 Jan 2029                         :milestone, r4, 2029-01-01, 0d
+  section Healthy catalog age
+  Refreshed every ~184 days, never past 190   :done, h1, 2027-07-01, 2029-01-01
+  section Catalog age if every run after Jul 2027 fails
+  Fresh (≤ 190 days)                 :done, f1, 2027-07-01, 190d
+  Warning on every recommendation    :active, w1, after f1, 175d
+  Ask Rx blocked (> 365 days)        :crit, b1, after w1, 120d

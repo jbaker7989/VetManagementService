@@ -2,7 +2,7 @@
 
 **Category:** Execution & Launch
 **Owner:** Jason Baker (PM) + GTM
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 **Status:** Plan — pre-launch. Pricing figures are **[ASSUMPTION]** placeholders to be validated.
 
 ---
@@ -15,7 +15,8 @@ conversation of a visit into clean, billable, auditable records** — so staff
 stop re-typing and start seeing patients. **Unlike** form-first practice software
 or note-only AI scribes, VetScribe produces the *structured, itemized,
 follow-up-aware record a clinic actually runs on*, and it is safe **because** it
-never diagnoses or doses — it only captures what the team decides.
+never diagnoses or doses on its own. It captures what the team decides, and when
+a vet asks, it shows FDA-approved options it has checked against the source.
 
 **One-liner:** *Describe the visit. VetScribe writes the record.*
 
@@ -33,7 +34,7 @@ See [Personas](../01-strategy-and-vision/personas-and-jtbd.md) and
 | Persona | Message |
 |---|---|
 | Practice owner (buyer) | "Recover missed charges and staff hours — with records clean enough to bill and audit from." |
-| Veterinarian | "Say what you found and did; it's logged accurately and attributed. It never puts a diagnosis or dosage in your mouth." |
+| Veterinarian | "Say what you found and did; it's logged accurately and attributed. It never puts a diagnosis or dosage in your mouth. Ask Rx shows FDA-approved options with the label quoted and the dose worked out, and you decide." |
 | Front desk | "Check in any walk-in in seconds, in plain language." |
 
 ## 4. Pricing & packaging (hypothesis — validate)

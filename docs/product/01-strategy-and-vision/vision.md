@@ -2,7 +2,7 @@
 
 **Category:** Strategy & Vision
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 **Horizon:** 3 years
 
 ---
@@ -38,6 +38,7 @@ structuring itself:
   exists before the pet reaches the exam room.
 - A vet dictates findings and the treatment log, medications, dosages, and
   itemized charges are captured — append-only, timestamped, attributed.
+- When a vet is deciding what to prescribe, FDA-approved options for this pet's species, condition and weight are a click away. Every option is cited, quoted word for word from the label, and current with FDA, and the vet makes the call.
 - Follow-ups schedule themselves and the owner gets a reminder without anyone
   opening a calendar.
 - The data is good enough that the practice *trusts* it for billing, audits,
@@ -60,9 +61,11 @@ structuring itself:
 ## What we believe (first principles)
 
 - The record should be a **byproduct of work, not a second job.**
-- The agent **captures and organizes; it never practices medicine.** Diagnosis
-  and dosage are the veterinarian's call. (This is already a hard rule in
-  `brain.md` and is non-negotiable.)
+- The agents **capture, organize and inform; they never practice medicine.**
+  Diagnosis and dosage are the veterinarian's call. The clinic agent never
+  originates a dosage (a hard rule in `brain.md`). The Rx agent only presents
+  labeled FDA options that code has checked against the source, and the vet
+  decides and approves.
 - **Structured + auditable beats conversational-but-lossy.** Every write is
   attributed, timestamped, and append-only where it matters clinically.
 - **Meet clinics where they are** — natural language, CSV bulk import, and

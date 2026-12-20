@@ -17,6 +17,61 @@ After every deploy, `deploy.yml` runs `scripts/smoke-prescription.js` inside the
 
 ## How a consultation runs
 
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Vet as Veterinarian
+  participant API as Ask Rx route
+  participant Store as Storage authority
+  participant Rx as Rx agent
+  participant Cat as FDA catalog
+  participant Val as Code validation
+  Vet->>API: POST /api/visits/:id/rx-consultations {question}
+  API->>API: veterinarian role? (403 + audit if not)
+  API->>API: question 1–4000 chars (400) · switch on? (409)
+  API->>Store: look up visit + patient (404 if missing)
+  API->>API: per-vet hourly limit (429)
+  API->>Store: audit rx_consultation + start workflow run
+  API->>Rx: consult(patient, visit, question, initiator)
+  Rx->>Store: A2A "request" (hash-chained, same transaction as audit)
+  Rx->>Cat: search_approved_drugs / get_approved_drug
+  Rx->>Store: A2A "response" (raw JSON)
+  Rx->>Val: validate options against the catalog
+  alt errors on first attempt
+    Val-->>Rx: errors fed back · one retry in the same session
+  end
+  Val->>Store: A2A "validation" (kept options + rejected count)
+  alt verified
+    API-->>Vet: 200 {conversationId, recommendation, answer}
+  else unverifiable after retry
+    API-->>Vet: 422 (nothing shown)
+  else log unavailable / agent failed
+    API-->>Vet: 503 / 502
+  end
+  Note over Vet: The vet decides. A chosen drug goes through the approval gate (#45, #48).
+```
+
+```mermaid
+flowchart TD
+  raw["Rx agent output"] --> json{"Bare JSON or one<br/>fenced json block?"}
+  json -- no --> retry
+  json -- yes --> schema{"Matches schema?<br/>≤ 5 options"}
+  schema -- no --> retry
+  schema -- yes --> each["For each option"]
+  each --> c1{"cfr exists<br/>in catalog?"}
+  c1 -- no --> drop["Drop option<br/>rejectedCount + 1"]
+  c1 -- yes --> c2{"Species on<br/>the label?"}
+  c2 -- no --> drop
+  c2 -- yes --> c3{"Amount + indications<br/>quoted verbatim?"}
+  c3 -- no --> drop
+  c3 -- yes --> c4{"Name and Rx-only<br/>flag match?"}
+  c4 -- no --> drop
+  c4 -- yes --> keep["Keep option"]
+  keep --> doseCalc["Dose calculator<br/>weight ≤ 30 days old"]
+  retry{"First attempt?"} -- yes --> again["Send errors back<br/>one retry"] --> raw
+  retry -- no --> unv["unverifiable · 422<br/>nothing shown"]
+```
+
 1. A veterinarian starts **Ask Rx** on the visit through `POST /api/visits/:id/rx-consultations` with `{ sessionId, question }` (1–4000 characters). Code looks up the visit and patient; the clinic agent only suggests Ask Rx and never routes a consultation or suggests drugs. Machine clients are refused, including clients with chat permission.
 2. `lib/rxAgent.js` checks the **trusted** initiator of the consultation, never anything the model sends. Only staff with the `veterinarian` role can consult the Rx agent. The one exception is local single-user development, where no `VET_CLINIC_ID` is set and the local user is trusted exactly as approvals already trust them. Anyone else is told only a veterinarian can ask, and nothing is sent.
 3. The request is **logged permanently before** the Rx agent sees it.
@@ -32,14 +87,14 @@ After every deploy, `deploy.yml` runs `scripts/smoke-prescription.js` inside the
    - Each consultation has its own conversation id, including repeated consultations on one visit.
 7. The veterinarian chooses. The clinic agent adds a medication only after the veterinarian has chosen the drug, dose, frequency, route and instructions, and puts the chosen citation in `fdaReference`. The change still waits for staff approval.
 
-`RX_CONSULT_PER_HOUR` defaults to 10 per veterinarian id per hour (IP in local development). Excess calls return 429 with `Retry-After`; the limit is in memory per server process. Non-vets receive an audited 403 with no A2A row, unknown visits or patients return 404, invalid questions return 400, log/audit unavailability returns 503, and agent failure or unverifiable output returns 502. The route starts and ends an audited workflow run.
+`RX_CONSULT_PER_HOUR` defaults to 10 per veterinarian id per hour (IP in local development). Excess calls return 429 with `Retry-After`; the limit is in memory per server process. Non-vets receive an audited 403 with no A2A row, unknown visits or patients return 404, invalid questions return 400, log/audit unavailability returns 503, unverifiable output returns 422 (nothing is shown), and agent failure returns 502. The route starts and ends an audited workflow run.
 
 If a log write fails, the consultation stops and returns nothing, so no agent-to-agent traffic goes unrecorded.
 
 ## FDA drug catalog
 
 - Data: `agent-home/rx/fda-approved-drugs.json`, checked in, so the server needs no outbound network.
-- Source: 21 CFR parts 520 (oral), 522 (implantation or injectable), 524 (ophthalmic and topical), 526 (intramammary) and 529 (certain other dosage forms). These are FDA CVM's codified approved new animal drugs. Each section's labeled conditions of use (species, amount, indications, limitations) are stored verbatim. The FDA Green Book lists the same approvals but without dosing. Its download service (animaldrugsatfda.fda.gov) did not answer when the catalog was built.
+- Source: 21 CFR parts 520 (oral), 522 (implantation or injectable), 524 (ophthalmic and topical), 526 (intramammary) and 529 (certain other dosage forms). These are FDA CVM's codified approved new animal drugs. Each section's labeled conditions of use (species, amount, indications, limitations) are stored verbatim. The FDA Green Book lists the same approvals but without dosing. Its download service (animaldrugsatfda.fda.gov) did not answer when the catalog was built. Importing it is planned in #97.
 - Refresh (FDA amends these parts several times a month; the catalog records its `asOf` date):
 
   ```bash
@@ -49,7 +104,73 @@ If a log write fails, the consultation stops and returns nothing, so no agent-to
   ```
 
   The script refuses to write a catalog with fewer than 100 sections. Review the diff and run `npm test` before committing a refresh.
+- **Automatic refresh (planned, feature #95).** Today the catalog is refreshed by hand. Once #96–#102 land, it works like this:
+  - A GitHub Action (`fda-catalog-refresh.yml`, #100) rebuilds the catalog on **1 January and 1 July at 06:00 US Eastern**. The cron is `0 11 1-8 1 *` and `0 10 1-8 7 *` in UTC, and days 2–8 are daily retries.
+  - The build pulls from the eCFR, the Green Book (#97), labels for every species from Animal Drugs @ FDA (#98) and CVM withdrawal and safety notices (#99). It writes a manifest and a diff report (#96).
+  - The refresh PR is opened by a GitHub App. It merges automatically when CI passes, unless more than 5% of drugs are removed, the drug count falls below the floor, or the sources disagree (#101). The normal CD pipeline then deploys it.
+  - If the last retry fails, the workflow opens a P1 issue.
+  - Ask Rx warns once the catalog is more than 190 days old and returns 409 once it is more than 365 days old (`RX_CATALOG_WARN_DAYS`, `RX_CATALOG_BLOCK_DAYS`; #102).
+  - Active prescriptions affected by a withdrawal or label change are flagged for the prescribing vet (#103).
+  - The clinic server itself never contacts FDA.
 - Labeled use only: the catalog has no extra-label (AMDUCA) guidance, compounding, or human drugs. The Rx agent says so when a question needs them.
+
+### Refresh schedule and pipeline (planned, #95)
+
+```mermaid
+gantt
+  title FDA CVM catalog refresh cycles (06:00 US Eastern, retries to day 8)
+  dateFormat YYYY-MM-DD
+  axisFormat %b %Y
+  section Scheduled runs
+  1 Jul 2027 · first automated run   :crit, milestone, r1, 2027-07-01, 0d
+  1 Jan 2028                         :milestone, r2, 2028-01-01, 0d
+  1 Jul 2028                         :milestone, r3, 2028-07-01, 0d
+  1 Jan 2029                         :milestone, r4, 2029-01-01, 0d
+  section Healthy catalog age
+  Refreshed every ~184 days, never past 190   :done, h1, 2027-07-01, 2029-01-01
+  section Catalog age if every run after Jul 2027 fails
+  Fresh (≤ 190 days)                 :done, f1, 2027-07-01, 190d
+  Warning on every recommendation    :active, w1, after f1, 175d
+  Ask Rx blocked (> 365 days)        :crit, b1, after w1, 120d
+```
+
+```mermaid
+flowchart TD
+  cron["GitHub Actions cron<br/>0 11 1-8 1 * (Jan, EST)<br/>0 10 1-8 7 * (Jul, EDT)"] --> done{"This cycle already<br/>merged or PR open?"}
+  manual["Run workflow<br/>(manual / dry-run)"] --> done
+  done -- yes --> exit["Exit early"]
+  done -- no --> build["build-catalog.js (#96)"]
+  subgraph sources["FDA CVM sources"]
+    ecfr["eCFR<br/>21 CFR 520–529"]
+    green["Green Book (#97)"]
+    labels["Animal Drugs @ FDA<br/>labels, all species (#98)"]
+    notices["Withdrawal + safety<br/>notices (#99)"]
+  end
+  sources --> build
+  build --> ok{"All sources parsed<br/>above their floors?"}
+  ok -- no --> day8{"Day 8<br/>(last retry)?"}
+  day8 -- no --> red["Red run · retry tomorrow"]
+  day8 -- yes --> issue["Open P1 issue<br/>(or comment on it)"]
+  ok -- yes --> pr["Commit catalog + manifest + diff<br/>open PR as GitHub App (#100)"]
+  pr --> gates{"Gates (#101):<br/>removals ≤ 5%<br/>count ≥ floor<br/>sources agree"}
+  gates -- "any trips" --> hold["Label catalog-needs-review<br/>held for a person"]
+  gates -- pass --> auto["Auto-merge when CI passes"]
+  auto --> cd["cd.yml: publish image<br/>deploy + smoke tests"]
+  cd --> live["New catalog live<br/>staleness clock reset (#102)"]
+  live --> flags["Flag affected active<br/>prescriptions for their vet (#103)"]
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Fresh: refresh merged and deployed
+  Fresh --> Warning: catalog age > 190 days
+  Warning --> Blocked: catalog age > 365 days
+  Warning --> Fresh: next refresh deployed
+  Blocked --> Fresh: refresh deployed
+  Fresh: Fresh, recommendations as normal
+  Warning: Warning, shown on every recommendation and in the A2A log
+  Blocked: Blocked, Ask Rx returns 409, rest of the app works
+```
 
 ## Agent-to-agent message log (permanent)
 
@@ -82,6 +203,19 @@ If any value is missing, the whole change is refused and nothing is saved. The a
 ## Model
 
 Both agents use pi-coding-agent's default model unless `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL` are set. When set, the same pin applies to both agents. Pin it in each deployment so the agents never fall back to a machine's stored login.
+
+### Prescription flow
+
+```mermaid
+flowchart LR
+  pick["Vet picks an option<br/>on the visit (#45)"] --> propose["Medication proposed"]
+  propose --> fill["Server fills FDA fields<br/>prescribedBy · ownerName<br/>prescribedAt · location"]
+  fill --> complete{"All four<br/>present?"}
+  complete -- no --> refuse["Refused"]
+  complete -- yes --> approve{"Approved by the<br/>prescribing vet? (#48)"}
+  approve -- no --> cancel["Cancelled"]
+  approve -- yes --> save[("Saved with revision<br/>+ audit event")]
+```
 
 ## Dose calculation
 

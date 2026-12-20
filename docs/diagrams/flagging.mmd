@@ -1,0 +1,9 @@
+flowchart LR
+  diff["catalog-diff.json<br/>withdrawn · removed · label changed"] --> match{"Prescription<br/>matches drug?"}
+  match -- "by cfr (from #45)" --> exact["Flag: confirmed"]
+  match -- "exact name only" --> possible["Flag: possible"]
+  match -- no --> none["No flag"]
+  exact --> active{"Active?<br/>open visit or<br/>≤ 180 days"}
+  possible --> active
+  active -- yes --> panel["Prescribing vet's panel<br/>Catalog changes affecting<br/>your patients"]
+  panel --> ack["Acknowledge<br/>(audited, record unchanged)"]

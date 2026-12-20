@@ -1,0 +1,8 @@
+flowchart LR
+  pick["Vet picks an option<br/>on the visit (#45)"] --> propose["Medication proposed"]
+  propose --> fill["Server fills FDA fields<br/>prescribedBy · ownerName<br/>prescribedAt · location"]
+  fill --> complete{"All four<br/>present?"}
+  complete -- no --> refuse["Refused"]
+  complete -- yes --> approve{"Approved by the<br/>prescribing vet? (#48)"}
+  approve -- no --> cancel["Cancelled"]
+  approve -- yes --> save[("Saved with revision<br/>+ audit event")]

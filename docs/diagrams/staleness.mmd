@@ -1,0 +1,9 @@
+stateDiagram-v2
+  [*] --> Fresh: refresh merged and deployed
+  Fresh --> Warning: catalog age > 190 days
+  Warning --> Blocked: catalog age > 365 days
+  Warning --> Fresh: next refresh deployed
+  Blocked --> Fresh: refresh deployed
+  Fresh: Fresh, recommendations as normal
+  Warning: Warning, shown on every recommendation and in the A2A log
+  Blocked: Blocked, Ask Rx returns 409, rest of the app works

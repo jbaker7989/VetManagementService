@@ -2,7 +2,7 @@
 
 **Category:** Strategy & Vision
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 
 > Personas below are **[ASSUMPTION]**-based archetypes drawn from the workflows in
 > `brain.md`. They must be pressure-tested with real discovery interviews before
@@ -33,8 +33,14 @@
 - **JTBD:** *"When I finish an exam, let me say what I found and did and have it
   logged accurately and attributed to me — without the software ever putting
   words (or a dosage) in my mouth."*
-- **Maps to repo:** Diagnosis & treatment logging, Medication workflow, and the
-  hard "never guess a diagnosis/dosage" ground rule.
+- **Second JTBD (prescribing):** *"When I'm choosing a drug, show me the
+  FDA-approved options for this species and condition, with the labeled dose
+  worked out for this pet's weight and the citation, so I can decide quickly
+  and trust it's current."*
+- **Maps to repo:** Diagnosis & treatment logging, Medication workflow, the
+  hard "never guess a diagnosis/dosage" ground rule, and **Ask Rx** (the
+  prescription recommendation agent, code-checked citations, dose
+  calculation, and the FDA catalog refresh planned in #95).
 
 ### 3. Marcus — Practice owner / Practice manager (the buyer)
 - **Context:** Runs the business. Owns the budget. Accountable for revenue,

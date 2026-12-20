@@ -2,7 +2,7 @@
 
 **Category:** Execution & Launch
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 
 ---
 
@@ -31,10 +31,16 @@ regardless of likelihood.
 | R7 | **Model/provider dependency** (behavior drift, outage, price change, deprecation) | Med | Med | Provider abstraction (pi); eval-gated model swaps; fallback provider; cost monitoring | Eng / PM |
 | R8 | **LLM cost scales badly with volume** | Med | Med | Usage ceilings in pricing; model right-sizing; cache/short-circuit deterministic paths | PM / Eng |
 | R9 | **Incumbent PIMS ships "good enough" capture first** | Med | High | Speed to design-partner proof; depth beyond note-taking (billing/follow-up/system-of-record) | PM |
-| R10 | **Scaling off the flat-JSON MVP store** causes concurrency failures | High (if unaddressed) | High | Durable DB as a NOW roadmap gate before any multi-user clinic | Eng |
+| R10 | **Datastore limits at scale** (single SQLite file, whole-database rewrite on every write) | Med | Med | **Mitigated:** transactional SQLite authority replaced the JSON store. Remaining: incremental writes (#81), PostgreSQL adapter for multiple replicas | Eng |
 | R11 | **Regulatory/records-retention non-compliance** (varies by jurisdiction) | Med | Med→High | Legal review; retention + export policy; configurable retention | Legal |
 | R12 | **Key-person dependency** (early, concentrated ownership) | High | Med | Document decisions (this folder + ADR log); cross-train; name backups per RACI | Sponsor |
-| R13 | **Scope creep toward "autonomous vet"** (erodes trust, raises liability) | Med | High | Vision/strategy non-goals; Clinical SME gate; keep agent capture-only | PM / Clinical SME |
+| R13 | **Scope creep toward "autonomous vet"** (erodes trust, raises liability) | Med | High | Vision/strategy non-goals; Clinical SME gate; the clinic agent stays capture-only; the Rx agent only informs, with no write tool, and the vet decides | PM / Clinical SME |
+| R14 | **Rx agent recommends a drug, dose or citation that isn't in the FDA catalog** | Med | High | Code checks the citation, species, verbatim quotes, name and Rx flag (#46); unverifiable output is never shown; off by default with an eval gate per clinic (#49). Open gaps: #71, #72, #83 | Eng / Clinical SME |
+| R15 | **Outdated drug catalog** (a withdrawn or relabelled drug is still recommended) | Med | High | Twice-yearly refresh on 1/1 and 7/1 (#100) with daily retries and a P1 issue on failure; warning after 190 days and block after 365 (#102); withdrawal notices (#99); affected prescriptions flagged for the prescribing vet (#103) | Eng / PM |
+| R16 | **Catalog refresh merges without review** (decided 2026-12-20) and a parser bug alters label text | Low | High | Importers fail closed; auto-merge held for large removals, a drug-count floor or source disagreement (#101); CI must pass; diff report kept with every PR for later review. **Accepted risk**; revisit with design partners | PM / Sponsor |
+| R17 | **A write path skips staff approval** (MCP saves changes directly, including prescriptions) | High | High | Bug #78 (P1) must be fixed before any clinic uses MCP; the prescribing-vet approval (#48) depends on it | Eng / Security |
+| R18 | **Rx agent reads or logs other patients' data** into the permanent agent-to-agent log | Med | Med | Scope reads to the consulted patient and screen the question (#79) | Eng / Security |
+| R19 | **Lost history** (pre-change snapshots evict the scheduled backups) | High | Med | Keep scheduled snapshots separately (#80) | Eng |
 
 ## 3. Compliance considerations
 
@@ -52,12 +58,14 @@ regardless of likelihood.
   PCI scope applies — a reason to partner rather than build billing.
 - **AI/consumer-protection:** be explicit in product copy that VetScribe captures
   and organizes and does **not** provide medical advice (reinforces R1/R13).
+- **Prescription records:** every medication records the prescribing vet, owner name, date and time, and clinic location, set by the server. DEA-controlled drugs are blocked until controlled-substance records exist (#50, #51). Extra-label (AMDUCA) use is out of scope until #52. Confirm state rules on retention (#53 assumes five years).
+- **FDA data use:** the catalog is built from public FDA sources (eCFR, and later the Green Book, Animal Drugs @ FDA and CVM notices). The research steps in #97–#99 confirm each source's terms of use.
 - **Data residency & subprocessors:** the LLM provider is a subprocessor; disclose
   it and confirm its data-handling terms meet our commitments to clinics.
 
 ## 4. Ethical & trust commitments
 
-- The agent never practices medicine. Full stop.
+- The agents never practice medicine. The Rx agent presents labeled, cited options; the veterinarian decides and approves.
 - Records are the clinic's data; clinics can export and leave at any time.
 - Attribution is honest — every clinical entry traces to the human who made it.
 - We measure and publish (to partners) our clinical-safety eval results.

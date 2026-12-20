@@ -22,6 +22,21 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   with its regulation citation. It also flags interactions, breed sensitivities
   and the questions the vet still needs to answer. The veterinarian always
   makes the decision.
+- **Checked recommendations.** Code checks every option the Rx agent returns
+  against the FDA catalog: the citation must exist, the species must be on the
+  label, the quotes must be word for word, and the name and Rx-only flag must
+  match. Options that fail are dropped. If the answer can't be verified after
+  one retry, nothing is shown.
+- **Dose calculation without a model.** `lib/rx/dose.js` works out the labeled
+  dose from the pet's recently recorded weight with exact arithmetic, shows the
+  formula, and suggests a whole or half tablet count from the labeled strengths.
+  Anything it can't parse is refused as "calculate manually".
+- **FDA drug catalog kept current** *(planned, [#95](https://github.com/jbaker7989/VetManagementService/issues/95))*.
+  Twice a year, on 1 January and 1 July, a scheduled GitHub Action will rebuild
+  the catalog from the eCFR, the FDA Green Book, Animal Drugs @ FDA labels and
+  CVM withdrawal notices. The refresh merges automatically behind safety checks.
+  The app will warn about a catalog more than 190 days old and switch Ask Rx off
+  once it is more than 365 days old.
 - **Permanent agent-to-agent log.** Every message between the two agents is
   stored in full in the clinic database. The rows are append-only and
   hash-chained, and each one is backed by an audit event.
@@ -77,20 +92,78 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   (`agent-home/rx/fda-approved-drugs.json`, built from 21 CFR parts 520–529), quoting each drug's labeled
   dose with its CFR citation. The veterinarian decides; a chosen drug is added like any other change, through
   the approval gate. Every message between the two agents is stored permanently (append-only and
-  hash-chained). It is **off by default** (`VET_RX_AGENT_ENABLED=true` turns it on). See
+  hash-chained). Code validates its output before the veterinarian sees it (`lib/rx/recommendation.js`), and doses
+  are calculated deterministically (`lib/rx/dose.js`). It is **off by default** (`VET_RX_AGENT_ENABLED=true` turns it on). See
   [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md).
-```text
- Staff (chat / upload)                  Veterinarian (visit / API)
-        │                                        │ Ask Rx route
-        ▼                                        ▼
- ┌───────────────┐                    ┌──────────────────────────┐
- │ Clinic agent  │                    │ Prescription rec. agent  │
- │ read + propose│                    │ read-only, FDA catalog   │
- └──────┬────────┘                    └────────────┬─────────────┘
-        │ proposals                               │ every message
-        ▼                                         ▼
- Approval gate (staff click) ──▶ Storage authority (SQLite): records,
-                                  revisions, audit events, agent_messages
+```mermaid
+flowchart LR
+  staff["Clinic staff<br/>chat · upload"]
+  vet["Veterinarian<br/>Ask Rx on a visit"]
+  mcp["MCP clients<br/>(stdio)"]
+  subgraph app["Express server"]
+    clinic["Clinic agent<br/>5 typed tools<br/>reads redacted"]
+    route["Ask Rx route<br/>role · switch · rate limit"]
+    rx["Rx recommendation agent<br/>read-only + FDA catalog tools"]
+    validate["Code validation<br/>citation · species · quotes"]
+    dose["Dose calculator<br/>no model"]
+    gate["Approval gate<br/>staff Approve / Reject"]
+  end
+  catalog[("FDA CVM catalog<br/>21 CFR 520–529")]
+  subgraph db["Storage authority (SQLite)"]
+    records[("Records +<br/>revisions")]
+    audit[("Audit events<br/>append-only")]
+    a2a[("agent_messages<br/>hash-chained")]
+  end
+  staff --> clinic
+  clinic -- "proposed change" --> gate
+  clinic -. "suggests Ask Rx" .-> vet
+  vet --> route --> rx
+  rx <--> catalog
+  rx --> validate --> dose --> vet
+  rx -- "every message" --> a2a
+  vet -- "chooses a drug" --> gate
+  gate -- "approved" --> records
+  mcp -- "writes directly (bug #78)" --> records
+  records --- audit
+  a2a --- audit
+```
+
+*Solid arrows are built. The dotted arrow is a suggestion the clinic agent makes in chat. MCP writing directly is a known gap (#78).*
+
+**How an Ask Rx consultation runs.** Code handles every step except the Rx agent's answer:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Vet as Veterinarian
+  participant API as Ask Rx route
+  participant Store as Storage authority
+  participant Rx as Rx agent
+  participant Cat as FDA catalog
+  participant Val as Code validation
+  Vet->>API: POST /api/visits/:id/rx-consultations {question}
+  API->>API: veterinarian role? (403 + audit if not)
+  API->>API: question 1–4000 chars (400) · switch on? (409)
+  API->>Store: look up visit + patient (404 if missing)
+  API->>API: per-vet hourly limit (429)
+  API->>Store: audit rx_consultation + start workflow run
+  API->>Rx: consult(patient, visit, question, initiator)
+  Rx->>Store: A2A "request" (hash-chained, same transaction as audit)
+  Rx->>Cat: search_approved_drugs / get_approved_drug
+  Rx->>Store: A2A "response" (raw JSON)
+  Rx->>Val: validate options against the catalog
+  alt errors on first attempt
+    Val-->>Rx: errors fed back · one retry in the same session
+  end
+  Val->>Store: A2A "validation" (kept options + rejected count)
+  alt verified
+    API-->>Vet: 200 {conversationId, recommendation, answer}
+  else unverifiable after retry
+    API-->>Vet: 422 (nothing shown)
+  else log unavailable / agent failed
+    API-->>Vet: 503 / 502
+  end
+  Note over Vet: The vet decides. A chosen drug goes through the approval gate (#45, #48).
 ```
 
 - **Data store** (`lib/store.js`, `lib/storage/`) — a transactional storage
@@ -114,7 +187,8 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
 Node.js (24), Express 5, `node:sqlite`, TypeBox, `@earendil-works/pi-coding-agent`,
 `@modelcontextprotocol/sdk`, Zod, `openid-client` (staff sign-in), vanilla
 JS/HTML/CSS on the front end. Drug reference data comes from the FDA's approved
-animal drug regulations (21 CFR parts 520–529, via eCFR). This is a demo
+animal drug regulations (21 CFR parts 520–529, via eCFR; 589 sections). The
+Green Book, product labels and CVM notices are planned additions (#95). This is a demo
 project, optimized for readability over production scale.
 
 ## Running it
@@ -126,7 +200,8 @@ npm run dev      # Restart on file changes
 npm test         # Run test suite
 npm run test:eval -- --replay   # Clinical evaluation suite (no model calls)
 npm run restore  # Admin recovery: list/restore snapshots or revert changes
-node scripts/import-fda-drugs.js   # Refresh the FDA approved-drug catalog from eCFR
+node scripts/import-fda-drugs.js   # Refresh the FDA approved-drug catalog from eCFR (by hand until #100)
+node scripts/smoke-prescription.js --config-only   # Check clinic location, vet roster and store (writes nothing)
 ```
 
 Requires an LLM provider configured for the Pi coding agent runtime that powers
@@ -171,7 +246,7 @@ marks the container unhealthy after 3 consecutive failures.
 | `/api/visits` | GET | List visits; optionally filter by `?patientId=` | Each visit includes a `flagged` boolean |
 | `/api/veterinarians` | GET | List the clinic's veterinarians | Read from `agent-home/veterinarians.json` on every request |
 | `/api/patients/:id/assign-veterinarian` | POST | Assign, reassign or clear (`null`) a veterinarian for a pet | Staff action from the UI: no LLM, no approval gate; updates the pet's open visit or checks the pet in (needs `reasonForVisit`); serialized so double submits create one visit |
-| `/api/visits/:id/rx-consultations` | POST | Ask Rx for a visit | `{ sessionId, question }` (1–4000 characters); trusted veterinarian only (local development allowed), no machine clients; per-vet hourly limit; returns `{ conversationId, recommendation, answer }` (recommendation may be null); 400 invalid question, 403 role/session, 404 unknown visit/patient, 409 switched off, 429 limit, 503 log/audit unavailable, 502 agent failure or unverifiable output |
+| `/api/visits/:id/rx-consultations` | POST | Ask Rx for a visit | `{ sessionId, question }` (1–4000 characters); trusted veterinarian only (local development allowed), no machine clients; per-vet hourly limit; returns `{ conversationId, recommendation, answer }` (recommendation may be null); 400 invalid question, 403 role/session, 404 unknown visit/patient, 409 switched off, 429 limit, 422 unverifiable output (nothing shown), 503 log/audit unavailable, 502 agent failure |
 | `/api/chat` | POST | Stream agent response to a chat message | Session required; rate limited |
 | `/api/upload` | POST | Parse and preview a CSV/JSON file | Session required; rate limited; valid rows never reach the LLM; free text goes to the approval-gated agent |
 | `/api/upload/confirm` | POST | Commit validated intake records | Session required; commits a previewed intake (deterministic, no LLM); single-use `pendingId` |
@@ -206,6 +281,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `OFFICE_CHARGE_RATE` | `0.1` | Office charge as a fraction of the veterinarian fee (non-taxable); an invalid value stops startup |
 | `VET_RX_AGENT_ENABLED` | `false` | Turns on the prescription recommendation agent (`true` only; any other value except `false` stops startup). Keep off until its evaluation gate passes |
 | `RX_CONSULT_PER_HOUR` | `10` | Ask Rx consultations per veterinarian per hour (local mode uses IP); positive integer, excess returns 429 with Retry-After |
+| `RX_WEIGHT_MAX_AGE_DAYS` | `30` | How recent a pet's recorded weight must be for a dose calculation (inclusive, in days); an invalid value stops startup |
 | `VET_CLINIC_LOCATION` | — | Clinic location written on every prescription record (FDA record keeping). **Required to save any medication**; without it the change is refused |
 | `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` | — | Optional pin for both agents' model (set both or neither); unset, pi-coding-agent's default model applies |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
@@ -226,6 +302,8 @@ Local development remains anonymous by default. Clinic-scoped web deployments re
 - Structured data uploads bypass the LLM entirely; only ambiguous free-text is LLM-interpreted.
 - Least-privilege: intake sessions cannot read; chat sessions have field-redacted results.
 - Audit and recovery: every tool call is logged; data can be restored to a prior state.
+- Every recommended drug, citation and label quote is checked in code
+  against the FDA catalog. Unverifiable output is never shown.
 - Agents get only what they need: the prescription agent has no write tool,
   is reachable only through the deterministic Ask Rx route, and only for staff with the
   `veterinarian` role (checked against the signed-in user, never the model's
@@ -363,7 +441,70 @@ exists, then opens a GitHub issue titled "Deploy failed: <env> <tag>" with the r
 - On `main` branch protection, require the `test` and `docker` checks.
 - CI/CD uses the built-in `GITHUB_TOKEN` for ghcr.io (no registry secret); the package must be readable by this repository (see the runbook).
 
-**Not yet exercised on GitHub:** none of these workflows has run there. The ghcr.io push, the required-check names, and the whole SSH deploy, rollback and issue path are verified only by `actionlint` and local tests.
+**Exercised on GitHub:** CI runs on every PR, and CD runs on every push to `main` (test, docker, eval, publish to ghcr.io, then the staging deploy). The staging deploy is currently skipped because `DEPLOY_HOST` isn't set, so the SSH deploy, rollback and issue path are verified only by `actionlint` and local tests.
+
+**Planned: FDA catalog refresh** (`fda-catalog-refresh.yml`, [#100](https://github.com/jbaker7989/VetManagementService/issues/100)–[#101](https://github.com/jbaker7989/VetManagementService/issues/101)). It runs on 1 January and 1 July at 06:00 US Eastern, retrying daily for 7 days. It opens a PR as a GitHub App, and the PR auto-merges when CI and the safety checks pass. This needs repository auto-merge turned on and `main` protected with the required CI checks.
+
+```mermaid
+flowchart TD
+  cron["GitHub Actions cron<br/>0 11 1-8 1 * (Jan, EST)<br/>0 10 1-8 7 * (Jul, EDT)"] --> done{"This cycle already<br/>merged or PR open?"}
+  manual["Run workflow<br/>(manual / dry-run)"] --> done
+  done -- yes --> exit["Exit early"]
+  done -- no --> build["build-catalog.js (#96)"]
+  subgraph sources["FDA CVM sources"]
+    ecfr["eCFR<br/>21 CFR 520–529"]
+    green["Green Book (#97)"]
+    labels["Animal Drugs @ FDA<br/>labels, all species (#98)"]
+    notices["Withdrawal + safety<br/>notices (#99)"]
+  end
+  sources --> build
+  build --> ok{"All sources parsed<br/>above their floors?"}
+  ok -- no --> day8{"Day 8<br/>(last retry)?"}
+  day8 -- no --> red["Red run · retry tomorrow"]
+  day8 -- yes --> issue["Open P1 issue<br/>(or comment on it)"]
+  ok -- yes --> pr["Commit catalog + manifest + diff<br/>open PR as GitHub App (#100)"]
+  pr --> gates{"Gates (#101):<br/>removals ≤ 5%<br/>count ≥ floor<br/>sources agree"}
+  gates -- "any trips" --> hold["Label catalog-needs-review<br/>held for a person"]
+  gates -- pass --> auto["Auto-merge when CI passes"]
+  auto --> cd["cd.yml: publish image<br/>deploy + smoke tests"]
+  cd --> live["New catalog live<br/>staleness clock reset (#102)"]
+  live --> flags["Flag affected active<br/>prescriptions for their vet (#103)"]
+```
+
+```mermaid
+gantt
+  title FDA CVM catalog refresh cycles (06:00 US Eastern, retries to day 8)
+  dateFormat YYYY-MM-DD
+  axisFormat %b %Y
+  section Scheduled runs
+  1 Jul 2027 · first automated run   :crit, milestone, r1, 2027-07-01, 0d
+  1 Jan 2028                         :milestone, r2, 2028-01-01, 0d
+  1 Jul 2028                         :milestone, r3, 2028-07-01, 0d
+  1 Jan 2029                         :milestone, r4, 2029-01-01, 0d
+  section Healthy catalog age
+  Refreshed every ~184 days, never past 190   :done, h1, 2027-07-01, 2029-01-01
+  section Catalog age if every run after Jul 2027 fails
+  Fresh (≤ 190 days)                 :done, f1, 2027-07-01, 190d
+  Warning on every recommendation    :active, w1, after f1, 175d
+  Ask Rx blocked (> 365 days)        :crit, b1, after w1, 120d
+```
+
+**Deploy pipeline** (built):
+
+```mermaid
+flowchart LR
+  pr["PR to main"] --> ci["ci.yml<br/>test · docker · eval"]
+  ci --> merge["Merge"] --> cd["cd.yml<br/>CI + publish to ghcr.io<br/>sha- and latest tags"]
+  cd --> deploy["deploy.yml → staging<br/>(skipped until DEPLOY_HOST set)"]
+  deploy --> up["compose up --wait"] --> health{"/health ok?"}
+  health -- yes --> sw{"Rx switch<br/>check ok?"}
+  sw -- yes --> smoke{"Prescription smoke<br/>full on staging<br/>config-only in prod"}
+  smoke -- pass --> done["Live"]
+  health -- no --> rb["Roll back to .previous-tag<br/>open 'Deploy failed' issue"]
+  sw -- no --> rb
+  smoke -- fail --> rb
+  tag["Manual: production.yml<br/>required reviewers"] --> deploy
+```
 
 **Known limits:**
 - Single replica: data lives in one SQLite file per clinic volume.
@@ -435,9 +576,11 @@ product (working name **VetScribe**) — and is organized into three categories:
 - **Strategy & Vision** — [vision](docs/product/01-strategy-and-vision/vision.md),
   [product strategy](docs/product/01-strategy-and-vision/product-strategy.md),
   [market & competitive landscape](docs/product/01-strategy-and-vision/market-and-competitive-landscape.md),
-  and [personas & JTBD](docs/product/01-strategy-and-vision/personas-and-jtbd.md).
+  [personas & JTBD](docs/product/01-strategy-and-vision/personas-and-jtbd.md),
+  and the [MRD (market requirements)](docs/product/01-strategy-and-vision/mrd-market-requirements.md).
 - **Planning & Alignment** — [roadmap](docs/product/02-planning-and-alignment/roadmap.md),
   the flagship [PRD](docs/product/02-planning-and-alignment/prd-agentic-intake-and-treatment.md),
+  the [multi-agent Rx & FDA catalog PRD](docs/product/02-planning-and-alignment/prd-multi-agent-rx-and-fda-catalog.md),
   [OKRs & success metrics](docs/product/02-planning-and-alignment/okrs-and-success-metrics.md),
   and [stakeholders & RACI](docs/product/02-planning-and-alignment/stakeholders-and-raci.md).
 - **Execution & Launch** — [GTM & launch plan](docs/product/03-execution-and-launch/gtm-and-launch-plan.md),

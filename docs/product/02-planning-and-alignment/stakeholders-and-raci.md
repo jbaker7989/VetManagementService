@@ -2,7 +2,7 @@
 
 **Category:** Planning & Alignment
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 
 > The roles below are the **functions** that must be covered to productize, not
 > necessarily distinct headcount. In a small/early team one person wears several
@@ -35,6 +35,8 @@
 | PRD / feature specs | A/R | C | C | C | I | C | C |
 | Agent logic & `brain.md` changes | C | R | **A** | I | I | C | I |
 | Clinical safety eval suite | C | R | **A** | I | I | C | I |
+| Rx agent and Ask Rx enablement per clinic | C | R | **A** | C | I | C | C |
+| FDA catalog refresh (1/1 and 7/1, auto-merge gates) | C | **A/R** | C | I | I | C | C |
 | Multi-tenancy, auth, datastore | I | **A/R** | I | I | I | C | C |
 | Data security & PII handling | C | R | I | I | I | C | **A** |
 | Pricing & packaging | C | I | I | I | **A/R** | C | I |
@@ -43,7 +45,9 @@
 | Compliance & retention policy | C | C | C | I | I | **A/R** | C |
 
 > **Note:** Clinical SME is **Accountable** for anything touching clinical logic
-> or the safety eval — the PM does not overrule clinical judgment. This mirrors
+> or the safety eval — the PM does not overrule clinical judgment. FDA catalog
+> refreshes merge automatically without review (decided 2026-12-20). Eng owns
+> the gates, and the Clinical SME reviews the diff report after each refresh. This mirrors
 > the product's own principle that the agent never practices medicine.
 
 ## Decision rights (how we decide, fast)
