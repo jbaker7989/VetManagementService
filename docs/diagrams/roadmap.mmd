@@ -1,0 +1,16 @@
+gantt
+  title VetScribe roadmap (dates are assumptions)
+  dateFormat YYYY-MM-DD
+  axisFormat %b %Y
+  section Done
+  Storage, auth, eval, audit, hardening      :done, d1, 2026-08-01, 2026-11-15
+  Multi-agent Rx part 1 (#43 #44 #46 #47)     :done, d2, 2026-11-15, 2026-12-20
+  section NOW
+  Safety gaps (#78 #79 #71 #83)               :active, n1, 2026-12-21, 30d
+  Ask Rx card + vet approval + eval gate      :n2, after n1, 45d
+  Catalog refresh core (#96 #97 #100–#102)    :n3, 2027-01-05, 120d
+  First automated refresh                     :crit, milestone, m1, 2027-07-01, 0d
+  section NEXT
+  Labels, notices, Rx flags (#98 #99 #103)    :x1, 2027-05-01, 90d
+  Rx compliance (#51 #52 #53)                 :x2, 2027-06-01, 90d
+  Follow-up, billing export, reporting        :x3, 2027-04-01, 150d

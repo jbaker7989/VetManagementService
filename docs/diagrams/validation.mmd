@@ -1,0 +1,18 @@
+flowchart TD
+  raw["Rx agent output"] --> json{"Bare JSON or one<br/>fenced json block?"}
+  json -- no --> retry
+  json -- yes --> schema{"Matches schema?<br/>≤ 5 options"}
+  schema -- no --> retry
+  schema -- yes --> each["For each option"]
+  each --> c1{"cfr exists<br/>in catalog?"}
+  c1 -- no --> drop["Drop option<br/>rejectedCount + 1"]
+  c1 -- yes --> c2{"Species on<br/>the label?"}
+  c2 -- no --> drop
+  c2 -- yes --> c3{"Amount + indications<br/>quoted verbatim?"}
+  c3 -- no --> drop
+  c3 -- yes --> c4{"Name and Rx-only<br/>flag match?"}
+  c4 -- no --> drop
+  c4 -- yes --> keep["Keep option"]
+  keep --> doseCalc["Dose calculator<br/>weight ≤ 30 days old"]
+  retry{"First attempt?"} -- yes --> again["Send errors back<br/>one retry"] --> raw
+  retry -- no --> unv["unverifiable · 422<br/>nothing shown"]

@@ -2,9 +2,9 @@
 
 **Category:** Planning & Alignment
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 **Status:** v1 — describes the core workflow as built, plus the gaps required to make it clinic-ready
-**Related:** [Roadmap](roadmap.md) · [OKRs](okrs-and-success-metrics.md) · [Risks](../03-execution-and-launch/risks-compliance-and-mitigations.md)
+**Related:** [Rx & FDA catalog PRD](prd-multi-agent-rx-and-fda-catalog.md) · [MRD](../01-strategy-and-vision/mrd-market-requirements.md) · [Roadmap](roadmap.md) · [OKRs](okrs-and-success-metrics.md) · [Risks](../03-execution-and-launch/risks-compliance-and-mitigations.md)
 
 ---
 
@@ -34,6 +34,7 @@ imperfectly, causing missed charges, thin records, and burnout.
 - N1. The agent making any clinical decision.
 - N2. Owner-facing medical guidance.
 - N3. Scheduling, inventory, and lab integrations (later horizons).
+- N4. Prescribing decision support. It is specified separately in the [Rx & FDA catalog PRD](prd-multi-agent-rx-and-fda-catalog.md). The clinic agent covered here never suggests drugs; it points vets to **Ask Rx**.
 
 ## 3. Users & primary scenarios
 
@@ -73,11 +74,13 @@ patients → each row upserted to the schema.
 ### 4.3 Medication
 - FR-9 One `medications` entry per drug with dosage, frequency, route, owner-facing instructions.
 - FR-10 Set `administeredAt` if given at clinic; if sent home, leave null but still require `instructions`.
-- FR-11 The agent must **never originate or alter a dosage** — it records what the vet specifies.
+- FR-11 The agent must **never originate or alter a dosage**. It records what the vet specifies. Drug options come only from the separate Rx agent through Ask Rx, and the vet decides.
+- FR-11a Every medication records the prescribing veterinarian (from the clinic roster), the owner name (from the patient record), the date and time (when it is saved) and the clinic location (`VET_CLINIC_LOCATION`). These are set by the server, and an incomplete prescription is refused. **Built.**
 
 ### 4.4 Costs
 - FR-12 One `costs` entry per billable item (no lumping).
-- FR-13 Recompute `totalCost` as the sum of `costs[]` whenever the list changes.
+- FR-13 Recompute `totalCost` as the sum of `costs[]` whenever the list changes, in whole cents.
+- FR-13a Add a non-taxable office charge (`OFFICE_CHARGE_RATE`, default 10% of the veterinarian fee) to every new or changed bill. The approval screen shows the line items and the recalculated total. **Built.**
 
 ### 4.5 Follow-up
 - FR-14 Set `followUp.scheduled/date/reason` when the vet requests a recheck.
@@ -87,17 +90,17 @@ patients → each row upserted to the schema.
 ### 4.6 Data integrity & access
 - FR-17 Every write updates `updatedAt`; IDs are stable and never reused.
 - FR-18 **No hard deletes.** Death is a state change: `isActive = false` sets `deathDate = now`; reviving clears it.
-- FR-19 Same operations available via MCP tools; (NEXT) via authenticated REST API.
+- FR-19 Same operations available via MCP tools and the HTTP API with scoped machine credentials. **Built.** MCP writes must go through staff approval (#78, open).
 
 ## 5. Non-functional requirements (the clinic-ready gap)
 
-> These are **required to productize** and are not fully present in the MVP.
+> These are **required to productize**. Status as of 2026-12-20 is shown in brackets.
 
-- NFR-1 **Multi-tenancy & auth:** clinic isolation; authenticated users mapped to real `performedBy` attribution (today attribution is a free-text string).
-- NFR-2 **Durable, concurrent datastore:** replace the lock-serialized flat JSON store with a real database supporting concurrent clinic use.
-- NFR-3 **Safety/guardrail enforcement is measurable:** a clinical eval suite gates releases (see §7).
-- NFR-4 **Auditability surfaced:** staff-visible history of who changed what, when.
-- NFR-5 **Resilience:** input validation, rate limiting, and observability on the public chat/upload endpoints.
+- NFR-1 **Multi-tenancy & auth:** clinic isolation; authenticated users mapped to real attribution. **[Built: OIDC staff sign-in, roles, one clinic per data volume, actor on every audit event.]**
+- NFR-2 **Durable, concurrent datastore.** **[Built: transactional SQLite authority with revisions and audit events. Single replica; every write re-serializes the database (#81); PostgreSQL adapter later.]**
+- NFR-3 **Safety/guardrail enforcement is measurable:** a clinical eval suite gates releases (see §7). **[Built: 35 cases replayed in CI; live runs when agent files change.]**
+- NFR-4 **Auditability surfaced:** staff-visible history of who changed what, when. **[Built: History panel and export.]**
+- NFR-5 **Resilience:** input validation, rate limiting, and observability on the public chat/upload endpoints. **[Built. Behind the proxy, every client shares one rate-limit bucket (#82).]**
 - NFR-6 **Latency:** intake interaction feels real-time at the counter **[ASSUMPTION: target p95 < a few seconds per turn — confirm].**
 - NFR-7 **PII handling:** owner contact data encrypted at rest/in transit; retention policy defined.
 
@@ -128,6 +131,8 @@ patients → each row upserted to the schema.
 - [ ] AC-6 Two clinics' data are fully isolated; every write is attributed to an authenticated user.
 - [ ] AC-7 Bulk upload reports per-row outcomes and never partially corrupts a record.
 
+**Status (2026-12-20).** AC-3, AC-4 and AC-5 are enforced in code and tests. AC-2 is measured by the eval suite. AC-6 holds for one clinic per volume with OIDC. AC-7 has a gap: the upload preview hides field changes (#88). AC-1 still needs a design-partner run.
+
 ## 9. Success metrics
 
 Tie to [OKRs](okrs-and-success-metrics.md): median capture time per visit,
@@ -137,6 +142,6 @@ staff adoption/satisfaction.
 ## 10. Open questions
 
 - **[OPEN QUESTION]** Latency and uptime targets for counter-side use.
-- **[OPEN QUESTION]** How is `performedBy` authenticated in a conversational flow (badge login? per-user session?).
+- ~~How is `performedBy` authenticated?~~ **Resolved:** OIDC staff sign-in, with each session's actor recorded on every audit event.
 - **[OPEN QUESTION]** Data retention & export obligations for veterinary records (varies by jurisdiction).
-- **[OPEN QUESTION]** Which model/provider is the production default, and what is the fallback? (MVP uses an OpenRouter model; MCP's `vet_agent_chat` expects an Anthropic key — consolidate.)
+- **[OPEN QUESTION]** Which model/provider is the production default, and what is the fallback? Both agents now share one pinned model (`VET_AGENT_PROVIDER`, `VET_AGENT_MODEL`), and MCP no longer exposes a chat tool.

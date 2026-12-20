@@ -2,7 +2,7 @@
 
 **Category:** Planning & Alignment
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
 **Format:** Outcome-oriented (Now / Next / Later). Dates are **[ASSUMPTION]** and depend on team size — see open questions.
 
 ---
@@ -18,27 +18,30 @@
 
 ## Horizon 0 — Done (in the repo today)
 
-The MVP that de-risks the core technical bet:
+The MVP that de-risks the core technical bet, plus most of the original NOW horizon:
 
-- ✅ Natural-language intake & treatment capture via pi Clinic Agent
-- ✅ Five typed tools, **no filesystem/shell access** to the LLM
-- ✅ Patient/visit JSON store, append-only treatment log, no hard deletes
-- ✅ Itemized costs with recomputed `totalCost`
-- ✅ Follow-up scheduling + `send-email` skill
-- ✅ Bulk CSV/JSON intake
-- ✅ Local stdio MCP server exposing the same operations
-- ✅ Clinical guardrails grounded in `brain.md`
+- ✅ Natural-language intake & treatment capture via the pi clinic agent
+- ✅ Five typed tools, **no filesystem/shell access** for the LLM; every agent write held for staff approval
+- ✅ Transactional SQLite storage authority: protected revisions, append-only audit events, no hard deletes, snapshots and an admin restore CLI *(was NOW: durable datastore)*
+- ✅ OIDC staff sign-in, roles, one clinic per data volume, scoped machine credentials *(was NOW: auth & tenancy)*
+- ✅ A 35-case clinical eval suite replayed in CI; a 25-payload prompt-injection red-team suite *(was NOW: eval suite)*
+- ✅ Audit History panel with CSV/JSON export *(was NOW: audit UI)*
+- ✅ Rate limits, input caps, output filtering, session expiry *(was NOW: hardening)*
+- ✅ Itemized billing with an automatic office charge and whole-cent totals
+- ✅ Bulk CSV/JSON intake with a dry-run preview; local stdio MCP server
+- ✅ Docker image, CI/CD to ghcr.io, staging/production deploy workflow with health, switch and prescription smoke tests and automatic rollback
+- ✅ **Multi-agent Rx (epic #64, part 1):** the Ask Rx route for vets only (#44); a prescription recommendation agent answering only from the FDA CVM catalog (589 sections of 21 CFR 520–529); code validation of every citation and quote (#46); deterministic dose calculation (#47); an off switch and post-deploy smoke test (#43); FDA prescription record fields; a permanent hash-chained agent-to-agent log
 
-## NOW (0–3 months) — *"Make it real for one clinic"*
-**Outcome:** A single design-partner clinic can run real daily intake on VetScribe safely.
+## NOW (0–3 months) — *"Make prescribing safe enough for one clinic"*
+**Outcome:** One design-partner clinic can use Ask Rx on real visits, with every prescription approved by the prescribing vet and a drug reference that is never out of date.
 
 | Theme | Work | Why |
 |---|---|---|
-| **Multi-tenancy & auth** | User accounts, roles (CSR/DVM/tech/admin), clinic isolation | Prerequisite for any real use; enables real attribution |
-| **Durable datastore** | Replace flat JSON with a real DB; migration of existing schema | JSON store won't survive concurrency/scale |
-| **Clinical eval suite** | Golden-set tests for capture accuracy + "never guess" safety | Turns the guardrail promise into something measured |
-| **Audit & history UI** | Surface the append-only trail to staff | Trust + compliance story |
-| **Hardening** | Rate limits, input validation, observability on the chat/upload paths | Public chat box must be safe |
+| **Close safety gaps** | Make MCP writes go through approval (#78); scope Rx reads to the consulted patient and screen the question (#79); fix the validation gaps (#71, #72, #83) | No path may write or answer unchecked |
+| **Finish Ask Rx** | Recommendation card and prescribe action (#45); prescribing-vet approval (#48); Rx eval gate per clinic (#49); block DEA-controlled drugs (#50) | Turns the API into a safe vet workflow |
+| **FDA catalog refresh (feature #95)** | Catalog manifest and diff (#96); Green Book (#97); scheduled 1/1 and 7/1 workflow (#100); auto-merge gates and GitHub App (#101); staleness warning and block (#102) | Keeps recommendations on current FDA data; first automated run **1 July 2027** |
+| **Reliability** | Keep scheduled backups from being evicted (#80); per-user rate limits behind the proxy (#82); dependency security fixes (#67–#70) | Restores and limits must work in a real deployment |
+| **Staging** | Stand up a staging host (`DEPLOY_HOST`) or the runner-based staging option, and close #43 | Prove deploy, rollback and smoke tests end to end |
 
 ## NEXT (3–9 months) — *"Prove ROI and make it repeatable"*
 **Outcome:** 5–10 clinics live; measurable time-saved and charge-capture lift; a repeatable onboarding.
@@ -51,6 +54,9 @@ The MVP that de-risks the core technical bet:
 | **Hosted MCP + REST API** | Authenticated programmatic access (today's MCP is local/no-auth) |
 | **Scheduling (v1)** | Appointment calendar feeding intake |
 | **Admin reporting** | Minutes-saved, charge-capture, record-completeness dashboards (the ROI proof) |
+| **Richer FDA data** | Product labels for every species (#98); CVM withdrawal and safety notices (#99); flag affected active prescriptions for the prescribing vet (#103) |
+| **Prescription compliance** | Controlled-substance records (#51); extra-label (AMDUCA) recording (#52); five-year retention (#53) |
+| **Performance & cleanup** | Incremental writes (#81); one shared tool definition for the web agent and MCP (#91) |
 
 ## LATER (9–18 months) — *"Expand breadth toward system-of-record"*
 **Outcome:** VetScribe is the system clinics run the visit on, not just capture into.
@@ -66,25 +72,49 @@ The MVP that de-risks the core technical bet:
 - Predictive follow-up / recall optimization
 - Expansion to new segments (emergency, mobile, shelter) and new geographies
 
+## Timeline
+
+```mermaid
+gantt
+  title VetScribe roadmap (dates are assumptions)
+  dateFormat YYYY-MM-DD
+  axisFormat %b %Y
+  section Done
+  Storage, auth, eval, audit, hardening      :done, d1, 2026-08-01, 2026-11-15
+  Multi-agent Rx part 1 (#43 #44 #46 #47)     :done, d2, 2026-11-15, 2026-12-20
+  section NOW
+  Safety gaps (#78 #79 #71 #83)               :active, n1, 2026-12-21, 30d
+  Ask Rx card + vet approval + eval gate      :n2, after n1, 45d
+  Catalog refresh core (#96 #97 #100–#102)    :n3, 2027-01-05, 120d
+  First automated refresh                     :crit, milestone, m1, 2027-07-01, 0d
+  section NEXT
+  Labels, notices, Rx flags (#98 #99 #103)    :x1, 2027-05-01, 90d
+  Rx compliance (#51 #52 #53)                 :x2, 2027-06-01, 90d
+  Follow-up, billing export, reporting        :x3, 2027-04-01, 150d
+```
+
 ## Now/Next/Later at a glance
 
 ```
-NOW     ██████  Multi-tenancy · DB · eval suite · audit UI · hardening
-NEXT    ░░████  Follow-up/comms · billing export · migration · hosted API · scheduling · reporting
+NOW     ██████  Safety gaps · Ask Rx card + vet approval · FDA catalog refresh · backups · staging
+NEXT    ░░████  Follow-up/comms · billing export · migration · hosted API · scheduling · reporting · labels/notices · Rx compliance
 LATER   ░░░░██  Integrations · ambient/voice · multi-site · skill marketplace
 FUTURE  ░░░░░░  Full PIMS · predictive recall · new segments/geos
 ```
 
 ## Dependencies & sequencing rules
 
-1. **Auth + DB + tenancy gate everything.** No clinic-facing feature ships before them.
+1. **Auth + DB + tenancy gate everything.** No clinic-facing feature ships before them. *(Done.)*
 2. **Eval suite gates every change to the agent or `brain.md`.** Safety is a release gate, not a backlog item.
 3. **ROI reporting must land in NEXT** — without it, the GTM motion has no proof.
 4. **Billing export precedes billing integration** (walk before run).
+5. **No Rx at a clinic before #78, #48 and #49.** Every prescription must be approved by the prescribing vet, and the Rx eval gate must pass.
+6. **The catalog must stay current.** #96, #100, #101 and #102 must land before 1 July 2027 so the first refresh runs on schedule.
 
 ## Open questions
 
 - **[OPEN QUESTION]** Team size and funding — these dates assume a small funded team; a solo/portfolio effort compresses to "NOW only."
 - **[OPEN QUESTION]** Which incumbent PIMS export formats must migration support first?
-- **[OPEN QUESTION]** Database and hosting choice (drives cost and the security story).
+- **[OPEN QUESTION]** Hosting choice for staging and production (SQLite is the datastore today; PostgreSQL is the planned adapter).
+- **[OPEN QUESTION]** Is auto-merging FDA catalog refreshes without review acceptable to design partners?
 - **[OPEN QUESTION]** Do we do ambient voice capture ourselves or partner?

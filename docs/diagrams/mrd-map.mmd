@@ -1,0 +1,18 @@
+flowchart LR
+  subgraph needs["Market needs"]
+    n1["Capture without forms<br/>MR-1 · MR-2 · MR-3"]
+    n2["Trust & compliance<br/>MR-4 … MR-11"]
+    n3["Prescribing support<br/>MR-12 … MR-18"]
+    n4["Adoption & ops<br/>MR-19 … MR-21"]
+  end
+  subgraph product["Product"]
+    p1["Flagship PRD<br/>intake & treatment"]
+    p2["Audit history PRD"]
+    p3["Rx & FDA catalog PRD"]
+    p4["DevOps: Docker, CI/CD, MCP, API"]
+  end
+  n1 --> p1
+  n2 --> p1
+  n2 --> p2
+  n3 --> p3
+  n4 --> p4

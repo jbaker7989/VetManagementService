@@ -2,7 +2,8 @@
 
 **Category:** Strategy & Vision
 **Owner:** Jason Baker (PM)
-**Last updated:** 2026-10-07
+**Last updated:** 2026-12-20
+**Related:** [MRD: market requirements](mrd-market-requirements.md)
 
 > **Note on figures:** The market sizes below are **[ASSUMPTION]** order-of-magnitude
 > estimates to frame the opportunity and must be validated before any funding or
@@ -34,7 +35,8 @@ tech-adoption rates) before putting defensible numbers in a deck. Source candida
 2. **Corporate consolidation** of clinics → a future enterprise buyer, but also entrenched incumbent tooling.
 3. **Cloud PIMS displacing server-based legacy** → buyers are already in a switching mindset.
 4. **AI scribes proven in human healthcare** → category validation; buyers increasingly expect "ambient" documentation.
-5. **Rising client-service expectations** → reminders, summaries, and responsiveness are competitive differentiators for clinics.
+5. **Prescribing complexity and regulatory churn.** FDA CVM approvals, labels and withdrawals change throughout the year, so clinics need a drug reference that stays current and is checked against the source.
+6. **Rising client-service expectations** → reminders, summaries, and responsiveness are competitive differentiators for clinics.
 
 ## Competitive landscape
 
@@ -43,6 +45,7 @@ tech-adoption rates) before putting defensible numbers in a deck. Source candida
 | **Incumbent cloud PIMS** | Full practice-management suites | Breadth: scheduling, billing, inventory, records | Form-first data entry; AI capture is bolted on, not the core |
 | **Legacy server PIMS** | Established on-prem systems | Deeply embedded, complete | Dated UX, poor NL capture, migration-averse |
 | **AI vet scribes** | Ambient note-takers for the exam room | Great at the dictation→SOAP note | Stop at the note; weaker on structured billing, follow-up, and system-of-record |
+| **Drug reference / decision support** | Formulary and drug-handbook subscriptions | Curated monographs | Looked up outside the visit; not tied to this patient's species, weight or record. Ours is checked against current FDA data, refreshed twice a year |
 | **Point tools** | Reminder/comms, telehealth, booking | Solve one slice well | Fragmented; no unified capture layer |
 | **Status quo** | Staff typing into forms / paper | Zero new spend | The burden and burnout we remove |
 
@@ -61,6 +64,7 @@ system-of-record) and expand breadth toward the PIMS over time.
   capture-native from line one (see the repo's tool layer and `brain.md`).
 - **vs. AI scribes:** We don't stop at a note. Our output is a *structured,
   billable, auditable, follow-up-aware* record — the thing clinics actually run on.
+- **vs. drug references:** Ask Rx answers in the visit, for this patient, with FDA citations and quotes checked in code, a dose calculated from the recorded weight, and a permanent log. The vet still decides.
 - **vs. Status quo:** Clear ROI in staff minutes and recovered charges.
 
 ## Risks to the market thesis
@@ -68,6 +72,7 @@ system-of-record) and expand breadth toward the PIMS over time.
 - Incumbents ship "good enough" AI capture before we reach escape velocity.
 - Buyers distrust LLM-captured records for billing/legal use (mitigated by our
   audit/append-only/attribution design — a core selling point).
+- A single fabricated or outdated drug recommendation could end buyer trust in the whole product. Code validation, the staleness block and the twice-yearly FDA refresh are the mitigation.
 - Consolidation standardizes the market on one or two enterprise PIMS, shrinking
   the independent SAM we target.
 

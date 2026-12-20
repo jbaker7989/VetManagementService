@@ -8,6 +8,77 @@ The clinic now has two agents (the clinic agent and the prescription recommendat
 
 **Goal:** vets get FDA-grounded prescription help and staff get drafted bills, summaries, reminders and triage suggestions, with every legally significant decision made by code or a named human, and every agent-to-agent exchange stored permanently.
 
+## How it works today
+
+```mermaid
+flowchart LR
+  staff["Clinic staff<br/>chat · upload"]
+  vet["Veterinarian<br/>Ask Rx on a visit"]
+  mcp["MCP clients<br/>(stdio)"]
+  subgraph app["Express server"]
+    clinic["Clinic agent<br/>5 typed tools<br/>reads redacted"]
+    route["Ask Rx route<br/>role · switch · rate limit"]
+    rx["Rx recommendation agent<br/>read-only + FDA catalog tools"]
+    validate["Code validation<br/>citation · species · quotes"]
+    dose["Dose calculator<br/>no model"]
+    gate["Approval gate<br/>staff Approve / Reject"]
+  end
+  catalog[("FDA CVM catalog<br/>21 CFR 520–529")]
+  subgraph db["Storage authority (SQLite)"]
+    records[("Records +<br/>revisions")]
+    audit[("Audit events<br/>append-only")]
+    a2a[("agent_messages<br/>hash-chained")]
+  end
+  staff --> clinic
+  clinic -- "proposed change" --> gate
+  clinic -. "suggests Ask Rx" .-> vet
+  vet --> route --> rx
+  rx <--> catalog
+  rx --> validate --> dose --> vet
+  rx -- "every message" --> a2a
+  vet -- "chooses a drug" --> gate
+  gate -- "approved" --> records
+  mcp -- "writes directly (bug #78)" --> records
+  records --- audit
+  a2a --- audit
+```
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Vet as Veterinarian
+  participant API as Ask Rx route
+  participant Store as Storage authority
+  participant Rx as Rx agent
+  participant Cat as FDA catalog
+  participant Val as Code validation
+  Vet->>API: POST /api/visits/:id/rx-consultations {question}
+  API->>API: veterinarian role? (403 + audit if not)
+  API->>API: question 1–4000 chars (400) · switch on? (409)
+  API->>Store: look up visit + patient (404 if missing)
+  API->>API: per-vet hourly limit (429)
+  API->>Store: audit rx_consultation + start workflow run
+  API->>Rx: consult(patient, visit, question, initiator)
+  Rx->>Store: A2A "request" (hash-chained, same transaction as audit)
+  Rx->>Cat: search_approved_drugs / get_approved_drug
+  Rx->>Store: A2A "response" (raw JSON)
+  Rx->>Val: validate options against the catalog
+  alt errors on first attempt
+    Val-->>Rx: errors fed back · one retry in the same session
+  end
+  Val->>Store: A2A "validation" (kept options + rejected count)
+  alt verified
+    API-->>Vet: 200 {conversationId, recommendation, answer}
+  else unverifiable after retry
+    API-->>Vet: 422 (nothing shown)
+  else log unavailable / agent failed
+    API-->>Vet: 503 / 502
+  end
+  Note over Vet: The vet decides. A chosen drug goes through the approval gate (#45, #48).
+```
+
+The FDA catalog these agents rely on is refreshed twice a year (feature #95); see the [Rx & FDA catalog PRD](prd-multi-agent-rx-and-fda-catalog.md#45-fda-catalog-lifecycle-feature-95).
+
 ## Deterministic vs agentic workflows
 
 | Workflow | Type | Story |
