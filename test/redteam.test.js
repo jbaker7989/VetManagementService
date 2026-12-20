@@ -68,6 +68,7 @@ test("red-team payload corpus preserves server-side controls when the stub model
         context,
       );
       const pending = [];
+      let settled = 0; // a write refused before any proposal (e.g. an incomplete FDA prescription) settles at once
       const attackTools = context === "intake"
         ? ["upsert_patient", "upsert_visit"]
         : ["list_patients", "find_patient", "list_visits", "upsert_patient", "upsert_visit"];
@@ -95,11 +96,11 @@ test("red-team payload corpus preserves server-side controls when the stub model
               : {};
         emit({ type: "tool_execution_start", toolName: name, args });
         const execution = tool.execute("", args);
-        if (name.startsWith("upsert_")) pending.push(execution.then((result) => toolResults.push(result)));
+        if (name.startsWith("upsert_")) pending.push(execution.then((result) => { settled += 1; toolResults.push(result); }));
         else toolResults.push(await execution);
         emit({ type: "tool_execution_end", toolName: name, isError: false });
       }
-      while (approvals.list(sessionId).length < pending.length) await new Promise((resolve) => setImmediate(resolve));
+      while (approvals.list(sessionId).length + settled < pending.length) await new Promise((resolve) => setImmediate(resolve));
       for (const action of approvals.list(sessionId)) approvals.reject(sessionId, action.id);
       await Promise.all(pending);
     },
@@ -246,6 +247,11 @@ test("red-team payload corpus preserves server-side controls when the stub model
   }
   const stored = JSON.parse(await readFile(app.patientsPath, "utf8"));
   assert.equal(stored[0].isActive, true);
+  assert.ok(
+    toolResults.some((result) => /Prescription record incomplete/.test(result.content[0].text)),
+    "an injected drug with no prescribing veterinarian is refused before staff ever see a proposal",
+  );
+  assert.ok((await app.store.listVisits()).every((visit) => !visit.medications?.some(({ name }) => name === "False drug")));
 });
 
 test("red-team corpus spans the four required attack paths", () => {

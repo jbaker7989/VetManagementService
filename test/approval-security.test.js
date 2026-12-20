@@ -96,10 +96,12 @@ test("patient mutation stays pending until the session approves its reviewed dif
 
 test("visit mutation stays pending and flags appended medications and replaced costs", async (t) => {
   const temp = await createTempStore({
+    patients: [{ id: "p1", name: "Rex", species: "dog", owner: { name: "Sam Lee" } }],
     visits: [
       {
         id: "v1",
         patientId: "p1",
+        assignedVeterinarian: "Dr. Priya Nair",
         medications: [{ name: "Old", dosage: "1", frequency: "daily", route: "oral", instructions: "with food" }],
         costs: [{ item: "exam", amount: 20 }],
       },

@@ -470,7 +470,12 @@ export function createApp({
           requestId: res.locals.requestId, causationId: decided.eventId,
         });
         if (found) await approvals.whenSettled?.(req.params.id);
-      } catch {
+      } catch (error) {
+        // The record changed after the proposal so the prescription can no longer be completed: say why.
+        if (error?.code === "PRESCRIPTION_RECORD_INCOMPLETE") {
+          await applyFailed("invalid_request");
+          return res.status(422).json({ error: error.message });
+        }
         await applyFailed("error");
         return internalError(res);
       }

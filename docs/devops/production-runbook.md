@@ -27,6 +27,11 @@ Staging and production run the identical `deploy.yml`. Until `DEPLOY_HOST` is se
    | Variable | `DEPLOY_HOST` | VM hostname or IP. Leave unset to keep the environment a no-op. |
    | Variable | `DEPLOY_USER` | SSH user on the VM (must be able to run `docker`) |
    | Variable | `APP_URL` | URL the smoke test calls, e.g. `https://clinic.internal` (no trailing slash) |
+   | Variable | `VET_CLINIC_LOCATION` | Clinic name and address printed on every prescription record, e.g. `Main Street Vet, 12 Main St, Springfield, IL`. Required: a deploy fails without it. At most 300 characters; no `$`, `"`, backslashes or line breaks. |
+   | Variable | `VET_AGENT_PROVIDER` | Model provider for both agents, e.g. `openrouter`. Required. |
+   | Variable | `VET_AGENT_MODEL` | Model ID for both agents, e.g. `minimax/minimax-m2.7`. Required. |
+
+   Every deploy writes the last three into the VM's `~/vet-agent/.env` before the containers are recreated. It replaces only those three lines and leaves everything else, including the API key, untouched. Change them in GitHub, not on the VM; an edit on the VM is overwritten by the next deploy. A deploy to a VM that has no `.env` yet fails, instead of creating one without the API key.
 
    `OPENROUTER_API_KEY` is **not** a GitHub secret. It lives only in the VM's `.env` (below) and is never baked into the image.
 3. **Packages**: the image is private by default. Deploys work as-is: the deploy job logs the VM in to ghcr.io with its short-lived job token for the pull, then logs out. If the package is linked to a different repository, grant this repository read access under the package's settings.
@@ -51,7 +56,7 @@ install -m 600 /dev/null .env
 $EDITOR .env
 ```
 
-Minimum `.env` (see `.env.example` for every option):
+Minimum `.env` (see `.env.example` for every option; `VET_CLINIC_LOCATION`, `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL` are added by each deploy from the GitHub environment):
 
 ```
 OPENROUTER_API_KEY=<key>
