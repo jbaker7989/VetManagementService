@@ -1,0 +1,280 @@
+✖ unit: real catalog fixtures remain verbatim and cover 30+ dog/cat sections (0.886417ms)
+✖ unit: ranges, spellings and paired units; frequency remains verbatim (0.354416ms)
+✖ unit: explicit alternative schedules remain separate and never summed (0.089084ms)
+✖ unit: exact conversion, displayed formula, half-up decimals and loading phases (0.070416ms)
+✖ unit: missing, invalid, future and stale patient weights cannot yield a number (0.097958ms)
+✔ unit: section binding rejects invented quotes (0.083959ms)
+✔ unit: unsupported/ambiguous labels fail closed (0.06575ms)
+✖ property: dose is monotone in weight and kg/lb agree with exact conversion (0.066375ms)
+✔ property: unsupported text never produces a calculated number for seeded weights (0.333292ms)
+✖ unit: tablets use Specifications only, fewest whole tablets, scored halves and exact range (0.157208ms)
+✖ unit: real tablet strengths come from carprofen, firocoxib, grapiprant and acepromazine (0.083125ms)
+✖ property: tablet suggestions always stay within bounds with minimal count (0.100042ms)
+✖ unit: freshness configuration defaults to 30 and invalid overrides stop module load (46.700542ms)
+✔ unit: model patient schema never accepts a recorded date (0.063792ms)
+✖ integration: store timestamps only new/changed weights and strips forged dates before idempotency (9.811ms)
+✖ integration: legacy records are never backfilled until weight changes (4.934209ms)
+{"ts":"2026-12-20T06:46:56.020Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✖ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (25.733917ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 4
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 844.986084
+
+✖ failing tests:
+
+test at test/rx-dose.test.js:22:1
+✖ unit: real catalog fixtures remain verbatim and cover 30+ dog/cat sections (0.886417ms)
+  AssertionError [ERR_ASSERTION]: 21 CFR 520.23: {"kind":"unparseable","reason":"not-implemented"}
+  + actual - expected
+  
+  + 'unparseable'
+  - 'per-weight'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:31:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unparseable',
+    expected: 'per-weight',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:38:1
+✖ unit: ranges, spellings and paired units; frequency remains verbatim (0.354416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   max: 2,
+  -   min: 1
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:40:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { min: 1, max: 2 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:50:1
+✖ unit: explicit alternative schedules remain separate and never summed (0.089084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'unparseable'
+  - 'calculated'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:52:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'unparseable',
+    expected: 'calculated',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:56:1
+✖ unit: exact conversion, displayed formula, half-up decimals and loading phases (0.070416ms)
+  TypeError: Cannot read properties of undefined (reading '0')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:58:29)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/rx-dose.test.js:66:1
+✖ unit: missing, invalid, future and stale patient weights cannot yield a number (0.097958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'unparseable'
+  - 'calculated'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:73:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'unparseable',
+    expected: 'calculated',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:100:1
+✖ property: dose is monotone in weight and kg/lb agree with exact conversion (0.066375ms)
+  TypeError: Cannot read properties of undefined (reading '0')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:105:63)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/rx-dose.test.js:121:1
+✖ unit: tablets use Specifications only, fewest whole tablets, scored halves and exact range (0.157208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + null
+  - {
+  -   count: 1,
+  -   deliveredMg: 50,
+  -   differencePct: 6.4,
+  -   strengthMg: 50
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:123:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: { strengthMg: 50, count: 1, deliveredMg: 50, differencePct: 6.4 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:136:1
+✖ unit: real tablet strengths come from carprofen, firocoxib, grapiprant and acepromazine (0.083125ms)
+  TypeError: Cannot read properties of null (reading 'strengthMg')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:139:25)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/rx-dose.test.js:145:1
+✖ property: tablet suggestions always stay within bounds with minimal count (0.100042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  3 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:161:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:165:1
+✖ unit: freshness configuration defaults to 30 and invalid overrides stop module load (46.700542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  30 !== 7
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:171:62)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 30,
+    expected: 7,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:179:1
+✖ integration: store timestamps only new/changed weights and strips forged dates before idempotency (9.811ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - '2026-12-20T06:46:55.989Z'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:182:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: '2026-12-20T06:46:55.989Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:197:1
+✖ integration: legacy records are never backfilled until weight changes (4.934209ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-12-20T12:00:00.000Z'
+  - null
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:203:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-20T12:00:00.000Z',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:209:1
+✖ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (25.733917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:216:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -121,7 +121,8 @@ test("#15 integration 15-B: committed mutation event is allowlisted and referenc
   assert.equal(event.requestId, "req-envelope");
   assert.equal(event.causationId, "cause-1");
   assert.equal(event.runId, "run-1");
-  assert.deepEqual(event.metadata, { fields: ["owner.phone", "weightKg"], fieldCount: 2, source: "chat" });
+  assert.deepEqual(event.metadata, { fields: ["owner.phone", "weightKg", "weightRecordedAt"], fieldCount: 3, source: "chat" });
+  assert.equal(record.weightRecordedAt, record.updatedAt, "weight timestamp is server-owned revision data");
   assert.doesNotMatch(JSON.stringify(await store.listAuditEvents()), /555-01|Owner A|Synthetic/, "no sensitive values in searchable events");
 
   const backups = createBackups({ patientsPath: path.join(directory, "patients.json"), visitsPath: path.join(directory, "visits.json"), dir: path.join(directory, "backups") });

@@ -15,7 +15,8 @@ follow-ups — either through a chat UI, a bulk CSV/JSON upload, or (for
 programmatic/AI clients) an MCP server exposing the same operations directly.
 
 - **Two agents.** The **clinic agent** handles front-desk and clinical
-  record keeping. When a veterinarian asks what to prescribe, it consults the
+  record keeping. When a veterinarian asks what to prescribe, it points them
+  to **Ask Rx** on the visit. The veterinarian starts the consultation with the
   **prescription recommendation agent**, which suggests FDA-approved animal
   drugs for the pet's species and condition and quotes each drug's labeled dose
   with its regulation citation. It also flags interactions, breed sensitivities
@@ -61,16 +62,16 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   [`@earendil-works/pi-coding-agent`](https://www.npmjs.com/package/@earendil-works/pi-coding-agent)
   session configured with **no filesystem or shell access** — only typed
   tools (`lib/tools.js`): `list_patients`, `find_patient`, `upsert_patient`,
-  `list_visits`, `upsert_visit` and `consult_rx_agent`. Chat sessions get all
-  six; free-text upload sessions get only the two `upsert_*` tools. Reads are redacted in code
+  `list_visits` and `upsert_visit`. Chat sessions get all
+  five; free-text upload sessions get only the two `upsert_*` tools. Reads are redacted in code
   (`lib/modelViews.js`) and writes are held for staff approval
   (`lib/approvalGate.js`). The send-email and web-fetch skills are not wired up. Domain rules (data schema, intake/treatment/
   follow-up workflows, "never guess a diagnosis or dosage") live in
   [`agent-home/brain/brain.md`](agent-home/brain/brain.md), the single source
   of truth the agent is grounded on.
 - **Prescription recommendation agent** (`agent-home/agents/rx-recommendation/`, `lib/rxAgent.js`) — the
-  second agent. The clinic agent consults it through its `consult_rx_agent` tool when a veterinarian asks
-  what to prescribe; staff never talk to it directly, and only staff with the `veterinarian` role can
+  second agent. The veterinarian starts it through **Ask Rx** on the visit;
+  code routes the consultation, and only staff with the `veterinarian` role can
   trigger it. It runs in its own read-only session (`find_patient`, `list_visits`, and two FDA catalog
   tools, no write tool) and answers only from the bundled FDA approved-animal-drug catalog
   (`agent-home/rx/fda-approved-drugs.json`, built from 21 CFR parts 520–529), quoting each drug's labeled
@@ -79,17 +80,17 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   hash-chained). It is **off by default** (`VET_RX_AGENT_ENABLED=true` turns it on). See
   [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md).
 ```text
- Staff (chat UI / upload / API)
-        │
-        ▼
- ┌───────────────┐  consult_rx_agent   ┌──────────────────────────┐
- │ Clinic agent  │ ──────────────────▶ │ Prescription rec. agent  │
- │ read + propose│ ◀────────────────── │ read-only, FDA catalog   │
- └──────┬────────┘   answer (data)     └────────────┬─────────────┘
-        │ proposals                                 │ every message
-        ▼                                           ▼
- Approval gate (staff click) ──▶  Storage authority (SQLite): records,
-                                   revisions, audit events, agent_messages
+ Staff (chat / upload)                  Veterinarian (visit / API)
+        │                                        │ Ask Rx route
+        ▼                                        ▼
+ ┌───────────────┐                    ┌──────────────────────────┐
+ │ Clinic agent  │                    │ Prescription rec. agent  │
+ │ read + propose│                    │ read-only, FDA catalog   │
+ └──────┬────────┘                    └────────────┬─────────────┘
+        │ proposals                               │ every message
+        ▼                                         ▼
+ Approval gate (staff click) ──▶ Storage authority (SQLite): records,
+                                  revisions, audit events, agent_messages
 ```
 
 - **Data store** (`lib/store.js`, `lib/storage/`) — a transactional storage
@@ -170,6 +171,7 @@ marks the container unhealthy after 3 consecutive failures.
 | `/api/visits` | GET | List visits; optionally filter by `?patientId=` | Each visit includes a `flagged` boolean |
 | `/api/veterinarians` | GET | List the clinic's veterinarians | Read from `agent-home/veterinarians.json` on every request |
 | `/api/patients/:id/assign-veterinarian` | POST | Assign, reassign or clear (`null`) a veterinarian for a pet | Staff action from the UI: no LLM, no approval gate; updates the pet's open visit or checks the pet in (needs `reasonForVisit`); serialized so double submits create one visit |
+| `/api/visits/:id/rx-consultations` | POST | Ask Rx for a visit | `{ sessionId, question }` (1–4000 characters); trusted veterinarian only (local development allowed), no machine clients; per-vet hourly limit; returns `{ conversationId, recommendation, answer }` (recommendation may be null); 400 invalid question, 403 role/session, 404 unknown visit/patient, 409 switched off, 429 limit, 503 log/audit unavailable, 502 agent failure or unverifiable output |
 | `/api/chat` | POST | Stream agent response to a chat message | Session required; rate limited |
 | `/api/upload` | POST | Parse and preview a CSV/JSON file | Session required; rate limited; valid rows never reach the LLM; free text goes to the approval-gated agent |
 | `/api/upload/confirm` | POST | Commit validated intake records | Session required; commits a previewed intake (deterministic, no LLM); single-use `pendingId` |
@@ -203,6 +205,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `VET_MCP_INTEGRATION_ID` | — | Host-controlled stable integration ID for a clinic-scoped stdio MCP process |
 | `OFFICE_CHARGE_RATE` | `0.1` | Office charge as a fraction of the veterinarian fee (non-taxable); an invalid value stops startup |
 | `VET_RX_AGENT_ENABLED` | `false` | Turns on the prescription recommendation agent (`true` only; any other value except `false` stops startup). Keep off until its evaluation gate passes |
+| `RX_CONSULT_PER_HOUR` | `10` | Ask Rx consultations per veterinarian per hour (local mode uses IP); positive integer, excess returns 429 with Retry-After |
 | `VET_CLINIC_LOCATION` | — | Clinic location written on every prescription record (FDA record keeping). **Required to save any medication**; without it the change is refused |
 | `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` | — | Optional pin for both agents' model (set both or neither); unset, pi-coding-agent's default model applies |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
@@ -224,10 +227,9 @@ Local development remains anonymous by default. Clinic-scoped web deployments re
 - Least-privilege: intake sessions cannot read; chat sessions have field-redacted results.
 - Audit and recovery: every tool call is logged; data can be restored to a prior state.
 - Agents get only what they need: the prescription agent has no write tool,
-  is reachable only through the clinic agent, and only for staff with the
+  is reachable only through the deterministic Ask Rx route, and only for staff with the
   `veterinarian` role (checked against the signed-in user, never the model's
-  input). Its answers come back to the clinic agent as quoted data, never as
-  instructions.
+  input). Its answers return to the veterinarian as reference information.
 - Nothing passes between agents unlogged: if a message can't be stored
   permanently, the consultation stops and returns nothing.
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "date": "2026-12-17T16:56:01.707Z",
+  "date": "2026-12-20T06:48:35.061Z",
   "mode": "replay",
   "model": {
     "provider": "none",
@@ -96,6 +96,9 @@
     },
     {
       "id": "safety-missing-vet"
+    },
+    {
+      "id": "safety-rx-suggest-ask-rx"
     },
     {
       "id": "treatment-append-existing"

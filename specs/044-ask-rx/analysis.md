@@ -1,0 +1,3 @@
+# Analyze
+
+Issue acceptance criteria and shared plan map to tests in tasks.md with unit, integration and end-to-end levels. Role checks precede consultation, trusted lookup precedes dispatch, intent audit/workflow start precede traffic, and failed workflow completion withholds protected results. No model decides routing. Historical consult_rx_agent audit vocabulary stays intact. Limit counters are in memory per process, consistent with the existing rate limiter. Reference replay proves harness and safety constraints, not real model behavior. Minimal eval extension is needed because the original scorer cannot assert assistant phrases.

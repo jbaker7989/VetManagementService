@@ -1,0 +1,693 @@
+[
+  {
+    "cfr": "21 CFR 520.23",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "0.25 to 1.0 mg per pound (/lb) body weight orally.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 0.25,
+          "max": 1
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.28",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer orally at a dosage of 5 to 15 milligrams per pound of body weight daily.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 5,
+          "max": 15
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.43",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer orally once a month at a minimum dosage of 1.14 mg/pound (2.5 mg/kilogram).",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 2.5,
+          "max": 2.5
+        },
+        "perLb": {
+          "min": 1.14,
+          "max": 1.14
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.82a",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "Administer orally at a dosage of 1 to 2 milligrams per pound of body weight, repeated every 12 hours as indicated.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 1,
+          "max": 2
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.82b",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer orally at a dosage of 1 to 2 mg per pound of body weight, repeated every 12 hours as indicated.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 1,
+          "max": 2
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.88a",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "Administer orally 5 mg per pound (/lb) of body weight, twice a day for 5 to 7 days.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 5,
+          "max": 5
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.88b",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "Administer orally 5 to 10 mg/lb of body weight, once daily for 5 to 7 days.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 5,
+          "max": 10
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.88f",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer 5 mg per pound of body weight twice daily for 5 to 7 days or 48 hours after all symptoms have subsided.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 5,
+          "max": 5
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.90a",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "5 milligrams per pound of body weight, at 8-hour intervals, 1 to 2 hours prior to feeding, to be continued 36 to 48 hours after all symptoms have subsided. If no improvement is seen within 5 days, stop treatment, reevaluate diagnosis, and change therapy.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 5,
+          "max": 5
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.292",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "Administer 2 mg/kg once daily by mouth.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 2,
+          "max": 2
+        },
+        "perLb": null
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.304",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "2 mg per pound (/lb) of body weight once daily or 1 mg/lb twice daily. For the control of postoperative pain, administer approximately 2 hours before the procedure.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 2,
+          "max": 2
+        }
+      },
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 1,
+          "max": 1
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.370",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "5 to 10 mg per kilogram (2.3 to 4.5 mg per pound) body weight daily for 5 to 7 days, or for 2 to 3 days beyond the cessation of clinical signs, up to a maximum of 28 days.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 5,
+          "max": 10
+        },
+        "perLb": {
+          "min": 2.3,
+          "max": 4.5
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.376",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer 22 mg per kilogram of body weight twice daily for 28 days.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 22,
+          "max": 22
+        },
+        "perLb": null
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.390a",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer 25 mg per pound of body weight by mouth every 6 hours.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 25,
+          "max": 25
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.390b",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "25 mg per pound of body weight every 6 hours.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 25,
+          "max": 25
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.390c",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "25 milligrams per pound of body weight every 6 hours. If no response is obtained in 3 to 5 days, discontinue use and reevaluate diagnosis.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 25,
+          "max": 25
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.538",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "1 to 2 mg/kilogram (kg) (0.45 to 0.91 mg/pound (lb)), for use as in paragraph (d)(2)(i) of this section.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 1,
+          "max": 2
+        },
+        "perLb": {
+          "min": 0.45,
+          "max": 0.91
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.816",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "1.25 milligrams per pound of body weight.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 1.25,
+          "max": 1.25
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.863",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer orally 2 to 5 milligrams per pound of body weight once daily.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": null,
+        "perLb": {
+          "min": 2,
+          "max": 5
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.928",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "5 mg/kg (2.27 mg/lb) body weight. Administer once daily as needed for osteoarthritis and for 3 days as needed for postoperative pain and inflammation associated with soft-tissue and orthopedic surgery. Administer approximately 2 hours before soft tissue or orthopedic surgery.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 5,
+          "max": 5
+        },
+        "perLb": {
+          "min": 2.27,
+          "max": 2.27
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.980",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "1 to 2 mg per kilogram body weight once daily.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 1,
+          "max": 2
+        },
+        "perLb": null
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.1084",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer 0.9 mg/lb (2 mg/kg) once daily by mouth.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 2,
+          "max": 2
+        },
+        "perLb": {
+          "min": 0.9,
+          "max": 0.9
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.1331",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "1.1 milligrams per kilogram (0.5 milligram per pound) daily for 5 to 7 days.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 1.1,
+          "max": 1.1
+        },
+        "perLb": {
+          "min": 0.5,
+          "max": 0.5
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.1367",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer orally as a single dose at 0.09 mg per pound (mg/lb) body weight (0.2 mg per kilogram (mg/kg)) on the first day of treatment. For all treatments after day 1, administer 0.045 mg/lb (0.1 mg/kg) body weight once daily.",
+    "expected": [
+      {
+        "label": "loading",
+        "perKg": {
+          "min": 0.2,
+          "max": 0.2
+        },
+        "perLb": {
+          "min": 0.09,
+          "max": 0.09
+        }
+      },
+      {
+        "label": "maintenance",
+        "perKg": {
+          "min": 0.1,
+          "max": 0.1
+        },
+        "perLb": {
+          "min": 0.045,
+          "max": 0.045
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.1425",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer 25 mg per kilogram (11.3 mg per pound) of body weight twice daily for 5 consecutive days.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 25,
+          "max": 25
+        },
+        "perLb": {
+          "min": 11.3,
+          "max": 11.3
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.1616",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "2.5 to 7.5 mg per kilogram body weight once daily.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 2.5,
+          "max": 7.5
+        },
+        "perLb": null
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.1618",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "3.4 mg/lb (7.5 mg/kg) of body weight once daily.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 7.5,
+          "max": 7.5
+        },
+        "perLb": {
+          "min": 3.4,
+          "max": 3.4
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 522.158",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer 0.23 mg/pound (0.5 mg/kilogram) body weight monthly by subcutaneous injection.",
+    "expected": [
+      {
+        "label": null,
+        "perKg": {
+          "min": 0.5,
+          "max": 0.5
+        },
+        "perLb": {
+          "min": 0.23,
+          "max": 0.23
+        }
+      }
+    ]
+  },
+  {
+    "cfr": "21 CFR 520.35",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer orally once a month at the minimum dose of 1.14 mg/lb (2.5 mg/kg) afoxolaner, 5.45 mcg/lb (12 mcg/kg) moxidectin, and 2.27 mg/lb (5.0 mg/kg) pyrantel. For heartworm disease prevention, give once monthly for at least 6 months after last exposure to mosquitoes.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "unsupported-unit"
+    }
+  },
+  {
+    "cfr": "21 CFR 520.62",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "Administer orally every 8 to 12 hours as follows: For animals weighing up to 10 pounds (lbs): 0.1 mg; for animals weighing 11 to 20 lbs: 0.2 mg; for animals weighing 21 to 50 lbs: 0.3 mg; for animals weighing 51 to 100 lbs: 0.4 mg; for animal weighing over 100 lbs: 0.5 mg. Dosage may be gradually increased up to a maximum of five times the suggested dosage. Oral administration of tablets may be preceded by subcutaneous or intramuscular use of the injectable form of the drug.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "no-per-weight-amount"
+    }
+  },
+  {
+    "cfr": "21 CFR 520.563",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "Administer orally 0.5 to 1.0 milliliter per pound of body weight by gavage or stomach tube. Administered rectally 0.5 to 1.0 milliliter per pound of body weight diluted with 1 part of the drug to 5 parts of water.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "volume-without-mg-rate"
+    }
+  },
+  {
+    "cfr": "21 CFR 520.852",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer at an initial dose of 2 mg per dog per day. The dosage may be titrated to as low as 0.5 mg per dog every second day, depending on response.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "per-animal"
+    }
+  },
+  {
+    "cfr": "21 CFR 520.1193",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "6.0 mcg per kilogram (kg) of body weight (2.72 mcg per pound (lb)), minimum. Up to 25 lb, 68 mcg; 26 to 50 lb, 136 mcg; 51 to 100 lb, 272 mcg; over 100 lb, a combination of the appropriate tablets. Administer at monthly dosing intervals.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "unsupported-unit"
+    }
+  },
+  {
+    "cfr": "21 CFR 520.1375",
+    "species": [
+      "cat"
+    ],
+    "labelAmountQuote": "The starting dose is 2.5 mg every 12 hours. Following 3 weeks of treatment, the dose should be titrated to effect based on individual serum total T4 (TT4) levels and clinical response. Dose adjustments should be made in 2.5 mg increments. The maximum total dosage is 20 mg per day divided, not to exceed 10 mg as a single administration.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "dose-cap-or-titration"
+    }
+  },
+  {
+    "cfr": "21 CFR 522.960b",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer by intramuscular injection as follows: Dogs weighing up to 10 pounds (lbs): 2 mg; dogs weighing 10 to 25 lbs: 4 mg; dogs weighing over 25 lbs: 8 mg. Dosage should be adjusted according to the weight of the animal, the severity of the symptoms, and the response noted. Dosage by injection should not exceed 3 days of therapy. With chronic conditions intramuscular therapy may be followed by oral administration of flumethasone tablets at a daily dose of from 0.0625 to 0.25 mg per animal.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "per-animal"
+    }
+  },
+  {
+    "cfr": "21 CFR 522.1338",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer by intramuscular injection a dose based on body surface area (BSA). Calculate the dose using 1 mg medetomidine per square meter (/m 2) BSA or use the dosing table provided in labeling.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "body-surface-area"
+    }
+  },
+  {
+    "cfr": "21 CFR 522.1720",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer by intravenous injection 10 mg per pound of body weight daily in three divided doses, not to exceed 800 mg daily regardless of weight. Limit intravenous administration to 2 successive days. Oral medication may follow.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "dose-cap-or-titration"
+    }
+  },
+  {
+    "cfr": "21 CFR 524.86",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "One 10.6 milliliter bottle per 2 gallons of warm water (250 parts per million) for each treatment, for a total of 3 to 6 treatments, 14 days apart.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "feed-or-water"
+    }
+  },
+  {
+    "cfr": "21 CFR 524.2080",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Using the table provided in labeling, administer the number of eye drops topically, corresponding to body weight, that results in a target dose of 3.75 mg per square meter (mg/m 2) (dose band 2.7 to 5.4 mg/m 2). If the dog does not vomit within 20 minutes of the first dose, then a second dose may be administered.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "body-surface-area"
+    }
+  },
+  {
+    "cfr": "21 CFR 529.539",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "Administer onto the oral mucosa between the dog's cheek and gum at a dose of 125 micrograms per square meter.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "body-surface-area"
+    }
+  },
+  {
+    "cfr": "21 CFR 520.1380",
+    "species": [
+      "dog",
+      "cat"
+    ],
+    "labelAmountQuote": "Administer 60 mg per pound of body weight in two or three equally divided doses, followed each following day by 30 to 60 mg per pound of body weight, usually not to exceed 14 to 21 days.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "divided-dose"
+    }
+  },
+  {
+    "cfr": "21 CFR 520.1204",
+    "species": [
+      "dog"
+    ],
+    "labelAmountQuote": "5 mL of suspension or 1 tablet per 20 pounds body weight every 8 hours. Maximum dose: 5 mL of suspension or 3 tablets every 8 hours. Dogs under 10 pounds: 2.5 mL of suspension or 1/2 tablet every 8 hours. A recommended initial loading dose should be twice the amount of a single dose.",
+    "expected": {
+      "kind": "unparseable",
+      "reason": "volume-without-mg-rate"
+    }
+  }
+]

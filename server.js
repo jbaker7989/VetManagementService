@@ -4,7 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 
-import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, workflow as agentWorkflow } from "./lib/agentSession.js";
+import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, rxAgent as defaultRxAgent, workflow as agentWorkflow } from "./lib/agentSession.js";
+import { canConsultRx, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
@@ -48,6 +49,7 @@ const flagged = (record) => findInstructionLike(record).length > 0;
 export function createApp({
   dataStore = store,
   getSession = getOrCreateSession,
+  rxAgent = defaultRxAgent,
   env = process.env,
   isDraining = () => false,
   pendingIntakes = createPendingStore(),
@@ -396,6 +398,78 @@ export function createApp({
       if (!recorded) return unavailable(res);
       failVeterinarianRequest(res, err);
     }
+  });
+
+  // --- Ask Rx: deterministic, veterinarian-initiated consultations ---
+
+  // Ask Rx is a staff action: only code chooses the patient and routes to the Rx agent.
+  const rxHourlyLimit = Number(env.RX_CONSULT_PER_HOUR ?? 10);
+  if (!Number.isSafeInteger(rxHourlyLimit) || rxHourlyLimit < 1) throw new Error("RX_CONSULT_PER_HOUR must be a positive integer");
+  const rxLimit = recordedLimit(createRateLimiter({ limit: rxHourlyLimit, windowMs: 60 * 60 * 1000 }));
+  post("/visits/:id/rx-consultations", ["chat"], activeSession, async (req, res, next) => {
+    const actor = actorFor(res);
+    if (res.locals.machineClient || !canConsultRx(actor, { clinicId: identity.clinicId })) {
+      const denied = await recordDenial(eventFor(res, {
+        action: "rx_consultation", outcome: "denied", target: { type: "visit", id: req.params.id },
+        metadata: { source: "ui", reason: "permission_denied", status: 403 },
+      }));
+      if (!denied) return unavailable(res);
+      return res.set("Cache-Control", "no-store").status(403).json({ error: NOT_A_VETERINARIAN });
+    }
+    const question = req.body?.question;
+    if (typeof question !== "string" || !question.trim() || question.length > 4000) {
+      return rejectRequest(res, 400, { error: "question must be 1–4000 characters" }, "invalid");
+    }
+    if (!rxAgent) return rejectRequest(res, 409, { error: "Prescription recommendations are switched off" }, "permission_denied");
+    let visit;
+    let patient;
+    try {
+      visit = (await dataStore.listVisits()).find((item) => item.id === req.params.id);
+      patient = visit && await dataStore.findPatient({ id: visit.patientId });
+    } catch {
+      await recordFailure(res, { action: "rx_consultation", metadata: { source: "ui", reason: "error" } });
+      return unavailable(res);
+    }
+    if (!visit || !patient) return rejectRequest(res, 404, { error: "Visit or patient not found" }, "not_found");
+    res.locals.rxVisit = visit;
+    // Reuse the recorded limiter with a server-derived veterinarian key; local mode uses the IP.
+    return rxLimit({ ip: actor.id ?? req.ip }, res, () => next());
+  }, async (req, res) => {
+    const turnEvent = await record(eventFor(res, {
+      action: "rx_consultation", outcome: "success", target: { type: "visit", id: req.params.id },
+      metadata: { source: "ui", messageChars: req.body.question.length },
+    }));
+    if (!turnEvent) return unavailable(res);
+    const run = await startTurnRun(res, "ui", turnEvent);
+    if (!run) return unavailable(res);
+    let result;
+    try {
+      const visit = res.locals.rxVisit;
+      result = await rxAgent.consult({ patientId: visit.patientId, visitId: visit.id, question: req.body.question, initiator: actorFor(res), run });
+    } catch {
+      result = { ok: false, code: "agent_failed" };
+    }
+    try {
+      await turnWorkflow.endRun(run, { outcome: result.ok ? "success" : result.denied || result.code === "not_veterinarian" ? "denied" : "failure",
+        ...(result.ok ? {} : { reason: result.denied || result.code === "not_veterinarian" ? "permission_denied" : "agent_error" }) });
+    } catch {
+      return unavailable(res);
+    }
+    res.set("Cache-Control", "no-store");
+    if (result.ok) return res.json({ conversationId: result.conversationId, recommendation: result.recommendation ?? null, answer: result.answer });
+    const status = result.denied || result.code === "not_veterinarian" ? 403
+      : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
+      : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
+      : result.code === "unverifiable" ? 422 : 502;
+    const recorded = await record(eventFor(res, {
+      action: "rx_consultation_result", outcome: status === 403 ? "denied" : "failure",
+      target: { type: "visit", id: req.params.id }, runId: run.runId,
+      metadata: { source: "ui", status },
+    }));
+    if (!recorded) return unavailable(res);
+    return res.status(status).json({ error: status === 409 ? "Prescription recommendations are switched off"
+      : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found"
+      : status === 422 ? RX_UNVERIFIABLE : RX_FAILED });
   });
 
   // --- Chat: streams NDJSON events from the pi agent session ---
