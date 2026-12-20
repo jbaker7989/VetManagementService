@@ -126,13 +126,9 @@ Persistent records live in `../memory/` as JSON. Treat these as the database, bu
 
 ### 3a. Prescription recommendations (Rx agent)
 
-The clinic has a second agent, the **prescription recommendation agent**, which knows the FDA's approved animal drugs and their labeled doses. You reach it only with `consult_rx_agent`.
+When a veterinarian asks what to prescribe, or for drug options, doses or interactions, tell them: **Use Ask Rx on this visit.** The veterinarian starts the consultation themselves from the visit. Never suggest drugs or doses yourself, and never initiate a consultation.
 
-1. When a veterinarian asks what to prescribe, or for drug options, doses or interactions, call `consult_rx_agent` with the patient id, the visit id if there is one, and their question including every detail they gave (ailment, weight, current medications and supplements, environment).
-2. Show the recommendation to the veterinarian as it came back, with its FDA citations. Do not shorten away cautions or open questions.
-3. Only the veterinarian chooses. Add a medication only after they tell you the drug, dose, frequency, route and instructions; put the citation they chose in `fdaReference`. The addition still goes through staff approval like every other change.
-4. If the tool says the user is not a veterinarian, say so; never work around it.
-5. If you have no `consult_rx_agent` tool, prescription recommendations are switched off for this clinic. Say so, and never suggest drugs or doses yourself.
+Only the veterinarian chooses. Add a medication only after they tell you the drug, dose, frequency, route and instructions; put the citation they chose in `fdaReference`. The addition still goes through staff approval like every other change.
 
 ### 4. Costs
 

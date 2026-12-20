@@ -144,10 +144,16 @@ test("AUD-016 unit: every registered HTTP route is in the documented route inven
   }
   const contact = ROUTE_INVENTORY.find((entry) => entry.path === "/api/patients/:id/contact");
   assert.ok(contact.rejections.includes("not_found:404"), "contact 404 is an inventoried, recorded outcome");
+  const rx = ROUTE_INVENTORY.find((entry) => entry.path === "/api/visits/:id/rx-consultations");
+  assert.deepEqual(rx.permissions, ["chat"]);
+  assert.ok(rx.audit.includes("rx_consultation") && rx.denials.includes("rx_consultation"));
+  for (const rejection of ["session:403", "permission_denied:403", "permission_denied:409", "not_found:404", "rate_limited:429"]) {
+    assert.ok(rx.rejections.includes(rejection));
+  }
   assert.ok(ROUTE_INVENTORY.some((entry) => entry.path === "/api/*" && entry.denials.includes("request_rejected")), "unknown API routes are inventoried");
   const protectedReads = ROUTE_INVENTORY.filter((entry) => entry.kind === "disclosure").map((entry) => `${entry.method} ${entry.path}`).sort();
   assert.deepEqual(protectedReads, [
     "GET /api/actions", "GET /api/audit/agent-messages", "GET /api/audit/export", "GET /api/audit/history", "GET /api/patients", "GET /api/patients/:id/contact", "GET /api/veterinarians", "GET /api/visits",
-    "POST /api/chat", "POST /api/upload",
+    "POST /api/chat", "POST /api/upload", "POST /api/visits/:id/rx-consultations",
   ]);
 });

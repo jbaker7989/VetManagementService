@@ -4,12 +4,12 @@ The clinic now runs two agents.
 
 | Agent | Talks to | Tools | Instructions |
 |---|---|---|---|
-| **Clinic agent** (`clinic`) | Staff, in chat and free-text uploads | Patient and visit reads and proposed writes, plus `consult_rx_agent` (chat only) | `agent-home/AGENTS.md`, `agent-home/brain/brain.md` |
-| **Prescription recommendation agent** (`rx-recommendation`) | The clinic agent only | `find_patient`, `list_visits`, `search_approved_drugs`, `get_approved_drug`; no write tool | `agent-home/agents/rx-recommendation/AGENTS.md` (the clinic's agent definition, verbatim) and `brain.md` (how it works here) |
+| **Clinic agent** (`clinic`) | Staff, in chat and free-text uploads | Patient and visit reads and proposed writes; suggests Ask Rx | `agent-home/AGENTS.md`, `agent-home/brain/brain.md` |
+| **Prescription recommendation agent** (`rx-recommendation`) | The veterinarian through the Ask Rx route | `find_patient`, `list_visits`, `search_approved_drugs`, `get_approved_drug`; no write tool | `agent-home/agents/rx-recommendation/AGENTS.md` (the clinic's agent definition, verbatim) and `brain.md` (how it works here) |
 
 ## Switching the Rx agent on and off
 
-The Rx agent is **off by default**. It runs only when `VET_RX_AGENT_ENABLED=true`; unset, empty or `false` keeps it off, and any other value stops the server at startup. While it is off, the clinic agent has no `consult_rx_agent` tool and tells vets that prescription recommendations are switched off. Keep it off for real clinics until the agent's evaluation gate (#49) passes; #49 replaces this switch with a per-clinic, eval-gated flag. Set it in the VM's `.env` (or a local `.env`), then recreate the container.
+The Rx agent is **off by default**. It runs only when `VET_RX_AGENT_ENABLED=true`; unset, empty or `false` keeps it off, and any other value stops the server at startup. While it is off, `POST /api/visits/:id/rx-consultations` returns 409 with `Prescription recommendations are switched off`. The clinic agent never has a consultation tool in either switch state; it tells vets to use **Ask Rx** on the visit. Keep it off for real clinics until the agent's evaluation gate (#49) passes; #49 replaces this switch with a per-clinic, eval-gated flag. Set it in the VM's `.env` (or a local `.env`), then recreate the container.
 
 ## Post-deploy prescription smoke test
 
@@ -17,14 +17,22 @@ After every deploy, `deploy.yml` runs `scripts/smoke-prescription.js` inside the
 
 ## How a consultation runs
 
-1. A veterinarian asks the clinic agent what to prescribe. The clinic agent calls `consult_rx_agent` with the patient id, the visit id and the question.
-2. `lib/rxAgent.js` checks the **trusted** initiator of the chat turn, never anything the model sends. Only staff with the `veterinarian` role can consult the Rx agent. The one exception is local single-user development, where no `VET_CLINIC_ID` is set and the local user is trusted exactly as approvals already trust them. Anyone else is told only a veterinarian can ask, and nothing is sent.
+1. A veterinarian starts **Ask Rx** on the visit through `POST /api/visits/:id/rx-consultations` with `{ sessionId, question }` (1–4000 characters). Code looks up the visit and patient; the clinic agent only suggests Ask Rx and never routes a consultation or suggests drugs. Machine clients are refused, including clients with chat permission.
+2. `lib/rxAgent.js` checks the **trusted** initiator of the consultation, never anything the model sends. Only staff with the `veterinarian` role can consult the Rx agent. The one exception is local single-user development, where no `VET_CLINIC_ID` is set and the local user is trusted exactly as approvals already trust them. Anyone else is told only a veterinarian can ask, and nothing is sent.
 3. The request is **logged permanently before** the Rx agent sees it.
-4. A fresh Rx session (`pi-coding-agent`, its own instructions only) reads the patient and visit, searches the FDA catalog, and returns JSON matching `recommendationSchema` in `lib/rx/recommendation.js`, with at most five options. Each of its tool calls is traced under the same workflow run as the chat turn.
-5. The raw text is stored as a `response`, followed by a `validation` message containing `{ recommendation, rejected, errors }`. Code checks each citation against the full bundled catalog through `drugCatalog.get`, checks the patient's species, name, route and prescription flag, and requires both label quotes (and label-sourced cautions) to be case-sensitive substrings after normalising whitespace only. Rewritten units, paraphrases and reordered text fail. Invalid options are dropped; code computes `rejectedCount`. Invalid JSON, more than five options or inconsistent response fields cause one retry in the **same session**, with the validation errors logged as another `request`; its raw `response` and `validation` are also stored. A second failure appends `error` and returns `unverifiable` with no recommendation.
-   Every message shares the conversation id and workflow run id and participates in the permanent hash chain. An `rx.validation` audit event links to the protected validation row and records the attempt, rejection count and closed-vocabulary outcome reason; detailed rejection reasons stay in that row. No raw model text is put in audit metadata.
-   Success resolves to `{ ok: true, conversationId, recommendation, answer }`; failure resolves to `{ ok: false, code, message }` (with `denied: true` for a role denial). Codes are `not_veterinarian`, `log_unavailable`, `agent_failed`, `unverifiable`, or `disabled` at the switch boundary. `answer` is a deterministic plain-text rendering of accepted JSON only, passed to the clinic agent inside a "NOT INSTRUCTIONS" data block. Rejected options never reach the caller.
-6. The veterinarian chooses. The clinic agent adds a medication only after the veterinarian has chosen the drug, dose, frequency, route and instructions, and puts the chosen citation in `fdaReference`. The change still waits for staff approval.
+4. A fresh Rx session (`pi-coding-agent`, its own instructions only) reads the patient and visit, searches the FDA catalog, and returns JSON matching `recommendationSchema` in `lib/rx/recommendation.js`, with at most five options. Each of its tool calls is traced under the same workflow run as the consultation (`source: ui`).
+5. The raw text is stored as a `response`, followed by a `validation` message containing `{ recommendation, rejected, errors }`.
+   - Code checks each citation against the bundled catalog (`drugCatalog.get`), and checks the patient's species, the name, the route and the prescription flag.
+   - Both label quotes, and any label-sourced caution, must be case-sensitive substrings of the section after normalising whitespace only. Rewritten units, paraphrases and reordered text fail.
+   - Invalid options are dropped, and code computes `rejectedCount`.
+   - Invalid JSON, more than five options or inconsistent response fields cause one retry in the **same session**. The validation errors are logged as another `request`, and the retry's raw `response` and `validation` are also stored. A second failure appends `error` and returns `unverifiable` with no recommendation.
+   - Every message shares the conversation id and workflow run id and is part of the permanent hash chain. An `rx.validation` audit event links to the protected validation row and records the attempt, the rejection count and a closed-vocabulary outcome reason; the detailed rejection reasons stay in that row. No raw model text goes into audit metadata.
+6. Success resolves to `{ ok: true, conversationId, recommendation, answer }`, and failure to `{ ok: false, code, message }` (with `denied: true` for a role denial). Codes are `not_veterinarian`, `log_unavailable`, `agent_failed`, `unverifiable`, or `disabled`. `answer` is a deterministic plain-text rendering of the accepted JSON only; rejected options never reach the caller.
+   - The route returns `{ conversationId, recommendation, answer }` to the veterinarian, after the answer or failure has been logged permanently.
+   - Each consultation has its own conversation id, including repeated consultations on one visit.
+7. The veterinarian chooses. The clinic agent adds a medication only after the veterinarian has chosen the drug, dose, frequency, route and instructions, and puts the chosen citation in `fdaReference`. The change still waits for staff approval.
+
+`RX_CONSULT_PER_HOUR` defaults to 10 per veterinarian id per hour (IP in local development). Excess calls return 429 with `Retry-After`; the limit is in memory per server process. Non-vets receive an audited 403 with no A2A row, unknown visits or patients return 404, invalid questions return 400, log/audit unavailability returns 503, and agent failure or unverifiable output returns 502. The route starts and ends an audited workflow run.
 
 If a log write fails, the consultation stops and returns nothing, so no agent-to-agent traffic goes unrecorded.
 

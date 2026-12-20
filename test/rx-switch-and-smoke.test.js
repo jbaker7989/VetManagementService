@@ -23,14 +23,14 @@ test("the Rx agent is off unless VET_RX_AGENT_ENABLED is exactly true; anything 
   }
 });
 
-test("with the Rx agent off the clinic agent has no consult_rx_agent tool at all", () => {
-  assert.deepEqual(sessionToolNames("chat"), TOOL_NAMES.chat.filter((name) => name !== "consult_rx_agent"));
+test("the clinic agent has no consult_rx_agent tool in either switch state", () => {
+  assert.deepEqual(sessionToolNames("chat"), TOOL_NAMES.chat);
   assert.deepEqual(sessionToolNames("chat", { rxEnabled: true }), TOOL_NAMES.chat);
   assert.deepEqual(sessionToolNames("intake", { rxEnabled: true }), TOOL_NAMES.intake);
   const off = createVetTools({}, async () => ({ approved: false }), "chat");
   assert.equal(off.some((tool) => tool.name === "consult_rx_agent"), false);
   const on = createVetTools({}, async () => ({ approved: false }), "chat", { consultRx: async () => ({ ok: true, answer: "x" }) });
-  assert.equal(on.some((tool) => tool.name === "consult_rx_agent"), true);
+  assert.equal(on.some((tool) => tool.name === "consult_rx_agent"), false);
 });
 
 test("the server's agent sessions follow the switch, and an invalid value refuses to start", () => {
