@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createApp } from "../server.js";
-import { createRxAgent, LOG_UNAVAILABLE, RX_FAILED } from "../lib/rxAgent.js";
+import { createRxAgent, LOG_UNAVAILABLE, RX_FAILED, RX_UNVERIFIABLE } from "../lib/rxAgent.js";
+import { createDrugCatalog } from "../lib/rx/drugCatalog.js";
+
+// A valid structured answer (#46) quoting the real bundled carprofen section exactly.
+const VALID_RX_JSON = JSON.stringify({
+  catalogAsOf: createDrugCatalog().asOf, species: "dog", noApprovedOption: false, noApprovedOptionReason: null,
+  options: [{ cfr: "21 CFR 520.304", name: "Carprofen", route: "oral", rxOnly: true, species: ["dog"],
+    labelAmountQuote: "2 mg per pound (/lb) of body weight once daily or 1 mg/lb twice daily.",
+    indicationsQuote: "For the relief of pain and inflammation associated with osteoarthritis", cautions: [] }],
+  questions: [], rejectedCount: 0,
+});
 import { createVetTools, sessionToolNames } from "../lib/tools.js";
 import { scoreCase } from "../lib/eval/scorer.js";
 import { caseSchema } from "../lib/eval/format.js";
@@ -20,10 +30,10 @@ async function fixture(t, { role = "veterinarian", rxAgent, env = {}, workflow, 
   const provider = await startOidcProvider({ subject: "oidc|vet-1" });
   const requests = [];
   const fake = { consult: async (request) => { requests.push(request); return { ok: true, conversationId: randomUUID(), answer: "Reference information" }; } };
-  if (realRx) rxAgent = createRxAgent({ store: temp.store, clinicId: "north", sessionFactory: async () => {
+  if (realRx) rxAgent = createRxAgent({ store: temp.store, clinicId: "north", catalog: createDrugCatalog(), sessionFactory: async () => {
     let listener;
     return { subscribe(fn) { listener = fn; return () => {}; },
-      async prompt() { listener({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: "Reference information" } }); }, dispose() {} };
+      async prompt() { listener({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: VALID_RX_JSON } }); }, dispose() {} };
   } });
   const app = createApp({ dataStore: temp.store, rxAgent: rxAgent === undefined ? fake : rxAgent, workflow,
     env: { ...clinicEnv({ issuer: provider.issuer, members: [{ sub: "oidc|vet-1", id: "vet-1", role }] }),
@@ -132,7 +142,7 @@ test("MA-02 integration: chat-scoped machine clients cannot consult", async (t) 
 test("MA-02 integration: errors map to safe HTTP responses and end the workflow", async (t) => {
   for (const [result, status] of [
     [{ code: "log_unavailable" }, 503], [{ message: LOG_UNAVAILABLE }, 503],
-    [{ code: "agent_failed" }, 502], [{ message: RX_FAILED }, 502], [{ code: "unverifiable" }, 502],
+    [{ code: "agent_failed" }, 502], [{ message: RX_FAILED }, 502], [{ code: "unverifiable" }, 422],
     [{ code: "disabled" }, 409], [{ code: "not_veterinarian", denied: true }, 403],
   ]) {
     const f = await fixture(t, { rxAgent: { consult: async () => ({ ok: false, ...result }) } });
@@ -155,7 +165,7 @@ test("MA-02 end-to-end: staff sign-in to repeated consultations yields distinct 
   assert.notEqual(ids[0], ids[1]);
   for (const conversationId of ids) {
     const messages = await f.store.listAgentMessages({ conversationId });
-    assert.deepEqual(messages.map((m) => m.kind), ["request", "response"]);
+    assert.deepEqual(messages.map((m) => m.kind), ["request", "response", "validation"]);
     assert.ok(messages.every((m) => m.initiator.id === "vet-1" && m.runId));
     assert.match(messages[0].content, /Visit id: v-0001/);
     assert.match(messages[0].content, /Patient id: p-0001/);

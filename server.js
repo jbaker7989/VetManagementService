@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, rxAgent as defaultRxAgent, workflow as agentWorkflow } from "./lib/agentSession.js";
-import { canConsultRx, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED } from "./lib/rxAgent.js";
+import { canConsultRx, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
@@ -459,7 +459,8 @@ export function createApp({
     if (result.ok) return res.json({ conversationId: result.conversationId, recommendation: result.recommendation ?? null, answer: result.answer });
     const status = result.denied || result.code === "not_veterinarian" ? 403
       : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
-      : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503 : 502;
+      : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
+      : result.code === "unverifiable" ? 422 : 502;
     const recorded = await record(eventFor(res, {
       action: "rx_consultation_result", outcome: status === 403 ? "denied" : "failure",
       target: { type: "visit", id: req.params.id }, runId: run.runId,
@@ -467,7 +468,8 @@ export function createApp({
     }));
     if (!recorded) return unavailable(res);
     return res.status(status).json({ error: status === 409 ? "Prescription recommendations are switched off"
-      : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found" : RX_FAILED });
+      : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found"
+      : status === 422 ? RX_UNVERIFIABLE : RX_FAILED });
   });
 
   // --- Chat: streams NDJSON events from the pi agent session ---
