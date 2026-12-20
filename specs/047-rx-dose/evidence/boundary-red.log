@@ -1,0 +1,55 @@
+✖ integration: control-character keys cannot smuggle a server-owned weight date (12.166ms)
+✖ unit: invalid calendar timestamps and unsafe results are refused (1.406958ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 609.747917
+
+✖ failing tests:
+
+test at test/rx-dose.test.js:269:1
+✖ integration: control-character keys cannot smuggle a server-owned weight date (12.166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2099-01-01'
+  - '2026-12-20T06:51:33.385Z'
+       ^
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:273:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2099-01-01',
+    expected: '2026-12-20T06:51:33.385Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:276:1
+✖ unit: invalid calendar timestamps and unsafe results are refused (1.406958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'calculated'
+  - 'unparseable'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:277:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'calculated',
+    expected: 'unparseable',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

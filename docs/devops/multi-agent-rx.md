@@ -72,3 +72,67 @@ If any value is missing, the whole change is refused and nothing is saved. The a
 ## Model
 
 Both agents use pi-coding-agent's default model unless `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL` are set. When set, the same pin applies to both agents. Pin it in each deployment so the agents never fall back to a machine's stored login.
+
+## Dose calculation
+
+`lib/rx/dose.js` performs deterministic label arithmetic without a model, network,
+UI, or writes. Its inputs are a catalog `section`, the validated verbatim
+`labelAmountQuote`, a saved `patient`, and an explicit `now` (Date, ISO timestamp,
+or epoch milliseconds). The quote must occur in the section text, allowing only
+whitespace normalization.
+
+The store owns `patient.weightRecordedAt`: it sets the server save timestamp when
+creating a non-null `weightKg` or changing it, clears the date when clearing the
+weight, and preserves it on unrelated changes or an unchanged weight. Caller
+values are stripped before store request fingerprints and from structured intake.
+The field is absent from the model's patient input schema. Existing weights are
+never backfilled; an absent/null date requires a newly recorded, changed weight.
+
+`RX_WEIGHT_MAX_AGE_DAYS=30` sets the inclusive freshness limit. Empty/unset uses
+30; non-finite, negative, whitespace-only, or unsafe day values stop module load.
+Zero accepts only a weight recorded exactly at `now`; fractional days are valid.
+`maxAgeDays` can override the default for an individual calculation. Missing,
+invalid, future or stale weight dates refuse calculation with a reason; callers
+should request a current recorded weight.
+
+The module exports:
+
+- `parseLabelAmount(quote)`: `{ kind: "per-weight", unit: "mg", perKg, perLb,
+  phases, frequencyText }`. Each phase has `label` (`loading`, `maintenance`, or
+  null), `perKg`/`perLb` ranges and verbatim `frequencyText`. Multiple phases have
+  null top-level rates and an empty top-level frequency. Explicit alternatives
+  such as carprofen's once/twice-daily schedules have separate null-labeled
+  phases: choose one regimen, never add them together.
+- `calculateDose({ section, labelAmountQuote, patient, now, maxAgeDays })`:
+  `{ kind: "calculated", phases: [{ label, minMg, maxMg, formula, frequencyText }] }`.
+  All dose multiplication uses decimal rationals (BigInt), exactly 2.20462 lb/kg,
+  and half-up rounding to 0.1 mg. Formulas display weight to 0.1 but calculate
+  using its full precision: `2 mg/lb × 66.1 lb = 132.3 mg once daily`.
+- Both return `{ kind: "unparseable", reason }` on refusal, with no numeric
+  result. Present label refusals as **calculate manually**. Supported amounts
+  include single/range mg/kg and mg/lb, spelled-out units, equivalent pairs,
+  loading/maintenance and explicit alternatives. For rounded equivalent kg/lb
+  pairs, kg is authoritative; pairs differing by more than 5% are refused.
+  Surface-area, animal/head, feed/water, directions without an amount, volumes,
+  other units, combinations, titration, dose caps, divided daily doses and
+  infusions require manual calculation. Over-precise numeric literals that
+  cannot round-trip through the numeric API are also refused.
+- `suggestTablets({ section, targetMg, minMg = targetMg, maxMg })`: a **suggestion**
+  `{ strengthMg, count, deliveredMg, differencePct }`, or `null`. Strengths come
+  only from `(a) Specifications` tablet, caplet or chewable text. It selects the
+  fewest tablets of one strength within the inclusive range, allowing halves
+  only for explicitly scored formulations, and never exceeding `maxMg`.
+  Supply `minMg` explicitly for a labeled range; the default treats the target
+  as the lower bound. Ties prefer the smallest absolute percentage difference
+  (rounded to 0.1%), then lower strength. `null` means invalid bounds, missing
+  or ambiguous/combination specifications, or no permitted count in range;
+  calculate manually. It never substitutes a strength from a dosing table.
+
+`test/fixtures/rx-dose-cases.json` preserves exact quotes from 42 real dog/cat
+catalog sections, with independent expected rates or refusal reasons. Seeded
+properties cover monotonicity, exact kg/lb equivalence, tablet bounds/minimality,
+and numeric-free refusals. The catalog has no en-dash amount or dog/cat amount
+using “as directed”, g/ton or per head; synthetic unit cases cover those forms.
+
+Saving calculation inputs, formula, results and catalog date on prescription
+records is deferred to #45, along with the card and its suggestion/manual labels.

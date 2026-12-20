@@ -1,0 +1,99 @@
+✔ unit: real catalog fixtures remain verbatim and cover 30+ dog/cat sections (3.0755ms)
+✔ unit: ranges, spellings and paired units; frequency remains verbatim (0.648791ms)
+✔ unit: explicit alternative schedules remain separate and never summed (0.259791ms)
+✔ unit: exact conversion, displayed formula, half-up decimals and loading phases (0.193084ms)
+✔ unit: missing, invalid, future and stale patient weights cannot yield a number (0.128958ms)
+✔ unit: section binding rejects invented quotes (0.056042ms)
+✔ unit: unsupported/ambiguous labels fail closed (0.1635ms)
+✔ property: dose is monotone in weight and kg/lb agree with exact conversion (4.213709ms)
+✔ property: unsupported text never produces a calculated number for seeded weights (0.289625ms)
+✔ unit: tablets use Specifications only, fewest whole tablets, scored halves and exact range (0.8705ms)
+✔ unit: real tablet strengths come from carprofen, firocoxib, grapiprant and acepromazine (0.418833ms)
+✔ property: tablet suggestions always stay within bounds with minimal count (2.979833ms)
+✔ unit: freshness configuration defaults to 30 and invalid overrides stop module load (192.129792ms)
+✔ unit: model patient schema never accepts a recorded date (0.082958ms)
+✔ integration: store timestamps only new/changed weights and strips forged dates before idempotency (14.950458ms)
+✔ integration: legacy records are never backfilled until weight changes (6.213459ms)
+{"ts":"2026-12-20T06:50:33.802Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+✔ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (33.160583ms)
+✖ unit: decimal precision, negated directions and ambiguous schedules are refused (0.4935ms)
+✖ unit: half-scored tablets are supported and scoring is scoped to the formulation (0.119666ms)
+✖ unit: day-1/thereafter and named loading phases preserve their own frequencies (0.14725ms)
+intake: created patient p-0001 (row 1)
+✔ integration: uploaded CSV timestamp is stripped before preview, and preview data is stripped again on store write (7.584208ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 18
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1007.4265
+
+✖ failing tests:
+
+test at test/rx-dose.test.js:228:1
+✖ unit: decimal precision, negated directions and ambiguous schedules are refused (0.4935ms)
+  AssertionError [ERR_ASSERTION]: 0.10000000000000001 mg/kg
+  + actual - expected
+  
+  + 'per-weight'
+  - 'unparseable'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:231:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'per-weight',
+    expected: 'unparseable',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:235:1
+✖ unit: half-scored tablets are supported and scoring is scoped to the formulation (0.119666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 0.5
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:237:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 0.5,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-dose.test.js:244:1
+✖ unit: day-1/thereafter and named loading phases preserve their own frequencies (0.14725ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /thereafter|maintenance/. Input:
+  
+  'on day 1; thereafter '
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/story-47-dose-calculator/test/rx-dose.test.js:250:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'on day 1; thereafter ',
+    expected: /thereafter|maintenance/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
