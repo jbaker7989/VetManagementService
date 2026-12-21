@@ -627,7 +627,7 @@ async function loadReviewQueue({ expiredSession, message = "" }) {
     }
     const actions = await collectPages(res, (offset) => fetchReviewQueue(requestSession, offset));
     if (!isCurrent()) return;
-    const key = actions.map((action) => action.id).join();
+    const key = JSON.stringify(actions);
     if (key !== lastPendingKey) {
       lastPendingKey = key;
       renderPendingActions(actions, requestSession, reviewGeneration);
@@ -694,6 +694,7 @@ function renderPendingActions(actions, cardSession, generation) {
     const card = document.createElement("div");
     card.className = "pending-action";
     card.id = `pending-${action.id}`;
+    card.dataset.canApprove = String(action.canApprove !== false);
     const rows = action.changes
       .map(
         (c) => `
@@ -706,6 +707,7 @@ function renderPendingActions(actions, cardSession, generation) {
       .join("");
     card.innerHTML = `
       <div class="pending-title">${action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
+      ${action.prescriberOnly ? `<div class="prescriber-requirement">${escapeHtml(action.approvalMessage ?? `Needs approval by ${action.prescribedBy}`)}</div>` : ""}
       <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="upload-actions">
         <button class="ghost-btn" data-decision="approve" type="button">Approve</button>
@@ -715,9 +717,9 @@ function renderPendingActions(actions, cardSession, generation) {
     const decisionKey = `${cardSession}:${action.id}`;
     const isCurrent = () => cardSession === sessionId && generation === reviewGeneration;
     card.querySelectorAll("button").forEach((button) => {
-      button.disabled = pendingDecisions.has(decisionKey);
+      button.disabled = pendingDecisions.has(decisionKey) || (button.dataset.decision === "approve" && action.canApprove === false);
       button.addEventListener("click", async () => {
-        if (!card.isConnected || !isCurrent() || pendingDecisions.has(decisionKey)) return;
+        if (!card.isConnected || !isCurrent() || pendingDecisions.has(decisionKey) || (button.dataset.decision === "approve" && action.canApprove === false)) return;
         pendingDecisions.add(decisionKey);
         card.querySelectorAll("button").forEach((control) => { control.disabled = true; });
         setReviewStatus("");
@@ -758,7 +760,10 @@ function renderPendingActions(actions, cardSession, generation) {
           pendingDecisions.delete(decisionKey);
           // A refresh may have replaced the card while this request was pending.
           if (cardSession === sessionId) {
-            document.getElementById(card.id)?.querySelectorAll("button").forEach((control) => { control.disabled = false; });
+            const currentCard = document.getElementById(card.id);
+            currentCard?.querySelectorAll("button").forEach((control) => {
+              control.disabled = control.dataset.decision === "approve" && currentCard.dataset.canApprove === "false";
+            });
           }
         }
       });

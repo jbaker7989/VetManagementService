@@ -295,3 +295,24 @@ Authenticated staff with role `admin` can read `GET /api/admin/rx-recommendation
 Create the report with the CLI documented in [eval-suite.md](eval-suite.md). Reports are immutable protected validation messages; each successful enable decision references the exact report message. Enable/disable successes and refusals append `rx.enablement` events, with approve/reject decisions. The latest successful decision is the durable clinic flag, so failed audit writes cannot turn it on. No report ingestion HTTP endpoint exists. A successful report has no time-based expiry; a changed case suite or pinned model requires matching evidence.
 
 The enablement policy (case-suite digest and thresholds) loads once per process, shared by concurrent status checks. Restart the service after deploying suite or threshold changes. Each stored report still must match that deployed policy and the current model pin; caching does not relax those checks.
+
+### Prescriber sign-off (MA-06)
+
+For clinic deployments with staff OIDC, link each prescribing veterinarian's
+`agent-home/veterinarians.json` entry to their stable `VET_STAFF_MEMBERS` ID using
+`staffId`. Links must name existing staff IDs and cannot be reused by two roster
+entries; invalid links prevent startup. The linked account must have the
+`veterinarian` role to approve prescriptions.
+
+Every proposal containing a medication with `fdaReference`, including manual
+entry, requires that prescriber's own approval. Medication `prescribedBy` takes
+precedence over the proposed or current visit assignment. The server rechecks
+roster links at decision time. Missing links, unreadable/invalid roster data,
+unknown prescribers, or multiple prescribing vets block approval. Split a
+multi-prescriber proposal into separate changes; delegation is not supported.
+Any staff reviewer may reject a proposal, with their identity recorded in the
+audit trail. Denied approvals remain pending and are audited.
+
+Without clinic identity/OIDC, local development retains anonymous approval and
+skips staff-link validation. This mode is for local development, not production;
+it provides no verified prescriber sign-off.

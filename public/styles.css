@@ -691,3 +691,9 @@ body {
 .rx-caution strong { padding: .15rem .35rem; background: #edf2ee; border-radius: .25rem; }
 .rx-dose { font-weight: 600; }
 .rx-help, .rx-catalog { font-size: .85rem; color: #52625b; }
+
+.prescriber-requirement {
+  margin: .5rem 0;
+  font-weight: 600;
+  color: var(--ink);
+}
