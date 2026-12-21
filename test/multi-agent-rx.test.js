@@ -31,6 +31,7 @@ const ECFR_FIXTURE = `<?xml version="1.0"?>
 <DIV8 N="520.304" TYPE="SECTION"><HEAD>&#xA7; 520.304 Carprofen.</HEAD>
 <P>(a) <I>Specifications.</I> Each caplet contains 25 mg carprofen.</P>
 <P>(c) <I>Conditions of use in dogs</I>&#x2014;(1) <I>Amount.</I> 2 mg per pound (/lb) of body weight once daily.</P>
+<P>(2) <I>Indications for use.</I> For the relief of pain and inflammation associated with osteoarthritis.</P>
 <P>(3) <I>Limitations.</I> Federal Law restricts this drug to use by or on the order of a licensed veterinarian.</P>
 </DIV8>
 <DIV8 N="520.999" TYPE="SECTION"><HEAD>&#xA7; 520.999 [Reserved]</HEAD></DIV8>
@@ -48,7 +49,7 @@ const consultationCatalog = () => createDrugCatalog({ catalog: { asOf: "2026-12-
 const recommendation = () => ({
   catalogAsOf: "2026-12-17", species: "dog", noApprovedOption: false, noApprovedOptionReason: null,
   options: [{ cfr: "21 CFR 520.304", name: "Carprofen", route: "oral", rxOnly: true, species: ["dog"],
-    labelAmountQuote: "2 mg per pound (/lb) of body weight once daily.", indicationsQuote: "Conditions of use in dogs", cautions: [] }],
+    labelAmountQuote: "2 mg per pound (/lb) of body weight once daily.", indicationsQuote: "For the relief of pain and inflammation associated with osteoarthritis.", cautions: [] }],
   questions: [], rejectedCount: 0,
 });
 
@@ -281,6 +282,8 @@ test("a consultation logs the request before the Rx agent sees it and the answer
   assert.deepEqual(log.map((m) => [m.fromAgent, m.toAgent, m.kind]), [["clinic", "rx-recommendation", "request"], ["rx-recommendation", "clinic", "response"], ["rx-recommendation", "clinic", "validation"]]);
   assert.deepEqual(JSON.parse(log[1].content), recommendation());
   assert.deepEqual(JSON.parse(log[2].content).recommendation, outcome.recommendation);
+  assert.equal(JSON.parse(log[2].content).catalogVersion, "2026-12");
+  assert.equal(outcome.recommendation.catalogVersion, "2026-12");
   assert.ok(log.every((m) => m.initiator.id === "vet-1"));
   assert.equal((await temp.store.verifyAgentMessages()).ok, true);
 });
@@ -292,6 +295,17 @@ test("a non-veterinarian's consultation is refused before anything is sent or lo
   assert.deepEqual(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: FRONT_DESK }), { ok: false, denied: true, code: "not_veterinarian", message: NOT_A_VETERINARIAN });
   assert.equal(fake.calls.length, 0);
   assert.equal((await temp.store.listAgentMessages()).length, 0);
+});
+
+test("catalog version is recorded for both invalid model validation attempts", async (t) => {
+  const temp = await rxStore(t);
+  const rx = createRxAgent({ store: temp.store, catalog: consultationCatalog(), executor: EXECUTOR,
+    sessionFactory: fakeSessionFactory({ answer: "invalid JSON" }).factory });
+  const result = await rx.consult({ patientId: PATIENT.id, question: "Pain relief?", initiator: VET });
+  assert.equal(result.code, "unverifiable");
+  const validations = (await temp.store.listAgentMessages()).filter((row) => row.kind === "validation").map((row) => JSON.parse(row.content));
+  assert.equal(validations.length, 2);
+  for (const row of validations) { assert.equal(row.catalogVersion, "2026-12"); assert.equal(row.recommendation, null); }
 });
 
 test("a failed Rx agent is logged as an error message and no recommendation is returned", async (t) => {

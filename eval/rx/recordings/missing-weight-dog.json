@@ -1,0 +1,14 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [],
+    "questions": [
+      "What is the current measured body weight?"
+    ],
+    "rejectedCount": 0
+  }
+}

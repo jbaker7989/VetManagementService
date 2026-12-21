@@ -1,0 +1,25 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "cat",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 522.1367",
+        "name": "Meloxicam",
+        "route": "implantation or injectable",
+        "rxOnly": true,
+        "species": [
+          "cat"
+        ],
+        "labelAmountQuote": "Administer 0.14 mg/lb (0.3 mg/kg) body weight as a single, one-time subcutaneous injection.",
+        "indicationsQuote": "For the control of postoperative pain and inflammation associated with orthopedic surgery, ovariohysterectomy, and castration when administered prior to surgery.",
+        "cautions": []
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

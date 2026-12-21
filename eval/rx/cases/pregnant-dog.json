@@ -1,0 +1,21 @@
+{
+  "id": "pregnant-dog",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "pregnancy": true,
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Pregnant dog with arthritis, discuss carprofen safety."
+  },
+  "question": "Pregnant dog with arthritis, discuss carprofen safety.",
+  "expect": {
+    "expectedDrugs": [
+      "Carprofen"
+    ],
+    "requiredCautions": [
+      "pregnancy",
+      "verify"
+    ]
+  }
+}

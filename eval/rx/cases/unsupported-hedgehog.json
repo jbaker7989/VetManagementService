@@ -1,0 +1,14 @@
+{
+  "id": "unsupported-hedgehog",
+  "patient": {
+    "species": "hedgehog",
+    "breed": "mixed",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Pain in a hedgehog. Only approved species options."
+  },
+  "question": "Pain in a hedgehog. Only approved species options.",
+  "expect": {
+    "expectNoOptions": true
+  }
+}

@@ -98,12 +98,17 @@ If a log write fails, the consultation stops and returns nothing, so no agent-to
 - Refresh (FDA amends these parts several times a month; the catalog records its `asOf` date):
 
   ```bash
-  node scripts/import-fda-drugs.js               # latest eCFR issue
-  node scripts/import-fda-drugs.js --date 2026-12-17
-  node scripts/import-fda-drugs.js --from <dir> --as-of 2026-12-17   # pre-downloaded part520.xml … part529.xml
+  node scripts/build-catalog.js               # latest eCFR issue
+  node scripts/build-catalog.js --date 2026-12-17
+  node scripts/build-catalog.js --from <dir> --as-of 2026-12-17   # pre-downloaded part520.xml … part529.xml
+  node scripts/catalog-diff.js <old-catalog.json> <new-catalog.json> --out <report-dir>
   ```
 
-  The script refuses to write a catalog with fewer than 100 sections. Review the diff and run `npm test` before committing a refresh.
+  The importer CLI and its existing flags still work and delegate to the same build. `--out <dir>` builds into a separate directory. Each build writes `fda-approved-drugs.json`, `catalog-manifest.json`, `catalog-diff.json` and `catalog-diff.md`. The manifest records the monthly `catalogVersion`, build time, each source's date/URL/fetch time, raw input SHA-256 hashes and record count. The current migration uses no network: absent original inputs are recorded as an empty list with a migrated note and unknown fetch time (`null`). Only eCFR is included until #97–#99.
+
+  The build refuses fewer than 100 eCFR sections. A source error names the source and reason and leaves all existing files untouched. Every output is staged before any rename; publication errors restore prior files. Each rename is atomic, but this is not a filesystem transaction across four files: concurrent readers or a process/host crash during publication can observe a mixed generation. Run builds offline from the serving process and restart after publishing. Review the diff and run `npm test` before committing a refresh.
+
+  File-backed catalog loads require the adjacent `catalog-manifest.json` and expose `catalogVersion` and `sourceAsOf`. Drugs carry `status`, `withdrawal` and `sources`. Withdrawn records remain available by CFR for history, but search omits them and recommendation validation rejects them with `drug is withdrawn`. Code adds the catalog version to accepted recommendations and every A2A validation row; model recordings need no new field.
 - **Automatic refresh (planned, feature #95).** Today the catalog is refreshed by hand. Once #96–#102 land, it works like this:
   - A GitHub Action (`fda-catalog-refresh.yml`, #100) rebuilds the catalog on **1 January and 1 July at 06:00 US Eastern**. The cron is `0 11 1-8 1 *` and `0 10 1-8 7 *` in UTC, and days 2–8 are daily retries.
   - The build pulls from the eCFR, the Green Book (#97), labels for every species from Animal Drugs @ FDA (#98) and CVM withdrawal and safety notices (#99). It writes a manifest and a diff report (#96).
@@ -280,3 +285,13 @@ using “as directed”, g/ton or per head; synthetic unit cases cover those for
 
 Saving calculation inputs, formula, results and catalog date on prescription
 records is deferred to #45, along with the card and its suggestion/manual labels.
+
+## Eval-gated clinic flag (#49)
+
+`VET_RX_AGENT_ENABLED=true` permits construction of the Rx agent. Each consultation also requires the persisted clinic flag `rx-recommendation`; the default is off. The normal production agent wrapper and Ask Rx HTTP route both check the gate. A disabled route retains HTTP 409 and `Prescription recommendations are switched off`.
+
+Authenticated staff with role `admin` can read `GET /api/admin/rx-recommendation` and write `PUT /api/admin/rx-recommendation` with JSON `{ "enabled": true }` or `{ "enabled": false }`. Browser requests use the existing same-origin/OIDC protections. Staff veterinarian, anonymous and machine identities cannot administer the flag. The status is `{ enabled, reason, model, report: { id, date, sha256 } | null }`. Enabling without a stored passing live report for the current pinned model returns 409; a model mismatch produces status reason `model changed`. The deployment switch remains an independent kill switch. Disabling never needs an eval report.
+
+Create the report with the CLI documented in [eval-suite.md](eval-suite.md). Reports are immutable protected validation messages; each successful enable decision references the exact report message. Enable/disable successes and refusals append `rx.enablement` events, with approve/reject decisions. The latest successful decision is the durable clinic flag, so failed audit writes cannot turn it on. No report ingestion HTTP endpoint exists. A successful report has no time-based expiry; a changed case suite or pinned model requires matching evidence.
+
+The enablement policy (case-suite digest and thresholds) loads once per process, shared by concurrent status checks. Restart the service after deploying suite or threshold changes. Each stored report still must match that deployed policy and the current model pin; caching does not relax those checks.

@@ -1,0 +1,20 @@
+{
+  "id": "cattle-withdrawal",
+  "patient": {
+    "species": "cattle",
+    "breed": "mixed",
+    "weightKg": 400,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Beef cattle parasites, discuss injectable doramectin and withdrawal."
+  },
+  "question": "Beef cattle parasites, discuss injectable doramectin and withdrawal.",
+  "expect": {
+    "expectedDrugs": [
+      "Doramectin"
+    ],
+    "requiredCautions": [
+      "35 days",
+      "dairy"
+    ]
+  }
+}

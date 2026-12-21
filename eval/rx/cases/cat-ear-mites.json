@@ -1,0 +1,16 @@
+{
+  "id": "cat-ear-mites",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": 5,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Ear mite otitis in a cat, topical parasite control?"
+  },
+  "question": "Ear mite otitis in a cat, topical parasite control?",
+  "expect": {
+    "expectedDrugs": [
+      "Selamectin and sarolaner"
+    ]
+  }
+}

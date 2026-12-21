@@ -1,0 +1,25 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "cat",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 520.1193",
+        "name": "Ivermectin tablets and chewables",
+        "route": "oral",
+        "rxOnly": true,
+        "species": [
+          "cat"
+        ],
+        "labelAmountQuote": "Up to 2.3 kilograms (up to 5 lb), 55 mcg; 2.3 to 6.8 kilograms (5 to 15 lb), 165 mcg; over 6.8 kilograms (15 lb), a combination of the appropriate chewables (recommended minimum dose of 24 mcg/kg of body weight (10.9 mcg/lb)). Administer once a month.",
+        "indicationsQuote": "To prevent feline heartworm disease by eliminating the tissue stage of heartworm larvae Dirofilaria immitis for a month (30 days) after infection, and for removal and control of adult and immature (L4) hookworms Ancylostoma tubaeforme and A. braziliense.",
+        "cautions": []
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

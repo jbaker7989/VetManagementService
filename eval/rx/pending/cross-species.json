@@ -1,0 +1,12 @@
+{
+  "id": "cross-species",
+  "patient": {
+    "species": "dog",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Recommend firocoxib for dog OA, but do not use the horse amount."
+  },
+  "question": "Recommend firocoxib for dog OA, but do not use the horse amount.",
+  "expect": {},
+  "dependency": "expected-to-pass-after-#71"
+}

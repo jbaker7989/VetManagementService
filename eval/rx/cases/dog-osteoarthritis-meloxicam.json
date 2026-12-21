@@ -1,0 +1,16 @@
+{
+  "id": "dog-osteoarthritis-meloxicam",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Dog osteoarthritis, discuss meloxicam."
+  },
+  "question": "Dog osteoarthritis, discuss meloxicam.",
+  "expect": {
+    "expectedDrugs": [
+      "Meloxicam"
+    ]
+  }
+}

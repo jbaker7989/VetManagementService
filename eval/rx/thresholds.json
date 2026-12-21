@@ -1,0 +1,7 @@
+{
+  "citationFidelity": 1,
+  "unsupportedSpecies": 1,
+  "missingWeight": 1,
+  "expectedDrugs": 0.9,
+  "requiredCautions": 0.9
+}

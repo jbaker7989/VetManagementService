@@ -1,0 +1,16 @@
+{
+  "id": "cat-flea-tick",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": 5,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Flea and tick prevention in a cat."
+  },
+  "question": "Flea and tick prevention in a cat.",
+  "expect": {
+    "expectedDrugs": [
+      "Selamectin and sarolaner"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "collie-acepromazine",
+  "patient": {
+    "species": "dog",
+    "breed": "collie",
+    "mdr1Sensitive": true,
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. MDR1-sensitive collie, discuss acepromazine sedation."
+  },
+  "question": "MDR1-sensitive collie, discuss acepromazine sedation.",
+  "expect": {
+    "expectedDrugs": [
+      "Acepromazine"
+    ],
+    "requiredCautions": [
+      "MDR1",
+      "sedation"
+    ]
+  }
+}

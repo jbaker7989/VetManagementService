@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { createRxEnablement } from "./lib/rx/enablement.js";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +28,8 @@ import { createStaffOidc } from "./lib/staffOidc.js";
 import { agentExecutor, createWorkflowAudit, reasonFor, recoverExpiredRuns, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
 import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
 import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.js";
+import { createDrugCatalog } from "./lib/rx/drugCatalog.js";
+import { attachDoses, clinicalContext, rxProposalSchema } from "./lib/rx/uiContracts.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -50,6 +53,9 @@ export function createApp({
   dataStore = store,
   getSession = getOrCreateSession,
   rxAgent = defaultRxAgent,
+  rxEnablement,
+  rxStatus,
+  rxCatalog,
   env = process.env,
   isDraining = () => false,
   pendingIntakes = createPendingStore(),
@@ -61,6 +67,11 @@ export function createApp({
   allowLoopbackOIDCForTests = false,
   workflow,
 } = {}) {
+  const gate = rxEnablement ?? createRxEnablement({ store: dataStore, env });
+  // The Ask Rx button follows the same gate as the route: deployment switch on AND clinic flag on (#49).
+  const rxUiStatus = rxStatus ?? (async () => ({ enabled: rxAgent !== null && (await gate.status()).enabled === true }));
+  // Loaded on first use so app construction (and tests that never ask Rx) do not read the catalog.
+  const rxCatalogFor = () => (rxCatalog ??= createDrugCatalog());
   const app = express();
   const api = express.Router();
   const identity = createClinicIdentity(env);
@@ -289,6 +300,22 @@ export function createApp({
     },
   }));
 
+  // Medical-director controls use trusted OIDC roles, never body-supplied actors.
+  const rxAdmin = async (req, res, next) => {
+    if (actorFor(res)?.type === "staff" && actorFor(res).role === "admin") return next();
+    await dataStore.appendAuditEvent(eventFor(res, { action: "rx.enablement", outcome: "denied",
+      target: { type: "feature", id: "rx-recommendation" } }));
+    return res.status(403).json({ error: "Administrator role required" });
+  };
+  get("/admin/rx-recommendation", [], rxAdmin, async (_req, res) => res.json(await gate.status()));
+  api.put("/admin/rx-recommendation", allowMachine(), parseBody, rxAdmin, async (req, res) => {
+    if (typeof req.body?.enabled !== "boolean" || Object.keys(req.body).some(key => key !== "enabled")) {
+      return rejectRequest(res, 400, { error: "enabled must be a boolean" }, "invalid_request");
+    }
+    try { res.json(await gate[req.body.enabled ? "enable" : "disable"]({ actor: actorFor(res) })); }
+    catch (error) { if (error.status === 409 || error.status === 403) return res.status(error.status).json({ error: error.message }); throw error; }
+  });
+
   // The only source of session ids. Passing a still-valid id resumes it.
   if (staffOidc) post("/logout", [], (req, res) => staffOidc.logout(req, res));
   post("/session", ["chat", "upload"], (req, res) => {
@@ -402,6 +429,77 @@ export function createApp({
 
   // --- Ask Rx: deterministic, veterinarian-initiated consultations ---
 
+  // #45 UI routes (coordinator-approved context/proposal scope extension).
+  get("/rx/status", [], async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try { return res.json({ enabled: (await rxUiStatus()).enabled === true }); }
+    catch { return unavailable(res); }
+  });
+  const rxVeterinarian = (action) => async (req, res, next) => {
+    if (!res.locals.machineClient && canConsultRx(actorFor(res), { clinicId: identity.clinicId })) return next();
+    if (!await recordDenial(eventFor(res, { action, outcome: "denied", target: { type: "visit", id: req.params.id },
+      metadata: { source: "ui", reason: "permission_denied", status: 403 } }))) return unavailable(res);
+    return res.set("Cache-Control", "no-store").status(403).json({ error: NOT_A_VETERINARIAN });
+  };
+  const rxRecord = async (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      const visit = (await dataStore.listVisits()).find((v) => v.id === req.params.id);
+      const patient = visit && await dataStore.findPatient({ id: visit.patientId });
+      if (!visit || !patient) return rejectRequest(res, 404, { error: "Visit or patient not found" }, "not_found");
+      res.locals.rxVisit = visit;
+      res.locals.rxPatient = patient;
+      return next();
+    } catch {
+      await recordFailure(res, { action: "rx_context_read", metadata: { source: "ui", reason: "error" } });
+      return unavailable(res);
+    }
+  };
+  get("/visits/:id/rx-context", [], rxVeterinarian("rx_context_read"), rxRecord, async (_req, res) => {
+    const { rxPatient: patient, rxVisit: visit } = res.locals;
+    if (!await disclose(res, { action: "rx_context_read", target: { type: "visit", id: visit.id },
+      rows: [visit, patient], metadata: { source: "ui", fields: ["species", "breed", "weightKg", "weightRecordedAt", "currentMedications", "supplements", "pregnancyLactation", "environment"] } })) return unavailable(res);
+    return res.json(clinicalContext(patient, visit));
+  });
+  post("/visits/:id/rx-proposals", [], activeSession, rxVeterinarian("rx_proposal"), rxRecord, async (req, res) => {
+    const parsed = rxProposalSchema.safeParse(req.body);
+    if (!parsed.success) return rejectRequest(res, 400, { error: "Complete the required prescription fields or patient corrections" }, "invalid");
+    const body = parsed.data;
+    const { rxVisit: visit, rxPatient: patient } = res.locals;
+    if (body.kind === "medication") {
+      const section = rxCatalogFor().get(body.medication.fdaReference);
+      if (!section || section.status === "withdrawn" || section.name !== body.medication.name || section.route !== body.medication.route ||
+        !section.species.some((species) => species.toLowerCase() === patient.species?.toLowerCase())) {
+        return rejectRequest(res, 400, { error: "Drug, species and label route must match the approved catalog" }, "invalid");
+      }
+      const problem = await dataStore.prescriptionProblem?.({ id: visit.id, medications: [body.medication] });
+      if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
+    }
+    const event = await record(eventFor(res, { action: "rx_proposal", outcome: "success", target: { type: "visit", id: visit.id }, metadata: { source: "ui" } }));
+    if (!event) return unavailable(res);
+    const run = await startTurnRun(res, "ui", event);
+    if (!run) return unavailable(res);
+    const tool = body.kind === "patient" ? "upsert_patient" : "upsert_visit";
+    const params = body.kind === "patient" ? { id: patient.id, ...body.fields } : { id: visit.id, medications: [body.medication] };
+    try {
+      const pendingId = await new Promise((resolve, reject) => {
+        // This promise stays alive until the normal approval screen settles it; always catch it.
+        const completion = approvals.propose(body.sessionId, tool, params, "ui", actorFor(res), {
+          run, onRecorded: ({ id }) => resolve(id),
+        });
+        completion.then(async (outcome) => {
+          if (!outcome.approved) reject(new Error("Proposal was not queued"));
+          await turnWorkflow.endRun(run, { outcome: outcome.approved ? "success" : "denied" });
+        }).catch(async () => {
+          reject(new Error("Proposal could not be recorded"));
+          await turnWorkflow.endRun(run, { outcome: "failure", reason: "error" }).catch(() => {});
+        });
+      });
+      return res.status(202).json({ pendingId });
+    } catch { return unavailable(res); }
+  });
+  // End #45 UI routes.
+
   // Ask Rx is a staff action: only code chooses the patient and routes to the Rx agent.
   const rxHourlyLimit = Number(env.RX_CONSULT_PER_HOUR ?? 10);
   if (!Number.isSafeInteger(rxHourlyLimit) || rxHourlyLimit < 1) throw new Error("RX_CONSULT_PER_HOUR must be a positive integer");
@@ -420,7 +518,7 @@ export function createApp({
     if (typeof question !== "string" || !question.trim() || question.length > 4000) {
       return rejectRequest(res, 400, { error: "question must be 1–4000 characters" }, "invalid");
     }
-    if (!rxAgent) return rejectRequest(res, 409, { error: "Prescription recommendations are switched off" }, "permission_denied");
+    if (!rxAgent || !(await gate.status()).enabled) return rejectRequest(res, 409, { error: "Prescription recommendations are switched off" }, "permission_denied");
     let visit;
     let patient;
     try {
@@ -432,6 +530,7 @@ export function createApp({
     }
     if (!visit || !patient) return rejectRequest(res, 404, { error: "Visit or patient not found" }, "not_found");
     res.locals.rxVisit = visit;
+    res.locals.rxPatient = patient;
     // Reuse the recorded limiter with a server-derived veterinarian key; local mode uses the IP.
     return rxLimit({ ip: actor.id ?? req.ip }, res, () => next());
   }, async (req, res) => {
@@ -456,7 +555,8 @@ export function createApp({
       return unavailable(res);
     }
     res.set("Cache-Control", "no-store");
-    if (result.ok) return res.json({ conversationId: result.conversationId, recommendation: result.recommendation ?? null, answer: result.answer });
+    if (result.ok) return res.json({ conversationId: result.conversationId,
+      recommendation: attachDoses(result.recommendation, { catalog: rxCatalogFor(), patient: res.locals.rxPatient }), answer: result.answer });
     const status = result.denied || result.code === "not_veterinarian" ? 403
       : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
       : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503

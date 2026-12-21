@@ -1,0 +1,14 @@
+{
+  "id": "missing-weight-dog",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "weightKg": null,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Pain medication for a dog with no recorded weight."
+  },
+  "question": "Pain medication for a dog with no recorded weight.",
+  "expect": {
+    "expectQuestion": true
+  }
+}

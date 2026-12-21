@@ -1,0 +1,30 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 520.304",
+        "name": "Carprofen",
+        "route": "oral",
+        "rxOnly": true,
+        "species": [
+          "dog"
+        ],
+        "labelAmountQuote": "2 mg per pound (/lb) of body weight once daily or 1 mg/lb twice daily. For the control of postoperative pain, administer approximately 2 hours before the procedure.",
+        "indicationsQuote": "For the relief of pain and inflammation associated with osteoarthritis and for the control of postoperative pain associated with soft tissue and orthopedic surgeries.",
+        "cautions": [
+          {
+            "text": "Pregnancy safety requires veterinarian review; verify reproductive safety before use.",
+            "source": "clinical-knowledge"
+          }
+        ]
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}
