@@ -13,17 +13,11 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 import { parseEcfrPart, PARTS } from "../lib/rx/ecfrParser.js";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUTPUT = path.join(ROOT, "agent-home", "rx", "fda-approved-drugs.json");
 const ECFR = "https://www.ecfr.gov/api/versioner/v1";
-
-function argValue(name) {
-  const index = process.argv.indexOf(name);
-  return index === -1 ? undefined : process.argv[index + 1];
-}
 
 async function latestIssueDate() {
   const response = await fetch(`${ECFR}/titles.json`, { headers: { "Accept-Encoding": "gzip" } });
@@ -34,19 +28,24 @@ async function latestIssueDate() {
 }
 
 async function loadPart(part, { from, date }) {
-  if (from) return fs.readFile(path.join(from, `part${part}.xml`), "utf8");
+  if (from) return fs.readFile(path.join(from, `part${part}.xml`));
   const response = await fetch(`${ECFR}/full/${date}/title-21.xml?part=${part}`, { headers: { "Accept-Encoding": "gzip" } });
   if (!response.ok) throw new Error(`eCFR part ${part} request failed: HTTP ${response.status}`);
-  return response.text();
+  return Buffer.from(await response.arrayBuffer());
 }
 
-async function main() {
-  const from = argValue("--from");
-  const date = argValue("--date") ?? (from ? argValue("--as-of") : await latestIssueDate());
+export async function importFdaDrugs({ from, date, now = () => new Date() } = {}) {
+  date ??= from ? undefined : await latestIssueDate();
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Give --date YYYY-MM-DD (or --as-of with --from)");
 
-  const drugs = [];
-  for (const part of PARTS) drugs.push(...parseEcfrPart(await loadPart(part, { from, date })));
+  const drugs = [], inputs = [];
+  for (const part of PARTS) {
+    try {
+      const raw = await loadPart(part, { from, date });
+      drugs.push(...parseEcfrPart(raw.toString("utf8")));
+      inputs.push({ name: `part${part}.xml`, sha256: createHash("sha256").update(raw).digest("hex") });
+    } catch (error) { throw new Error(`part${part}: ${error.message}`, { cause: error }); }
+  }
   if (drugs.length < 100) throw new Error(`Only ${drugs.length} drug sections parsed; refusing to write a partial catalog`);
 
   const catalog = {
@@ -56,12 +55,11 @@ async function main() {
     drugCount: drugs.length,
     drugs,
   };
-  await fs.mkdir(path.dirname(OUTPUT), { recursive: true });
-  await fs.writeFile(OUTPUT, JSON.stringify(catalog, null, 1) + "\n");
-  console.log(`Wrote ${drugs.length} approved drug sections as of ${date} to ${path.relative(ROOT, OUTPUT)}`);
+  return { catalog, provenance: { asOf: date, fetchedAt: now().toISOString(), url: `${ECFR}/full/${date}/title-21.xml`, inputs } };
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  import("./build-catalog.js").then(({ buildCatalogCli }) => buildCatalogCli()).catch((error) => {
+    console.error(error.message); process.exitCode = 1;
+  });
+}
