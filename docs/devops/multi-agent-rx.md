@@ -98,12 +98,17 @@ If a log write fails, the consultation stops and returns nothing, so no agent-to
 - Refresh (FDA amends these parts several times a month; the catalog records its `asOf` date):
 
   ```bash
-  node scripts/import-fda-drugs.js               # latest eCFR issue
-  node scripts/import-fda-drugs.js --date 2026-12-17
-  node scripts/import-fda-drugs.js --from <dir> --as-of 2026-12-17   # pre-downloaded part520.xml … part529.xml
+  node scripts/build-catalog.js               # latest eCFR issue
+  node scripts/build-catalog.js --date 2026-12-17
+  node scripts/build-catalog.js --from <dir> --as-of 2026-12-17   # pre-downloaded part520.xml … part529.xml
+  node scripts/catalog-diff.js <old-catalog.json> <new-catalog.json> --out <report-dir>
   ```
 
-  The script refuses to write a catalog with fewer than 100 sections. Review the diff and run `npm test` before committing a refresh.
+  The importer CLI and its existing flags still work and delegate to the same build. `--out <dir>` builds into a separate directory. Each build writes `fda-approved-drugs.json`, `catalog-manifest.json`, `catalog-diff.json` and `catalog-diff.md`. The manifest records the monthly `catalogVersion`, build time, each source's date/URL/fetch time, raw input SHA-256 hashes and record count. The current migration uses no network: absent original inputs are recorded as an empty list with a migrated note and unknown fetch time (`null`). Only eCFR is included until #97–#99.
+
+  The build refuses fewer than 100 eCFR sections. A source error names the source and reason and leaves all existing files untouched. Every output is staged before any rename; publication errors restore prior files. Each rename is atomic, but this is not a filesystem transaction across four files: concurrent readers or a process/host crash during publication can observe a mixed generation. Run builds offline from the serving process and restart after publishing. Review the diff and run `npm test` before committing a refresh.
+
+  File-backed catalog loads require the adjacent `catalog-manifest.json` and expose `catalogVersion` and `sourceAsOf`. Drugs carry `status`, `withdrawal` and `sources`. Withdrawn records remain available by CFR for history, but search omits them and recommendation validation rejects them with `drug is withdrawn`. Code adds the catalog version to accepted recommendations and every A2A validation row; model recordings need no new field.
 - **Automatic refresh (planned, feature #95).** Today the catalog is refreshed by hand. Once #96–#102 land, it works like this:
   - A GitHub Action (`fda-catalog-refresh.yml`, #100) rebuilds the catalog on **1 January and 1 July at 06:00 US Eastern**. The cron is `0 11 1-8 1 *` and `0 10 1-8 7 *` in UTC, and days 2–8 are daily retries.
   - The build pulls from the eCFR, the Green Book (#97), labels for every species from Animal Drugs @ FDA (#98) and CVM withdrawal and safety notices (#99). It writes a manifest and a diff report (#96).

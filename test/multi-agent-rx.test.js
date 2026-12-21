@@ -281,6 +281,8 @@ test("a consultation logs the request before the Rx agent sees it and the answer
   assert.deepEqual(log.map((m) => [m.fromAgent, m.toAgent, m.kind]), [["clinic", "rx-recommendation", "request"], ["rx-recommendation", "clinic", "response"], ["rx-recommendation", "clinic", "validation"]]);
   assert.deepEqual(JSON.parse(log[1].content), recommendation());
   assert.deepEqual(JSON.parse(log[2].content).recommendation, outcome.recommendation);
+  assert.equal(JSON.parse(log[2].content).catalogVersion, "2026-12");
+  assert.equal(outcome.recommendation.catalogVersion, "2026-12");
   assert.ok(log.every((m) => m.initiator.id === "vet-1"));
   assert.equal((await temp.store.verifyAgentMessages()).ok, true);
 });
@@ -292,6 +294,17 @@ test("a non-veterinarian's consultation is refused before anything is sent or lo
   assert.deepEqual(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: FRONT_DESK }), { ok: false, denied: true, code: "not_veterinarian", message: NOT_A_VETERINARIAN });
   assert.equal(fake.calls.length, 0);
   assert.equal((await temp.store.listAgentMessages()).length, 0);
+});
+
+test("catalog version is recorded for both invalid model validation attempts", async (t) => {
+  const temp = await rxStore(t);
+  const rx = createRxAgent({ store: temp.store, catalog: consultationCatalog(), executor: EXECUTOR,
+    sessionFactory: fakeSessionFactory({ answer: "invalid JSON" }).factory });
+  const result = await rx.consult({ patientId: PATIENT.id, question: "Pain relief?", initiator: VET });
+  assert.equal(result.code, "unverifiable");
+  const validations = (await temp.store.listAgentMessages()).filter((row) => row.kind === "validation").map((row) => JSON.parse(row.content));
+  assert.equal(validations.length, 2);
+  for (const row of validations) { assert.equal(row.catalogVersion, "2026-12"); assert.equal(row.recommendation, null); }
 });
 
 test("a failed Rx agent is logged as an error message and no recommendation is returned", async (t) => {
