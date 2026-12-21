@@ -7,7 +7,7 @@ import { extractJson, validateRecommendation, renderRecommendation } from "../li
 
 const section = {
   cfr: "21 CFR 520.304", name: "Carprofen tablets", route: "oral", prescriptionOnly: true, species: ["dog"],
-  text: "Amount. 2 mg per pound (/lb) of body weight once daily. Indications. Relief of pain. Limitations. Use with care.",
+  text: "Conditions of use in dogs—(1) Amount. 2 mg per pound (/lb) of body weight once daily. (2) Indications. Relief of pain. (3) Limitations. Use with care.",
 };
 const catalog = createDrugCatalog({ catalog: { asOf: "2026-12-17", drugs: [section] } });
 const option = () => ({ cfr: section.cfr, name: "Carprofen", route: "oral", rxOnly: true, species: ["dog"],

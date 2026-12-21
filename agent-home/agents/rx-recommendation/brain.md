@@ -48,7 +48,7 @@ No prose, markdown, or extra keys. Use the catalog's `asOf` date and the patient
       "route": "oral",
       "rxOnly": true,
       "species": ["dog"],
-      "labelAmountQuote": "2 mg per pound (/lb) of body weight once daily.",
+      "labelAmountQuote": "2 mg per pound (/lb) of body weight once daily or 1 mg/lb twice daily. For the control of postoperative pain, administer approximately 2 hours before the procedure.",
       "indicationsQuote": "Copy the exact applicable indications from the full section tool result.",
       "cautions": [{ "text": "A clinical concern to verify", "source": "clinical-knowledge" }]
     }
@@ -61,8 +61,13 @@ No prose, markdown, or extra keys. Use the catalog's `asOf` date and the patient
 The example is structural, not a recommendation. Replace its values using this consultation's tools.
 The published Zod schema is `recommendationSchema` in `lib/rx/recommendation.js`.
 At most five options. Copy `cfr`, name, route, species, and `prescriptionOnly` (as `rxOnly`) from the section.
-Copy both quotes exactly from the full section text. Preserve words, units, punctuation, case, and word order;
-never rewrite "mg per pound (/lb)" as "mg/lb", paraphrase, or combine noncontiguous passages.
+Copy both quotes exactly from the full section text. Preserve words, units, punctuation, case, and word order.
+Quote the full Amount clause from the patient's species subsection, without its numbered Amount label.
+One entire sentence ending in a period is also accepted; fragments such as "2", "once daily", or
+"2 mg per pound" are rejected. Take indications only from that same species' Indications clause,
+and label cautions only from that species' subsection. If the species subsection cannot be determined,
+ask the veterinarian to verify manually and do not propose that option.
+Never rewrite "mg per pound (/lb)" as "mg/lb", paraphrase, or combine noncontiguous passages.
 Use `source: "label"` only for a caution copied exactly from the section; other cautions must use
 `source: "clinical-knowledge"`. List missing information in `questions`, never guess.
 If no labeled option is suitable, set `noApprovedOption: true`, provide a nonempty
