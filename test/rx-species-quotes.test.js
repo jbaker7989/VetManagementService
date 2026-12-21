@@ -21,7 +21,7 @@ function response(section = firocoxib, amount = dogAmount, indications = indicat
       species: ["dog"], labelAmountQuote: amount, indicationsQuote: indications, cautions: [] }], questions: [], rejectedCount: 0 };
 }
 const validate = (value, reference = catalog) => validateRecommendation(value, { catalog: reference, species: "dog" });
-const parse = async (text) => (await import("../lib/rx/conditions.js")).speciesSubsections({ text });
+const parse = async (value) => (await import("../lib/rx/conditions.js")).speciesSubsections(typeof value === "string" ? { text: value } : value);
 
 test("unit regression: horse firocoxib Amount is rejected for a dog", () => {
   const result = validate(response(firocoxib, horseAmount));
@@ -69,7 +69,7 @@ test("unit: single-species heading extracts Amount, Indications and Limitations"
 });
 
 test("unit: shared paragraph maps to both canonical species with hyphen/Roman headings", async () => {
-  const result = await parse("Conditions of use-(i) Dogs and cats-(1) Amount. Give 1.5 mg. Repeat tomorrow. (2) Indications for use. Pain. (3) Limitations. Use with care. (ii) Foals-[Reserved]");
+  const result = await parse("Conditions of use-(i) Dogs and cats-(1) Amount. Give 1.5 mg. Repeat tomorrow.\n(2) Indications for use. Pain.\n(3) Limitations. Use with care.\n(ii) Foals-[Reserved]");
   assert.equal(result.ok, true);
   assert.deepEqual([...result.bySpecies.keys()], ["dog", "cat"]);
   assert.equal(result.bySpecies.get("dog").amount, "Give 1.5 mg. Repeat tomorrow.");
@@ -78,7 +78,7 @@ test("unit: shared paragraph maps to both canonical species with hyphen/Roman he
 });
 
 test("unit: puppies and foals normalize to dog and horse without leaking subsections", async () => {
-  const result = await parse("Conditions of use—(1) Puppies—(i) Amount. Give 1 mg. (ii) Indications. Pain. (iii) Limitations. Dog caution. (2) Foals—(i) Amount. Give 5 mg. (ii) Indications. Fever. (iii) Limitations. Horse caution.");
+  const result = await parse("Conditions of use—(1) Puppies—(i) Amount. Give 1 mg.\n(ii) Indications. Pain.\n(iii) Limitations. Dog caution.\n(2) Foals—(i) Amount. Give 5 mg.\n(ii) Indications. Fever.\n(iii) Limitations. Horse caution.");
   assert.equal(result.ok, true);
   assert.equal(result.bySpecies.get("dog").amount, "Give 1 mg.");
   assert.equal(result.bySpecies.get("horse").amount, "Give 5 mg.");
@@ -103,7 +103,7 @@ test("unit: species divisions nested inside a shared Amount are never treated as
 });
 
 test("unit: lettered section boundaries exclude later text and support a final z paragraph", async () => {
-  const clauses = "Conditions of use in dogs—(1) Amount. Give 1 mg. (2) Indications. Pain. (3) Limitations. Use with care.";
+  const clauses = "Conditions of use in dogs—(1) Amount. Give 1 mg.\n(2) Indications. Pain.\n(3) Limitations. Use with care.";
   const bounded = await parse(`(c) ${clauses}\n(d) Other provisions. Unrelated caution.`);
   assert.equal(bounded.ok, true);
   assert.doesNotMatch(bounded.bySpecies.get("dog").text, /Unrelated caution/);
@@ -155,6 +155,6 @@ test("end-to-end: Ask Rx returns 422 for an unparseable label through real valid
 test("coverage probe: report real catalog species subsection coverage", async (t) => {
   const { drugs } = JSON.parse(readFileSync(new URL("../agent-home/rx/fda-approved-drugs.json", import.meta.url)));
   let parsed = 0;
-  for (const section of drugs) if ((await parse(section.text)).ok) parsed++;
-  t.diagnostic(`Species subsections: ${parsed}/${drugs.length} (${(100 * parsed / drugs.length).toFixed(2)}%); target >=90%, report only`);
+  for (const section of drugs) if ((await parse(section)).ok) parsed++;
+  t.diagnostic(`Species subsections: ${parsed}/${drugs.length} (${(100 * parsed / drugs.length).toFixed(2)}%); gating overall/dog/cat coverage is checked in rx-conditions-coverage.test.js`);
 });

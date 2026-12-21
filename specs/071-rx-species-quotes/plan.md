@@ -24,3 +24,11 @@ must match sentence boundaries, so decimal points cannot create fragments.
 Checklist/analyze: map each acceptance criterion to tests, preserve exact words,
 reject ambiguity and wrong-species cautions, run full suite and replay, measure
 catalog parse coverage without making the 90% target a hard gate.
+
+Review follow-up: replace the global marker scan with paragraph-boundary
+tokenization and a paragraph tree. Parse each species scope independently;
+retain inline references and distinguish uppercase clause markers from Roman
+species markers. Use a unique catalog species only when the Conditions heading
+does not name species. Recognize combined clauses and preserve their full text
+as both Amount and Indications. Coverage is now gating: dog/cat >=95%, overall
+>=85%. Record all remaining failed species and sections grouped by shape.

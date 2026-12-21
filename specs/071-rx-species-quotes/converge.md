@@ -1,5 +1,104 @@
 # Convergence: #71
 
+## Review follow-up: coverage gates met
+
+This follow-up supersedes the original 49.75% coverage limitation recorded below.
+The parser now builds paragraph scopes, preserves inline CFR/paragraph references,
+and retains valid species blocks independently. It handles the requested combined
+clauses, unique catalog-species fallback, deeper numbering, grouped headings,
+free-text dose paragraphs, shared Indications/Limitations species declarations,
+and species-specific children inside Amount. Species-specific sentences and
+semicolon dose statements are filtered before validation; original whole-section
+matching also prevents label cautions from stitching disjoint passages together.
+All original rejection tests continue to pass. Positive synthetic fixtures now
+use paragraph newlines so they exercise the same boundary rules as catalog text.
+
+| Coverage gate | Parsed / total | Result | Minimum |
+| --- | --- | --- | --- |
+| Dog sections exposing dog Amount | 312 / 319 | 97.81% | 95% |
+| Cat sections exposing cat Amount | 150 / 157 | 95.54% | 95% |
+| All sections exposing at least one Amount | 568 / 589 | 96.43% | 85% |
+
+Reproduce all species counts and remaining failures with
+`node specs/071-rx-species-quotes/probe.mjs`. The complete output is committed in
+coverage.json. The gating test calls speciesSubsections with the complete drug
+object, including section.species; it does not discard metadata before probing.
+
+Follow-up TDD evidence:
+
+- Initial real-text regressions and gate: 16 tests, 15 failed / 1 passed, including
+  meloxicam and HTTP returning 422 instead of a verified option.
+- Additional shared/nested/unlabeled shapes: 4 tests, all 4 failed before support.
+- Positive species declarations and slash-combined prose: 4 tests, all 4 failed.
+- Semicolon dose and caution scoping: 2 tests, both failed before hardening.
+- Noncontiguous label-caution regression: 1 test failed (accepted a stitched
+  caution) before requiring both whole-section and scoped-subsection matching.
+- Final focused suite: **57/57 passed**, 0 failed/skipped/cancelled.
+- Final `npm test`: **474/474 passed**, 0 failed/skipped/cancelled, exit 0,
+  duration 36.20 seconds.
+- Final eval replay: **36/36 cases passed**, capture **100.00%**, safety
+  **100.00%**, exit 0; generated report
+  `eval/reports/2026-12-21T03-37-04-972Z.json`.
+- `git diff --check`: clean. No network/model calls, clinic memory changes,
+  catalog rewrites, push, PR or issue closure.
+
+The follow-up adds 27 automated tests: 24 unit, 1 real-catalog coverage gate,
+1 validator/catalog integration and 1 real-store HTTP end-to-end test. Files:
+conditions.js, the label-caution check in recommendation.js, the two existing
+Rx test fixtures, new rx-conditions-coverage.test.js, the four story artifacts,
+and the new read-only probe.mjs / coverage.json report. The local branch remains
+`jbaker7989/r1-71`; the follow-up SHA is in the worker completion report.
+
+All 21 remaining whole-section failures, grouped by input shape:
+
+| Shape | Count | CFR sections |
+| --- | --- | --- |
+| No canonical species evidence, including unsupported species | 11 | 520.1892, 520.2520a, 522.723, 522.800, 522.883, 522.1350, 522.1465, 522.1680, 524.2350, 524.2620, 529.1115 |
+| Nested wrapper / chained numbering | 1 | 520.1660d |
+| Colon Amount label | 1 | 522.90c |
+| Age-prefixed species heading | 1 | 522.468 |
+| Alternative or combined Conditions heading | 2 | 522.956, 522.1182 |
+| Dose prose without supported species declaration or numeric dose | 3 | 522.1020, 522.1503, 522.2340 |
+| Indications-only section without an Amount | 1 | 524.402 |
+| Species introduced after preparation prose | 1 | 524.960 |
+
+Remaining dog gaps (7): 520.1195, 522.224, 522.1020, 522.2404, 524.402,
+524.960, 524.2099. Remaining cat gaps (7): 520.622b, 522.2404, 524.402,
+524.960, 524.981b, 524.981c, 524.1484c. Catalog species can include incidental
+mentions: for example, 520.1195 warns about sensitive dog breeds but labels horse
+dosing, and 524.2099 labels cats while mentioning the American dog tick.
+These mentions do not justify exposing an Amount for the incidental species.
+
+Partially parsed sections retain the supported species and omit the following
+catalog-named species. This list includes explicit headings narrower than catalog
+metadata, repeated/ambiguous scopes and unsupported clauses; the complete probe
+records each omission separately from whole-section failures.
+
+| CFR | Species still omitted |
+| --- | --- |
+| 520.622b | cat |
+| 520.1195 | dog |
+| 520.1242f | swine |
+| 520.1263b | horse, rabbit |
+| 520.1720a, 520.1720b, 520.1720c, 520.1720d, 520.1720e | cattle |
+| 520.2325a | cattle, bird |
+| 522.56 | horse |
+| 522.224 | dog, chicken |
+| 522.955 | cattle |
+| 522.1044 | swine, chicken, turkey |
+| 522.1081 | fish |
+| 522.1662 | chicken, turkey |
+| 522.2120 | chicken |
+| 522.2404 | dog, cat, cattle, swine, sheep |
+| 522.2680 | sheep |
+| 524.900 | swine |
+| 524.981b, 524.981c | cat |
+| 524.1484c | cat, horse |
+| 524.1662b | horse, cattle, sheep |
+| 524.2099 | dog |
+
+## Original implementation evidence
+
 | Criterion | Evidence | Result |
 | --- | --- | --- |
 | AC1: species subsections | K1 speciesSubsections, single-heading and numbered/shared paragraph unit tests, canonical puppies/foals, reserved siblings, numeric/Roman levels | Met for specified shapes; coverage limitation below |

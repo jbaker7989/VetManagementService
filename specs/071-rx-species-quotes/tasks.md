@@ -10,3 +10,12 @@
 - [x] Report real-catalog coverage and clarify out-of-scope #49 eval case (AC6).
 - [x] Run focused tests, npm test, replay eval, diff check; record converge.
 - [x] Make one local commit with required co-author; no push/PR/issue closure.
+
+Review follow-up:
+
+- [x] Failing-first real-text shape matrix and meloxicam regression (AC7–9).
+- [x] Failing-first inline-reference and independent-species tests (AC7).
+- [x] Real validator integration and HTTP success regression (AC7–9).
+- [x] Paragraph parser and combined/fallback/free-text support (AC7/8).
+- [x] Real-catalog gating coverage and remaining failures by shape (AC9).
+- [x] Full tests, eval replay, convergence evidence and local follow-up commit.

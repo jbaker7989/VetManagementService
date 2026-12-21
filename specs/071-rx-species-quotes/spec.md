@@ -27,3 +27,15 @@ Acceptance criteria (from the issue):
 Also enforce same-subsection label cautions. Edge cases: hyphen/em dash,
 numeric/Roman numbering, multi-sentence Amount, reserved subsections, synonyms
 (puppies, foals), ambiguous or nested species structures and decimal punctuation.
+
+Review follow-up acceptance criteria (coverage is now a release gate):
+
+7. Parse structure only at paragraph boundaries or heading delimiters; preserve
+   inline CFR and paragraph references as prose. An unsupported species block
+   must not discard other species blocks in that section.
+8. Support single-catalog-species fallback, combined Amount/Indications headings,
+   numeric/Roman/uppercase nesting, grouped species headings, species-prefixed
+   free-text doses and multiple Conditions of use blocks.
+9. Against the bundled catalog, expose Amount for at least 95% of dog sections,
+   95% of cat sections and parse at least 85% of all sections. Add real-text
+   regressions for 522.1367 and every requested shape; retain all rejection tests.
