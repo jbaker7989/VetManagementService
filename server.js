@@ -541,6 +541,7 @@ export function createApp({
     if (!turnEvent) return unavailable(res);
     const run = await startTurnRun(res, "ui", turnEvent);
     if (!run) return unavailable(res);
+    audit.screenText({ text: req.body.question, sessionId: req.body.sessionId, ip: req.ip, source: "ui", actor: res.locals.actor });
     let result;
     try {
       const visit = res.locals.rxVisit;
