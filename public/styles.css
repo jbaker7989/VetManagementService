@@ -676,3 +676,18 @@ body {
 .history-table pre { max-width: 400px; white-space: pre-wrap; }
 .history-exports { display: flex; gap: 8px; }
 .visit-history-entry { margin-top: 6px; font-size: 12px; }
+:root { --rx-border: #cbd5d1; }
+.rx-panel { margin: 1.5rem auto; padding: 1.5rem; max-width: 900px; }
+.rx-panel[hidden] { display: none; }
+.ask-rx-btn { margin: .5rem; }
+.rx-context-form, .rx-prescription-form { display: grid; gap: .8rem; margin: 1rem 0; }
+.rx-panel label { display: grid; gap: .3rem; font-weight: 600; }
+.rx-panel input, .rx-panel textarea { width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid var(--rx-border); border-radius: .4rem; font: inherit; }
+.rx-panel textarea { min-height: 4rem; resize: vertical; }
+.rx-panel input[readonly] { background: #f3f6f4; }
+.rx-option, .rx-questions { margin: 1rem 0; padding: 1rem; border: 1px solid var(--rx-border); border-radius: .6rem; overflow-wrap: anywhere; }
+.rx-questions { background: #fff9e9; }
+.rx-option blockquote { margin: .5rem 0; padding-left: .8rem; border-left: 3px solid var(--rx-border); white-space: pre-wrap; }
+.rx-caution strong { padding: .15rem .35rem; background: #edf2ee; border-radius: .25rem; }
+.rx-dose { font-weight: 600; }
+.rx-help, .rx-catalog { font-size: .85rem; color: #52625b; }

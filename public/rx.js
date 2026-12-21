@@ -1,0 +1,217 @@
+// All clinical and agent text enters the DOM as text. This module has no HTML rendering path.
+export const canAskRx = (me, status) => me?.role === 'veterinarian' && status?.enabled === true;
+
+export function rxMessage(state) {
+  return ({
+    loading: 'Asking Rx — checking approved options…',
+    timeout: 'The Rx request timed out. Try again after checking the visit.',
+    502: 'The Rx model failed to finish. No recommendation was made.',
+    503: 'The recommendation log is unavailable. Nothing can be returned or proposed.',
+    422: 'This recommendation could not be verified — verify manually.',
+    409: 'Prescription recommendations are switched off for this clinic.',
+    'no-option': 'No approved option for this species was found.',
+  })[state] ?? 'The Rx request could not be completed. Check the visit and try again.';
+}
+
+export function prescriptionPrefill(option) {
+  return { name: option.name, fdaReference: option.cfr, route: option.route, dosage: '', frequency: '', quantity: '', instructions: '' };
+}
+
+export function medicationPayload(values) {
+  const fields = ['name', 'fdaReference', 'route', 'dosage', 'frequency', 'quantity', 'instructions'];
+  if (fields.some((key) => !String(values[key] ?? '').trim())) throw new Error('All prescription fields are required.');
+  return { kind: 'medication', medication: Object.fromEntries(fields.map((key) => [key, String(values[key]).trim()])) };
+}
+
+const contextKeys = ['species', 'breed', 'weightKg', 'currentMedications', 'supplements', 'pregnancyLactation', 'environment'];
+export function contextCorrections(original, edited) {
+  const fields = {};
+  for (const key of contextKeys) {
+    const normal = (value) => key === 'weightKg' ? value === '' || value == null ? null : Number(value) : String(value ?? '');
+    if (normal(original[key]) !== normal(edited[key])) fields[key] = normal(edited[key]);
+  }
+  if (original.weightRecordedAt !== edited.weightRecordedAt) fields.weightDateCorrection = String(edited.weightRecordedAt ?? '');
+  return fields;
+}
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = String(text);
+  if (className) node.className = className;
+  return node;
+}
+function button(text, className = 'ghost-btn') {
+  const node = element('button', text, className);
+  node.type = 'button';
+  return node;
+}
+function field(form, name, title, value, { multiline = false, required = false, maxLength = 2000, readOnly = false, type = 'text' } = {}) {
+  const label = element('label', title);
+  const input = element(multiline ? 'textarea' : 'input');
+  if (!multiline) input.type = type;
+  input.name = name;
+  input.value = value ?? '';
+  input.required = required;
+  input.maxLength = maxLength;
+  input.readOnly = readOnly;
+  if (type === 'number') { input.min = '0.001'; input.step = 'any'; }
+  label.append(input);
+  form.append(label);
+  return input;
+}
+const formValues = (form) => Object.fromEntries(new FormData(form));
+const failureMessage = (error) => error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
+async function jsonRequest(url, body, getSession) {
+  const response = await fetch(url, {
+    headers: { 'X-Requested-With': 'vet-agent', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    ...(body ? { method: 'POST', body: JSON.stringify({ ...body, sessionId: await getSession() }) } : {}),
+    signal: AbortSignal.timeout(body?.question ? 175000 : 10000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw Object.assign(new Error(result.error || rxMessage(response.status)), { status: response.status });
+  return result;
+}
+
+let generation = 0;
+export function attachAskRx(container, { visit, getSession, onProposed = () => {} }) {
+  const trigger = button('Ask Rx', 'ghost-btn ask-rx-btn');
+  trigger.setAttribute('aria-label', `Ask Rx for visit ${visit.id}`);
+  trigger.addEventListener('click', () => openConsultation({ visit, getSession, onProposed }));
+  container.append(trigger);
+}
+
+async function openConsultation({ visit, getSession, onProposed }) {
+  const current = ++generation;
+  const panel = document.getElementById('rxPanel');
+  panel.replaceChildren();
+  panel.hidden = false;
+  const heading = element('h2', 'Ask Rx');
+  heading.tabIndex = -1;
+  const close = button('Close Ask Rx');
+  close.addEventListener('click', () => { generation++; panel.hidden = true; });
+  const status = element('p', 'Loading clinical record…', 'rx-status');
+  status.setAttribute('role', 'status');
+  panel.append(heading, close, status);
+  heading.focus();
+  try {
+    const context = await jsonRequest(`/api/visits/${encodeURIComponent(visit.id)}/rx-context`);
+    if (current !== generation) return;
+    status.textContent = 'Confirm the clinical record. Corrections need approval before asking Rx.';
+    const form = element('form', undefined, 'rx-context-form');
+    field(form, 'species', 'Species', context.species, { required: true, maxLength: 100 });
+    field(form, 'breed', 'Breed', context.breed, { maxLength: 200 });
+    field(form, 'weightKg', 'Weight (kg)', context.weightKg, { type: 'number' });
+    field(form, 'weightRecordedAt', 'Weight recorded at (UTC)', context.weightRecordedAt, { maxLength: 100 });
+    form.append(element('p', 'A date correction is proposed as a clinical note. The original server timestamp remains the basis for dose calculation; verify an incorrect or stale weight manually.', 'rx-help'));
+    if (context.weightDateCorrection) form.append(element('p', `Recorded date correction: ${context.weightDateCorrection}`, 'rx-help'));
+    field(form, 'currentMedications', 'Current medications', context.currentMedications, { multiline: true });
+    field(form, 'supplements', 'Supplements', context.supplements, { multiline: true });
+    field(form, 'pregnancyLactation', 'Pregnancy / lactation', context.pregnancyLactation, { maxLength: 500 });
+    field(form, 'environment', 'Environment', context.environment, { multiline: true, maxLength: 1000 });
+    field(form, 'question', 'Question for Rx', '', { required: true, multiline: true, maxLength: 4000 });
+    const submit = button('Confirm and ask Rx');
+    submit.type = 'submit';
+    form.append(submit);
+    panel.append(form);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submit.disabled || !form.reportValidity()) return;
+      submit.disabled = true;
+      panel.querySelector('.rx-recommendation')?.remove();
+      const edited = formValues(form);
+      const corrections = contextCorrections(context, edited);
+      try {
+        if (Object.keys(corrections).length) {
+          status.textContent = 'Submitting corrections for approval…';
+          await jsonRequest(`/api/visits/${encodeURIComponent(visit.id)}/rx-proposals`, { kind: 'patient', fields: corrections }, getSession);
+          if (current !== generation) return;
+          status.textContent = 'Record corrections are pending approval in the review queue. Approve them, then reopen Ask Rx to use the updated record.';
+          onProposed();
+          return;
+        }
+        status.textContent = rxMessage('loading');
+        const result = await jsonRequest(`/api/visits/${encodeURIComponent(visit.id)}/rx-consultations`, { question: edited.question }, getSession);
+        if (current !== generation) return;
+        if (!result.recommendation) throw Object.assign(new Error(), { status: 422 });
+        status.textContent = 'Review the label and confirm all prescribing details.';
+        panel.append(renderRecommendation(result.recommendation, (option, target) => prescriptionForm(target, option, { visit, getSession, onProposed })));
+        submit.disabled = false;
+      } catch (error) {
+        if (current !== generation) return;
+        status.textContent = failureMessage(error);
+        submit.disabled = false;
+      }
+    });
+  } catch (error) {
+    if (current === generation) status.textContent = failureMessage(error);
+  }
+}
+
+export function renderRecommendation(recommendation, onPrescribe) {
+  const card = element('section', undefined, 'rx-recommendation');
+  if (recommendation.questions?.length) {
+    const questions = element('section', undefined, 'rx-questions');
+    questions.append(element('h3', 'Open questions'));
+    for (const question of recommendation.questions) questions.append(element('p', question));
+    card.append(questions);
+  }
+  if (recommendation.noApprovedOption) {
+    card.append(element('p', rxMessage('no-option')));
+    if (recommendation.noApprovedOptionReason) card.append(element('p', recommendation.noApprovedOptionReason));
+  } else if (!recommendation.options?.length) card.append(element('p', rxMessage(422)));
+  for (const option of (recommendation.options ?? []).slice(0, 5)) {
+    const item = element('article', undefined, 'rx-option');
+    item.append(element('h3', option.name));
+    const citation = element('a', option.cfr);
+    const number = /^21 CFR (\d+\.\d+)$/.exec(option.cfr)?.[1];
+    if (number) { citation.href = `https://www.ecfr.gov/current/title-21/section-${number}`; citation.target = '_blank'; citation.rel = 'noopener noreferrer'; }
+    item.append(citation, element('p', `Route: ${option.route} · Rx-only: ${option.rxOnly ? 'Yes' : 'No'}`));
+    item.append(element('h4', 'Quoted label amount'), element('blockquote', option.labelAmountQuote));
+    if (option.indicationsQuote) item.append(element('p', `Indications: ${option.indicationsQuote}`));
+    if (option.dose?.kind === 'calculated') {
+      option.dose.phases.forEach((phase, index) => {
+        item.append(element('p', `${phase.label ? `${phase.label}: ` : ''}${phase.formula}`, 'rx-dose'));
+        const tablet = option.tabletSuggestions?.[index];
+        item.append(element('p', tablet ? `Tablet suggestion: ${tablet.count} × ${tablet.strengthMg} mg = ${tablet.deliveredMg} mg (${tablet.differencePct}% difference). Verify the formulation.` : 'No tablet suggestion available — verify the formulation and calculate manually.'));
+      });
+    } else item.append(element('p', `Calculate manually: ${option.dose?.reason ?? 'Dose could not be calculated'}`, 'rx-dose'));
+    for (const caution of option.cautions ?? []) {
+      const line = element('p', undefined, 'rx-caution');
+      line.append(element('strong', caution.source === 'label' ? 'label' : 'clinical knowledge — verify'), document.createTextNode(`: ${caution.text}`));
+      item.append(line);
+    }
+    const prescribe = button('Prescribe this', 'ghost-btn rx-prescribe');
+    prescribe.addEventListener('click', () => onPrescribe?.(option, item));
+    item.append(prescribe);
+    card.append(item);
+  }
+  card.append(element('p', `Catalog as of ${recommendation.catalogAsOf}${recommendation.catalogVersion ? ` · Version ${recommendation.catalogVersion}` : ''}`, 'rx-catalog'));
+  return card;
+}
+
+function prescriptionForm(target, option, { visit, getSession, onProposed }) {
+  if (target.querySelector('.rx-prescription-form')) return;
+  const form = element('form', undefined, 'rx-prescription-form');
+  form.append(element('h4', 'Confirm prescription details'));
+  const prefill = prescriptionPrefill(option);
+  for (const [key, label, maxLength] of [['name', 'Drug', 200], ['fdaReference', 'FDA reference', 100], ['route', 'Label route', 100], ['dosage', 'Dose', 100], ['frequency', 'Frequency', 100], ['quantity', 'Quantity', 100], ['instructions', 'Owner instructions', 1000]]) {
+    field(form, key, label, prefill[key], { required: true, readOnly: ['name', 'fdaReference', 'route'].includes(key), maxLength });
+  }
+  const submit = button('Propose prescription for approval');
+  submit.type = 'submit';
+  const status = element('p', '', 'rx-prescription-status');
+  status.setAttribute('role', 'status');
+  form.append(submit, status);
+  target.append(form);
+  form.elements.dosage.focus();
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submit.disabled || !form.reportValidity()) return;
+    submit.disabled = true;
+    try {
+      await jsonRequest(`/api/visits/${encodeURIComponent(visit.id)}/rx-proposals`, medicationPayload(formValues(form)), getSession);
+      status.textContent = 'Prescription pending approval in the normal review queue.';
+      onProposed();
+    } catch (error) { status.textContent = failureMessage(error); submit.disabled = false; }
+  });
+}

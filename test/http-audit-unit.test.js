@@ -154,6 +154,6 @@ test("AUD-016 unit: every registered HTTP route is in the documented route inven
   const protectedReads = ROUTE_INVENTORY.filter((entry) => entry.kind === "disclosure").map((entry) => `${entry.method} ${entry.path}`).sort();
   assert.deepEqual(protectedReads, [
     "GET /api/actions", "GET /api/audit/agent-messages", "GET /api/audit/export", "GET /api/audit/history", "GET /api/patients", "GET /api/patients/:id/contact", "GET /api/veterinarians", "GET /api/visits",
-    "POST /api/chat", "POST /api/upload", "POST /api/visits/:id/rx-consultations",
+    "GET /api/visits/:id/rx-context", "POST /api/chat", "POST /api/upload", "POST /api/visits/:id/rx-consultations",
   ]);
 });

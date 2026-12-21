@@ -20,12 +20,23 @@ const reviewStatus = document.getElementById("reviewStatus");
 const retryReview = document.getElementById("retryReview");
 
 let capabilities = { auditRead: false, auditExport: false };
+let staffRole = null;
+let rxUI = null;
 const capabilitiesReady = fetch("/api/me", { headers: { "X-Requested-With": "vet-agent" } })
   .then(async (res) => {
     if (!res.ok) return;
     const me = await res.json();
+    staffRole = me.role;
     capabilities = { auditRead: me.capabilities?.auditRead === true, auditExport: me.capabilities?.auditExport === true };
   }).catch(() => {}); // Fail closed when identity cannot be established.
+
+const rxReady = capabilitiesReady.then(async () => {
+  if (staffRole !== "veterinarian") return;
+  try {
+    const response = await fetch("/api/rx/status", { headers: { "X-Requested-With": "vet-agent" }, signal: AbortSignal.timeout(10000) });
+    if (response.ok && (await response.json()).enabled === true) rxUI = await import("./rx.js");
+  } catch { /* Unavailable status keeps the button hidden. */ }
+});
 
 let sessionId = localStorage.getItem("vetAgentSessionId") || null;
 let streaming = false;
@@ -389,6 +400,7 @@ cancelBtn.addEventListener("click", () => {
 async function refreshPatients(notice) {
   try {
     await capabilitiesReady;
+    await rxReady;
     const [patients, visits, roster] = await Promise.all([
       fetchAll("/api/patients"),
       fetchAll("/api/visits").catch(() => null),
@@ -494,6 +506,10 @@ function renderPatients(patients, visits, roster, notice) {
         <button class="ghost-btn contact-btn" type="button">Show contact info</button>`;
       row.querySelector(".contact-btn").addEventListener("click", (e) => toggleContact(p.id, e.currentTarget, row.querySelector(".contact")));
       addHistoryButton(row.querySelector(".info"), p.id, "History", "History for patient " + p.name);
+      if (visit && rxUI) rxUI.attachAskRx(row.querySelector(".info"), {
+        visit, getSession: ensureSession,
+        onProposed: () => pollPendingActions({}, true),
+      });
       if (capabilities.auditRead) {
         for (const v of (visits || []).filter((v) => v.patientId === p.id)) {
           const entry = document.createElement("div");
