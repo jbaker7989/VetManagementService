@@ -19,11 +19,12 @@ const option = { name: 'Carprofen', cfr: '21 CFR 520.304', route: 'oral', rxOnly
 const medication = { name: option.name, fdaReference: option.cfr, route: option.route,
   dosage: '44 mg', frequency: 'Once daily', quantity: '10 tablets', instructions: 'Give with food' };
 
-async function rxFixture(t, { role = 'veterinarian', rxAgent, rxStatus, patients = [patient] } = {}) {
+const gateOn = { status: async () => ({ enabled: true }) };
+async function rxFixture(t, { role = 'veterinarian', rxAgent, rxStatus, rxEnablement = gateOn, patients = [patient] } = {}) {
   const temp = await createTempStore({ patients, visits: [visit] });
   const provider = await startOidcProvider({ subject: 'oidc|vet-1' });
   const approvals = createApprovalGate({ store: temp.store, timeoutMs: 60000 });
-  const running = await serve(createApp({ dataStore: temp.store, approvals, rxStatus,
+  const running = await serve(createApp({ dataStore: temp.store, approvals, rxStatus, rxEnablement,
     rxAgent: rxAgent === undefined ? { consult: async () => ({ ok: true, conversationId: 'test', recommendation: {
       catalogAsOf: catalog.asOf, options: [{ ...option, dose: { kind: 'model-forged' }, tabletSuggestions: ['forged'] }, { ...option, cfr: '21 CFR 999.999' }], questions: [],
     } }) } : rxAgent,
@@ -70,8 +71,8 @@ test('MA-03 unit: corrections only include changed fields and preserve server-ow
   assert.deepEqual(contextCorrections(patient, { ...patient, weightRecordedAt: '2020-01-01T00:00:00.000Z' }), { weightDateCorrection: '2020-01-01T00:00:00.000Z' });
 });
 
-test('MA-03 integration: status is no-store, injectable and reflects non-null agent by default', async (t) => {
-  for (const [options, expected] of [[{}, true], [{ rxAgent: null }, false], [{ rxStatus: () => ({ enabled: false }) }, false]]) {
+test('MA-03 integration: status is no-store, injectable and follows the agent and the #49 clinic gate by default', async (t) => {
+  for (const [options, expected] of [[{}, true], [{ rxAgent: null }, false], [{ rxEnablement: { status: async () => ({ enabled: false }) } }, false], [{ rxStatus: () => ({ enabled: false }) }, false]]) {
     const f = await rxFixture(t, options);
     const response = await f.request('/api/rx/status');
     assert.equal(response.status, 200);
