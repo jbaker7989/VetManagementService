@@ -138,7 +138,9 @@ test("end-to-end: Ask Rx returns a verified meloxicam option through real storag
       listener({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: JSON.stringify(meloxicamResponse()) } });
     }, dispose() {} };
   } });
-  const running = await serve(createApp({ dataStore: temp.store, env: {}, rxAgent }));
+  const running = await serve(createApp({ dataStore: temp.store, env: {}, rxAgent,
+    // The clinic gate (#49) is covered elsewhere; this test exercises #71 validation end to end.
+    rxEnablement: { status: async () => ({ enabled: true }) } }));
   t.after(async () => { await running.close(); await temp.close(); });
   const fetch = browserFetch(running.base);
   const sessionId = await issueSession({ fetch });

@@ -138,7 +138,8 @@ test("end-to-end: Ask Rx returns 422 for an unparseable label through real valid
   const unknown = { ...firocoxib, text: "Amount. Give 1 mg. Indications. Pain." };
   const reference = createDrugCatalog({ catalog: { asOf: catalog.asOf, drugs: [unknown] } });
   const rxAgent = createRxAgent({ store: temp.store, catalog: reference, sessionFactory: sessionFactory(response(unknown, "Give 1 mg.", "Pain.")) });
-  const running = await serve(createApp({ dataStore: temp.store, env: {}, rxAgent }));
+  const running = await serve(createApp({ dataStore: temp.store, env: {}, rxAgent,
+    rxEnablement: { status: async () => ({ enabled: true }) } }));
   t.after(async () => { await running.close(); await temp.close(); });
   const fetch = browserFetch(running.base);
   const sessionId = await issueSession({ fetch });
