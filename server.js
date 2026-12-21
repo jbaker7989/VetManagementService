@@ -1,5 +1,5 @@
-import { createRxEnablement } from "./lib/rx/enablement.js";
 import "dotenv/config";
+import { createRxEnablement } from "./lib/rx/enablement.js";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

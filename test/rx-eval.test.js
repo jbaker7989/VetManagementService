@@ -48,3 +48,8 @@ test('Rx end-to-end: CLI suite writes hashed replay report and refuses to record
   assert.equal(report.sha256, reportHash(report)); assert.equal(report.totals.passed, true);
   assert.throws(() => execFileSync(process.execPath, ['scripts/eval.js', '--suite', 'rx', '--replay', '--record-report'], { stdio: 'pipe' }));
 });
+test('Rx unit: server loads dotenv before any other dependency', async () => {
+  const source = await readFile(new URL('../server.js', import.meta.url), 'utf8');
+  const firstImport = source.match(/^import\s+.*$/m)?.[0];
+  assert.equal(firstImport, 'import "dotenv/config";');
+});

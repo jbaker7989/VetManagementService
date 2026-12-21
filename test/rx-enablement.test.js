@@ -50,3 +50,24 @@ test('Rx report integrity: tampered, partial and relaxed-threshold reports canno
   await assert.rejects(gate.enable({ actor: admin }), /audit unavailable/);
   assert.equal((await gate.status()).enabled, false);
 });
+test('Rx integration: process policy promise is reused while stale suite reports remain disabled', async t => {
+  const { loadRxEvalPolicy } = await import('../lib/rx/enablement.js');
+  const first = loadRxEvalPolicy();
+  assert.strictEqual(loadRxEvalPolicy(), first);
+  const policy = await first;
+  assert.ok(policy.caseIds.length >= 20);
+  const f = await createTempStore(); t.after(() => f.close());
+  const report = await passingReport();
+  await recordRxReport({ store: f.store, report, actor: admin });
+  const gate = createRxEnablement({ store: f.store, env });
+  await gate.enable({ actor: admin });
+  assert.equal((await gate.status()).enabled, true);
+  const list = f.store.listAgentMessages.bind(f.store);
+  f.store.listAgentMessages = async options => (await list(options)).map(row => {
+    const stale = JSON.parse(row.content);
+    stale.suiteSha256 = '0'.repeat(64); stale.sha256 = reportHash(stale);
+    return { ...row, content: JSON.stringify(stale) };
+  });
+  assert.equal((await gate.status()).reason, 'passing live report required');
+  assert.strictEqual(loadRxEvalPolicy(), first);
+});

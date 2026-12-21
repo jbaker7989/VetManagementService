@@ -31,3 +31,28 @@ test('Rx end-to-end: env-on clinic-off blocks consultation and only admins mutat
     assert.ok(events.some(e => e.outcome === (role === 'admin' ? 'success' : 'denied')));
   }
 });
+
+test('Rx end-to-end: failed denial audit returns a clean error and server stays available', async t => {
+  for (const role of ['veterinarian', 'admin']) {
+    const f = await createTempStore();
+    const provider = await startOidcProvider({ subject: 'oidc|denial-test' });
+    const app = createApp({ dataStore: f.store,
+      env: clinicEnv({ issuer: provider.issuer, members: [{ sub: 'oidc|denial-test', id: 'denial-test', role }] }),
+      allowLoopbackOIDCForTests: true });
+    const running = await serve(app);
+    t.after(async () => { await running.close(); await provider.close(); await f.close(); });
+    const headers = { ...await signIn(running.base, provider), 'Content-Type': 'application/json' };
+    const append = f.store.appendAuditEvent.bind(f.store);
+    f.store.appendAuditEvent = async event => {
+      if (event.action === 'rx.enablement' && event.outcome === 'denied') throw new Error('private audit failure');
+      return append(event);
+    };
+    const response = await call(running.base, '/api/admin/rx-recommendation', { method: 'PUT', headers, body: { enabled: true } });
+    assert.ok([500, 503].includes(response.status), `unexpected status ${response.status}`);
+    assert.doesNotMatch(response.body, /private audit failure/);
+    // An unhandled rejection fails node:test; a fresh request also proves the listener remains usable.
+    assert.equal((await call(running.base, '/livez')).status, 200);
+    f.store.appendAuditEvent = append;
+    assert.equal((await call(running.base, '/api/admin/rx-recommendation', { method: 'PUT', headers, body: { enabled: true } })).status, role === 'admin' ? 409 : 403);
+  }
+});

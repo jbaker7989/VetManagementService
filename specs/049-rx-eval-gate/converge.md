@@ -31,3 +31,13 @@ No expiry policy is specified; reports are bound to model and the complete curre
 Authorized scope exception: coordinator message msg_3eada1c393a5 approved only two ROUTE_INVENTORY entries in lib/httpAudit.js, required by the existing full-suite inventory check; no other changes to that file. Existing Ask Rx route fixtures explicitly inject an enabled synthetic gate to preserve their original consultation behavior coverage.
 
 Live model execution, remote CI and vet-panel clinical validation remain unperformed. Clinic activation requires an operator-run passing live report and an authenticated admin PUT; no clinic was enabled here. Integration must wire #45's K5 rxStatus to this gate, as assigned to the coordinator by the shared plan.
+
+## Review follow-up
+
+Moved the enablement import after `dotenv/config` in server.js and alongside the Rx imports in agentSession.js, preserving environment initialization before transitive dependencies evaluate. Memoized the suite/threshold policy promise once per process, including its derived digest/IDs; report integrity, suite mismatch and dynamic model mismatch checks remain in place. Service restarts load the newly deployed suite policy.
+
+New automated coverage: server first-import unit regression; real-store cached-policy identity and stale-suite integration regression; authenticated HTTP denial-audit failures for both a non-admin and an admin lacking a report. The HTTP cases return 500 without leaking the thrown error and subsequent requests succeed; node:test reports no unhandled rejection. This error handling already worked through Express 5, so no production handler change was needed.
+
+Failing-first focused run: 11 tests, 8 passed, 2 failed (dotenv was not the first import and the cached policy loader was absent), 1 dependency skip. After fixes: 11 tests, 10 passed, 0 failed, 1 expected-to-pass-after-#71 skip.
+
+Review final verification: `npm test` passed 438 of 439 tests, with 0 failures and 1 explicit #71 dependency skip; clinical replay passed 36 cases at 100% capture and safety; Rx replay passed 22 cases at 100% for all five metrics (22/22 fidelity, 1/1 unsupported species, 3/3 missing-weight questions, 18/18 top-five drugs, 5/5 required cautions). `git diff --check` is clean. Live model execution remains unperformed.
