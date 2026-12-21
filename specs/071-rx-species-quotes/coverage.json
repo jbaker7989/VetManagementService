@@ -1,0 +1,382 @@
+{
+  "counts": {
+    "all": {
+      "parsed": 568,
+      "total": 589,
+      "percent": 96.43
+    },
+    "dog": {
+      "parsed": 312,
+      "total": 319,
+      "percent": 97.81
+    },
+    "cat": {
+      "parsed": 150,
+      "total": 157,
+      "percent": 95.54
+    },
+    "cattle": {
+      "parsed": 134,
+      "total": 147,
+      "percent": 91.16
+    },
+    "sheep": {
+      "parsed": 12,
+      "total": 18,
+      "percent": 66.67
+    },
+    "goat": {
+      "parsed": 4,
+      "total": 4,
+      "percent": 100
+    },
+    "horse": {
+      "parsed": 144,
+      "total": 152,
+      "percent": 94.74
+    },
+    "swine": {
+      "parsed": 59,
+      "total": 65,
+      "percent": 90.77
+    },
+    "chicken": {
+      "parsed": 22,
+      "total": 29,
+      "percent": 75.86
+    },
+    "turkey": {
+      "parsed": 16,
+      "total": 21,
+      "percent": 76.19
+    },
+    "bird": {
+      "parsed": 1,
+      "total": 3,
+      "percent": 33.33
+    },
+    "rabbit": {
+      "parsed": 0,
+      "total": 1,
+      "percent": 0
+    },
+    "fish": {
+      "parsed": 5,
+      "total": 6,
+      "percent": 83.33
+    },
+    "ferret": {
+      "parsed": 1,
+      "total": 1,
+      "percent": 100
+    }
+  },
+  "failuresByShape": {
+    "Nested wrapper / chained paragraph numbering": [
+      "21 CFR 520.1660d"
+    ],
+    "No canonical species evidence (including unsupported species)": [
+      "21 CFR 520.1892",
+      "21 CFR 520.2520a",
+      "21 CFR 522.723",
+      "21 CFR 522.800",
+      "21 CFR 522.883",
+      "21 CFR 522.1350",
+      "21 CFR 522.1465",
+      "21 CFR 522.1680",
+      "21 CFR 524.2350",
+      "21 CFR 524.2620",
+      "21 CFR 529.1115"
+    ],
+    "Colon Amount label": [
+      "21 CFR 522.90c"
+    ],
+    "Age-prefixed species heading": [
+      "21 CFR 522.468"
+    ],
+    "Alternative or combined Conditions heading": [
+      "21 CFR 522.956",
+      "21 CFR 522.1182"
+    ],
+    "Dose prose without a supported species declaration or numeric dose": [
+      "21 CFR 522.1020",
+      "21 CFR 522.1503",
+      "21 CFR 522.2340"
+    ],
+    "No Amount clause": [
+      "21 CFR 524.402"
+    ],
+    "Species embedded after a preparation heading": [
+      "21 CFR 524.960"
+    ]
+  },
+  "missingSpecies": [
+    {
+      "cfr": "21 CFR 520.622b",
+      "missing": [
+        "cat"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1195",
+      "missing": [
+        "dog"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1242f",
+      "missing": [
+        "swine"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1263b",
+      "missing": [
+        "horse",
+        "rabbit"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1660d",
+      "missing": [
+        "cattle",
+        "swine",
+        "sheep",
+        "chicken",
+        "turkey",
+        "bird"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 520.1720a",
+      "missing": [
+        "cattle"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1720b",
+      "missing": [
+        "cattle"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1720c",
+      "missing": [
+        "cattle"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1720d",
+      "missing": [
+        "cattle"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.1720e",
+      "missing": [
+        "cattle"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 520.2325a",
+      "missing": [
+        "cattle",
+        "bird"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.56",
+      "missing": [
+        "horse"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.90c",
+      "missing": [
+        "horse"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 522.224",
+      "missing": [
+        "dog",
+        "chicken"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.468",
+      "missing": [
+        "chicken",
+        "turkey"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 522.955",
+      "missing": [
+        "cattle"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.956",
+      "missing": [
+        "cattle"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 522.1020",
+      "missing": [
+        "dog",
+        "horse",
+        "cattle",
+        "sheep"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 522.1044",
+      "missing": [
+        "swine",
+        "chicken",
+        "turkey"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.1081",
+      "missing": [
+        "fish"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.1503",
+      "missing": [
+        "horse",
+        "cattle",
+        "swine",
+        "sheep"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 522.1662",
+      "missing": [
+        "chicken",
+        "turkey"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.2120",
+      "missing": [
+        "chicken"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.2340",
+      "missing": [
+        "chicken",
+        "turkey"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 522.2404",
+      "missing": [
+        "dog",
+        "cat",
+        "cattle",
+        "swine",
+        "sheep"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 522.2680",
+      "missing": [
+        "sheep"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 524.402",
+      "missing": [
+        "dog",
+        "cat",
+        "horse"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 524.900",
+      "missing": [
+        "swine"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 524.960",
+      "missing": [
+        "dog",
+        "cat"
+      ],
+      "partiallyParsed": false
+    },
+    {
+      "cfr": "21 CFR 524.981b",
+      "missing": [
+        "cat"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 524.981c",
+      "missing": [
+        "cat"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 524.1484c",
+      "missing": [
+        "cat",
+        "horse"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 524.1662b",
+      "missing": [
+        "horse",
+        "cattle",
+        "sheep"
+      ],
+      "partiallyParsed": true
+    },
+    {
+      "cfr": "21 CFR 524.2099",
+      "missing": [
+        "dog"
+      ],
+      "partiallyParsed": true
+    }
+  ]
+}
