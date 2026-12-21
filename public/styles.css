@@ -701,3 +701,9 @@ body {
   font-weight: 600;
 }
 .rx-prescribe:disabled { opacity: .65; cursor: not-allowed; }
+
+.prescriber-requirement {
+  margin: .5rem 0;
+  font-weight: 600;
+  color: var(--ink);
+}
