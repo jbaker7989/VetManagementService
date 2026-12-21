@@ -295,3 +295,31 @@ Authenticated staff with role `admin` can read `GET /api/admin/rx-recommendation
 Create the report with the CLI documented in [eval-suite.md](eval-suite.md). Reports are immutable protected validation messages; each successful enable decision references the exact report message. Enable/disable successes and refusals append `rx.enablement` events, with approve/reject decisions. The latest successful decision is the durable clinic flag, so failed audit writes cannot turn it on. No report ingestion HTTP endpoint exists. A successful report has no time-based expiry; a changed case suite or pinned model requires matching evidence.
 
 The enablement policy (case-suite digest and thresholds) loads once per process, shared by concurrent status checks. Restart the service after deploying suite or threshold changes. Each stored report still must match that deployed policy and the current model pin; caching does not relax those checks.
+# Controlled substances (MA-08 / #50)
+
+Every bundled FDA catalog section carries `deaSchedule` (`II`, `III`, `IV`,
+`V`, or `null`). `scripts/build-catalog.js` imports 21 CFR part 1308 as a separate
+DEA source, matches whole ingredient names in the section title, and applies
+reviewed aliases in `agent-home/rx/dea-overrides.json`. It does not match warnings
+or incidental mentions in label prose. Combinations use the most restrictive
+matched schedule; concentration exemptions and state rules need separate review.
+The known-ingredient floor aborts publication on missing or wrong classifications.
+
+Normal online builds fetch part 1308 for the FDA source date and record its hash
+and provenance. Offline `--from` builds use the checked-in, trimmed
+`test/fixtures/dea-part1308.xml` snapshot (2026-12-17); use `--dea-from <xml>` with
+`--date YYYY-MM-DD` for a different archived DEA input. Update and review the
+snapshot and override list when regulations change.
+
+To annotate an existing catalog without fetching FDA parts or changing their
+text/date: `node scripts/build-catalog.js --dea-only`. This uses the archived DEA
+snapshot unless `--dea-from` is supplied. It retains FDA provenance and adds DEA
+provenance, publishing through the same staging and rollback path.
+
+Controlled options remain visible in Ask Rx with a schedule badge, a disabled
+Prescribe this button, and an explanation that DEA records are coming in MA-09.
+The schedule attached to HTTP options comes from the trusted catalog, never the
+model. Store preflight and transactional writes independently refuse newly
+submitted medications whose FDA reference is scheduled, including manual/MCP
+writes. Existing histories still load and unrelated visit edits still save.
+There is no caller-supplied DEA-field bypass before MA-09 is implemented.

@@ -1,15 +1,31 @@
 {
-  "schemaVersion": 1,
-  "catalogVersion": "2026-12",
-  "builtAt": "2026-12-21T03:19:39.472Z",
-  "sources": {
-    "ecfr": {
-      "asOf": "2026-12-17",
-      "fetchedAt": null,
-      "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-E",
-      "inputs": [],
-      "recordCount": 589,
-      "note": "migrated: original raw inputs and fetch timestamp are not stored"
+ "schemaVersion": 1,
+ "catalogVersion": "2026-12",
+ "builtAt": "2026-12-21T03:53:39.460Z",
+ "sources": {
+  "ecfr": {
+   "asOf": "2026-12-17",
+   "fetchedAt": null,
+   "url": "https://www.ecfr.gov/current/title-21/chapter-I/subchapter-E",
+   "inputs": [],
+   "recordCount": 589,
+   "note": "migrated: original raw inputs and fetch timestamp are not stored"
+  },
+  "dea": {
+   "asOf": "2026-12-17",
+   "fetchedAt": null,
+   "url": "https://www.ecfr.gov/api/versioner/v1/full/2026-12-17/title-21.xml?part=1308",
+   "inputs": [
+    {
+     "name": "part1308.xml",
+     "sha256": "a403355f524aa87fef240927c64811a9bba17e10e00458240dd62d31d2867c00"
+    },
+    {
+     "name": "dea-overrides.json",
+     "sha256": "f82c2babd3217e6bb50088ae5961ad6c95c8af94624b80dc1dc6a818f92f68b7"
     }
+   ],
+   "recordCount": 272
   }
+ }
 }
