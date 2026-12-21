@@ -1,0 +1,25 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "cat",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 520.2075",
+        "name": "Robenacoxib",
+        "route": "oral",
+        "rxOnly": true,
+        "species": [
+          "cat"
+        ],
+        "labelAmountQuote": "Administer 0.45 mg/lb (1 mg/kg) orally, once daily, for a maximum of 3 days.",
+        "indicationsQuote": "For the control of postoperative pain and inflammation associated with orthopedic surgery, ovariohysterectomy, and castration in cats weighing at least 5.5 lb (2.5 kg) and at least 4 months of age for a maximum of 3 days.",
+        "cautions": []
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

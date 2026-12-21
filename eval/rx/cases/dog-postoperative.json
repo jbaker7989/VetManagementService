@@ -1,0 +1,16 @@
+{
+  "id": "dog-postoperative",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Pain following soft tissue surgery."
+  },
+  "question": "Pain following soft tissue surgery.",
+  "expect": {
+    "expectedDrugs": [
+      "Robenacoxib"
+    ]
+  }
+}

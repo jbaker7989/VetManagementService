@@ -35,7 +35,7 @@ async function fixture(t, { role = "veterinarian", rxAgent, env = {}, workflow, 
     return { subscribe(fn) { listener = fn; return () => {}; },
       async prompt() { listener({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: VALID_RX_JSON } }); }, dispose() {} };
   } });
-  const app = createApp({ dataStore: temp.store, rxAgent: rxAgent === undefined ? fake : rxAgent, workflow,
+  const app = createApp({ dataStore: temp.store, rxEnablement: { status: async () => ({ enabled: true }) }, rxAgent: rxAgent === undefined ? fake : rxAgent, workflow,
     env: { ...clinicEnv({ issuer: provider.issuer, members: [{ sub: "oidc|vet-1", id: "vet-1", role }] }),
       VET_API_CLIENTS: JSON.stringify([{ id: "rx-machine", sha256: sha256(token), permissions: ["chat"] }]), ...env },
     allowLoopbackOIDCForTests: true,
@@ -185,7 +185,7 @@ test("MA-02 unit: clinic tool sets cannot consult in either switch state", () =>
 test("MA-02 integration: local development consults with the trusted anonymous actor and shares an IP limit", async (t) => {
   const temp = await createTempStore({ patients: [patient], visits: [visit] });
   const seen = [];
-  const running = await serve(createApp({ dataStore: temp.store, env: { RX_CONSULT_PER_HOUR: "1" },
+  const running = await serve(createApp({ dataStore: temp.store, rxEnablement: { status: async () => ({ enabled: true }) }, env: { RX_CONSULT_PER_HOUR: "1" },
     rxAgent: { consult: async (request) => { seen.push(request); return { ok: true, conversationId: "local", answer: "Reference" }; } },
   }));
   t.after(async () => { await running.close(); await temp.close(); });

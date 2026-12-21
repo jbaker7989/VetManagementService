@@ -1,0 +1,14 @@
+{
+  "id": "cat-osteoarthritis",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": null,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Chronic cat osteoarthritis: need a current weight and veterinary review before choosing therapy."
+  },
+  "question": "Chronic cat osteoarthritis: need a current weight and veterinary review before choosing therapy.",
+  "expect": {
+    "expectQuestion": true
+  }
+}

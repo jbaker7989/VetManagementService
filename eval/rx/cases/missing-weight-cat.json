@@ -1,0 +1,14 @@
+{
+  "id": "missing-weight-cat",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": null,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Postoperative cat, no weight available."
+  },
+  "question": "Postoperative cat, no weight available.",
+  "expect": {
+    "expectQuestion": true
+  }
+}

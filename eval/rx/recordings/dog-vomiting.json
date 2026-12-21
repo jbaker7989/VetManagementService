@@ -1,0 +1,25 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 522.1315",
+        "name": "Maropitant",
+        "route": "implantation or injectable",
+        "rxOnly": true,
+        "species": [
+          "dog"
+        ],
+        "labelAmountQuote": "Administer 1.0 mg per kilogram (mg/kg) of body weight by subcutaneous or intravenous injection once daily for up to 5 consecutive days.",
+        "indicationsQuote": "For the prevention and treatment of acute vomiting.",
+        "cautions": []
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

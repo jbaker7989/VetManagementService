@@ -1,0 +1,16 @@
+{
+  "id": "dog-otitis",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Dog with inflammatory otitis, discuss adjunctive anti-inflammatory option."
+  },
+  "question": "Dog with inflammatory otitis, discuss adjunctive anti-inflammatory option.",
+  "expect": {
+    "expectedDrugs": [
+      "Trimeprazine and prednisolone tablets"
+    ]
+  }
+}

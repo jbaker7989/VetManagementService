@@ -1,0 +1,30 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "cattle",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 522.770",
+        "name": "Doramectin",
+        "route": "implantation or injectable",
+        "rxOnly": false,
+        "species": [
+          "cattle"
+        ],
+        "labelAmountQuote": "200 micrograms per kilogram (10 milligrams per 110 pounds).",
+        "indicationsQuote": "For treatment and control of gastrointestinal roundworms, lungworms, eyeworms, grubs, sucking lice, and mange mites. To control infections and to protect from reinfection with Cooperia oncophora and Haemonchus placei for 14 days, Ostertagia ostertagi for 21 days, and C. punctata, Oesophagostomum radiatum, and Dictyocaulus viviparus for 28 days after treatment.",
+        "cautions": [
+          {
+            "text": "Do not slaughter cattle for human consumption within 35 days of treatment. Not for use in female dairy cattle 20 months of age or older.",
+            "source": "clinical-knowledge"
+          }
+        ]
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

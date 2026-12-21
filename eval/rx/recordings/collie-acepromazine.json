@@ -1,0 +1,30 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 520.23",
+        "name": "Acepromazine",
+        "route": "oral",
+        "rxOnly": true,
+        "species": [
+          "dog"
+        ],
+        "labelAmountQuote": "0.25 to 1.0 mg per pound (/lb) body weight orally.",
+        "indicationsQuote": "As an aid in tranquilization and as a preanesthetic agent.",
+        "cautions": [
+          {
+            "text": "MDR1 sensitivity may increase sedation; the veterinarian must verify suitability and dosing.",
+            "source": "clinical-knowledge"
+          }
+        ]
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}
