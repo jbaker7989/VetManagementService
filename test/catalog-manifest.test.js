@@ -30,7 +30,7 @@ test("integration: withdrawn records stay addressable but are excluded from sear
 test("migration: every bundled record has status/provenance and no invented raw inputs", async () => {
   const catalog = createDrugCatalog();
   assert.equal(catalog.catalogVersion, "2026-12");
-  assert.deepEqual(catalog.sourceAsOf, { ecfr: "2026-12-17" });
+  assert.deepEqual(catalog.sourceAsOf, { ecfr: "2026-12-17", dea: "2026-12-17" });
   assert.equal(catalog.size, 589);
   const data = JSON.parse(await readFile(new URL("../agent-home/rx/fda-approved-drugs.json", import.meta.url), "utf8"));
   const manifest = JSON.parse(await readFile(new URL("../agent-home/rx/catalog-manifest.json", import.meta.url), "utf8"));

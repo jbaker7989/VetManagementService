@@ -2,9 +2,10 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { importFdaDrugs } from "./import-fda-drugs.js";
 import { diffCatalogs, renderCatalogDiff } from "../lib/rx/catalogDiff.js";
+import { parseDeaSchedules, annotateDea } from "../lib/rx/dea.js";
 
 const DEFAULT_OUTPUT = fileURLToPath(new URL("../agent-home/rx/", import.meta.url));
 const json = (value) => JSON.stringify(value, null, 1) + "\n";
@@ -16,9 +17,17 @@ async function optionalRead(file) {
 // All source work finishes before staging. Each rename is atomic; publication errors roll back
 // previously published files. This is not a cross-file transaction for concurrent readers/crashes.
 export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now = () => new Date(),
-  sources = [{ name: "ecfr", floor: 100, run: () => importFdaDrugs({ from, date, now }) }],
+  sources, dea = {}, deaOnly = false,
   writeStaged = fs.writeFile,
 } = {}) {
+  const fetchDea = !sources && !from && !deaOnly && !dea.xml && !dea.from;
+  let existingManifest;
+  if (deaOnly) {
+    const existing = JSON.parse(await fs.readFile(path.join(outputDir, "fda-approved-drugs.json"), "utf8"));
+    existingManifest = JSON.parse(await fs.readFile(path.join(outputDir, "catalog-manifest.json"), "utf8"));
+    sources = [{ name: "ecfr", floor: 100, run: async () => ({ catalog: existing, provenance: existingManifest.sources.ecfr }) }];
+  }
+  sources ??= [{ name: "ecfr", floor: 100, run: () => importFdaDrugs({ from, date, now }) }];
   const results = [];
   for (const source of sources) {
     try {
@@ -38,10 +47,31 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
       sources: [...new Set([...(previous?.sources ?? []), ...(drug.sources ?? []), source.name])],
     });
   }
-  const catalog = { ...results[0].catalog, drugCount: merged.size, drugs: [...merged.values()] };
+  let catalog = { ...results[0].catalog, drugCount: merged.size, drugs: [...merged.values()] };
+  let deaProvenance;
+  try {
+    const asOf = dea.asOf ?? (fetchDea ? catalog.asOf : "2026-12-17");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw Error('DEA source needs an as-of date YYYY-MM-DD');
+    const url = `https://www.ecfr.gov/api/versioner/v1/full/${asOf}/title-21.xml?part=1308`;
+    let raw = dea.xml;
+    if (!raw && fetchDea) {
+      const response = await fetch(url, { headers: { "Accept-Encoding": "gzip" } });
+      if (!response.ok) throw Error(`part1308 request failed: HTTP ${response.status}`);
+      raw = await response.text();
+    }
+    raw ??= await fs.readFile(dea.from ?? new URL("../test/fixtures/dea-part1308.xml", import.meta.url), "utf8");
+    const overrideBytes = dea.overrides ? json(dea.overrides) : await fs.readFile(new URL("../agent-home/rx/dea-overrides.json", import.meta.url));
+    const overrides = dea.overrides ?? JSON.parse(overrideBytes).overrides;
+    const schedules = parseDeaSchedules(raw);
+    catalog = annotateDea(catalog, { schedules, overrides });
+    deaProvenance = { asOf, fetchedAt: fetchDea ? now().toISOString() : null, url,
+      inputs: [{ name: "part1308.xml", sha256: createHash("sha256").update(raw).digest("hex") },
+        { name: "dea-overrides.json", sha256: createHash("sha256").update(overrideBytes).digest("hex") }],
+      recordCount: Object.values(schedules).reduce((n, names) => n + names.length, 0) };
+  } catch (error) { throw new Error(`dea: ${error.message}`, { cause: error }); }
   const catalogVersion = catalog.asOf.slice(0, 7);
   const manifest = { schemaVersion: 1, catalogVersion, builtAt: now().toISOString(),
-    sources: Object.fromEntries(results.map(({ name, provenance, catalog }) => [name, { ...provenance, recordCount: catalog.drugs.length }])) };
+    sources: { ...(existingManifest?.sources ?? {}), ...Object.fromEntries(results.map(({ name, provenance, catalog }) => [name, { ...provenance, recordCount: catalog.drugs.length }])), dea: deaProvenance } };
   const oldBytes = await optionalRead(path.join(outputDir, "fda-approved-drugs.json"));
   const diff = diffCatalogs(oldBytes ? JSON.parse(oldBytes.toString("utf8")) : { drugs: [] }, catalog);
   const outputs = { "fda-approved-drugs.json": json(catalog), "catalog-manifest.json": json(manifest),
@@ -74,12 +104,15 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
 
 export async function buildCatalogCli(args = process.argv.slice(2)) {
   const options = {};
-  const flags = { "--date": "date", "--as-of": "date", "--from": "from", "--out": "outputDir" };
-  for (let index = 0; index < args.length; index += 2) {
+  const flags = { "--date": "date", "--as-of": "date", "--from": "from", "--out": "outputDir", "--dea-from": "deaFrom" };
+  for (let index = 0; index < args.length;) {
+    if (args[index] === "--dea-only") { options.deaOnly = true; index++; continue; }
     const flag = args[index], value = args[index + 1];
-    if (!flags[flag] || !value || value.startsWith("--")) throw Error("Usage: build-catalog.js [--date YYYY-MM-DD] [--from dir --as-of YYYY-MM-DD] [--out dir]");
+    if (!flags[flag] || !value || value.startsWith("--")) throw Error("Usage: build-catalog.js [--date YYYY-MM-DD] [--from dir --as-of YYYY-MM-DD] [--dea-only] [--dea-from xml --date YYYY-MM-DD] [--out dir]");
     options[flags[flag]] = value;
+    index += 2;
   }
+  if (options.deaFrom) { options.dea = { from: options.deaFrom, asOf: options.date }; delete options.deaFrom; }
   const result = await buildCatalog(options);
   console.log(`Built ${result.catalog.drugCount} drug sections; catalog ${result.manifest.catalogVersion}`);
   return result;

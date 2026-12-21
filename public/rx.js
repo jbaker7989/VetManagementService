@@ -73,6 +73,7 @@ async function jsonRequest(url, body, getSession) {
 }
 
 let generation = 0;
+let controlledExplanationId = 0;
 export function attachAskRx(container, { visit, getSession, onProposed = () => {} }) {
   const trigger = button('Ask Rx', 'ghost-btn ask-rx-btn');
   trigger.setAttribute('aria-label', `Ask Rx for visit ${visit.id}`);
@@ -181,7 +182,15 @@ export function renderRecommendation(recommendation, onPrescribe) {
       item.append(line);
     }
     const prescribe = button('Prescribe this', 'ghost-btn rx-prescribe');
-    prescribe.addEventListener('click', () => onPrescribe?.(option, item));
+    if (['II', 'III', 'IV', 'V'].includes(option.deaSchedule)) {
+      const badge = element('p', `Controlled substance (C-${option.deaSchedule})`, 'rx-controlled-badge');
+      const explanation = element('p', 'Controlled-substance prescriptions need DEA records (coming in MA-09)', 'rx-help');
+      explanation.id = `rx-controlled-${++controlledExplanationId}`;
+      prescribe.disabled = true;
+      prescribe.setAttribute('aria-describedby', explanation.id);
+      item.append(badge, explanation);
+    }
+    prescribe.addEventListener('click', () => { if (!prescribe.disabled) onPrescribe?.(option, item); });
     item.append(prescribe);
     card.append(item);
   }

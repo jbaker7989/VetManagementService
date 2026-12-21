@@ -50,6 +50,29 @@ const fixture = `
   };
 `;
 
+test('Ask Rx browser: controlled option remains visible with badge and blocked prescription', { timeout: 30000 }, async (t) => {
+  const dom = await browserFixture(t, fixture + `
+    option.deaSchedule='III';
+    let step=0;
+    const timer=setInterval(()=>{
+      if(step===0 && document.querySelector('.ask-rx-btn')) {document.querySelector('.ask-rx-btn').click();step++;}
+      const form=document.querySelector('.rx-context-form');
+      if(step===1 && form) {form.elements.question.value='Anesthetic options?';form.requestSubmit();step++;}
+      const item=document.querySelector('.rx-option');
+      if(step===2 && item) {
+        const prescribe=item.querySelector('.rx-prescribe');
+        if(!item.textContent.includes('Controlled substance (C-III)') || !prescribe.disabled) return;
+        if(!item.textContent.includes('Controlled-substance prescriptions need DEA records (coming in MA-09)')) return;
+        if(!prescribe.getAttribute('aria-describedby')) return;
+        prescribe.click();
+        if(document.querySelector('.rx-prescription-form') || requests.some(r=>r.body.kind==='medication')) return;
+        document.body.dataset.rxControlled='passed';clearInterval(timer);
+      }
+    },40);
+  `);
+  assert.match(dom, /data-rx-controlled="passed"/);
+});
+
 test('Ask Rx browser: card injection is literal text, questions come first and options cap at five', { timeout: 30000 }, async (t) => {
   const dom = await browserFixture(t, fixture + `
     let step=0;

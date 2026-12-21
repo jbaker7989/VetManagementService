@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "overrides": [
+    {
+      "ingredient": "tramadol",
+      "schedule": "IV",
+      "source": "21 CFR 1308.14(b)(3)",
+      "reason": "The numbered entry uses the chemical name; tramadol appears only in a parenthetical alias. Reviewed against the bundled 2026-12-17 source."
+    },
+    {
+      "ingredient": "tiletamine",
+      "schedule": "III",
+      "source": "21 CFR 1308.13(c)(15)",
+      "reason": "Entry names tiletamine and zolazepam together. Match either component conservatively until MA-09 supports formulation-specific records."
+    },
+    {
+      "ingredient": "zolazepam",
+      "schedule": "III",
+      "source": "21 CFR 1308.13(c)(15)",
+      "reason": "Entry names tiletamine and zolazepam together. Match either component conservatively until MA-09 supports formulation-specific records."
+    }
+  ]
+}
