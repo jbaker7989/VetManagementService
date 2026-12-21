@@ -8,3 +8,9 @@ An Rx-sourced medication (any fdaReference, including manual entry) requires the
 4. Pending payload includes prescriberOnly, prescribedBy, canApprove. Show Needs approval by Dr. X and disable Approve for others; missing link explains why approval is blocked.
 5. Non-Rx medications and local mode preserve existing behavior. Local mode is not production.
 6. Recheck mutable roster and visit state at decision; ambiguous/multiple prescribers and invalid/unreadable roster fail closed. Machine callers cannot approve on behalf of a vet.
+
+Review clarification: medication proposals append entries to the stored visit;
+every submitted Rx entry is a new prescription. Stored medications are not part
+of the proposal's sign-off requirement. An unrelated edit without medications
+needs no prescriber. If a proposal includes multiple prescribers, refuse approval
+and tell staff to propose each prescriber's medications separately.

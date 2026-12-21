@@ -9,3 +9,10 @@ Clarify: prescribedBy uses nullish fallback just like completePrescriptions; rej
 Checklist/analyze: map all six criteria to unit, real datastore/HTTP/OIDC integration, and browser tests; ensure denied approvals remain queued, audit outage prevents decision, stale roster is rechecked, and the UI never re-enables a forbidden Approve button.
 
 Scope authorization: coordinator msg_48acea0207fa permits a small startup-validation block and imports in server.js createApp in addition to the listed approval routes/payload.
+
+Review clarification (coordinator msg_8bba232134db): the datastore is append-only
+for medications. Keep the original all-submitted-Rx gate and selective identity
+resolution; do not compare, filter or deduplicate medications against storage.
+Test existing Dr. A medication plus a proposal containing only new Dr. B entries,
+non-medication edits without medications, and a proposal containing two
+prescribers. Give multiple_prescribers a specific actionable card/API message.

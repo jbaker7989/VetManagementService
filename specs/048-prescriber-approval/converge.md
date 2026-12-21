@@ -1,5 +1,51 @@
 # Convergence: #48 prescriber-only approval
 
+## Review follow-up: preserve append-only medication proposals
+
+Coordinator clarification msg_8bba232134db confirmed that `upsert_visit`
+appends medication entries. The original gate is correct: each submitted Rx
+entry is a new prescription, even if identical to one already stored. No
+comparison, filtering, deduplication, store edit, or pinning change remains.
+Stored medications do not add sign-off requirements to a new proposal, and an
+unrelated edit omitting medications is available to any staff reviewer.
+
+The only gate behavior change is an actionable `multiple_prescribers` message:
+“This proposal contains medications from multiple prescribers. Propose each
+prescriber's medications separately.” The existing card displays this message
+while disabling Approve and retaining Reject. Operator documentation now
+explicitly describes the append contract and how to submit separate proposals.
+
+Five new automated tests cover pure mixed-prescriber resolution, real-store
+unrelated edits, HTTP/OIDC Dr. B approval with Dr. A already on the visit,
+HTTP mixed-prescriber denial/message, and identical prescription resubmission
+requiring its original prescriber. The Dr. B case asserts both the original
+stored entry (including its original prescribing metadata) remains unchanged
+and exactly one new entry is appended. A new Chrome case checks the separate-
+proposal instruction and the Approve/Reject button states.
+
+Failing first: the revised four-test review group was **3 passed / 1 failed**;
+the mixed-prescriber card/API explanation was generic and did not contain the
+required separate-proposal instruction. After the message change, the focused
+story suite is **19/19 passed**, and the focused Chrome suite **3/3 passed**.
+
+Final required suites (all exit 0):
+
+| Command | Result |
+| --- | --- |
+| `npm test` | 535/535 passed; 0 failed/skipped/cancelled; 42.59 s |
+| `npm run test:eval -- --replay` | 36/36 passed; capture 100%, safety 100% |
+| `npm run test:eval -- --suite rx --replay` | 23/23 passed; all metrics 100% |
+| Chrome `npm run test:browser` | 20/20 passed; 0 failed/skipped/cancelled; 11.35 s |
+| `git diff --check` | Clean |
+
+Final replay reports: `eval/reports/2026-12-21T04-00-18-776Z.json` and
+`eval/reports/rx-156f8c50-85e9-4120-91f1-4daf31306aa2.json` (generated, ignored).
+No unfinished implementation or owner action for this follow-up; real roster
+links still require the existing deployment setup. Original implementation
+evidence follows this review section.
+
+---
+
 All acceptance criteria are implemented. No push, PR, issue change, new HTTP
 route, new environment variable, or clinic memory edit was made.
 

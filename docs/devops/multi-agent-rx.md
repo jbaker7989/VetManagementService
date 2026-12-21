@@ -316,3 +316,10 @@ audit trail. Denied approvals remain pending and are audited.
 Without clinic identity/OIDC, local development retains anonymous approval and
 skips staff-link validation. This mode is for local development, not production;
 it provides no verified prescriber sign-off.
+
+Medication arrays passed to `upsert_visit` append prescriptions to the existing
+visit. Submit only new entries; resending an existing medication creates another
+prescription and still requires its prescriber's sign-off. Existing stored
+medications do not determine who signs a new proposal. Omit `medications` for
+unrelated visit edits. Propose each prescriber's medications separately when
+several veterinarians are prescribing.

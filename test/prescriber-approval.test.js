@@ -18,8 +18,8 @@ const medication = { name:'Amoxicillin',dosage:'10 mg',frequency:'daily',route:'
 function call(base, route, {method='GET', headers={}, body}={}) {
   return new Promise((resolve,reject)=>{ const req=request(new URL(route,base),{method,headers:{Host:'clinic.test',...headers}},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:Buffer.concat(chunks).toString()}));});req.on('error',reject);req.end(body===undefined?undefined:JSON.stringify(body)); });
 }
-async function fixture(t,{subject='vet',rosterRows=rows,local=false}={}) {
-  const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',owner:{name:'Owner'}}],visits:[{id:'visit',patientId:'p',status:'checked-in',assignedVeterinarian:'Dr. Priya Nair'}]});
+async function fixture(t,{subject='vet',rosterRows=rows,local=false,existingMedications=[]}={}) {
+  const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',owner:{name:'Owner'}}],visits:[{id:'visit',patientId:'p',status:'checked-in',assignedVeterinarian:'Dr. Priya Nair',medications:existingMedications}]});
   const rosterPath=path.join(temp.directory,'vets.json'); await writeFile(rosterPath,JSON.stringify(rosterRows));
   const roster=createVeterinarianRoster({path:rosterPath});
   const provider=local?null:await startOidcProvider({subject});
@@ -119,4 +119,79 @@ test('HTTP: proposed null assignment uses the existing visit prescriber like com
   while(!f.gate.list(f.sessionId).length)await new Promise(setImmediate);
   const id=f.gate.list(f.sessionId)[0].id;await f.gate.whenRecorded(id);
   assert.equal((await f.decide(id)).status,200);assert.equal((await done).approved,true);
+});
+
+async function proposeFields(f, fields) {
+  const done = f.gate.propose(f.sessionId, 'upsert_visit', { id: 'visit', ...fields }, 'chat');
+  while (!f.gate.list(f.sessionId).length) await new Promise(setImmediate);
+  const id = f.gate.list(f.sessionId)[0].id;
+  await f.gate.whenRecorded(id);
+  return { id, done };
+}
+
+const existingRx = { ...medication, prescribedBy: rows[0].name, ownerName: 'Owner',
+  prescribedAt: '2026-12-01T12:00:00.000Z', location: 'Original clinic' };
+
+test('review HTTP: Dr. B alone approves a new Rx on a visit already holding Dr. A medication', async (t) => {
+  const f = await fixture(t, { subject: 'other', existingMedications: [existingRx] });
+  const { id, done } = await proposeFields(f, { medications: [
+    { ...medication, name: 'New medication', prescribedBy: rows[1].name }] });
+  const [action] = JSON.parse((await f.queue()).body);
+  assert.equal(action.prescribedBy, rows[1].name);
+  assert.equal(action.canApprove, true);
+  await assert.rejects(f.gate.approve(f.sessionId, id,
+    { type: 'staff', clinicId: 'north', role: 'veterinarian', id: 'vet' }), { code: 'PRESCRIBER_REQUIRED' });
+  assert.equal((await f.decide(id)).status, 200);
+  const saved = (await done).record.medications;
+  assert.equal(saved.length, 2);
+  assert.deepEqual(saved[0], existingRx);
+  assert.equal(saved[1].prescribedBy, rows[1].name);
+});
+
+test('review unit: each submitted Rx entry counts even when it matches an existing prescription', async () => {
+  const { prescriberRequirement } = await import('../lib/prescriberGate.js');
+  const requirement = prescriberRequirement({ medications: [existingRx,
+    { ...medication, prescribedBy: rows[1].name }] }, { roster: rows });
+  assert.equal(requirement.required, true);
+  assert.equal(requirement.staffId, null);
+  assert.equal(requirement.reason, 'multiple_prescribers');
+});
+
+test('review integration: unrelated edit with no medication parameter requires no prescriber', async (t) => {
+  const f = await fixture(t, { subject: 'desk', existingMedications: [existingRx] });
+  const { id, done } = await proposeFields(f, { reasonForVisit: 'Corrected typo' });
+  const [action] = JSON.parse((await f.queue()).body);
+  assert.equal(action.prescriberOnly, false);
+  assert.equal(action.canApprove, true);
+  assert.equal((await f.decide(id)).status, 200);
+  const saved = (await done).record;
+  assert.equal(saved.reasonForVisit, 'Corrected typo');
+  assert.deepEqual(saved.medications, [existingRx]);
+});
+
+test('review HTTP: mixed-prescriber proposals tell staff to propose each prescriber separately', async (t) => {
+  const f = await fixture(t, { subject: 'other' });
+  const { id } = await proposeFields(f, { medications: [existingRx,
+    { ...medication, prescribedBy: rows[1].name }] });
+  const [action] = JSON.parse((await f.queue()).body);
+  assert.equal(action.canApprove, false);
+  assert.equal(action.reason, 'multiple_prescribers');
+  assert.match(action.approvalMessage, /propose each prescriber's medications separately/i);
+  const response = await f.decide(id);
+  assert.equal(response.status, 403);
+  assert.match(JSON.parse(response.body).error, /propose each prescriber's medications separately/i);
+  for (const id of ['vet', 'other']) await assert.rejects(f.gate.approve(f.sessionId, action.id,
+    { type: 'staff', clinicId: 'north', role: 'veterinarian', id }), { code: 'PRESCRIBER_REQUIRED' });
+  assert.equal((await f.decide(id, 'reject')).status, 200);
+});
+
+test('review HTTP: re-submitting an identical stored Rx is a new prescription requiring its prescriber', async (t) => {
+  const f = await fixture(t, { subject: 'other', existingMedications: [existingRx] });
+  const { id } = await proposeFields(f, { medications: [existingRx] });
+  const [action] = JSON.parse((await f.queue()).body);
+  assert.equal(action.prescriberOnly, true);
+  assert.equal(action.prescribedBy, rows[0].name);
+  assert.equal((await f.decide(id)).status, 403);
+  assert.equal((await f.store.listVisits())[0].medications.length, 1);
+  assert.equal((await f.decide(id, 'reject')).status, 200);
 });

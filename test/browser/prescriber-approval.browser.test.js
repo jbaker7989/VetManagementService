@@ -28,21 +28,23 @@ async function browserFixture(t, harness) {
 }
 
 
-for (const missing of [false, true]) test(`prescriber card: ${missing ? 'unlinked' : 'other staff'} cannot approve but can reject`, {timeout:30000}, async(t)=>{
+for (const scenario of ['other staff', 'unlinked', 'multiple prescribers']) test(`prescriber card: ${scenario} cannot approve but can reject`, {timeout:30000}, async(t)=>{
+ const missing = scenario === 'unlinked';
+ const multiple = scenario === 'multiple prescribers';
  const dom=await browserFixture(t, `
  const reply=body=>new Response(JSON.stringify(body));
  const name='Dr. X <img src=x onerror=window.xss=1>';
  window.fetch=async(url)=>{
    if(url==='/api/me')return reply({role:'staff',capabilities:{}});
    if(url==='/api/session')return reply({sessionId:'s'});
-   if(url.startsWith('/api/actions'))return reply([{id:'rx',summary:'Rx medication',changes:[],prescriberOnly:true,prescribedBy:name,canApprove:false,approvalMessage:${missing} ? name+' has no linked staff account, so this prescription cannot be approved' : 'Needs approval by '+name}]);
+   if(url.startsWith('/api/actions'))return reply([{id:'rx',summary:'Rx medication',changes:[],prescriberOnly:true,prescribedBy:name,canApprove:false,approvalMessage:${multiple} ? "This proposal contains medications from multiple prescribers. Propose each prescriber's medications separately." : ${missing} ? name+' has no linked staff account, so this prescription cannot be approved' : 'Needs approval by '+name}]);
    if(url==='/api/rx/status')return reply({enabled:false});
    return reply([]);
  };
  const timer=setInterval(()=>{
   const card=document.querySelector('.pending-action');if(!card)return;
   if(!card.querySelector('[data-decision="approve"]').disabled || card.querySelector('[data-decision="reject"]').disabled)return;
-  if(!card.textContent.includes(${missing} ? 'has no linked staff account, so this prescription cannot be approved' : 'Needs approval by Dr. X'))return;
+  if(!card.textContent.includes(${multiple} ? "Propose each prescriber's medications separately." : ${missing} ? 'has no linked staff account, so this prescription cannot be approved' : 'Needs approval by Dr. X'))return;
   if(card.querySelector('img') || window.xss)return;
   document.body.dataset.prescriber='passed';clearInterval(timer);
  },40);
