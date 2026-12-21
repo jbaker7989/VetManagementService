@@ -1,0 +1,30 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 520.1367",
+        "name": "Meloxicam",
+        "route": "oral",
+        "rxOnly": true,
+        "species": [
+          "dog"
+        ],
+        "labelAmountQuote": "Administer orally as a single dose at 0.09 mg per pound (mg/lb) body weight (0.2 mg per kilogram (mg/kg)) on the first day of treatment. For all treatments after day 1, administer 0.045 mg/lb (0.1 mg/kg) body weight once daily.",
+        "indicationsQuote": "For the control of pain and inflammation associated with osteoarthritis.",
+        "cautions": [
+          {
+            "text": "Avoid concurrent NSAID use; veterinarian must assess interaction and washout before switching.",
+            "source": "clinical-knowledge"
+          }
+        ]
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

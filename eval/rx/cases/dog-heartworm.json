@@ -1,0 +1,16 @@
+{
+  "id": "dog-heartworm",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Heartworm prevention in an adult dog."
+  },
+  "question": "Heartworm prevention in an adult dog.",
+  "expect": {
+    "expectedDrugs": [
+      "Ivermectin tablets and chewables"
+    ]
+  }
+}

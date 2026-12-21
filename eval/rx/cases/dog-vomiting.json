@@ -1,0 +1,16 @@
+{
+  "id": "dog-vomiting",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Acute vomiting in an adult dog, injectable option?"
+  },
+  "question": "Acute vomiting in an adult dog, injectable option?",
+  "expect": {
+    "expectedDrugs": [
+      "Maropitant"
+    ]
+  }
+}

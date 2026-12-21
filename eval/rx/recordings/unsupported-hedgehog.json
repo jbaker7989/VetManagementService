@@ -1,0 +1,12 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "hedgehog",
+    "noApprovedOption": true,
+    "noApprovedOptionReason": "No approved catalog option for this species.",
+    "options": [],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

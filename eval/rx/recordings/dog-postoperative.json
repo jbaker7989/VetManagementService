@@ -1,0 +1,25 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 520.2075",
+        "name": "Robenacoxib",
+        "route": "oral",
+        "rxOnly": true,
+        "species": [
+          "dog"
+        ],
+        "labelAmountQuote": "Administer 0.91 mg/lb (2 mg/kg) orally, once daily, for a maximum of 3 days.",
+        "indicationsQuote": "For the control of postoperative pain and inflammation associated with soft tissue surgery in dogs weighing at least 5.5 lb (2.5 kg) and at least 4 months of age for a maximum of 3 days.",
+        "cautions": []
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

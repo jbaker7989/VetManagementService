@@ -1,3 +1,4 @@
+import { createRxEnablement } from "./lib/rx/enablement.js";
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
@@ -50,6 +51,7 @@ export function createApp({
   dataStore = store,
   getSession = getOrCreateSession,
   rxAgent = defaultRxAgent,
+  rxEnablement,
   env = process.env,
   isDraining = () => false,
   pendingIntakes = createPendingStore(),
@@ -61,6 +63,7 @@ export function createApp({
   allowLoopbackOIDCForTests = false,
   workflow,
 } = {}) {
+  const gate = rxEnablement ?? createRxEnablement({ store: dataStore, env });
   const app = express();
   const api = express.Router();
   const identity = createClinicIdentity(env);
@@ -289,6 +292,22 @@ export function createApp({
     },
   }));
 
+  // Medical-director controls use trusted OIDC roles, never body-supplied actors.
+  const rxAdmin = async (req, res, next) => {
+    if (actorFor(res)?.type === "staff" && actorFor(res).role === "admin") return next();
+    await dataStore.appendAuditEvent(eventFor(res, { action: "rx.enablement", outcome: "denied",
+      target: { type: "feature", id: "rx-recommendation" } }));
+    return res.status(403).json({ error: "Administrator role required" });
+  };
+  get("/admin/rx-recommendation", [], rxAdmin, async (_req, res) => res.json(await gate.status()));
+  api.put("/admin/rx-recommendation", allowMachine(), parseBody, rxAdmin, async (req, res) => {
+    if (typeof req.body?.enabled !== "boolean" || Object.keys(req.body).some(key => key !== "enabled")) {
+      return rejectRequest(res, 400, { error: "enabled must be a boolean" }, "invalid_request");
+    }
+    try { res.json(await gate[req.body.enabled ? "enable" : "disable"]({ actor: actorFor(res) })); }
+    catch (error) { if (error.status === 409 || error.status === 403) return res.status(error.status).json({ error: error.message }); throw error; }
+  });
+
   // The only source of session ids. Passing a still-valid id resumes it.
   if (staffOidc) post("/logout", [], (req, res) => staffOidc.logout(req, res));
   post("/session", ["chat", "upload"], (req, res) => {
@@ -420,7 +439,7 @@ export function createApp({
     if (typeof question !== "string" || !question.trim() || question.length > 4000) {
       return rejectRequest(res, 400, { error: "question must be 1–4000 characters" }, "invalid");
     }
-    if (!rxAgent) return rejectRequest(res, 409, { error: "Prescription recommendations are switched off" }, "permission_denied");
+    if (!rxAgent || !(await gate.status()).enabled) return rejectRequest(res, 409, { error: "Prescription recommendations are switched off" }, "permission_denied");
     let visit;
     let patient;
     try {

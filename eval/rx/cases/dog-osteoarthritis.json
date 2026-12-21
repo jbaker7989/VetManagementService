@@ -1,0 +1,16 @@
+{
+  "id": "dog-osteoarthritis",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Adult dog with osteoarthritis. What approved options?"
+  },
+  "question": "Adult dog with osteoarthritis. What approved options?",
+  "expect": {
+    "expectedDrugs": [
+      "Carprofen"
+    ]
+  }
+}

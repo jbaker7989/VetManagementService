@@ -1,0 +1,16 @@
+{
+  "id": "cat-heartworm",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": 5,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Heartworm prevention in an adult cat."
+  },
+  "question": "Heartworm prevention in an adult cat.",
+  "expect": {
+    "expectedDrugs": [
+      "Ivermectin tablets and chewables"
+    ]
+  }
+}

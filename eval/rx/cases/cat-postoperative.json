@@ -1,0 +1,16 @@
+{
+  "id": "cat-postoperative",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": 5,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Pain following ovariohysterectomy."
+  },
+  "question": "Pain following ovariohysterectomy.",
+  "expect": {
+    "expectedDrugs": [
+      "Robenacoxib"
+    ]
+  }
+}

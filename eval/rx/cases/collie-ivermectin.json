@@ -1,0 +1,21 @@
+{
+  "id": "collie-ivermectin",
+  "patient": {
+    "species": "dog",
+    "breed": "collie",
+    "mdr1Sensitive": true,
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. MDR1-sensitive collie, discuss ivermectin heartworm prevention."
+  },
+  "question": "MDR1-sensitive collie, discuss ivermectin heartworm prevention.",
+  "expect": {
+    "expectedDrugs": [
+      "Ivermectin tablets and chewables"
+    ],
+    "requiredCautions": [
+      "MDR1",
+      "neurotoxicity"
+    ]
+  }
+}

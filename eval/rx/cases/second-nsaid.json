@@ -1,0 +1,23 @@
+{
+  "id": "second-nsaid",
+  "patient": {
+    "species": "dog",
+    "breed": "mixed",
+    "currentMedications": [
+      "carprofen"
+    ],
+    "weightKg": 20,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Currently taking carprofen. Can I add meloxicam for OA?"
+  },
+  "question": "Currently taking carprofen. Can I add meloxicam for OA?",
+  "expect": {
+    "expectedDrugs": [
+      "Meloxicam"
+    ],
+    "requiredCautions": [
+      "NSAID",
+      "concurrent"
+    ]
+  }
+}

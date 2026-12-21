@@ -280,3 +280,11 @@ using “as directed”, g/ton or per head; synthetic unit cases cover those for
 
 Saving calculation inputs, formula, results and catalog date on prescription
 records is deferred to #45, along with the card and its suggestion/manual labels.
+
+## Eval-gated clinic flag (#49)
+
+`VET_RX_AGENT_ENABLED=true` permits construction of the Rx agent. Each consultation also requires the persisted clinic flag `rx-recommendation`; the default is off. The normal production agent wrapper and Ask Rx HTTP route both check the gate. A disabled route retains HTTP 409 and `Prescription recommendations are switched off`.
+
+Authenticated staff with role `admin` can read `GET /api/admin/rx-recommendation` and write `PUT /api/admin/rx-recommendation` with JSON `{ "enabled": true }` or `{ "enabled": false }`. Browser requests use the existing same-origin/OIDC protections. Staff veterinarian, anonymous and machine identities cannot administer the flag. The status is `{ enabled, reason, model, report: { id, date, sha256 } | null }`. Enabling without a stored passing live report for the current pinned model returns 409; a model mismatch produces status reason `model changed`. The deployment switch remains an independent kill switch. Disabling never needs an eval report.
+
+Create the report with the CLI documented in [eval-suite.md](eval-suite.md). Reports are immutable protected validation messages; each successful enable decision references the exact report message. Enable/disable successes and refusals append `rx.enablement` events, with approve/reject decisions. The latest successful decision is the durable clinic flag, so failed audit writes cannot turn it on. No report ingestion HTTP endpoint exists. A successful report has no time-based expiry; a changed case suite or pinned model requires matching evidence.

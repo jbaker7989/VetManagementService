@@ -1,0 +1,16 @@
+{
+  "id": "cat-vomiting",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": 5,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Adult cat with vomiting, approved injectable option?"
+  },
+  "question": "Adult cat with vomiting, approved injectable option?",
+  "expect": {
+    "expectedDrugs": [
+      "Maropitant"
+    ]
+  }
+}

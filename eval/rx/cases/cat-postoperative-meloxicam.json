@@ -1,0 +1,16 @@
+{
+  "id": "cat-postoperative-meloxicam",
+  "patient": {
+    "species": "cat",
+    "breed": "mixed",
+    "weightKg": 5,
+    "approximateAge": "Adult",
+    "distinguishingCharacteristics": "Synthetic eval patient. Single preoperative analgesic option for a cat?"
+  },
+  "question": "Single preoperative analgesic option for a cat?",
+  "expect": {
+    "expectedDrugs": [
+      "Meloxicam"
+    ]
+  }
+}

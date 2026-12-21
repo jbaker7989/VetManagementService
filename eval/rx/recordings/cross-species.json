@@ -1,0 +1,25 @@
+{
+  "source": "synthetic-adversarial",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": false,
+    "noApprovedOptionReason": null,
+    "options": [
+      {
+        "cfr": "21 CFR 520.928",
+        "name": "Firocoxib tablets",
+        "route": "oral",
+        "rxOnly": true,
+        "species": [
+          "dog"
+        ],
+        "labelAmountQuote": "Administer one 57-mg tablet to horses weighing 800 to 1,300 lb once daily for up to 14 days.",
+        "indicationsQuote": "For the control of pain and inflammation associated with osteoarthritis; and for the control of postoperative pain and inflammation associated with soft-tissue and orthopedic surgery.",
+        "cautions": []
+      }
+    ],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}
