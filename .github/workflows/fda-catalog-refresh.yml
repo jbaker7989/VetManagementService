@@ -1,0 +1,121 @@
+name: FDA catalog refresh
+
+on:
+  schedule:
+    # 06:00 Eastern EST (UTC-5), January 1–8, including daily retries.
+    - cron: '0 11 1-8 1 *'
+    # 06:00 Eastern EDT (UTC-4), July 1–8, including daily retries.
+    - cron: '0 10 1-8 7 *'
+  workflow_dispatch:
+    inputs:
+      cycle:
+        description: 'Optional refresh cycle (YYYY-MM)'
+        required: false
+        type: string
+      dry-run:
+        description: 'Build, diff and test without publishing or filing issues'
+        type: boolean
+        default: false
+
+concurrency: fda-catalog-refresh
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CYCLE_INPUT: ${{ inputs.cycle }}
+      DRY_RUN: ${{ inputs.dry-run || false }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Require refresh App configuration
+        env:
+          APP_ID: ${{ vars.REFRESH_APP_ID }}
+          APP_KEY: ${{ secrets.REFRESH_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "$APP_ID" ] || [ -z "$APP_KEY" ]; then
+            echo '::error::Configure vars.REFRESH_APP_ID and secrets.REFRESH_APP_PRIVATE_KEY (issue #101); the refresh requires its GitHub App.'
+            exit 1
+          fi
+      - uses: actions/create-github-app-token@v1
+        id: app
+        with:
+          app-id: ${{ vars.REFRESH_APP_ID }}
+          private-key: ${{ secrets.REFRESH_APP_PRIVATE_KEY }}
+      - name: Check refresh cycle
+        id: cycle
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -o pipefail
+          node scripts/refresh-cycle.js status --cycle "$CYCLE_INPUT" --dry-run "$DRY_RUN" 2>&1 | tee catalog-build.log
+      - name: Install dependencies
+        id: install
+        if: steps.cycle.outputs.should-run == 'true'
+        run: |
+          set -o pipefail
+          npm ci 2>&1 | tee -a catalog-build.log
+      - name: Build catalog sources
+        id: build
+        if: steps.cycle.outputs.should-run == 'true'
+        env:
+          REFRESH_CYCLE: ${{ steps.cycle.outputs.cycle }}
+        run: |
+          set -o pipefail
+          node scripts/build-catalog.js 2>&1 | tee -a catalog-build.log
+          node scripts/refresh-cycle.js stamp-cycle --cycle "$REFRESH_CYCLE" 2>&1 | tee -a catalog-build.log
+      - name: Test refreshed catalog
+        id: tests
+        if: steps.cycle.outputs.should-run == 'true'
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee -a catalog-build.log
+      - name: Commit and open or update refresh PR
+        id: publish
+        if: steps.cycle.outputs.should-run == 'true' && env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REFRESH_CYCLE: ${{ steps.cycle.outputs.cycle }}
+        run: |
+          set -o pipefail
+          gh auth setup-git 2>&1 | tee -a catalog-build.log
+          node scripts/refresh-cycle.js publish --cycle "$REFRESH_CYCLE" 2>&1 | tee -a catalog-build.log
+      - name: Preserve refresh diagnostics
+        if: always() && (steps.cycle.outputs.should-run == 'true' || failure())
+        uses: actions/upload-artifact@v4
+        with:
+          name: fda-catalog-refresh-${{ steps.cycle.outputs.cycle }}-${{ github.run_attempt }}
+          path: |
+            agent-home/rx/catalog-diff.json
+            catalog-build.log
+          retention-days: 400
+      - name: Check final retry after failure
+        id: retry
+        if: failure() && env.DRY_RUN != 'true'
+        run: node scripts/refresh-cycle.js is-last-retry
+      - name: Report final retry failure
+        if: failure() && steps.retry.outputs.last-retry == 'true' && steps.app.outputs.token != '' && env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REFRESH_CYCLE: ${{ steps.cycle.outputs.cycle || inputs.cycle }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+        run: |
+          if [ ! -s catalog-build.log ]; then
+            echo 'Workflow failed before source diagnostics were available. See the linked run.' > catalog-build.log
+          fi
+          node scripts/refresh-cycle.js failure-issue --cycle "$REFRESH_CYCLE" --source "catalog sources (see error prefix); install=$INSTALL_OUTCOME build=$BUILD_OUTCOME tests=$TEST_OUTCOME publish=$PUBLISH_OUTCOME" --error-file catalog-build.log --run-url "$RUN_URL"
