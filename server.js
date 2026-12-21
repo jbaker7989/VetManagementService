@@ -20,7 +20,7 @@ import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
-import { assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
+import { assertPrescriberLinks, assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { createVeterinarianRoster } from "./lib/veterinarians.js";
 import { createClinicIdentity } from "./lib/clinicIdentity.js";
 import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
@@ -98,6 +98,9 @@ export function createApp({
   });
   const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests });
   if (identity.clinicId && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
+  // #48 startup: coordinator-authorized roster linkage and shared decision policy.
+  assertPrescriberLinks({ veterinarians, env });
+  approvals.configurePrescribers?.({ env, roster: veterinarians });
   const parseBody = express.json({ limit: MAX_UPLOAD_BYTES });
   const get = (route, permissions, ...handlers) => api.get(route, allowMachine(...permissions), ...handlers);
   const post = (route, permissions, ...handlers) => api.post(route, allowMachine(...permissions), parseBody, ...handlers);
@@ -541,6 +544,7 @@ export function createApp({
     if (!turnEvent) return unavailable(res);
     const run = await startTurnRun(res, "ui", turnEvent);
     if (!run) return unavailable(res);
+    audit.screenText({ text: req.body.question, sessionId: req.body.sessionId, ip: req.ip, source: "ui", actor: res.locals.actor });
     let result;
     try {
       const visit = res.locals.rxVisit;
@@ -612,9 +616,12 @@ export function createApp({
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
 
-  get("/actions", [], knownSession, (req, res) => sendPage(req, res, approvals.listForStaff(req.query.sessionId, sessions.isMachine), {
-    action: "approval_queue_read", target: { type: "approval_action" },
-  }));
+  get("/actions", [], knownSession, async (req, res) => {
+    const actions = await Promise.all(approvals.listForStaff(req.query.sessionId, sessions.isMachine).map(async (action) => ({
+      ...action, ...await approvals.prescriberStatus?.(action.id, actorFor(res)),
+    })));
+    return sendPage(req, res, actions, { action: "approval_queue_read", target: { type: "approval_action" } });
+  });
 
   for (const decision of ["approve", "reject"]) {
     post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
@@ -627,6 +634,13 @@ export function createApp({
       const review = {
         action: `approval_${decision}`, target: { type: "approval_action", id: req.params.id }, ...(runId ? { runId } : {}), metadata: { decision },
       };
+      if (decision === "approve") {
+        const permission = await approvals.prescriberStatus?.(req.params.id, actorFor(res));
+        if (permission?.canApprove === false) {
+          if (!await recordDenial(eventFor(res, { ...review, outcome: "denied", metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
+          return res.status(403).json({ error: permission.approvalMessage });
+        }
+      }
       // The staff decision is durable before it takes effect; an approved change's own
       // success event is written by the store transaction with the reviewer attached.
       const decided = await record(eventFor(res, { ...review, outcome: "success" }));
@@ -645,6 +659,11 @@ export function createApp({
         });
         if (found) await approvals.whenSettled?.(req.params.id);
       } catch (error) {
+        if (error?.code === "PRESCRIBER_REQUIRED") {
+          if (!await recordDenial(eventFor(res, { action: "approval_apply", target: review.target, outcome: "denied",
+            causationId: decided.eventId, metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
+          return res.status(403).json({ error: error.message });
+        }
         // The record changed after the proposal so the prescription can no longer be completed: say why.
         if (error?.code === "PRESCRIPTION_RECORD_INCOMPLETE") {
           await applyFailed("invalid_request");

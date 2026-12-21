@@ -691,3 +691,19 @@ body {
 .rx-caution strong { padding: .15rem .35rem; background: #edf2ee; border-radius: .25rem; }
 .rx-dose { font-weight: 600; }
 .rx-help, .rx-catalog { font-size: .85rem; color: #52625b; }
+.rx-controlled-badge {
+  display: inline-block;
+  padding: .25rem .5rem;
+  border: 1px solid #935c00;
+  border-radius: .3rem;
+  background: #fff3d6;
+  color: #654000;
+  font-weight: 600;
+}
+.rx-prescribe:disabled { opacity: .65; cursor: not-allowed; }
+
+.prescriber-requirement {
+  margin: .5rem 0;
+  font-weight: 600;
+  color: var(--ink);
+}

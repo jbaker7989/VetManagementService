@@ -24,7 +24,10 @@ async function rxFixture(t, { role = 'veterinarian', rxAgent, rxStatus, rxEnable
   const temp = await createTempStore({ patients, visits: [visit] });
   const provider = await startOidcProvider({ subject: 'oidc|vet-1' });
   const approvals = createApprovalGate({ store: temp.store, timeoutMs: 60000 });
-  const running = await serve(createApp({ dataStore: temp.store, approvals, rxStatus, rxEnablement,
+  // MA-06 requires the synthetic prescriber to be linked to its OIDC account.
+  const linkedRoster = [{ id: 'vet-001', name: visit.assignedVeterinarian, staffId: 'vet-1' }];
+  const veterinarians = { list: async () => linkedRoster, listSync: () => linkedRoster };
+  const running = await serve(createApp({ dataStore: temp.store, approvals, veterinarians, rxStatus, rxEnablement,
     rxAgent: rxAgent === undefined ? { consult: async () => ({ ok: true, conversationId: 'test', recommendation: {
       catalogAsOf: catalog.asOf, options: [{ ...option, dose: { kind: 'model-forged' }, tabletSuggestions: ['forged'] }, { ...option, cfr: '21 CFR 999.999' }], questions: [],
     } }) } : rxAgent,
