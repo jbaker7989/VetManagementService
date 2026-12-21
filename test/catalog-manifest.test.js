@@ -27,17 +27,33 @@ test("integration: withdrawn records stay addressable but are excluded from sear
   assert.deepEqual(result.rejected, [{ index: 0, cfr: drug.cfr, reason: "drug is withdrawn" }]);
   assert.equal(result.recommendation.catalogVersion, "2026-12");
 });
-test("migration: every bundled record has status/provenance and no invented raw inputs", async () => {
+test("catalog: every bundled record has status/provenance and honest source inputs", async () => {
   const catalog = createDrugCatalog();
-  assert.equal(catalog.catalogVersion, "2026-12");
-  assert.deepEqual(catalog.sourceAsOf, { ecfr: "2026-12-17" });
-  assert.equal(catalog.size, 589);
   const data = JSON.parse(await readFile(new URL("../agent-home/rx/fda-approved-drugs.json", import.meta.url), "utf8"));
   const manifest = JSON.parse(await readFile(new URL("../agent-home/rx/catalog-manifest.json", import.meta.url), "utf8"));
-  assert.deepEqual(manifest.sources.ecfr.inputs, []);
-  assert.match(manifest.sources.ecfr.note, /migrated/);
+  assert.match(catalog.catalogVersion, /^\d{4}-(0[1-9]|1[0-2])$/);
+  assert.equal(catalog.catalogVersion, manifest.catalogVersion);
+  assert.equal(catalog.size, data.drugs.length);
+  assert.ok(catalog.size >= 100);
+  assert.equal(catalog.sourceAsOf.ecfr, data.asOf);
+  for (const [name, source] of Object.entries(manifest.sources)) {
+    assert.equal(catalog.sourceAsOf[name], source.asOf);
+    assert.match(source.asOf, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(Array.isArray(source.inputs));
+    if (source.note?.includes("migrated")) {
+      assert.deepEqual(source.inputs, []);
+    } else {
+      assert.ok(source.inputs.length > 0, `${name} requires raw input provenance`);
+      assert.ok(Number.isFinite(Date.parse(source.fetchedAt)), `${name} requires a fetch timestamp`);
+      for (const input of source.inputs) assert.match(input.sha256, /^[a-f0-9]{64}$/);
+    }
+  }
   for (const drug of data.drugs) {
-    assert.equal(drug.status, "approved"); assert.equal(drug.withdrawal, null); assert.deepEqual(drug.sources, ["ecfr"]);
+    assert.ok(["approved", "withdrawn"].includes(drug.status));
+    if (drug.status === "approved") assert.equal(drug.withdrawal, null);
+    else assert.ok(drug.withdrawal);
+    assert.ok(drug.sources.length > 0);
+    for (const source of drug.sources) assert.ok(manifest.sources[source], `unknown source ${source}`);
   }
 });
 test("unit: published recommendation schema accepts a code-derived catalog version without requiring it from recordings", () => {

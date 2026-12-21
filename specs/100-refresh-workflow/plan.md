@@ -1,0 +1,5 @@
+# Implementation plan
+
+Pure helpers in lib/rx/refreshCycle.js own date/cycle validation, completion and failure payloads. scripts/refresh-cycle.js provides status, is-last-retry, stamp-cycle, publish and failure-issue entry points, using gh through argument arrays and main's manifest on disk. The generated manifest version is stamped with the cycle before testing; source asOf remains accurate even when the latest source date is in the prior month. GitHub writes require the App token supplied by the workflow. The YAML gates every expensive/write step on status and dry-run, captures build/test logs and always uploads diagnostics for attempted builds. No server code or source importers change.
+
+Checklist/analyze: unit date/idempotency tests, integration with real manifest files and mocked gh boundary, process entry-point tests with an executable fake gh and fixture catalog build; static workflow contract assertions; optional actionlint. A live App PR/CI and forced final-day issue require owner setup #101 and remain external verification.
