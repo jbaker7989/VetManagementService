@@ -39,8 +39,9 @@ test("catalog: every bundled record has status/provenance and honest source inpu
   for (const [name, source] of Object.entries(manifest.sources)) {
     assert.equal(catalog.sourceAsOf[name], source.asOf);
     if (source.status === "disabled") {
-      assert.equal(name, "greenBook");
-      assert.equal(source.reason, "source not verified (#97)");
+      assert.ok(["greenBook", "safetyNotices"].includes(name));
+      if (name === "greenBook") assert.equal(source.reason, "source not verified (#97)");
+      else assert.match(source.reason, /not rebuilt with live safety data/);
       assert.equal(source.asOf, undefined, "disabled sources must not invent an edition date");
       assert.equal(source.inputs, undefined, "disabled sources must not invent input provenance");
       continue;
@@ -58,6 +59,7 @@ test("catalog: every bundled record has status/provenance and honest source inpu
   }
   for (const drug of data.drugs) {
     assert.deepEqual(drug.applications, [], "bundled Green Book numbers remain unavailable until verified");
+    assert.deepEqual(drug.notices, [], "bundled notices remain empty until a reviewed live build");
     assert.ok(["approved", "withdrawn"].includes(drug.status));
     if (drug.status === "approved") assert.equal(drug.withdrawal, null);
     else assert.ok(drug.withdrawal);

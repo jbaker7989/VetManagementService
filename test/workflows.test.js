@@ -72,9 +72,9 @@ test("Story 4: CI triggers and required check names match the runbook", async ()
   assert.match(triggers, /^  pull_request:\n    branches: \[main\]/m);
   assert.match(triggers, /^  workflow_call:/m);
   assert.doesNotMatch(triggers, /^  push:/m);
-  assert.deepEqual(jobNames(ci).sort(), ["docker", "eval", "test"]);
+  assert.deepEqual(jobNames(ci).sort(), ["audit", "docker", "eval", "test"]);
   const runbook = await readFile(path.join(root, "docs/devops/production-runbook.md"), "utf8");
-  const required = runbook.match(/selecting \*\*`([^`]+)`\*\*, \*\*`([^`]+)`\*\* and \*\*`([^`]+)`\*\*/);
+  const required = runbook.match(/selecting \*\*`([^`]+)`\*\*, \*\*`([^`]+)`\*\*, \*\*`([^`]+)`\*\* and \*\*`([^`]+)`\*\*/);
   assert.ok(required, "runbook must name the required branch protection checks");
   assert.deepEqual(required.slice(1).sort(), jobNames(ci).sort());
 });
@@ -311,4 +311,29 @@ test("Deploy runs the prescription smoke test after the health check: full on st
     assert.match(await call(), /smoke-prescription\.js --config-only\n$/, `${environment} never writes a synthetic prescription`);
   }
   assert.notEqual(run("staging", { DOCKER_EXIT: "1" }).status, 0, "a failing smoke test fails the step");
+});
+
+test('70: CI audit job runs Node 24 production gate', () => {
+  const audit = section(workflows.ci, 'audit', 2);
+  assert.match(audit, /node-version: 24/);
+  assert.match(audit, /run: npm ci/);
+  assert.match(audit, /run: node scripts\/audit-gate.js/);
+  assert.match(audit, /timeout-minutes:/);
+});
+test('70: weekly audit reports failures with least privilege and serialized issue updates', async () => {
+  const source = await readFile(path.join(workflowDir, 'security-audit.yml'), 'utf8');
+  assert.match(source, /schedule:\n\s+- cron:/);
+  assert.match(source, /workflow_dispatch:/);
+  assert.match(source, /issues: write/);
+  assert.match(source, /contents: read/);
+  assert.match(source, /cancel-in-progress: false/);
+  assert.match(source, /ref: main/);
+  assert.match(source, /if: failure\(\) && steps\.audit\.outcome == 'failure'/);
+  assert.match(source, /reportAuditFailure/);
+});
+test('70: Dependabot weekly npm and Actions security update groups', async () => {
+  const source = await readFile(path.join(root, '.github/dependabot.yml'), 'utf8');
+  for (const ecosystem of ['npm', 'github-actions']) assert.ok(source.includes(`package-ecosystem: "${ecosystem}"`));
+  assert.equal([...source.matchAll(/interval: "weekly"/g)].length, 2);
+  assert.equal([...source.matchAll(/applies-to: security-updates/g)].length, 2);
 });

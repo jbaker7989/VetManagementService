@@ -30,6 +30,10 @@
   "greenBook": {
    "status": "disabled",
    "reason": "source not verified (#97)"
+  },
+  "safetyNotices": {
+   "status": "disabled",
+   "reason": "Bundled catalog not rebuilt with live safety data; run a reviewed refresh (#99)"
   }
  }
 }

@@ -1,0 +1,230 @@
+<ROOT><HD SOURCE="HD1">I. Approval of Applications</HD>
+                <P>
+                    FDA is amending the animal drug regulations to reflect approval actions for NADAs, ANADAs, and CNADAs during January, February, and March 2026, as listed in table 1. Documentation of environmental review required under the National Environmental Policy Act, summaries of the basis of approval under the Freedom of Information Act (FOIA summaries), and marketing exclusivity and patent information are available at Animal Drugs @FDA: 
+                    <E T="03">https://animaldrugsatfda.fda.gov/adafda/views/#/search.</E>
+                </P>
+                <GPOTABLE COLS="6" OPTS="L2,nj,p7,7/8,i1" CDEF="xs80,8,r50,r50,r50,12">
+                    <TTITLE>Table 1—Original, Conditional, and Supplemental Applications Approved During January, February, and March 2026</TTITLE>
+                    <BOXHD>
+                        <CHED H="1">Date of approval</CHED>
+                        <CHED H="1">Application No.</CHED>
+                        <CHED H="1">
+                            Sponsor
+                            <LI>
+                                (drug labeler code 
+                                <SU>1</SU>
+                                )
+                            </LI>
+                        </CHED>
+                        <CHED H="1">Product name</CHED>
+                        <CHED H="1">Effect of the action</CHED>
+                        <CHED H="1">
+                            21 CFR 
+                            <LI>sections</LI>
+                        </CHED>
+                    </BOXHD>
+                    <ROW>
+                        <ENT I="01">December 4, 2025</ENT>
+                        <ENT>141-167</ENT>
+                        <ENT>Intervet, Inc. (000061)</ENT>
+                        <ENT>EXZOLT CATTLE-CA (fluralaner topical solution)</ENT>
+                        <ENT>Conditional approval</ENT>
+                        <ENT>
+                            516.900
+                            <LI>556.290(b)(2)</LI>
+                        </ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 9, 2026</ENT>
+                        <ENT>200-828</ENT>
+                        <ENT>Parnell Technologies Pty. Ltd. (068504)</ENT>
+                        <ENT>nixiFLOR (florfenicol and flunixin meglumine) injectable solution</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-299</ENT>
+                        <ENT>522.956</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 9, 2026</ENT>
+                        <ENT>141-615</ENT>
+                        <ENT>Pegasus Laboratories, Inc. (055246)</ENT>
+                        <ENT>
+                            KBROVET
+                            <LI>(potassium bromide chewable tablets)</LI>
+                        </ENT>
+                        <ENT>Original approval</ENT>
+                        <ENT>
+                            516.1858
+                            <LI>520.1858</LI>
+                        </ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 12, 2026</ENT>
+                        <ENT>200-833</ENT>
+                        <ENT>Felix Pharmaceuticals Pvt. Ltd. (086101)</ENT>
+                        <ENT>Maropitant Citrate Chewable Tablets</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-262</ENT>
+                        <ENT>520.1315</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 13, 2026</ENT>
+                        <ENT>200-831</ENT>
+                        <ENT>Norbrook Laboratories Ltd.</ENT>
+                        <ENT>Defendazole (fenbendazole)</ENT>
+                        <ENT>Original approval as a generic copy of RLNAD NADA 128-620</ENT>
+                        <ENT>520.905a</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 13, 2026</ENT>
+                        <ENT>141-518</ENT>
+                        <ENT>Intervet, Inc. (000061)</ENT>
+                        <ENT>BRAVECTO PLUS (fluralaner and moxidectin topical solution)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>524.1001</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 15, 2026</ENT>
+                        <ENT>141-575</ENT>
+                        <ENT>Boehringer Ingelheim Animal Health USA, Inc. (000010)</ENT>
+                        <ENT>VETMEDIN Solution (pimobendan oral solution)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>520.1782</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 20, 2026</ENT>
+                        <ENT>141-554</ENT>
+                        <ENT>Boehringer Ingelheim Animal Health USA, Inc. (000010)</ENT>
+                        <ENT>NEXGARD PLUS (afoxolaner, moxidectin, and pyrantel chewable tablets)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>520.35</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 29, 2026</ENT>
+                        <ENT>200-761</ENT>
+                        <ENT>Cronus Pharma Specialities India Private Ltd. (069043)</ENT>
+                        <ENT>Cronoquin Tablets (marbofloxacin tablets)</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-151</ENT>
+                        <ENT>520.1310</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">January 30, 2026</ENT>
+                        <ENT>200-830</ENT>
+                        <ENT>Parnell Technologies Pty. Ltd. (068504)</ENT>
+                        <ENT>Sevoflurane (sevoflurane)</ENT>
+                        <ENT>Original approval as a generic copy NADA 141-103</ENT>
+                        <ENT>529.2110</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 6, 2026</ENT>
+                        <ENT>200-838</ENT>
+                        <ENT>Felix Pharmaceuticals Pvt. Ltd. (086101)</ENT>
+                        <ENT>Atipamezole Hydrochloride Injection (atipamezole hydrochloride) sterile injectable solution</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-033</ENT>
+                        <ENT>522.147</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 23, 2026</ENT>
+                        <ENT>200-822</ENT>
+                        <ENT>Baxter Healthcare Corporation (010019)</ENT>
+                        <ENT>ANIRANE (isoflurane)</ENT>
+                        <ENT>Original approval as a generic copy of NADA 135-773</ENT>
+                        <ENT>529.1186</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 23, 2026</ENT>
+                        <ENT>200-841</ENT>
+                        <ENT>Felix Pharmaceuticals Pvt. Ltd. (086101)</ENT>
+                        <ENT>Firocoxib Tablets for Horses (firocoxib)</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-458</ENT>
+                        <ENT>520.928</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">March 9, 2026</ENT>
+                        <ENT>200-804</ENT>
+                        <ENT>Cronus Pharma Specialities India Private Ltd. (069043)</ENT>
+                        <ENT>Robenacoxib Injection (robenacoxib) Injectable Solution</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-443</ENT>
+                        <ENT>522.2075</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">March 10, 2026</ENT>
+                        <ENT>095-735</ENT>
+                        <ENT>Elanco, US Inc, (058198)</ENT>
+                        <ENT>Rumensin 113 (monensin Type A medicated article)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>558.355</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">March 16, 2026</ENT>
+                        <ENT>141-599</ENT>
+                        <ENT>Intervet, Inc. (000061)</ENT>
+                        <ENT>BRAVECTO QUANTUM (fluralaner for extended-release injectable suspension)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>522.998</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">March 23, 2026</ENT>
+                        <ENT>141-616</ENT>
+                        <ENT>Zoetis (054771)</ENT>
+                        <ENT>DECTOMAX -CA1 (doramectin injection)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>516.570</ENT>
+                    </ROW>
+                    <TNOTE>
+                        <SU>1</SU>
+                         See 21 CFR 510.600(c) for sponsor addresses.
+                    </TNOTE>
+                </GPOTABLE>
+                <PRTPAGE P="41558"/>
+                <HD SOURCE="HD1">II. Withdrawal of Approval of Applications</HD>
+                <P>Dechra, Ltd., Snaygill Industrial Estate, Keighley Rd., Skipton, North Yorkshire, BD23 2RW, United Kingdom (drug labeler code 043264), requested that FDA withdraw approval of two NADAs listed in table 2 because these products are no longer marketed. Med-Pharmex, Inc., 2727 Thompson Creek Rd., Pomona, CA 91767-1861 (drug labeler code 054925), requested that FDA withdraw approval of four ANADAs listed in table 2 because these products are no longer marketed. As provided in the regulatory text of this document, the animal drug regulations are amended to reflect these actions.</P>
+                <GPOTABLE COLS="4" OPTS="L2,nj,p7,7/8,i1" CDEF="xs80,12,r100,12">
+                    <TTITLE>Table 2—Applications for Which Approval Was Voluntarily Withdrawn During January, February, and March 2026</TTITLE>
+                    <BOXHD>
+                        <CHED H="1">
+                            Date of withdrawal of
+                            <LI>approval</LI>
+                        </CHED>
+                        <CHED H="1">Application No.</CHED>
+                        <CHED H="1">Product name</CHED>
+                        <CHED H="1">
+                            21 CFR 
+                            <LI>section</LI>
+                        </CHED>
+                    </BOXHD>
+                    <ROW>
+                        <ENT I="01">February 27, 2026</ENT>
+                        <ENT>047-955</ENT>
+                        <ENT>ROMPUN 20 mg/mL</ENT>
+                        <ENT>522.2662</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 27, 2026</ENT>
+                        <ENT>200-408</ENT>
+                        <ENT>Butorphanol Tartrate Injection 2 mg/mL</ENT>
+                        <ENT>522.246</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 27, 2026</ENT>
+                        <ENT>200-183</ENT>
+                        <ENT>Vet Beta-Gen (gentamicin sulfate, betamethasone valerate)</ENT>
+                        <ENT>524.1044b</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 27, 2026</ENT>
+                        <ENT>200-188</ENT>
+                        <ENT>Betagen Topical Spray (gentamicin sulfate, betamethasone valerate)</ENT>
+                        <ENT>524.1044f</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 27, 2026</ENT>
+                        <ENT>200-196</ENT>
+                        <ENT>Miconosol (miconazole nitrate lotion/spray 1%)</ENT>
+                        <ENT>524.1443</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">February 27, 2026</ENT>
+                        <ENT>200-229</ENT>
+                        <ENT>TRI-OCTIC Ointment (gentamicin sulfate, betamethasone valerate, clotrimazole)</ENT>
+                        <ENT>524.1044g</ENT>
+                    </ROW>
+                </GPOTABLE>
+                </ROOT>

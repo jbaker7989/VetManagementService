@@ -1,5 +1,93 @@
 # Scheduled FDA catalog refresh
 
+## Safety notices (#99)
+
+The 2026-12-22 source spike verified the public
+[Federal Register API](https://www.federalregister.gov/developers/documentation/api/v1).
+The base endpoint is `https://www.federalregister.gov/api/v1/documents.json`.
+All queries use `conditions[agencies][]=food-and-drug-administration`,
+`conditions[publication_date][gte]=<previous safetyNotices.asOf>`,
+`conditions[publication_date][lte]=<build UTC date>`, `order=oldest`, and
+`per_page=1000`. The first run starts three calendar years earlier. The lower
+bound is inclusive; overlap is deduplicated by document number. Terms are three
+separate `conditions[term]` queries:
+
+- `"withdrawal of approval" "new animal drug"`
+- `"animal drug" "safety communication"`
+- `"animal drug" recall`
+
+The withdrawal query without date bounds returned 194 documents; adding
+`conditions[type][]=NOTICE` returned 55. Production intentionally includes
+rules too: many withdrawals appear in quarterly rules. In the first-run window
+2023-12-22 through 2026-12-22, the withdrawal query returned 14 hits. One is an
+administrative medical-gas regulation, excluded by title classification. The
+safety query returned zero. The recall query returned administrative results
+but no classified animal-drug recall notices. Final live importer smoke:
+13 retained withdrawal records, 3 unparseable/review records, 23 hashed inputs.
+No live catalog was published during this spike.
+
+Requested `fields[]`: `document_number`, `title`, `publication_date`, `type`,
+`cfr_references`, `abstract`, `full_text_xml_url`, `html_url`. API dates are ISO
+calendar dates; CFR references are arrays; summaries copy the abstract exactly.
+The importer follows every `next_page_url` and verifies counts/page totals.
+The API omits `next_page_url` on the final page; zero-hit responses can contain
+only `description` and `count`. HTTP errors, incomplete pagination, malformed
+JSON/schema/XML, missing fixture pages or failed XML downloads stop publication.
+Only HTTPS Federal Register URLs are followed, with redirects refused.
+
+Application numbers appear as `NADA 141-389` in narrative text (2024-24106),
+or bare `047-955`, `200-408`, etc. in withdrawal tables (2026-13716). Mixed rules
+also contain **approved** application numbers, so only their explicit
+“Withdrawal(s) of Approval” section is parsed. CFR references never cause a
+withdrawal. Applications absent from the catalog, partial matches and empty
+application lists remain in `diff.notices.unmatched`, with CFR references.
+New unmatched withdrawals create `kind: "unmatched-withdrawal"` disagreements.
+Partial withdrawals, corrections and a withdrawal title without a withdrawal
+section are retained without applying application matches, counted unparseable
+(threshold zero), and held by the existing auto-merge gates for human review.
+Examples found live: corrections 2025-18217 and 2026-11104; title-only 2026-07500.
+Proposals to withdraw are safety communications, not completed withdrawals.
+
+The [CVM safety page](https://www.fda.gov/animal-veterinary/safety-health),
+[product safety information](https://www.fda.gov/animal-veterinary/safety-health/product-safety-information)
+and [recalls and withdrawals](https://www.fda.gov/animal-veterinary/safety-health/recalls-withdrawals)
+returned HTTP 200 HTML. No structured notice export was verified from these
+pages; they are not scraped or imported. The attempted withdrawn-approval URL
+`https://www.fda.gov/animal-veterinary/safety-health/withdrawal-approval-new-animal-drug-applications`
+returned 404. [openFDA's API index](https://open.fda.gov/apis/) exposes animal
+adverse events, not an animal recall/enforcement endpoint; the probe
+`https://api.fda.gov/animalandveterinary/enforcement.json?limit=1` returned
+`Cannot GET`. These unverified sources are omitted. Consequently this importer
+does **not** claim complete coverage of CVM web-only communications or recalls.
+Adding a verified government structured source and real safety/recall fixtures
+remains a future source-integration step; normalized attachment logic supports
+both kinds now and uses explicitly synthetic unit cases.
+
+Live full builds run safety imports automatically. For a fully offline check:
+
+```sh
+node scripts/build-catalog.js --from <ecfr-fixtures> --as-of 2026-12-22 --notices-from test/fixtures/safety-notices --out <temporary-directory>
+node scripts/importers/safety-notices.js --from test/fixtures/safety-notices --as-of 2026-12-22
+```
+
+Fixture directories supply a trimmed aggregate `page-1.json`, any following
+`page-N.json`, and `<document_number>.xml`. The live importer queries all three
+terms; the fixture aggregate exercises the same parser/application path without
+network access. `sources.safetyNotices` records asOf, since, query URL(s), input
+SHA-256 hashes and recordCount. `diff.importers.safetyNotices` records status,
+records, unparseable and unparseableThreshold. Offline builds without fixtures
+and DEA-only builds retain prior safety state/provenance and report the importer
+disabled, which holds auto-merge for review. Earlier matched notices and
+withdrawals survive incremental rebuilds; unresolved notices stay in the diff.
+`catalogVersion` and `previousCatalogVersion` are emitted on every build.
+
+The shipped catalog only gains empty `notices` arrays and an explicit disabled
+safety-source manifest entry. Owner review of a live refresh is still required
+before publishing real notices, particularly while Green Book application
+matching is disabled. The tools return notices; the Rx brain requires relevant
+notice cautions and allows `source: "label"` only for exact summary excerpts
+(validator acceptance is shared contract K1, implemented by #83).
+
 The FDA catalog refresh workflow runs on main at 06:00 America/New_York on January 1–8 (11:00 UTC) and July 1–8 (10:00 UTC). Days 2–8 retry the same cycle. Scheduled Actions can be delayed by GitHub. A cycle completes when main's catalog-manifest.json has that catalogVersion or a newer one, or an open PR targets main from catalog/refresh-YYYY-MM. One concurrency group serializes runs; completed cycles skip installation, building and publishing.
 
 The workflow builds with Node 24, stamps the manifest catalogVersion with the refresh cycle, runs npm test, and commits catalog outputs and labels under agent-home/rx to the cycle branch. Source asOf dates remain the actual FDA publication dates, which can be in the prior month; the cycle version ensures a merged PR still suppresses retries. The PR body is catalog-diff.md and its title lists source asOf dates. It publishes even when drug content is unchanged. The clinic server makes no outbound requests. Diff JSON and build/test logs are uploaded with 400-day retention; configure the repository/organization artifact retention limit to permit 400 days (GitHub's allowed maximum depends on repository visibility and policy).
@@ -119,10 +207,13 @@ gh api --method PATCH repos/jbaker7989/VetManagementService -F allow_auto_merge=
 ```
 
 Save the following JSON as `catalog-main-ruleset.json`. The check names are the
-actual pull-request jobs in `ci.yml`: `test`, `eval`, `docker`. GitHub check
+actual pull-request jobs in `ci.yml`: `test`, `eval`, `docker`, `audit`. GitHub check
 contexts use job names, not the workflow display prefix (`CI /`). There is no
-browser job in the current workflow. Keep this list and
-`REQUIRED_CATALOG_CHECKS` in `lib/rx/refreshCycle.js` aligned with CI job changes.
+browser job in the current workflow. `REQUIRED_CATALOG_CHECKS` in
+`lib/rx/refreshCycle.js` continues to verify the original minimum setup checks
+(`test`, `eval`, `docker`). The owner must also require `audit`: a new high or
+critical dependency advisory then holds refresh PRs as well. See
+[dependency audit triage](dependency-audit.md).
 
 ```json
 {
@@ -142,7 +233,7 @@ browser job in the current workflow. Keep this list and
     { "type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": true,
       "required_status_checks": [
-        { "context": "test" }, { "context": "eval" }, { "context": "docker" }
+        { "context": "test" }, { "context": "eval" }, { "context": "docker" }, { "context": "audit" }
       ]
     } }
   ]
