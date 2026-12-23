@@ -15,6 +15,18 @@ permissions:
   contents: read
 
 jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/audit-gate.js
+
   eval:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -44,10 +56,10 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if git diff --name-only "$BASE_SHA...$HEAD_SHA" -- lib/agentSession.js lib/tools.js lib/schema.js agent-home/brain/ | grep -q .; then
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" -- lib/agentSession.js lib/tools.js lib/schema.js agent-home/brain/ | grep . > /dev/null; then
             echo 'agent=true' >> "$GITHUB_OUTPUT"
           fi
-          if git diff --name-only "$BASE_SHA...$HEAD_SHA" -- lib/rx/ lib/rxAgent.js agent-home/agents/rx-recommendation/ eval/rx/ | grep -q .; then
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" -- lib/rx/ lib/rxAgent.js agent-home/agents/rx-recommendation/ eval/rx/ | grep . > /dev/null; then
             echo 'rx=true' >> "$GITHUB_OUTPUT"
           fi
       # GitHub disallows secrets in an if expression; expose presence through job env.

@@ -1,0 +1,191 @@
+[
+  {
+    "id": "GHSA-22jm-h49p-29qw",
+    "package": "@modelcontextprotocol/sdk",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-46jr-4wx8-v453",
+    "package": "@modelcontextprotocol/sdk",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-6qxp-vccf-f47h",
+    "package": "@modelcontextprotocol/sdk",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-f897-62hf-6gxq",
+    "package": "@modelcontextprotocol/sdk",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-27r3-jxmh-p828",
+    "package": "body-parser",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-6j4f-fj2g-mc7p",
+    "package": "brace-expansion",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-qhr7-859c-m2p7",
+    "package": "brace-expansion",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-ghv9-86vm-4v8m",
+    "package": "cross-spawn",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-m6qr-m48x-3xhh",
+    "package": "cross-spawn",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-w3gc-668g-rf8f",
+    "package": "cross-spawn",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-58mr-gqgx-xq4g",
+    "package": "fast-uri",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-qw65-cvwx-89v3",
+    "package": "fast-uri",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-jqcg-44mw-7w3h",
+    "package": "proxy-addr",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-2m5v-pch6-74hx",
+    "package": "undici",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-4w7w-5xrc-9h26",
+    "package": "undici",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-qrxm-fqhp-jwvm",
+    "package": "undici",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-rfgv-xxqx-mfg5",
+    "package": "undici",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-w293-vg96-wgc3",
+    "package": "undici",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-xjj6-f33q-929c",
+    "package": "undici",
+    "reason": "Existing production advisory; pending pi-coding-agent upgrade (#68).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/68"
+  },
+  {
+    "id": "GHSA-37g9-w4hg-h9qr",
+    "package": "ws",
+    "reason": "Existing production advisory; pending non-breaking dependency fixes (#67).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/67"
+  },
+  {
+    "id": "GHSA-mrhx-c7xc-m3w5",
+    "package": "zod",
+    "reason": "Existing production advisory; pending zod major upgrade (#69).",
+    "owner": "repository owner",
+    "added": "2026-12-22",
+    "expires": "2027-02-20",
+    "issue": "https://github.com/jbaker7989/VetManagementService/issues/69"
+  }
+]
