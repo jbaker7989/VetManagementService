@@ -36,7 +36,7 @@ test("integration: a successful build publishes catalog, provenance and both dif
   const read = async (f) => JSON.parse(await readFile(path.join(outputDir, f), "utf8"));
   assert.equal((await read(files[1])).catalogVersion, "2026-12");
   assert.equal((await read(files[1])).sources.ecfr.recordCount, 1);
-  assert.deepEqual((await read(files[0])).drugs[0], { ...drug, deaSchedule: null, status: "approved", withdrawal: null, sources: ["ecfr"] });
+  assert.deepEqual((await read(files[0])).drugs[0], { ...drug, applications: [], deaSchedule: null, status: "approved", withdrawal: null, sources: ["ecfr"] });
   assert.deepEqual((await read(files[2])).added, [drug.cfr]);
   assert.match(await readFile(path.join(outputDir, files[3]), "utf8"), /520.1/);
 });

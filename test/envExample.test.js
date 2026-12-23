@@ -27,7 +27,8 @@ test("Story 7: .env.example documents every runtime env variable used by app, li
   // GitHub Actions supplies this runner output file; it is not local app configuration.
   referenced.delete("GITHUB_OUTPUT");
   const example = await readFile(path.join(root, ".env.example"), "utf8");
-  const documented = new Set([...example.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]));
+  // Explicit opt-ins may be documented as commented assignments to stay disabled.
+  const documented = new Set([...example.matchAll(/^(?:#\s*)?([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]));
   assert.deepEqual([...referenced].filter((name) => !documented.has(name)).sort(), []);
 });
 
