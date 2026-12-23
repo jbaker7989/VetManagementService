@@ -6,6 +6,8 @@ import { randomUUID, createHash } from "node:crypto";
 import { importFdaDrugs } from "./import-fda-drugs.js";
 import { diffCatalogs, renderCatalogDiff } from "../lib/rx/catalogDiff.js";
 import { parseDeaSchedules, annotateDea } from "../lib/rx/dea.js";
+import { importGreenBook } from "./importers/green-book.js";
+import { parseLabelerCodes, crossCheckGreenBook } from "../lib/rx/greenBook.js";
 
 const DEFAULT_OUTPUT = fileURLToPath(new URL("../agent-home/rx/", import.meta.url));
 const json = (value) => JSON.stringify(value, null, 1) + "\n";
@@ -18,6 +20,10 @@ async function optionalRead(file) {
 // previously published files. This is not a cross-file transaction for concurrent readers/crashes.
 export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now = () => new Date(),
   sources, dea = {}, deaOnly = false,
+  greenBook = process.env.GREEN_BOOK_SOURCE ? {
+    source: process.env.GREEN_BOOK_SOURCE, asOf: process.env.GREEN_BOOK_AS_OF,
+  } : null,
+  report = console.log,
   writeStaged = fs.writeFile,
 } = {}) {
   const fetchDea = !sources && !from && !deaOnly && !dea.xml && !dea.from;
@@ -48,6 +54,43 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
     });
   }
   let catalog = { ...results[0].catalog, drugCount: merged.size, drugs: [...merged.values()] };
+  const oldBytes = await optionalRead(path.join(outputDir, "fda-approved-drugs.json"));
+  const previousCatalog = oldBytes ? JSON.parse(oldBytes.toString("utf8")) : { drugs: [] };
+  let greenBookProvenance = { status: "disabled", reason: "source not verified (#97)" };
+  let crossCheck = { unmatchedGreenBook: [], unmatchedCfr: [] }, sourceDisagreements = [];
+  let greenBookCounts = { ...greenBookProvenance };
+  if (greenBook) {
+    try {
+      const previousBytes = await optionalRead(path.join(outputDir, "catalog-manifest.json"));
+      const previousManifest = previousBytes ? JSON.parse(previousBytes) : null;
+      const previousCount = previousManifest?.sources?.greenBook?.recordCount ?? 0;
+      const sourceLocation = greenBook.source;
+      const sourceOptions = sourceLocation ? (/^https?:\/\//i.test(sourceLocation) ? { url: sourceLocation } : { from: sourceLocation }) : {};
+      const imported = await importGreenBook({ ...sourceOptions, ...greenBook, previousCount, now });
+      let labelerRaw = greenBook.labelersXml, labelerUrl = null;
+      const labelersFrom = greenBook.labelersFrom ?? (from ? path.join(from, "part510.xml") : null);
+      if (labelerRaw === undefined && labelersFrom) labelerRaw = await fs.readFile(labelersFrom, "utf8");
+      if (labelerRaw === undefined) {
+        labelerUrl = `https://www.ecfr.gov/api/versioner/v1/full/${catalog.asOf}/title-21.xml?part=510&section=510.600`;
+        const response = await fetch(labelerUrl, { signal: AbortSignal.timeout(60_000) });
+        if (!response.ok) throw Error(`510.600 download failed: HTTP ${response.status}`);
+        labelerRaw = await response.text();
+      }
+      const priorDiffBytes = await optionalRead(path.join(outputDir, "catalog-diff.json"));
+      const checked = crossCheckGreenBook(catalog, imported.records, { labelers: parseLabelerCodes(labelerRaw), previousCatalog,
+        previousCrossCheck: priorDiffBytes ? JSON.parse(priorDiffBytes).crossCheck : {} });
+      catalog = checked.catalog;
+      ({ crossCheck, sourceDisagreements } = checked);
+      greenBookCounts = { status: "ok", records: imported.records.length, matched: checked.matched, unmatched: checked.unmatched,
+        unparseable: imported.unparseable, unparseableThreshold: imported.unparseableThreshold };
+      greenBookProvenance = { ...imported.provenance, labelers: { asOf: catalog.asOf, url: labelerUrl,
+        inputs: [{ name: "510.600.xml", sha256: createHash("sha256").update(labelerRaw).digest("hex") }] } };
+      report(`Green Book match rate: ${checked.matched}/${imported.records.length} (${(checked.matched / imported.records.length * 100).toFixed(2)}%); unmatched ${checked.unmatched}`);
+    } catch (error) { throw new Error(`greenBook: ${error.message}`, { cause: error }); }
+  } else {
+    catalog = { ...catalog, drugs: catalog.drugs.map((drug) => ({ ...drug, applications: [] })) };
+    report("Green Book cross-check disabled: source not verified (#97)");
+  }
   let deaProvenance;
   try {
     const asOf = dea.asOf ?? (fetchDea ? catalog.asOf : "2026-12-17");
@@ -71,9 +114,10 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
   } catch (error) { throw new Error(`dea: ${error.message}`, { cause: error }); }
   const catalogVersion = catalog.asOf.slice(0, 7);
   const manifest = { schemaVersion: 1, catalogVersion, builtAt: now().toISOString(),
-    sources: { ...(existingManifest?.sources ?? {}), ...Object.fromEntries(results.map(({ name, provenance, catalog }) => [name, { ...provenance, recordCount: catalog.drugs.length }])), dea: deaProvenance } };
-  const oldBytes = await optionalRead(path.join(outputDir, "fda-approved-drugs.json"));
-  const diff = diffCatalogs(oldBytes ? JSON.parse(oldBytes.toString("utf8")) : { drugs: [] }, catalog);
+    sources: { ...(existingManifest?.sources ?? {}), ...Object.fromEntries(results.map(({ name, provenance, catalog }) => [name, { ...provenance, recordCount: catalog.drugs.length }])), dea: deaProvenance, greenBook: greenBookProvenance } };
+  const diff = { ...diffCatalogs(previousCatalog, catalog), sourceDisagreements, crossCheck,
+    importers: { greenBook: greenBookCounts,
+      ecfr: results.find((source) => source.name === "ecfr")?.importer ?? { status: "unknown", reason: "raw eCFR XML not retained" } } };
   const outputs = { "fda-approved-drugs.json": json(catalog), "catalog-manifest.json": json(manifest),
     "catalog-diff.json": json(diff), "catalog-diff.md": renderCatalogDiff(diff) };
   await fs.mkdir(outputDir, { recursive: true });
@@ -104,15 +148,21 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
 
 export async function buildCatalogCli(args = process.argv.slice(2)) {
   const options = {};
-  const flags = { "--date": "date", "--as-of": "date", "--from": "from", "--out": "outputDir", "--dea-from": "deaFrom" };
+  const flags = { "--date": "date", "--as-of": "date", "--from": "from", "--out": "outputDir", "--dea-from": "deaFrom",
+    "--green-book": "greenBookSource", "--green-book-as-of": "greenBookAsOf", "--labelers-from": "labelersFrom" };
   for (let index = 0; index < args.length;) {
     if (args[index] === "--dea-only") { options.deaOnly = true; index++; continue; }
     const flag = args[index], value = args[index + 1];
-    if (!flags[flag] || !value || value.startsWith("--")) throw Error("Usage: build-catalog.js [--date YYYY-MM-DD] [--from dir --as-of YYYY-MM-DD] [--dea-only] [--dea-from xml --date YYYY-MM-DD] [--out dir]");
+    if (!flags[flag] || !value || value.startsWith("--")) throw Error("Usage: build-catalog.js [--date YYYY-MM-DD] [--from dir --as-of YYYY-MM-DD] [--dea-only] [--dea-from xml] [--green-book file.csv|https://FDA.gov/... --green-book-as-of YYYY-MM-DD --labelers-from xml] [--out dir]");
     options[flags[flag]] = value;
     index += 2;
   }
   if (options.deaFrom) { options.dea = { from: options.deaFrom, asOf: options.date }; delete options.deaFrom; }
+  if (options.greenBookSource || options.greenBookAsOf || options.labelersFrom) {
+    options.greenBook = { source: options.greenBookSource ?? process.env.GREEN_BOOK_SOURCE,
+      asOf: options.greenBookAsOf ?? process.env.GREEN_BOOK_AS_OF, labelersFrom: options.labelersFrom };
+    delete options.greenBookSource; delete options.greenBookAsOf; delete options.labelersFrom;
+  }
   const result = await buildCatalog(options);
   console.log(`Built ${result.catalog.drugCount} drug sections; catalog ${result.manifest.catalogVersion}`);
   return result;

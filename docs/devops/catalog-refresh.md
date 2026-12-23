@@ -17,3 +17,54 @@ For local fixture checks, use `node scripts/build-catalog.js --from <fixture-dir
 ## Failure handling
 
 Earlier failures remain red in Actions. On January/July 8 in Eastern time, a failed non-dry run searches all issues for the exact title FDA catalog refresh YYYY-MM failed, then creates a P1 issue or comments on the matching issue (including a closed one). The body contains source/stage, the tail of the build/test error log and the run URL. Concurrency prevents simultaneous duplicate creation. A missing/invalid App token cannot file an issue; inspect Actions and repair #101 configuration. Live final-day failure reporting and App-triggered CI require owner verification; local tests fake the gh boundary and never write to GitHub.
+
+## Green Book source
+
+Spike checked 2026-12-22 for #97. FDA's [Green Book overview](https://www.fda.gov/animal-veterinary/products/approved-animal-drug-products-green-book) states that the entire book is updated monthly and links to [Animal Drugs @ FDA](https://animaldrugsatfda.fda.gov/adafda/views/). The indexed FDA landing page advertises Excel exports for sections 1.1 (trade names and sponsors, ordered by trade name), 1.2 (ordered by application number), 2 (active ingredients), and 6 (voluntary withdrawals), alongside the other reports. These are evidence of machine-readable exports, but not yet a verified downloadable edition or schema.
+
+Direct HTTPS and HTTP requests from this workspace to Animal Drugs @ FDA returned `curl: (56) Recv failure: Connection reset by peer`. The web reader returned only the JavaScript application shell; it did not expose export URLs. The coordinator independently confirmed `ERR_CONNECTION_RESET` with Chrome. No edition was downloaded, so no edition date, record count, source hash, or fixture provenance is asserted. Exact export fields, cross-report join keys, species coverage, current file format, and source-specific reuse terms remain unverified. Coordinator decision `msg_73d1616ac99a` authorized a provisional CSV importer with synthetic fixtures and the source disabled by default. No scraper was introduced.
+
+### Provisional CSV interface and explicit opt-in
+
+The importer accepts UTF-8 CSV only (including BOM, CRLF, quoted commas, escaped quotes and multiline fields). XLS/XLSX is rejected; there is no spreadsheet dependency. The following **expected** header map is deliberately strict and has **not** been verified against an actual FDA export. Every listed header except `CFR` is required; unknown/duplicate headers, missing columns, malformed rows and unknown application types/statuses reject the whole import. No header aliases or guessed positions are accepted.
+
+| CSV column | Parsed field | Expected values |
+| --- | --- | --- |
+| Application Number | applicationNumber | Six digits with hyphen: `141-123` |
+| Application Type | type | `NADA`, `ANADA`, `CNADA` |
+| Trade Name | tradeName | Nonempty product name |
+| Active Ingredients | ingredients | Nonempty exact ingredient names, separated with `;` |
+| Sponsor | sponsor | Nonempty sponsor name |
+| Species | species | Species names separated with `;`; may be empty if unavailable |
+| Status | status | `approved`, `withdrawn`, `conditionally-approved` |
+| CFR (optional) | cfr | `520.1234` or `21 CFR 520.1234`; empty means no citation |
+
+Application number/type are preserved. Matching uses an explicit CFR citation first (an absent cited section stays unmatched), otherwise an exact entire ingredient list plus an exact sponsor name's six-digit labeler code from 21 CFR 510.600. Case, whitespace and name punctuation are normalized; substring, salt stripping and fuzzy matches are forbidden. The drug section must cite the code inside its Sponsor(s) clause. The provisional 510.600 reader expects eCFR `DIV8 N="510.600"` table rows with sponsor and code cells; actual current table structure must also be checked before enablement. A matched application can apply to multiple labeled CFR sections. Green Book status never overwrites CFR status. Unmatched rows are retained in `crossCheck`; only newly approved one-source rows and status conflicts enter `sourceDisagreements`. Previous unmatched identities come from the preceding diff, so retain that file when comparing refreshes.
+
+The build runs no Green Book network requests unless `--green-book <file.csv|public-https-FDA-url>` or `GREEN_BOOK_SOURCE` is supplied. Opt-in also requires `--green-book-as-of YYYY-MM-DD` or `GREEN_BOOK_AS_OF`, representing the source edition's date, not the fetch date. A remote source must be HTTPS on FDA.gov; redirects are rejected. Download, header, sponsor-table or 80%-of-previous-manifest record-floor failures occur before any output is staged. Successful imports record exact CSV SHA256 bytes and a separate sponsor-table hash/date. `fetchedAt` is null for local files. The build prints the record match rate and emits K1 counts and cross-check details in JSON and Markdown.
+
+Offline example, using explicitly **synthetic** input, a local eCFR fixture directory and a temporary output directory:
+
+```sh
+node scripts/build-catalog.js --from <ecfr-fixture-dir> --as-of 2026-12-01 --green-book test/fixtures/green-book-synthetic.csv --green-book-as-of 2026-12-01 --labelers-from test/fixtures/green-book-synthetic-labelers.xml --out <temporary-directory>
+node scripts/importers/green-book.js --from test/fixtures/green-book-synthetic.csv --as-of 2026-12-01 --previous-count 5
+```
+
+Local source builds default the sponsor table to `<ecfr-fixture-dir>/part510.xml`; `--labelers-from` overrides it. A live build fetches the pinned eCFR 510.600 section. All automated tests use local synthetic bytes or injected failed-fetch functions; no test fetches FDA data. Synthetic fixture dates and names must never be presented as real edition provenance.
+
+When disabled, the manifest has `sources.greenBook = { status: "disabled", reason: "source not verified (#97)" }`, the diff has `sourceDisagreements: []` and `importers.greenBook` with the same disabled status/reason, and catalog drugs have empty `applications`. The #101 gate must hold this disabled cross-check for review; an empty disagreement array alone does not mean sources agree. The bundled catalog was only given empty application arrays; its existing CFR data, dates and DEA annotations were preserved.
+
+### eCFR parse coverage
+
+Every new XML import counts non-reserved section candidates that the existing parser omitted, emits their section numbers in `importers.ecfr.skipped`, and reports `status: "ok"`, parsed `records`, `unparseable` and `unparseableThreshold: 0`. Reserved sections are intentionally excluded. This observes omissions without changing the parser's behavior. A non-reserved section with no heading/name or no paragraphs is omitted by that parser and is reported for review. Successful strict CSV parses likewise report zero unparseable rows with threshold zero; malformed rows abort the build.
+
+The historical eCFR baseline is **unknown**: the committed 589-section catalog's manifest says original raw inputs were not retained. Attempts to download pinned 2026-12-17 eCFR XML here returned HTTP 406. Zero is therefore a **provisional review threshold**, not a measured assertion about the old source. The first real refresh with any omitted section will be held by the #101 gate. Builds reusing the committed catalog (including `--dea-only`) publish `importers.ecfr = { status: "unknown", reason: "raw eCFR XML not retained" }`, never an invented zero. A test import of 105 valid synthetic sections plus five malformed non-reserved sections reports exactly five skips; five reserved sections are excluded.
+
+### Owner verification before production enablement
+
+1. From a network reaching Animal Drugs @ FDA, download a complete monthly edition using its public Excel/CSV export and retain the URL, actual publication date, exact bytes and SHA256. Check the active-ingredient and withdrawal reports and their join keys; the book is spread across reports, so do not assume one export covers them all.
+2. Confirm the exact columns, application-number/type representation, status vocabulary, species coverage, report completeness, CSV conversion/export behavior and current 510.600 sponsor/code table. Adjust the explicit header map and parser if necessary; retain strict rejection of unrecognized schemas.
+3. Read and record FDA's applicable reuse terms and notices. No source-specific licence has been verified by this spike; do not infer one from a third-party listing.
+4. Trim the downloaded edition into a provenance-labelled **real** fixture, including withdrawal and matching cases where available. Keep the synthetic fixtures labelled synthetic. Verify count-floor behavior against the actual full edition and document its record-count baseline.
+5. Fetch and retain all five pinned eCFR XML parts, measure and list every skipped non-reserved section and its reason, then establish a reviewed baseline threshold if nonzero. Do not silently increase the threshold to pass a gate.
+6. Run all tests and both eval replays, review match rate and every disagreement/unmatched row, then explicitly configure the verified Green Book source and edition date for refreshes. Until then keep it disabled and let the gate hold refresh PRs for human review.
