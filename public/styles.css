@@ -707,3 +707,10 @@ body {
   font-weight: 600;
   color: var(--ink);
 }
+
+.rx-catalog-warning {
+  padding: 0.75rem;
+  border-left: 4px solid #936000;
+  background: #fff4d6;
+  color: #593900;
+}

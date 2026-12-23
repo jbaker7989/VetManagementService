@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRxAgent, LOG_UNAVAILABLE, RX_UNVERIFIABLE } from "../lib/rxAgent.js";
@@ -122,7 +123,7 @@ test("integration: malformed JSON twice returns only unverifiable and logs both 
   const temp = await rxStore(t);
   const fake = fakeSessionFactory({ answer: "not JSON" });
   const rx = createRxAgent({ store: temp.store, catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory: fake.factory });
-  assert.deepEqual(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
+  assertCatalogEnvelope(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
     { ok: false, code: "unverifiable", message: RX_UNVERIFIABLE });
   const rows = await temp.store.listAgentMessages();
   assert.deepEqual(rows.map((row) => row.kind), ["request", "response", "validation", "request", "response", "validation", "error"]);
@@ -135,7 +136,7 @@ test("integration: empty raw output is logged exactly and retried as invalid JSO
   const temp = await rxStore(t);
   const fake = fakeSessionFactory({ answer: "" });
   const rx = createRxAgent({ store: temp.store, catalog, executor: EXECUTOR, sessionFactory: fake.factory });
-  assert.deepEqual(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
+  assertCatalogEnvelope(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
     { ok: false, code: "unverifiable", message: RX_UNVERIFIABLE });
   const rows = await temp.store.listAgentMessages();
   assert.deepEqual(rows.filter((row) => row.kind === "response").map((row) => row.content), ["", ""]);
@@ -183,7 +184,7 @@ test("integration: validation and retry log failures withhold everything and sto
     } };
     const fake = fakeSessionFactory({ answer: "malformed" });
     const rx = createRxAgent({ store: failing, catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory: fake.factory });
-    assert.deepEqual(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
+    assertCatalogEnvelope(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
       { ok: false, code: "log_unavailable", message: LOG_UNAVAILABLE });
     assert.equal(fake.calls[0].prompts.length, failAt <= 4 ? 1 : 2);
     assert.equal(fake.calls[0].disposed, true);
@@ -191,7 +192,7 @@ test("integration: validation and retry log failures withhold everything and sto
   const fake = fakeSessionFactory();
   const rx = createRxAgent({ store: { ...temp.store, appendAuditEvent: async () => { throw new Error("audit down"); } },
     catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory: fake.factory });
-  assert.deepEqual(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
+  assertCatalogEnvelope(await rx.consult({ patientId: PATIENT.id, question: "pain?", initiator: VET }),
     { ok: false, code: "log_unavailable", message: LOG_UNAVAILABLE });
 });
 

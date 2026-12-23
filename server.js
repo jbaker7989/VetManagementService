@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { catalogAge, catalogAgeConfig, readCatalogManifest, catalogResponse, catalogWarning, withCatalogWarning, CATALOG_EXPIRED } from "./lib/rx/catalogAge.js";
 import { createRxEnablement } from "./lib/rx/enablement.js";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
@@ -56,6 +57,8 @@ export function createApp({
   rxEnablement,
   rxStatus,
   rxCatalog,
+  catalogManifest = readCatalogManifest(),
+  now = () => Date.now(),
   env = process.env,
   isDraining = () => false,
   pendingIntakes = createPendingStore(),
@@ -67,6 +70,10 @@ export function createApp({
   allowLoopbackOIDCForTests = false,
   workflow,
 } = {}) {
+  const ageConfig = catalogAgeConfig(env);
+  const currentCatalog = () => catalogAge({ manifest: catalogManifest, now, ...ageConfig });
+  const startupCatalog = currentCatalog();
+  if (startupCatalog.stale) logError(catalogWarning(startupCatalog));
   const gate = rxEnablement ?? createRxEnablement({ store: dataStore, env });
   // The Ask Rx button follows the same gate as the route: deployment switch on AND clinic flag on (#49).
   const rxUiStatus = rxStatus ?? (async () => ({ enabled: rxAgent !== null && (await gate.status()).enabled === true }));
@@ -263,7 +270,7 @@ export function createApp({
   let checkingStorage;
   app.get(["/health", "/readyz"], async (_req, res) => {
     res.set("Cache-Control", "no-store");
-    if (isDraining()) return res.status(503).json({ status: "unavailable" });
+    if (isDraining()) return res.status(503).json({ status: "unavailable", catalog: currentCatalog() });
     checkingStorage ??= Promise.resolve().then(checkStorage)
       .then(() => true, () => false).finally(() => { checkingStorage = undefined; });
     let timer;
@@ -272,8 +279,8 @@ export function createApp({
         checkingStorage,
         new Promise((resolve) => { timer = setTimeout(() => resolve(false), 1000); }),
       ]);
-      if (!ready || isDraining()) return res.status(503).json({ status: "unavailable" });
-      return res.json({ status: "ok" });
+      if (!ready || isDraining()) return res.status(503).json({ status: "unavailable", catalog: currentCatalog() });
+      return res.json({ status: "ok", catalog: currentCatalog() });
     } finally {
       clearTimeout(timer);
     }
@@ -435,7 +442,11 @@ export function createApp({
   // #45 UI routes (coordinator-approved context/proposal scope extension).
   get("/rx/status", [], async (_req, res) => {
     res.set("Cache-Control", "no-store");
-    try { return res.json({ enabled: (await rxUiStatus()).enabled === true }); }
+    try {
+      const catalog = currentCatalog();
+      return res.json({ enabled: (await rxUiStatus()).enabled === true, catalog,
+        ...(catalog.blocked ? { error: CATALOG_EXPIRED, asOf: catalog.asOf } : {}) });
+    }
     catch { return unavailable(res); }
   });
   const rxVeterinarian = (action) => async (req, res, next) => {
@@ -522,6 +533,9 @@ export function createApp({
       return rejectRequest(res, 400, { error: "question must be 1–4000 characters" }, "invalid");
     }
     if (!rxAgent || !(await gate.status()).enabled) return rejectRequest(res, 409, { error: "Prescription recommendations are switched off" }, "permission_denied");
+    const catalog = currentCatalog();
+    if (catalog.blocked) return rejectRequest(res, 409, { error: CATALOG_EXPIRED, asOf: catalog.asOf }, "permission_denied");
+    res.locals.rxCatalogAge = catalog;
     let visit;
     let patient;
     try {
@@ -548,7 +562,7 @@ export function createApp({
     let result;
     try {
       const visit = res.locals.rxVisit;
-      result = await rxAgent.consult({ patientId: visit.patientId, visitId: visit.id, question: req.body.question, initiator: actorFor(res), run });
+      result = await rxAgent.consult({ patientId: visit.patientId, visitId: visit.id, question: req.body.question, initiator: actorFor(res), run, catalogStatus: res.locals.rxCatalogAge });
     } catch {
       result = { ok: false, code: "agent_failed" };
     }
@@ -560,7 +574,7 @@ export function createApp({
     }
     res.set("Cache-Control", "no-store");
     if (result.ok) return res.json({ conversationId: result.conversationId,
-      recommendation: attachDoses(result.recommendation, { catalog: rxCatalogFor(), patient: res.locals.rxPatient }), answer: result.answer });
+      recommendation: attachDoses(result.recommendation, { catalog: rxCatalogFor(), patient: res.locals.rxPatient }), answer: withCatalogWarning(result.answer, res.locals.rxCatalogAge), catalog: catalogResponse(res.locals.rxCatalogAge) });
     const status = result.denied || result.code === "not_veterinarian" ? 403
       : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
       : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
@@ -571,7 +585,7 @@ export function createApp({
       metadata: { source: "ui", status },
     }));
     if (!recorded) return unavailable(res);
-    return res.status(status).json({ error: status === 409 ? "Prescription recommendations are switched off"
+    return res.status(status).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: status === 409 ? "Prescription recommendations are switched off"
       : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found"
       : status === 422 ? RX_UNVERIFIABLE : RX_FAILED });
   });
