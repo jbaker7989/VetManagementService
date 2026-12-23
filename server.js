@@ -30,6 +30,7 @@ import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
 import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.js";
 import { createDrugCatalog } from "./lib/rx/drugCatalog.js";
 import { attachDoses, clinicalContext, rxProposalSchema } from "./lib/rx/uiContracts.js";
+import { createIntegrationProposals, parseIntegrationProposal } from "./lib/integrationProposals.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -615,6 +616,31 @@ export function createApp({
   });
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
+
+  const integrationProposals = createIntegrationProposals({ approvals, sessions, workflow: turnWorkflow });
+  const machineOnly = async (_req, res, next) => {
+    if (res.locals.machineClient) return next();
+    return rejectRequest(res, 403, { error: "Machine credential required" }, "permission_denied");
+  };
+  post("/integrations/proposals", ["propose"], machineOnly, chatLimiter, async (req, res) => {
+    let body;
+    try { body = parseIntegrationProposal(req.body); }
+    catch { return rejectRequest(res, 400, { error: "Invalid proposal tool or parameters" }, "invalid_request"); }
+    try {
+      const queued = await integrationProposals.propose({ ...body, clientId: res.locals.machineClient.id, actor: actorFor(res) });
+      return res.status(202).json(queued);
+    } catch (error) {
+      if (error.status === 429) return rejectRequest(res, 429, { error: "Proposal capacity reached" }, "rate_limited");
+      return unavailable(res);
+    }
+  });
+  get("/integrations/proposals/:id", ["propose"], machineOnly, async (req, res) => {
+    const outcome = integrationProposals.get(req.params.id, res.locals.machineClient.id);
+    if (!outcome) return rejectRequest(res, 404, { error: "Proposal not found" }, "not_found");
+    if (!await disclose(res, { action: "integration_proposal_read", target: { type: "approval_action", id: req.params.id },
+      rows: outcome.record ? [outcome.record] : [] })) return unavailable(res);
+    return res.json(outcome);
+  });
 
   get("/actions", [], knownSession, async (req, res) => {
     const actions = await Promise.all(approvals.listForStaff(req.query.sessionId, sessions.isMachine).map(async (action) => ({
