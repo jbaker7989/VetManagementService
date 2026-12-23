@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 // #21 end-to-end through the normal entry points: the admin migration CLI as a real process
 // (`node scripts/legacy-history-import.js dry-run|apply`), then a real OIDC staff sign-in and the
 // real HTTP history/export routes over a socket, and `node server.js` readiness for R-3.
@@ -178,7 +179,7 @@ test("#21 e2e (R-3): node server.js fails readiness on a non-token legacy ID whi
   assert.equal((await probe("/livez")).status, 200);
   const ready = await probe("/readyz");
   assert.equal(ready.status, 503, "readiness no longer hides an unreadable clinic (cycle 1 R-3)");
-  assert.deepEqual(JSON.parse(ready.body), { status: "unavailable" });
+  assertCatalogEnvelope(JSON.parse(ready.body), { status: "unavailable" }, true);
   assert.doesNotMatch(ready.body + output, /legacy patient 7|Space Pet|555-023/);
 
   const check = await cli(["check-ids", "--data-dir", dir]);

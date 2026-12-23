@@ -61,7 +61,7 @@ test("smoke test records a complete prescription on one reused synthetic patient
   assert.equal(first.ok, true, JSON.stringify(first.checks));
   assert.equal(first.mode, "full");
   assert.deepEqual(first.checks.map((c) => c.name), [
-    "clinic location configured", "veterinarian roster readable", "store ready", "medication saved",
+    "FDA catalog within age limit", "clinic location configured", "veterinarian roster readable", "store ready", "medication saved",
     "prescribedBy is the roster veterinarian", "ownerName comes from the patient record", "location is VET_CLINIC_LOCATION", "prescribedAt is the save time",
   ]);
   const second = await runPrescriptionSmoke({ dataDir, env, roster: roster() });
@@ -96,7 +96,7 @@ test("smoke test fails without writing when the clinic location or roster is mis
 test("--config-only checks configuration and the store but never writes", async (t) => {
   const { temp, dataDir } = await smokeDir(t);
   const ok = await runPrescriptionSmoke({ dataDir, env: { VET_CLINIC_LOCATION: LOCATION }, roster: roster(), configOnly: true });
-  assert.deepEqual([ok.ok, ok.mode, ok.checks.length], [true, "config-only", 3]);
+  assert.deepEqual([ok.ok, ok.mode, ok.checks.length], [true, "config-only", 4]);
   const bad = await runPrescriptionSmoke({ dataDir, env: {}, roster: roster(), configOnly: true });
   assert.equal(bad.ok, false);
   assert.deepEqual(await temp.store.listPatients(), []);
@@ -126,4 +126,20 @@ test("the CLI prints one JSON line and exits non-zero on failure", async (t) => 
   const passed = run({ VET_CLINIC_LOCATION: LOCATION });
   assert.equal(passed.status, 0, passed.stderr);
   assert.equal(JSON.parse(passed.stdout).ok, true);
+});
+
+test('FDA catalog age smoke check warns or fails in both full and config-only modes', async(t)=>{
+  const {temp,dataDir}=await smokeDir(t);
+  const currentTime=Date.now();
+  for(const configOnly of [true,false]) for(const days of [366,190,191,365]) {
+    const asOf=new Date(currentTime-days*86400000).toISOString().slice(0,10);
+    const catalogManifest={catalogVersion:asOf.slice(0,7),sources:{ecfr:{asOf}}};
+    const before=await temp.store.listVisits();
+    const outcome=await runPrescriptionSmoke({dataDir,env:{VET_CLINIC_LOCATION:LOCATION},roster:roster(),configOnly,catalogManifest,now:()=>currentTime});
+    const age=outcome.checks.find(c=>c.name==='FDA catalog within age limit');
+    assert.ok(age);assert.equal(age.ok,days<=365);assert.equal(age.warning,days>190&&days<=365);
+    assert.equal(outcome.ok,days<=365,JSON.stringify(outcome.checks));
+    if(days>365||configOnly) assert.deepEqual(await temp.store.listVisits(),before,'blocked and config-only checks write nothing');
+  }
+  assert.equal((await temp.store.listPatients()).length,1);
 });

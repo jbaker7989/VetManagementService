@@ -12,6 +12,7 @@
 // the clinic location, the veterinarian roster and that the store is ready. Exit code 0 = pass, 1 = fail.
 // Output is one JSON line with no patient data beyond the synthetic smoke records.
 
+import { catalogAge, catalogAgeConfig, readCatalogManifest, catalogWarning } from "../lib/rx/catalogAge.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -35,10 +36,16 @@ const defaultDataDir = () => process.env.VET_DATA_DIR
   : path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "agent-home", "memory");
 
 // Returns { ok, mode, checks: [{ name, ok, detail? }], patientId?, visitId? }. Never throws for a failed check.
-export async function runPrescriptionSmoke({ dataDir = defaultDataDir(), env = process.env, configOnly = false, roster = createVeterinarianRoster(), now = () => Date.now() } = {}) {
+export async function runPrescriptionSmoke({ dataDir = defaultDataDir(), env = process.env, configOnly = false, roster = createVeterinarianRoster(), now = () => Date.now(), catalogManifest = readCatalogManifest() } = {}) {
   const checks = [];
   const check = (name, ok, detail) => { checks.push({ name, ok: Boolean(ok), ...(detail ? { detail } : {}) }); return Boolean(ok); };
   const result = (extra = {}) => ({ ok: checks.every((c) => c.ok), mode: configOnly ? "config-only" : "full", checks, ...extra });
+
+  try {
+    const age = catalogAge({ manifest: catalogManifest, now, ...catalogAgeConfig(env) });
+    check("FDA catalog within age limit", !age.blocked, age.stale ? catalogWarning(age) : undefined);
+    checks.at(-1).warning = age.stale && !age.blocked;
+  } catch (error) { check("FDA catalog within age limit", false, error.message); }
 
   const location = clinicLocation(env);
   check("clinic location configured", location, location ? undefined : "VET_CLINIC_LOCATION is missing, blank or longer than 300 characters");

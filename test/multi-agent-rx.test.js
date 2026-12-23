@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 // Multi-agent: the prescription recommendation (Rx) agent, its FDA catalog, the permanent agent-to-agent
 // message log, and FDA prescription records. Synthetic fixtures only; the Rx model session is faked.
 import test from "node:test";
@@ -311,7 +312,7 @@ test("catalog version is recorded for both invalid model validation attempts", a
 test("a failed Rx agent is logged as an error message and no recommendation is returned", async (t) => {
   const temp = await rxStore(t);
   const rx = createRxAgent({ store: temp.store, catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory: fakeSessionFactory({ fail: "model down" }).factory });
-  assert.deepEqual(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "agent_failed", message: RX_FAILED });
+  assertCatalogEnvelope(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "agent_failed", message: RX_FAILED });
   const log = await temp.store.listAgentMessages();
   assert.deepEqual(log.map((m) => m.kind), ["request", "error"]);
   assert.equal(log[1].content, "The Rx agent failed.");
@@ -324,7 +325,7 @@ test("no agent-to-agent traffic flows when the log cannot be written", async (t)
   const fake = fakeSessionFactory();
   const failing = { ...temp.store, appendAgentMessage: async () => { throw Object.assign(new Error("down"), { code: "STORAGE_UNAVAILABLE" }); } };
   const rx = createRxAgent({ store: failing, catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory: fake.factory });
-  assert.deepEqual(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "log_unavailable", message: LOG_UNAVAILABLE });
+  assertCatalogEnvelope(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "log_unavailable", message: LOG_UNAVAILABLE });
   assert.equal(fake.calls.length, 0, "the Rx agent never receives an unlogged request");
 
   let writes = 0;
@@ -333,7 +334,7 @@ test("no agent-to-agent traffic flows when the log cannot be written", async (t)
     appendAgentMessage: async (...args) => { if (++writes === 2) throw new Error("down"); return temp.store.appendAgentMessage(...args); },
   };
   const rx2 = createRxAgent({ store: responseFails, catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory: fakeSessionFactory().factory });
-  assert.deepEqual(await rx2.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "log_unavailable", message: LOG_UNAVAILABLE },
+  assertCatalogEnvelope(await rx2.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "log_unavailable", message: LOG_UNAVAILABLE },
     "an answer that could not be logged is withheld");
 });
 
@@ -391,7 +392,7 @@ test("a model error from the Rx agent is logged as a failure without provider de
     };
   };
   const rx = createRxAgent({ store: temp.store, catalog: createDrugCatalog(), executor: EXECUTOR, sessionFactory: factory });
-  assert.deepEqual(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "agent_failed", message: RX_FAILED });
+  assertCatalogEnvelope(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "agent_failed", message: RX_FAILED });
   const [, logged] = await temp.store.listAgentMessages();
   assert.equal(logged.content, "The Rx agent's model request failed.");
   assert.doesNotMatch(JSON.stringify(await temp.store.listAgentMessages()), /secret\.example|OAuth/);

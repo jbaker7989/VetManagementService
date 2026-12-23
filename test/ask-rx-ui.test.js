@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -79,7 +80,7 @@ test('MA-03 integration: status is no-store, injectable and follows the agent an
     const f = await rxFixture(t, options);
     const response = await f.request('/api/rx/status');
     assert.equal(response.status, 200);
-    assert.deepEqual(JSON.parse(response.body), { enabled: expected });
+    assertCatalogEnvelope(JSON.parse(response.body), { enabled: expected }, true);
     assert.equal(response.headers['cache-control'], 'no-store');
   }
 });
