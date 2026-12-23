@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 // #25: a clinic-bound volume must never be served anonymously because VET_CLINIC_ID is missing or wrong.
 // Unit (guard decision), real marker+SQLite reopen integration, in-process HTTP integration and a spawned
 // `node server.js` end-to-end test. All fixtures are synthetic.
@@ -230,7 +231,7 @@ test("#25 integration: createApp on the retained bound volume blocks anonymous, 
       const probeHost = { headers: { Host: label.startsWith("mismatched") ? "127.0.0.1:3000" : new URL(running.base).host } };
       const ready = await call(running.base, "/readyz", probeHost);
       assert.equal(ready.status, 503, `${label}: readiness fails closed`);
-      assert.deepEqual(JSON.parse(ready.body), { status: "unavailable" });
+      assertCatalogEnvelope(JSON.parse(ready.body), { status: "unavailable" }, true);
       const live = await call(running.base, "/livez", probeHost);
       assert.equal(live.status, 200, `${label}: liveness stays available`);
     } finally {
@@ -308,7 +309,7 @@ test("#25 e2e: node server.js without VET_CLINIC_ID on a bound volume returns 50
   for (const route of ["/readyz", "/health"]) {
     const response = await fetch(`${server.url}${route}`);
     assert.equal(response.status, 503, `${route} fails closed`);
-    assert.deepEqual(await response.json(), { status: "unavailable" });
+    assertCatalogEnvelope(await response.json(), { status: "unavailable" }, true);
   }
   assert.equal((await fetch(`${server.url}/livez`)).status, 200, "liveness stays available");
   assert.doesNotMatch(server.output(), new RegExp(`${PET}|Synthetic Owner|north`), "process output names no records or clinic");

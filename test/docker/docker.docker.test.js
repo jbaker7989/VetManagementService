@@ -214,7 +214,12 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     const hostPort = app.NetworkSettings.Ports["3000/tcp"][0].HostPort;
     const response = await probe(hostPort);
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { status: "ok" });
+    const health = await response.json();
+    // #102: readiness also reports the FDA catalog's age; deploy probes only use the status code.
+    assert.equal(health.status, "ok");
+    assert.deepEqual(Object.keys(health).sort(), ["catalog", "status"]);
+    assert.match(health.catalog.version, /^\d{4}-\d{2}$/);
+    assert.equal(health.catalog.blocked, false);
   });
 
   it("Story 3: SIGTERM exits cleanly", async () => {

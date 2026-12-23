@@ -351,3 +351,28 @@ prescription and still requires its prescriber's sign-off. Existing stored
 medications do not determine who signs a new proposal. Omit `medications` for
 unrelated visit edits. Propose each prescriber's medications separately when
 several veterinarians are prescribing.
+
+### Catalog age (#102)
+
+Age is UTC calendar days since `sources.ecfr.asOf` in the bundled manifest, not
+its build time. `RX_CATALOG_WARN_DAYS` (default 190) and
+`RX_CATALOG_BLOCK_DAYS` (default 365) must be positive whole numbers with warning
+below blocking; invalid configuration refuses server startup.
+
+After 190 days, successful plain-text answers and Ask Rx cards warn that the
+scheduled update may have failed and advise checking with the administrator.
+Consultation responses include `catalog: { version, asOf, ageDays, stale }`;
+validation-message content records `stale`. After 365 days, consultations return
+an audited 409 with `error: "The FDA drug catalog is out of date"` and `asOf`
+before model calls or A2A writes. The card disables Ask Rx and explains why.
+
+`GET /api/rx/status` retains deployment/clinic `enabled` and separately reports
+`catalog.blocked` plus the error and source date when blocked. This lets the UI
+show the disabled action. `/health` and `/readyz` include catalog version, source
+date, age, stale and blocked flags; an old catalog does not change probe status.
+Startup logs the stale warning. Both prescription smoke modes include
+`FDA catalog within age limit`: `ok: false` over the block threshold, or
+`warning: true` over the warning threshold. Inspect the scheduled refresh workflow
+and its PR, repair failures and review/merge a fresh catalog; do not change the
+manifest date to dismiss the warning. Tests can inject `now()` and
+`catalogManifest` into the app, Rx agent and smoke runner.

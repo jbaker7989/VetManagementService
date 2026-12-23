@@ -1,0 +1,5 @@
+Application Number,Application Type,Trade Name,Active Ingredients,Sponsor,Species,Status,CFR
+141-001,NADA,"Synthetic, direct product",Alpha,Synthetic Sponsor Inc.,dog,approved,520.1
+200-002,ANADA,Synthetic sponsor product,Beta,Synthetic Sponsor Inc.,cat,approved,
+141-003,NADA,Synthetic unmatched,Gamma,Other Synthetic Sponsor,horse,approved,
+141-004,NADA,Synthetic withdrawal,Delta,Synthetic Sponsor Inc.,dog,withdrawn,520.4

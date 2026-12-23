@@ -156,3 +156,32 @@ test('Ask Rx browser: loading, timeout, model/log failures, unverifiable, off an
   `);
   assert.match(dom, /data-rx-states="passed"/);
 });
+
+test('Ask Rx browser: stale catalog banner appears on recommendation card', {timeout:30000},async(t)=>{
+  const dom=await browserFixture(t,fixture+`
+    const baseFetch=window.fetch;
+    window.fetch=async(url,options)=>{
+      const res=await baseFetch(url,options);
+      if(!url.endsWith('/rx-consultations')) return res;
+      const body=await res.json();body.catalog={version:'2026-01',asOf:'2026-01-01',ageDays:191,stale:true};return reply(body);
+    };
+    let step=0;const timer=setInterval(()=>{
+      if(step===0&&document.querySelector('.ask-rx-btn')){document.querySelector('.ask-rx-btn').click();step++;}
+      const form=document.querySelector('.rx-context-form');
+      if(step===1&&form){form.elements.question.value='Options?';form.requestSubmit();step++;}
+      const banner=document.querySelector('.rx-recommendation .rx-catalog-warning');
+      if(banner?.textContent==='The FDA drug catalog is 191 days old (from 2026-01-01). The scheduled update may have failed. Check with your administrator.') {document.body.dataset.rxStale='passed';clearInterval(timer);}
+    },40);
+  `);assert.match(dom,/data-rx-stale="passed"/);
+});
+
+test('Ask Rx browser: blocked catalog disables button and explains why', {timeout:30000},async(t)=>{
+  const dom=await browserFixture(t,fixture+`
+    const baseFetch=window.fetch;
+    window.fetch=async(url,options)=>url==='/api/rx/status'?reply({enabled:true,error:'The FDA drug catalog is out of date',asOf:'2026-01-01',catalog:{blocked:true,stale:true,ageDays:366,asOf:'2026-01-01'}}):baseFetch(url,options);
+    const timer=setInterval(()=>{
+      const button=document.querySelector('.ask-rx-btn');
+      if(button?.disabled&&document.body.textContent.includes('The FDA drug catalog is out of date')) {button.click();if(document.querySelector('.rx-context-form'))return;document.body.dataset.rxBlocked='passed';clearInterval(timer);}
+    },40);
+  `);assert.match(dom,/data-rx-blocked="passed"/);
+});

@@ -16,6 +16,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { parseEcfrPart, PARTS } from "../lib/rx/ecfrParser.js";
+import { ecfrCoverage } from "../lib/rx/ecfrCoverage.js";
 
 const ECFR = "https://www.ecfr.gov/api/versioner/v1";
 
@@ -38,11 +39,13 @@ export async function importFdaDrugs({ from, date, now = () => new Date() } = {}
   date ??= from ? undefined : await latestIssueDate();
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("Give --date YYYY-MM-DD (or --as-of with --from)");
 
-  const drugs = [], inputs = [];
+  const drugs = [], inputs = [], skipped = [];
   for (const part of PARTS) {
     try {
       const raw = await loadPart(part, { from, date });
-      drugs.push(...parseEcfrPart(raw.toString("utf8")));
+      const parsed = parseEcfrPart(raw.toString("utf8"));
+      drugs.push(...parsed);
+      skipped.push(...ecfrCoverage(raw.toString("utf8"), parsed).skipped);
       inputs.push({ name: `part${part}.xml`, sha256: createHash("sha256").update(raw).digest("hex") });
     } catch (error) { throw new Error(`part${part}: ${error.message}`, { cause: error }); }
   }
@@ -55,7 +58,8 @@ export async function importFdaDrugs({ from, date, now = () => new Date() } = {}
     drugCount: drugs.length,
     drugs,
   };
-  return { catalog, provenance: { asOf: date, fetchedAt: now().toISOString(), url: `${ECFR}/full/${date}/title-21.xml`, inputs } };
+  return { catalog, importer: { status: "ok", records: drugs.length, unparseable: skipped.length, unparseableThreshold: 0, skipped },
+    provenance: { asOf: date, fetchedAt: now().toISOString(), url: `${ECFR}/full/${date}/title-21.xml`, inputs } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

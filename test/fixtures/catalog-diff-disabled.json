@@ -1,0 +1,8 @@
+{
+  "totals": { "old": 600, "new": 600, "removed": 0, "withdrawn": 0 },
+  "sourceDisagreements": [],
+  "importers": {
+    "greenBook": { "status": "disabled", "reason": "FDA machine-readable source not verified" },
+    "ecfr": { "records": 600, "unparseable": 0, "unparseableThreshold": 0 }
+  }
+}

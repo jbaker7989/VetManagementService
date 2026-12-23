@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -33,7 +34,7 @@ test("Story 3: /health returns ready status without patient data", async (t) => 
   const response = await fetch(`${running.url}/health`);
   assert.equal(response.status, 200);
   const body = await response.text();
-  assert.deepEqual(JSON.parse(body), { status: "ok" });
+  assertCatalogEnvelope(JSON.parse(body), { status: "ok" }, true);
   assert.doesNotMatch(body, /Sensitive Owner|555-0100/);
 });
 
@@ -44,7 +45,7 @@ test("Story 3: /health reports unavailable without storage error details", async
   t.after(async () => { await running.close(); await temp.close(); });
   const response = await fetch(`${running.url}/health`);
   assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { status: "unavailable" });
+  assertCatalogEnvelope(await response.json(), { status: "unavailable" }, true);
 });
 
 test("Story 3: /health honors the allowed Host header", async (t) => {
@@ -105,7 +106,7 @@ test("SEC-002 malformed patient and visit rows fail both readiness aliases and r
     for (const route of ["/readyz", "/health"]) {
       const failed = await probe(route);
       assert.equal(failed.status, 503);
-      assert.deepEqual(JSON.parse(failed.body), { status: "unavailable" });
+      assertCatalogEnvelope(JSON.parse(failed.body), { status: "unavailable" }, true);
       assert.equal(failed.cache, "no-store");
       const head = await fetch(`${running.url}${route}`, { method: "HEAD" });
       assert.equal(head.status, 503);

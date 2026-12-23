@@ -205,6 +205,6 @@ test("AUD-001 integration attributes MCP stdio calls to its configured integrati
   assert.match(JSON.stringify(result.content), /MCP Cat/);
   for (let i = 0; i < 20 && !stderr.includes("tool_call"); i++) await new Promise((resolve) => setTimeout(resolve, 10));
   const entry = stderr.split("\n").filter((line) => line.includes("tool_call")).map(JSON.parse)[0];
-  assert.deepEqual(entry.actor, { type: "integration", id: "mcp-qa", clinicId: "north", role: "integration", scopes: ["read", "upload"] });
+  assert.deepEqual(entry.actor, { type: "integration", id: "mcp-qa", clinicId: "north", role: "integration", scopes: ["propose", "read", "upload"] });
   assert.equal(await readFile(path.join(path.dirname(temp.patientsPath), ".clinic-id"), "utf8"), "north\n");
 });

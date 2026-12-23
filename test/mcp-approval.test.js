@@ -1,0 +1,198 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createTempStore } from './helpers/app.js';
+import { createApp } from '../server.js';
+import { createApprovalGate } from '../lib/approvalGate.js';
+import { createSessionRegistry } from '../lib/sessionRegistry.js';
+import { readMachineClients } from '../lib/requestGuard.js';
+import { startOidcProvider } from './helpers/oidc-provider.js';
+import { createVeterinarianRoster } from '../lib/veterinarians.js';
+import { parseUpload, planIntake, commitIntake } from '../lib/intake.js';
+import { awaitIntegrationProposal, createIntegrationProposals, mcpPermissions, safeIntakeRows } from '../lib/integrationProposals.js';
+
+const token = 'a'.repeat(40), otherToken = 'b'.repeat(40);
+const clients = (permissions=['propose']) => JSON.stringify([{id:'mcp',sha256:createHash('sha256').update(token).digest('hex'),permissions}, {id:'other',sha256:createHash('sha256').update(otherToken).digest('hex'),permissions:['propose']}]);
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+async function waitFor(fn) { for(let n=0;n<300;n++){const result=await fn();if(result)return result;await sleep(10);} throw new Error('Timed out waiting for proposal'); }
+async function mcp(t, temp, env={}) {
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('VET_') && k!=='OPENAI_API_KEY'));
+  const transport=new StdioClientTransport({command:process.execPath,args:[path.resolve('agent-home/mcp/server.js')],cwd:temp.directory,stderr:'pipe',env:{...clean,VET_DATA_DIR:path.dirname(temp.patientsPath),...env}});
+  let stderr='';transport.stderr.on('data',c=>{stderr+=c;});
+  const client=new Client({name:'approval-test',version:'1'});await client.connect(transport);
+  t.after(()=>client.close());return {client,stderr:()=>stderr};
+}
+async function httpFixture(t, {timeoutMs=1000, permissions=['propose']}={}) {
+  const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',owner:{name:'Owner'}}],visits:[{id:'v',patientId:'p',status:'checked-in',assignedVeterinarian:'Dr. Priya Nair'}]});
+  const gate=createApprovalGate({store:temp.store,timeoutMs});const sessions=createSessionRegistry({idleMs:60000});
+  const server=createApp({dataStore:temp.store,approvals:gate,sessions,env:{HOST:'127.0.0.1',VET_API_CLIENTS:clients(permissions)}}).listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(async()=>{await gate.cancelAll();server.closeAllConnections();await new Promise(r=>server.close(r));await temp.close();});
+  const url=`http://127.0.0.1:${server.address().port}`;
+  const machine=(route,body,credential=token)=>fetch(url+route,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${credential}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const browser=(route,body)=>fetch(url+route,{method:body?'POST':'GET',headers:{Origin:url,'X-Requested-With':'vet-agent','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const sessionId=(await (await browser('/api/session',{})).json()).sessionId;
+  return {...temp,gate,sessions,url,machine,browser,sessionId};
+}
+
+test('regression e2e: unscoped MCP refuses upserts without explicit development opt-in',async t=>{
+  const temp=await createTempStore();t.after(()=>temp.close());const {client}=await mcp(t,temp);
+  const result=await client.callTool({name:'upsert_patient',arguments:{name:'Unapproved Dog',species:'dog'}});
+  assert.equal(result.isError,true);assert.equal((await temp.store.listPatients()).length,0);
+});
+test('unit: existing machine credential parser accepts explicit propose and rejects unknown scopes',()=>{
+  assert.equal(readMachineClients(clients())[0].permissions.has('propose'),true);
+  assert.throws(()=>readMachineClients(clients(['write'])));
+});
+for(const decision of ['approve','reject','expire'])test(`integration: medication proposal stays pending until ${decision}, isolated by creator`,async t=>{
+  const f=await httpFixture(t,{timeoutMs:decision==='expire'?100:2000});
+  const response=await f.machine('/api/integrations/proposals',{tool:'upsert_visit',params:{id:'v',medications:[{name:'Routine medication',dosage:'1 tablet',frequency:'daily',route:'oral',quantity:'5 tablets',instructions:'With food'}]}});
+  assert.equal(response.status,202);const {id}=await response.json();
+  assert.equal(((await f.store.listVisits())[0].medications??[]).length,0);
+  assert.equal((await f.machine(`/api/integrations/proposals/${id}`,undefined,otherToken)).status,404);
+  const queue=await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json();assert.equal(queue[0].source,'integration');
+  assert.equal((await (await f.machine(`/api/integrations/proposals/${id}`)).json()).status,'pending');
+  if(decision!=='expire')assert.equal((await f.browser(`/api/actions/${id}/${decision}`,{sessionId:f.sessionId})).status,200);
+  const result=await waitFor(async()=>{const r=await (await f.machine(`/api/integrations/proposals/${id}`)).json();return r.status!=='pending'&&r;});
+  assert.equal(result.status,{approve:'approved',reject:'rejected',expire:'expired'}[decision]);
+  assert.equal(((await f.store.listVisits())[0].medications??[]).length,decision==='approve'?1:0);
+  const disclosures=(await f.store.listAuditEvents()).filter(e=>e.action==='integration_proposal_read');
+  assert.ok(disclosures.length>0);
+  assert.ok(disclosures.every(e=>e.actor.type==='integration'&&e.actor.id==='mcp'));
+  assert.deepEqual(disclosures.at(-1).scope.recordIds,decision==='approve'?['v']:[]);
+});
+test('integration: machine-only routes deny missing propose and reject invalid schemas',async t=>{
+  const f=await httpFixture(t,{permissions:['read']});
+  assert.equal((await f.machine('/api/integrations/proposals',{tool:'upsert_patient',params:{name:'Dog'}})).status,403);
+  assert.equal((await f.browser('/api/integrations/proposals',{tool:'upsert_patient',params:{name:'Dog'}})).status,403);
+  assert.equal((await f.machine('/api/integrations/proposals',{tool:'delete_patient',params:{}},otherToken)).status,400);
+  assert.equal((await f.machine('/api/integrations/proposals',{tool:'upsert_patient',params:{isActive:'false'}},otherToken)).status,400);
+  assert.ok((await f.store.listAuditEvents()).some(e=>e.outcome==='denied'));
+});
+test('e2e: MCP permissions deny and durably audit without writes; scoped bulk skips deceased rows',async t=>{
+  const temp=await createTempStore();t.after(()=>temp.close());
+  const {client}=await mcp(t,temp,{VET_CLINIC_ID:'north',VET_MCP_INTEGRATION_ID:'mcp',VET_MCP_PERMISSIONS:'upload'});
+  assert.equal((await client.callTool({name:'upsert_patient',arguments:{name:'Denied'}})).isError,true);
+  assert.equal((await client.callTool({name:'list_patients',arguments:{}})).isError,true);
+  const bulk=await client.callTool({name:'bulk_intake',arguments:{filename:'rows.json',content:JSON.stringify([{name:'Deceased',isActive:false},{name:'Dog',species:'dog'}])}});
+  assert.equal(bulk.isError,undefined);assert.match(JSON.stringify(bulk),/staff proposal/i);
+  assert.deepEqual((await temp.store.listPatients()).map(p=>p.name),['Dog']);
+  assert.ok((await temp.store.listAuditEvents()).some(e=>e.action==='workflow.tool_result'&&e.outcome==='denied'&&e.metadata.reason==='permission_denied'));
+});
+test('e2e: scoped API unreachable returns tool error without writing',async t=>{
+  const temp=await createTempStore();t.after(()=>temp.close());const {client}=await mcp(t,temp,{VET_CLINIC_ID:'north',VET_MCP_INTEGRATION_ID:'mcp',VET_MCP_API_URL:'http://127.0.0.1:1',VET_MCP_API_TOKEN:token});
+  assert.equal((await client.callTool({name:'upsert_patient',arguments:{name:'Denied'}})).isError,true);assert.equal((await temp.store.listPatients()).length,0);
+});
+test('e2e: explicit local opt-in retains direct writes and startup warning',async t=>{
+  const temp=await createTempStore();t.after(()=>temp.close());const f=await mcp(t,temp,{VET_MCP_DIRECT_WRITES:'true'});
+  assert.equal((await f.client.callTool({name:'upsert_patient',arguments:{name:'Dev Dog',species:'dog'}})).isError,undefined);
+  assert.match(f.stderr(),/development.only/i);assert.equal((await temp.store.listPatients()).length,1);
+});
+
+test('unit: permissions validate and intake retains original sensitive row numbers',()=>{
+  assert.deepEqual([...mcpPermissions(undefined)],['read','upload','propose']);
+  for(const raw of ['', 'read,', 'approval', 'READ'])assert.throws(()=>mcpPermissions(raw));
+  const rows=safeIntakeRows([{name:'Safe'}, {isActive:true}, {deathDate:null}, {medications:[]}, {costs:[]}, {'isActive.value':false}]);
+  assert.deepEqual(rows.allowed.map(r=>r.row),[1]);
+  assert.deepEqual(rows.needsProposal.map(r=>r.row),[2,3,4,5,6]);
+});
+
+const disguisedSensitiveKeys = [' isActive', 'isActive ', 'deathDate\u0007', 'medications\t', ' costs.0'];
+test('unit: intake filtering normalizes sensitive roots and checks nested objects and arrays',()=>{
+  for(const key of disguisedSensitiveKeys) {
+    for(const record of [{[key]:false}, {owner:{[key]:false}}, {owner:{notes:[{[key]:false}]}}]) {
+      const filtered=safeIntakeRows([record]);
+      assert.equal(filtered.allowed.length,0,JSON.stringify(record));
+      assert.equal(filtered.needsProposal[0].row,1);
+    }
+  }
+  const safe={name:'Dog',owner:{name:'Owner',address:' isActive '}};
+  assert.deepEqual(safeIntakeRows([safe]).allowed,[{record:safe,row:1}]);
+});
+test('integration: parsed JSON and CSV disguised sensitive rows cannot reach intake commits',async t=>{
+  const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',isActive:true}]});t.after(()=>temp.close());
+  for(const format of ['json','csv'])for(const key of disguisedSensitiveKeys) {
+    const content=format==='json'?JSON.stringify([{id:'p',[key]:false}]):`id,"${key}"\np,false\n`;
+    const {records}=parseUpload(`rows.${format}`,content);
+    const filtered=safeIntakeRows(records);
+    assert.equal(filtered.allowed.length,0,`${format} ${JSON.stringify(key)}`);
+    const summary=await commitIntake(temp.store,await planIntake(temp.store,filtered.allowed.map(r=>r.record)));
+    assert.equal(summary.updated,0);assert.equal((await temp.store.findPatient({id:'p'})).isActive,true);
+  }
+});
+for(const format of ['json','csv'])for(const key of disguisedSensitiveKeys)test(`e2e: scoped bulk ${format} skips normalized sensitive key ${JSON.stringify(key)}`,async t=>{
+  const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',isActive:true}]});t.after(()=>temp.close());
+  const {client}=await mcp(t,temp,{VET_CLINIC_ID:'north',VET_MCP_INTEGRATION_ID:'mcp',VET_MCP_PERMISSIONS:'upload'});
+  const content=format==='json'?JSON.stringify([{id:'p',[key]:false}]):`id,"${key}"\np,false\n`;
+  const result=await client.callTool({name:'bulk_intake',arguments:{filename:`rows.${format}`,content}});
+  assert.equal(result.isError,undefined);assert.match(JSON.stringify(result),/staff proposal/i);
+  assert.equal((await temp.store.findPatient({id:'p'})).isActive,true);
+  assert.equal((await temp.store.listAuditEvents()).some(e=>e.action==='patient.update'),false);
+});
+test('unit: polling has capped backoff, a deadline, and refuses redirects or failed responses',async()=>{
+  let clock=0;const delays=[];const calls=[];
+  const fake=async(url,options)=>{calls.push({url:String(url),options});return {ok:true,json:async()=>calls.length===1?{id:'proposal-1'}:{status:'pending'}};};
+  await assert.rejects(awaitIntegrationProposal({url:'http://localhost',token,tool:'upsert_patient',params:{},fetchImpl:fake,timeoutMs:5000,now:()=>clock,sleep:async ms=>{delays.push(ms);clock+=ms;}}),/timed out/);
+  assert.equal(clock,5000);assert.ok(Math.max(...delays)<=2000);assert.ok(calls.every(c=>c.options.redirect==='error'));
+  await assert.rejects(awaitIntegrationProposal({url:'http://localhost',token,fetchImpl:async()=>({ok:false})}),/unavailable/);
+  await assert.rejects(awaitIntegrationProposal({url:'http://user:secret@localhost',token,fetchImpl:fake}),/Invalid/);
+});
+test('unit: MCP polling reports every final gate outcome, including expiry and save failure',async()=>{
+  for (const status of ['approved','rejected','expired','failed']) {
+    let calls=0;
+    const result=await awaitIntegrationProposal({url:'http://localhost',token,tool:'upsert_patient',params:{name:'Dog'},fetchImpl:async()=>({ok:true,json:async()=>++calls===1?{id:'proposal-1'}:{status}})});
+    assert.equal(result.status,status);assert.equal(calls,2);
+  }
+});
+test('unit: settled outcomes retain creator isolation then prune after retention',async()=>{
+  let clock=0,settle;
+  const sessions=createSessionRegistry({idleMs:60000});
+  const approvals={propose(_s,_t,_p,_source,_actor,trace){return new Promise(resolve=>{settle=resolve;trace.onRecorded({id:'a'});});}};
+  const bridge=createIntegrationProposals({approvals,sessions,now:()=>clock,retentionMs:600000,workflow:{startRun:async()=>({}),endRun:async()=>{}}});
+  assert.deepEqual(await bridge.propose({clientId:'mcp',tool:'upsert_patient',params:{}}),{id:'a'});
+  clock=900000;assert.equal(bridge.get('a','mcp').status,'pending');assert.equal(bridge.get('a','other'),null);
+  settle({approved:false,reason:'staff rejected it'});await new Promise(setImmediate);
+  clock+=599999;assert.equal(bridge.get('a','mcp').status,'rejected');clock++;assert.equal(bridge.get('a','mcp'),null);
+});
+
+// Full system boundary: real SDK subprocess, HTTP bearer authentication, OIDC staff and SQLite.
+async function scopedFixture(t,subject='vet') {
+  const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',owner:{name:'Owner'}}],visits:[{id:'v',patientId:'p',status:'checked-in',assignedVeterinarian:'Dr. Priya Nair'}]});
+  const provider=await startOidcProvider({subject});const server=createServer().listen(0,'127.0.0.1');await once(server,'listening');
+  const url=`http://127.0.0.1:${server.address().port}`;
+  const rosterPath=path.join(temp.directory,'vets.json');await writeFile(rosterPath,JSON.stringify([{id:'vet1',name:'Dr. Priya Nair',staffId:'vet'}]));
+  const gate=createApprovalGate({store:temp.store,timeoutMs:5000});
+  server.on('request',createApp({dataStore:temp.store,approvals:gate,env:{HOST:'127.0.0.1',VET_CLINIC_ID:'north',VET_API_CLIENTS:clients(),VET_OIDC_ISSUER:provider.issuer,VET_OIDC_CLIENT_ID:'vet-test-client',VET_OIDC_REDIRECT_URI:url+'/auth/callback',VET_STAFF_MEMBERS:JSON.stringify([{sub:'vet',id:'vet',role:'veterinarian'},{sub:'desk',id:'desk',role:'staff'}])},veterinarians:createVeterinarianRoster({path:rosterPath}),allowLoopbackOIDCForTests:true}));
+  t.after(async()=>{await gate.cancelAll();server.closeAllConnections();await new Promise(r=>server.close(r));await provider.close();await temp.close();});
+  const login=await fetch(url+'/auth/login',{redirect:'manual'});const oidcCookie=login.headers.getSetCookie().find(c=>c.startsWith('__Host-vet-oidc=')).split(';')[0];
+  const authorized=await fetch(login.headers.get('location'),{redirect:'manual'});
+  const signed=await fetch(authorized.headers.get('location'),{redirect:'manual',headers:{Cookie:oidcCookie}});assert.equal(signed.status,302);
+  const Cookie=signed.headers.getSetCookie().find(c=>c.startsWith('__Host-vet-staff=')).split(';')[0];
+  const browser=(route,body)=>fetch(url+route,{method:body?'POST':'GET',headers:{Origin:url,Cookie,'X-Requested-With':'vet-agent','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const sessionId=(await (await browser('/api/session',{})).json()).sessionId;
+  const processMcp=await mcp(t,temp,{VET_CLINIC_ID:'north',VET_MCP_INTEGRATION_ID:'mcp',VET_MCP_API_URL:url,VET_MCP_API_TOKEN:token});
+  return {...temp,...processMcp,url,gate,sessionId,browser};
+}
+for(const decision of ['approve','reject'])test(`e2e: real scoped MCP prescription ${decision} goes through OIDC staff queue`,async t=>{
+  const f=await scopedFixture(t);
+  const response=f.client.callTool({name:'upsert_visit',arguments:{id:'v',medications:[{name:'Amoxicillin',dosage:'10 mg',frequency:'daily',route:'oral',quantity:'5 tablets',instructions:'With food',fdaReference:'21 CFR 520.88a'}]}});
+  const action=await waitFor(async()=>{const queue=await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json();return queue[0];});
+  assert.equal(action.source,'integration');assert.equal(action.prescriberOnly,true);assert.equal(action.canApprove,true);
+  assert.equal(((await f.store.listVisits())[0].medications??[]).length,0);
+  assert.equal((await f.browser(`/api/actions/${action.id}/${decision}`,{sessionId:f.sessionId})).status,200);
+  const result=await response;assert.equal(result.isError,undefined);assert.match(JSON.stringify(result),new RegExp(decision==='approve'?'approved':'rejected'));
+  assert.equal(((await f.store.listVisits())[0].medications??[]).length,decision==='approve'?1:0);
+});
+test('e2e: MCP prescription cannot be approved by non-prescribing staff',async t=>{
+  const f=await scopedFixture(t,'desk');
+  const response=f.client.callTool({name:'upsert_visit',arguments:{id:'v',medications:[{name:'Amoxicillin',dosage:'10 mg',frequency:'daily',route:'oral',quantity:'5 tablets',instructions:'With food',fdaReference:'21 CFR 520.88a'}]}});
+  const action=await waitFor(async()=>{const queue=await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json();return queue[0];});
+  assert.equal(action.canApprove,false);assert.equal((await f.browser(`/api/actions/${action.id}/approve`,{sessionId:f.sessionId})).status,403);
+  assert.equal(((await f.store.listVisits())[0].medications??[]).length,0);
+  assert.equal((await f.browser(`/api/actions/${action.id}/reject`,{sessionId:f.sessionId})).status,200);assert.match(JSON.stringify(await response),/rejected/);
+});

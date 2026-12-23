@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 // Bug #23: duplicate stored identifiers make lookup and mutation ambiguous.
 // Three levels: validator unit, real file-backed store integration, real `node server.js` HTTP end to end.
 import test from "node:test";
@@ -142,7 +143,7 @@ test("#23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, 
   for (const route of ["/readyz", "/health"]) {
     const result = await probe(route);
     assert.equal(result.status, 503, `${route} must fail closed on duplicate IDs`);
-    assert.deepEqual(JSON.parse(result.body), { status: "unavailable" });
+    assertCatalogEnvelope(JSON.parse(result.body), { status: "unavailable" }, true);
     assert.doesNotMatch(result.body, /p-0001|Alpha|Beta|Synthetic|duplicate|patients/i);
   }
   assert.doesNotMatch(server.output(), /p-0001|Synthetic Owner/, "process output must not leak stored values");
@@ -152,6 +153,7 @@ test("#23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, 
   for (const route of ["/readyz", "/health", "/livez"]) {
     const result = await probe(route);
     assert.equal(result.status, 200, `${route} must recover after repair`);
-    assert.deepEqual(JSON.parse(result.body), { status: "ok" });
+    if (route === "/livez") assert.deepEqual(JSON.parse(result.body), { status: "ok" });
+    else assertCatalogEnvelope(JSON.parse(result.body), { status: "ok" }, true);
   }
 });

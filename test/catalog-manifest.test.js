@@ -38,6 +38,13 @@ test("catalog: every bundled record has status/provenance and honest source inpu
   assert.equal(catalog.sourceAsOf.ecfr, data.asOf);
   for (const [name, source] of Object.entries(manifest.sources)) {
     assert.equal(catalog.sourceAsOf[name], source.asOf);
+    if (source.status === "disabled") {
+      assert.equal(name, "greenBook");
+      assert.equal(source.reason, "source not verified (#97)");
+      assert.equal(source.asOf, undefined, "disabled sources must not invent an edition date");
+      assert.equal(source.inputs, undefined, "disabled sources must not invent input provenance");
+      continue;
+    }
     assert.match(source.asOf, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(Array.isArray(source.inputs));
     if (source.note?.includes("migrated")) {
@@ -50,6 +57,7 @@ test("catalog: every bundled record has status/provenance and honest source inpu
     }
   }
   for (const drug of data.drugs) {
+    assert.deepEqual(drug.applications, [], "bundled Green Book numbers remain unavailable until verified");
     assert.ok(["approved", "withdrawn"].includes(drug.status));
     if (drug.status === "approved") assert.equal(drug.withdrawal, null);
     else assert.ok(drug.withdrawal);

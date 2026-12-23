@@ -1,3 +1,4 @@
+import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -56,7 +57,7 @@ test("MA-02 integration: trusted visit lookup and workflow, with legacy and stru
   const f = await fixture(t);
   const response = await f.post({ patientId: "p-spoof", initiator: { id: "spoof" }, run: { id: "spoof" } });
   assert.equal(response.status, 200);
-  assert.deepEqual(JSON.parse(response.body), { conversationId: JSON.parse(response.body).conversationId, recommendation: null, answer: "Reference information" });
+  assertCatalogEnvelope(JSON.parse(response.body), { conversationId: JSON.parse(response.body).conversationId, recommendation: null, answer: "Reference information" });
   const [request] = f.requests;
   assert.equal(request.patientId, patient.id);
   assert.equal(request.visitId, visit.id);
@@ -70,7 +71,7 @@ test("MA-02 integration: trusted visit lookup and workflow, with legacy and stru
   assert.doesNotMatch(JSON.stringify(events), /What options/);
   const recommendation = { options: [], questions: [] };
   const structured = await fixture(t, { rxAgent: { consult: async () => ({ ok: true, conversationId: "structured", answer: "No options", recommendation }) } });
-  assert.deepEqual(JSON.parse((await structured.post()).body), { conversationId: "structured", recommendation, answer: "No options" });
+  assertCatalogEnvelope(JSON.parse((await structured.post()).body), { conversationId: "structured", recommendation, answer: "No options" });
 });
 
 test("MA-02 integration: non-vets are audited and send no A2A messages", async (t) => {

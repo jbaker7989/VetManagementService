@@ -123,12 +123,12 @@ flowchart LR
   rx -- "every message" --> a2a
   vet -- "chooses a drug" --> gate
   gate -- "approved" --> records
-  mcp -- "writes directly (bug #78)" --> records
+  mcp -- "machine-authenticated proposals" --> gate
   records --- audit
   a2a --- audit
 ```
 
-*Solid arrows are built. The dotted arrow is a suggestion the clinic agent makes in chat. MCP writing directly is a known gap (#78).*
+*Solid arrows are built. The dotted arrow is a suggestion the clinic agent makes in chat. Clinic-scoped MCP upserts wait for staff approval.*
 
 **How an Ask Rx consultation runs.** Code handles every step except the Rx agent's answer:
 
@@ -177,8 +177,12 @@ sequenceDiagram
 - **MCP server** (`agent-home/mcp/server.js`) — a local stdio
   [Model Context Protocol](https://modelcontextprotocol.io) server exposing
   CRUD tools and bulk intake directly to external MCP clients like Claude
-  Desktop (opt-in; it exposes no free-form chat tool) — independent of the
-  Express app, backed by the same datastore. See
+  Desktop (opt-in; it exposes no free-form chat tool). Scoped upserts use the
+  running Express app's approval gate with `VET_MCP_API_URL` and
+  `VET_MCP_API_TOKEN` (an existing machine credential with explicit `propose`
+  scope). Tool permissions default to `read,upload,propose`, overridable by
+  `VET_MCP_PERMISSIONS`; sensitive bulk rows need a staff proposal. Local unscoped
+  upserts require the development-only `VET_MCP_DIRECT_WRITES=true` opt-in. See
   [`agent-home/mcp/SKILL.md`](agent-home/mcp/SKILL.md) for setup and tool
   docs.
 

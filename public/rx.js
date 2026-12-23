@@ -60,7 +60,7 @@ function field(form, name, title, value, { multiline = false, required = false, 
   return input;
 }
 const formValues = (form) => Object.fromEntries(new FormData(form));
-const failureMessage = (error) => error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
+const failureMessage = (error) => error.message === 'The FDA drug catalog is out of date' ? error.message : error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
 async function jsonRequest(url, body, getSession) {
   const response = await fetch(url, {
     headers: { 'X-Requested-With': 'vet-agent', ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -79,6 +79,15 @@ export function attachAskRx(container, { visit, getSession, onProposed = () => {
   trigger.setAttribute('aria-label', `Ask Rx for visit ${visit.id}`);
   trigger.addEventListener('click', () => openConsultation({ visit, getSession, onProposed }));
   container.append(trigger);
+  // Deployment enablement controls visibility; catalog blocking explains availability.
+  jsonRequest('/api/rx/status').then((status) => {
+    if (status.catalog?.blocked) {
+      trigger.disabled = true;
+      const reason = element('p', 'The FDA drug catalog is out of date', 'rx-catalog-warning');
+      reason.setAttribute('role', 'status');
+      container.append(reason);
+    }
+  }).catch(() => {});
 }
 
 async function openConsultation({ visit, getSession, onProposed }) {
@@ -95,6 +104,9 @@ async function openConsultation({ visit, getSession, onProposed }) {
   panel.append(heading, close, status);
   heading.focus();
   try {
+    const availability = await jsonRequest('/api/rx/status');
+    if (current !== generation) return;
+    if (availability.catalog?.blocked) { status.textContent = 'The FDA drug catalog is out of date'; return; }
     const context = await jsonRequest(`/api/visits/${encodeURIComponent(visit.id)}/rx-context`);
     if (current !== generation) return;
     status.textContent = 'Confirm the clinical record. Corrections need approval before asking Rx.';
@@ -135,7 +147,7 @@ async function openConsultation({ visit, getSession, onProposed }) {
         if (current !== generation) return;
         if (!result.recommendation) throw Object.assign(new Error(), { status: 422 });
         status.textContent = 'Review the label and confirm all prescribing details.';
-        panel.append(renderRecommendation(result.recommendation, (option, target) => prescriptionForm(target, option, { visit, getSession, onProposed })));
+        panel.append(renderRecommendation(result.recommendation, (option, target) => prescriptionForm(target, option, { visit, getSession, onProposed }), result.catalog));
         submit.disabled = false;
       } catch (error) {
         if (current !== generation) return;
@@ -148,8 +160,13 @@ async function openConsultation({ visit, getSession, onProposed }) {
   }
 }
 
-export function renderRecommendation(recommendation, onPrescribe) {
+export function renderRecommendation(recommendation, onPrescribe, catalog) {
   const card = element('section', undefined, 'rx-recommendation');
+  if (catalog?.stale) {
+    const warning = element('p', `The FDA drug catalog is ${catalog.ageDays} days old (from ${catalog.asOf}). The scheduled update may have failed. Check with your administrator.`, 'rx-catalog-warning');
+    warning.setAttribute('role', 'status');
+    card.append(warning);
+  }
   if (recommendation.questions?.length) {
     const questions = element('section', undefined, 'rx-questions');
     questions.append(element('h3', 'Open questions'));
