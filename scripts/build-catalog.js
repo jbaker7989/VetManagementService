@@ -8,6 +8,8 @@ import { diffCatalogs, renderCatalogDiff } from "../lib/rx/catalogDiff.js";
 import { parseDeaSchedules, annotateDea } from "../lib/rx/dea.js";
 import { importGreenBook } from "./importers/green-book.js";
 import { parseLabelerCodes, crossCheckGreenBook } from "../lib/rx/greenBook.js";
+import { importSafetyNotices } from "./importers/safety-notices.js";
+import { applySafetyNotices } from "../lib/rx/safetyNotices.js";
 
 const DEFAULT_OUTPUT = fileURLToPath(new URL("../agent-home/rx/", import.meta.url));
 const json = (value) => JSON.stringify(value, null, 1) + "\n";
@@ -19,7 +21,7 @@ async function optionalRead(file) {
 // All source work finishes before staging. Each rename is atomic; publication errors roll back
 // previously published files. This is not a cross-file transaction for concurrent readers/crashes.
 export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now = () => new Date(),
-  sources, dea = {}, deaOnly = false,
+  sources, dea = {}, deaOnly = false, noticesFrom, safetyNotices,
   greenBook = process.env.GREEN_BOOK_SOURCE ? {
     source: process.env.GREEN_BOOK_SOURCE, asOf: process.env.GREEN_BOOK_AS_OF,
   } : null,
@@ -27,6 +29,7 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
   writeStaged = fs.writeFile,
 } = {}) {
   const fetchDea = !sources && !from && !deaOnly && !dea.xml && !dea.from;
+  const liveNotices = !sources && !from && !deaOnly;
   let existingManifest;
   if (deaOnly) {
     const existing = JSON.parse(await fs.readFile(path.join(outputDir, "fda-approved-drugs.json"), "utf8"));
@@ -56,6 +59,10 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
   let catalog = { ...results[0].catalog, drugCount: merged.size, drugs: [...merged.values()] };
   const oldBytes = await optionalRead(path.join(outputDir, "fda-approved-drugs.json"));
   const previousCatalog = oldBytes ? JSON.parse(oldBytes.toString("utf8")) : { drugs: [] };
+  const previousManifestBytes = await optionalRead(path.join(outputDir, "catalog-manifest.json"));
+  const previousManifest = previousManifestBytes ? JSON.parse(previousManifestBytes) : null;
+  const previousDiffBytes = await optionalRead(path.join(outputDir, "catalog-diff.json"));
+  const previousDiff = previousDiffBytes ? JSON.parse(previousDiffBytes) : null;
   let greenBookProvenance = { status: "disabled", reason: "source not verified (#97)" };
   let crossCheck = { unmatchedGreenBook: [], unmatchedCfr: [] }, sourceDisagreements = [];
   let greenBookCounts = { ...greenBookProvenance };
@@ -91,6 +98,24 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
     catalog = { ...catalog, drugs: catalog.drugs.map((drug) => ({ ...drug, applications: [] })) };
     report("Green Book cross-check disabled: source not verified (#97)");
   }
+  let safetyProvenance = previousManifest?.sources?.safetyNotices ?? { status: "disabled", reason: "offline build without --notices-from" };
+  let safetyCounts = { status: "disabled", records: 0, unparseable: 0, unparseableThreshold: 0,
+    reason: "offline build without --notices-from" };
+  let noticeRecords = [];
+  if (!deaOnly && (noticesFrom || safetyNotices || liveNotices)) {
+    try {
+      const imported = await importSafetyNotices({ since: previousManifest?.sources?.safetyNotices?.asOf,
+        now, ...safetyNotices, ...(noticesFrom ? { from: noticesFrom } : {}) });
+      noticeRecords = imported.records;
+      safetyProvenance = imported.provenance;
+      safetyCounts = { status: "ok", records: noticeRecords.length, unparseable: imported.unparseable,
+        unparseableThreshold: imported.unparseableThreshold };
+    } catch (error) { throw new Error(`safetyNotices: ${error.message}`, { cause: error }); }
+  }
+  const appliedNotices = applySafetyNotices(catalog, noticeRecords, { previousCatalog,
+    previousUnmatched: previousDiff?.notices?.unmatched ?? [] });
+  catalog = appliedNotices.catalog;
+  sourceDisagreements.push(...appliedNotices.sourceDisagreements);
   let deaProvenance;
   try {
     const asOf = dea.asOf ?? (fetchDea ? catalog.asOf : "2026-12-17");
@@ -114,10 +139,13 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
   } catch (error) { throw new Error(`dea: ${error.message}`, { cause: error }); }
   const catalogVersion = catalog.asOf.slice(0, 7);
   const manifest = { schemaVersion: 1, catalogVersion, builtAt: now().toISOString(),
-    sources: { ...(existingManifest?.sources ?? {}), ...Object.fromEntries(results.map(({ name, provenance, catalog }) => [name, { ...provenance, recordCount: catalog.drugs.length }])), dea: deaProvenance, greenBook: greenBookProvenance } };
-  const diff = { ...diffCatalogs(previousCatalog, catalog), sourceDisagreements, crossCheck,
-    importers: { greenBook: greenBookCounts,
+    sources: { ...(existingManifest?.sources ?? {}), ...Object.fromEntries(results.map(({ name, provenance, catalog }) => [name, { ...provenance, recordCount: catalog.drugs.length }])), dea: deaProvenance, greenBook: greenBookProvenance, safetyNotices: safetyProvenance } };
+  const diff = { ...diffCatalogs(previousCatalog, catalog), catalogVersion, previousCatalogVersion: previousManifest?.catalogVersion ?? null,
+    notices: appliedNotices.notices, sourceDisagreements, crossCheck,
+    importers: { greenBook: greenBookCounts, safetyNotices: safetyCounts,
       ecfr: results.find((source) => source.name === "ecfr")?.importer ?? { status: "unknown", reason: "raw eCFR XML not retained" } } };
+  const previousDrugs = new Map(previousCatalog.drugs.map((drug) => [drug.cfr, drug]));
+  diff.removedDrugs = diff.removed.map((cfr) => ({ cfr, name: previousDrugs.get(cfr).name }));
   const outputs = { "fda-approved-drugs.json": json(catalog), "catalog-manifest.json": json(manifest),
     "catalog-diff.json": json(diff), "catalog-diff.md": renderCatalogDiff(diff) };
   await fs.mkdir(outputDir, { recursive: true });
@@ -149,11 +177,11 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
 export async function buildCatalogCli(args = process.argv.slice(2)) {
   const options = {};
   const flags = { "--date": "date", "--as-of": "date", "--from": "from", "--out": "outputDir", "--dea-from": "deaFrom",
-    "--green-book": "greenBookSource", "--green-book-as-of": "greenBookAsOf", "--labelers-from": "labelersFrom" };
+    "--green-book": "greenBookSource", "--green-book-as-of": "greenBookAsOf", "--labelers-from": "labelersFrom", "--notices-from": "noticesFrom" };
   for (let index = 0; index < args.length;) {
     if (args[index] === "--dea-only") { options.deaOnly = true; index++; continue; }
     const flag = args[index], value = args[index + 1];
-    if (!flags[flag] || !value || value.startsWith("--")) throw Error("Usage: build-catalog.js [--date YYYY-MM-DD] [--from dir --as-of YYYY-MM-DD] [--dea-only] [--dea-from xml] [--green-book file.csv|https://FDA.gov/... --green-book-as-of YYYY-MM-DD --labelers-from xml] [--out dir]");
+    if (!flags[flag] || !value || value.startsWith("--")) throw Error("Usage: build-catalog.js [--date YYYY-MM-DD] [--from dir --as-of YYYY-MM-DD] [--dea-only] [--dea-from xml] [--green-book file.csv|https://FDA.gov/... --green-book-as-of YYYY-MM-DD --labelers-from xml] [--notices-from dir] [--out dir]");
     options[flags[flag]] = value;
     index += 2;
   }
