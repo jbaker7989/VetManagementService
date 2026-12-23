@@ -258,4 +258,42 @@ the Rx tool definitions (`lib/rxAgent.js` or `lib/rx/*`), the Rx brain under `ag
 
 ## Results
 
-*(filled in after integration)*
+Merged onto `r3/integration` in the order #102 → #97 → #101 → #78 (#78 last because it went back
+for a fix). Conflicts in `.env.example` and `docs/devops/catalog-refresh.md` were additive; both
+sides kept.
+
+| Check | After #102 + #97 + #101 | After #78 (final) |
+|---|---|---|
+| `npm test` | 612/612 | 640/640 |
+| Clinical replay | 36/36 (capture and safety 100%) | 36/36 |
+| Rx replay | 23/23 | 23/23 |
+| Browser | 23/23 | 23/23 |
+| actionlint, refresh workflow | clean | clean |
+
+**Review findings fixed before merge**
+
+- **#78:** scoped `bulk_intake` checked raw field names, but intake trims and strips control
+  characters from keys before the schema sees them, so `" isActive"` or `"deathDate\u0007"` could
+  mark a pet deceased without review. Now keys are normalised with intake's own sanitiser and
+  nested objects are checked too (12 regression tests).
+- **#97 / #101 contract:** the gates need eCFR unparseable counts; #97 now counts skipped DIV8
+  sections and reports `status: "unknown"` when raw XML isn't available, instead of an invented 0.
+
+**Decisions**
+
+- The Green Book site (animaldrugsatfda.fda.gov) resets every connection from this network (curl
+  and Chrome). #97 ships a strict CSV importer tested on clearly labelled **synthetic** fixtures,
+  disabled by default; while disabled, the #101 gate holds every refresh PR for review.
+- The eCFR skipped-section baseline is unknown (raw XML wasn't retained; the API returns 406 here).
+  The threshold is 0 for now, so the first real refresh with skips is held for review.
+- MCP proposals go over HTTP to the web server's single approval gate with a new opt-in `propose`
+  machine scope; local direct writes need `VET_MCP_DIRECT_WRITES=true`.
+
+**Still open**
+
+- #97 acceptance 1 (a real trimmed edition, verified columns and terms), then enable the source.
+- #101 owner setup: the GitHub App, `allow_auto_merge`, and a `main` ruleset requiring the CI checks.
+- #78 deployment: set `VET_MCP_API_URL` and a machine token with `propose`. Outcome lookups are
+  in-memory (lost on restart; the MCP tool then reports the API as unavailable, never a write).
+  Each status poll writes one audit read event (up to about 150 per proposal): a follow-up.
+- `ci.yml` has a pre-existing shellcheck SC2337 warning; #70 fixes it in round 4.
