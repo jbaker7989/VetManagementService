@@ -44,7 +44,7 @@ Staging and production run the identical `deploy.yml`. Until `DEPLOY_HOST` is se
    | Variable | `VET_AGENT_MODEL` | Explicit model ID for live eval. |
    | Variable | `VET_EVAL_MODEL` | Optional `provider/model-id` override for both values. |
 
-4. **Branch protection** on `main` (Settings → Branches): require status checks to pass, selecting **`test`**, **`docker`** and **`eval`** (these are the job names as GitHub displays them for PRs; they only appear in the picker after CI has run once). Require branches to be up to date and block direct pushes.
+4. **Branch protection** on `main` (Settings → Branches): require status checks to pass, selecting **`test`**, **`docker`**, **`eval`** and **`audit`** (these are the job names as GitHub displays them for PRs; they only appear in the picker after CI has run once). Require branches to be up to date and block direct pushes. The audit check also holds catalog refresh PRs when a new high or critical dependency advisory appears; see [dependency audit triage](dependency-audit.md).
 
 ## VM bootstrap (once per environment)
 

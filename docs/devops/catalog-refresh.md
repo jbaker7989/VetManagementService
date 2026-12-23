@@ -119,10 +119,13 @@ gh api --method PATCH repos/jbaker7989/VetManagementService -F allow_auto_merge=
 ```
 
 Save the following JSON as `catalog-main-ruleset.json`. The check names are the
-actual pull-request jobs in `ci.yml`: `test`, `eval`, `docker`. GitHub check
+actual pull-request jobs in `ci.yml`: `test`, `eval`, `docker`, `audit`. GitHub check
 contexts use job names, not the workflow display prefix (`CI /`). There is no
-browser job in the current workflow. Keep this list and
-`REQUIRED_CATALOG_CHECKS` in `lib/rx/refreshCycle.js` aligned with CI job changes.
+browser job in the current workflow. `REQUIRED_CATALOG_CHECKS` in
+`lib/rx/refreshCycle.js` continues to verify the original minimum setup checks
+(`test`, `eval`, `docker`). The owner must also require `audit`: a new high or
+critical dependency advisory then holds refresh PRs as well. See
+[dependency audit triage](dependency-audit.md).
 
 ```json
 {
@@ -142,7 +145,7 @@ browser job in the current workflow. Keep this list and
     { "type": "required_status_checks", "parameters": {
       "strict_required_status_checks_policy": true,
       "required_status_checks": [
-        { "context": "test" }, { "context": "eval" }, { "context": "docker" }
+        { "context": "test" }, { "context": "eval" }, { "context": "docker" }, { "context": "audit" }
       ]
     } }
   ]
