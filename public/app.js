@@ -22,6 +22,10 @@ const retryReview = document.getElementById("retryReview");
 let capabilities = { auditRead: false, auditExport: false };
 let staffRole = null;
 let rxUI = null;
+let catalogFlags = [];
+let catalogMine = true;
+let catalogPanel;
+let catalogListGeneration = 0;
 const capabilitiesReady = fetch("/api/me", { headers: { "X-Requested-With": "vet-agent" } })
   .then(async (res) => {
     if (!res.ok) return;
@@ -406,7 +410,12 @@ async function refreshPatients(notice) {
       fetchAll("/api/visits").catch(() => null),
       fetchAll("/api/veterinarians").catch(() => null),
     ]);
+    if (staffRole === "veterinarian") {
+      catalogFlags = await fetchAll("/api/catalog-flags").catch(() => []);
+      await refreshCatalogPanel();
+    }
     renderPatients(patients, visits, roster, notice);
+    if (location.hash.startsWith("#visit-")) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   } catch {
     patientsList.innerHTML = `<p class="empty-hint">Couldn't load patients.</p>`;
   }
@@ -470,6 +479,89 @@ async function assignVeterinarian(form, patient, roster) {
   }
 }
 
+// Flags are a separate append-only history. Acknowledgement never hides prescription badges.
+function catalogChangeText(flag) {
+  return flag.change === "withdrawn" ? "Approval withdrawn" : flag.change === "removed" ? "Removed from catalog" : `Label changed since prescribed (catalog ${flag.catalogVersion})`;
+}
+async function refreshCatalogPanel() {
+  if (staffRole !== "veterinarian") return;
+  if (!catalogPanel) {
+    catalogPanel = document.createElement("section");
+    catalogPanel.className = "catalog-flags";
+    catalogPanel.innerHTML = `<h2>Catalog changes affecting your patients</h2><label><input class="catalog-clinic-toggle" type="checkbox"> Whole clinic</label><div class="catalog-flags-list" aria-live="polite"></div>`;
+    patientsList.before(catalogPanel);
+    catalogPanel.querySelector("input").addEventListener("change", event => {
+      catalogMine = !event.target.checked;
+      refreshCatalogPanel();
+    });
+  }
+  const generation = ++catalogListGeneration;
+  const list = catalogPanel.querySelector(".catalog-flags-list");
+  try {
+    const flags = await fetchAll(catalogMine ? "/api/catalog-flags?mine=1" : "/api/catalog-flags");
+    if (generation !== catalogListGeneration) return;
+    list.replaceChildren();
+    if (!flags.length) list.textContent = "No catalog changes affecting these prescriptions.";
+    for (const flag of flags) {
+      const row = document.createElement("article");
+      row.className = "catalog-diff-entry";
+      row.id = `catalog-change-${flag.id}`;
+      row.innerHTML = `<strong>${escapeHtml(flag.patientName)}</strong> · ${escapeHtml(flag.drug)}
+        <div>${escapeHtml(catalogChangeText(flag))}${flag.confidence === "possible" ? " · possible match" : ""}</div>
+        <div>${escapeHtml(flag.cfr)} · catalog ${escapeHtml(flag.catalogVersion)} · ${escapeHtml(flag.createdAt)}</div>
+        ${flag.diffEntry ? `<details><summary>Catalog diff entry</summary><pre>${escapeHtml(JSON.stringify(flag.diffEntry, null, 2))}</pre></details>` : ""}
+        <a class="catalog-visit-link" href="#visit-${escapeHtml(encodeURIComponent(flag.visitId))}">Visit ${escapeHtml(flag.visitId)}</a>
+        <button class="ghost-btn catalog-ack" type="button" ${flag.acknowledged ? "disabled" : ""}>${flag.acknowledged ? "Acknowledged" : "Acknowledge"}</button><span role="status"></span>`;
+      row.querySelector("button").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        const status = row.querySelector('[role="status"]');
+        button.disabled = true;
+        try {
+          const response = await fetch(`/api/catalog-flags/${encodeURIComponent(flag.id)}/acknowledge`, {
+            method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" }, body: "{}", signal: AbortSignal.timeout(10000),
+          });
+          if (!response.ok) throw new Error(response.status === 409 ? "Already acknowledged by you. Refresh the list." : "Could not acknowledge. Try again.");
+          button.textContent = "Acknowledged";
+        } catch (error) { status.textContent = error.message; button.disabled = false; }
+      });
+      list.appendChild(row);
+    }
+  } catch {
+    if (generation === catalogListGeneration) list.textContent = "Catalog changes unavailable. Refresh to try again.";
+  }
+}
+function addPrescriptions(info, patientId, visits) {
+  for (const visit of (visits ?? []).filter(visit => visit.patientId === patientId && visit.medications?.length)) {
+    const entry = document.createElement("div");
+    entry.className = "catalog-prescriptions";
+    entry.id = `visit-${visit.id}`;
+    const title = document.createElement("strong");
+    title.textContent = `Prescriptions · ${visit.id}`;
+    entry.appendChild(title);
+    visit.medications.forEach((medication, index) => {
+      const prescription = document.createElement("div");
+      prescription.textContent = medication.name;
+      for (const flag of catalogFlags.filter(flag => flag.visitId === visit.id && flag.medicationIndex === index)) {
+        const badge = document.createElement("a");
+        badge.className = "catalog-prescription-badge";
+        badge.href = `#catalog-change-${encodeURIComponent(flag.id)}`;
+        badge.textContent = catalogChangeText(flag);
+        badge.addEventListener("click", async event => {
+          event.preventDefault();
+          catalogMine = false;
+          catalogPanel.querySelector("input").checked = true;
+          await refreshCatalogPanel();
+          location.hash = badge.hash;
+          document.getElementById(`catalog-change-${flag.id}`)?.scrollIntoView();
+        });
+        prescription.appendChild(badge);
+      }
+      entry.appendChild(prescription);
+    });
+    info.appendChild(entry);
+  }
+}
+
 function renderPatients(patients, visits, roster, notice) {
   if (!patients.length) {
     patientsList.innerHTML = `<p class="empty-hint">No patients on file yet.</p>`;
@@ -519,6 +611,7 @@ function renderPatients(patients, visits, roster, notice) {
           row.querySelector(".info").appendChild(entry);
         }
       }
+      addPrescriptions(row.querySelector(".info"), p.id, visits);
       const form = row.querySelector(".assign-form");
       if (form && notice?.patientId === p.id) {
         const status = form.querySelector(".assign-status");
