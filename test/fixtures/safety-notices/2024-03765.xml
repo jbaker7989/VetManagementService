@@ -1,0 +1,42 @@
+<ROOT><HD SOURCE="HD1">II. Withdrawals of Approval</HD>
+                <P>ADM Animal Nutrition, Inc., 1000 North 30th St., Quincy, IL 62305-3115 (drug labeler code 012286) requested that FDA withdraw approval of the four NADAs listed in table 2 because the products are no longer manufactured or marketed. As provided in the regulatory text of this document, the animal drug regulations are amended to reflect these actions.</P>
+                <GPOTABLE COLS="4" OPTS="L2,nj,p7,7/8,i1" CDEF="xs80,8,r100,8">
+                    <TTITLE>Table 2—Applications for Which Approval Was Voluntarily Withdrawn During October, November, and December 2023</TTITLE>
+                    <BOXHD>
+                        <CHED H="1">
+                            Date of withdrawal
+                            <LI>of approval</LI>
+                        </CHED>
+                        <CHED H="1">File No.</CHED>
+                        <CHED H="1">New animal drug</CHED>
+                        <CHED H="1">
+                            21 CFR
+                            <LI>section</LI>
+                        </CHED>
+                    </BOXHD>
+                    <ROW>
+                        <ENT I="01">November 14, 2023</ENT>
+                        <ENT>030-578</ENT>
+                        <ENT>E-Z-EX Wormer Pellets (thiabendazole)</ENT>
+                        <ENT>n/a</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">Do</ENT>
+                        <ENT>042-910</ENT>
+                        <ENT>E-Z-EX WORMER MINTRATE Block (thiabendazole) Mineral Protein Block</ENT>
+                        <ENT>558.600</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">Do</ENT>
+                        <ENT>118-877</ENT>
+                        <ENT>BAN-A-WORM (pyrantel tartrate) Ton Pack</ENT>
+                        <ENT>n/a</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">Do</ENT>
+                        <ENT>132-448</ENT>
+                        <ENT>FLAVOMYCIN (bambermycins) Type A Medicated Article</ENT>
+                        <ENT>558.95</ENT>
+                    </ROW>
+                </GPOTABLE>
+                </ROOT>

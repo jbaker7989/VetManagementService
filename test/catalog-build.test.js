@@ -36,7 +36,7 @@ test("integration: a successful build publishes catalog, provenance and both dif
   const read = async (f) => JSON.parse(await readFile(path.join(outputDir, f), "utf8"));
   assert.equal((await read(files[1])).catalogVersion, "2026-12");
   assert.equal((await read(files[1])).sources.ecfr.recordCount, 1);
-  assert.deepEqual((await read(files[0])).drugs[0], { ...drug, applications: [], deaSchedule: null, status: "approved", withdrawal: null, sources: ["ecfr"] });
+  assert.deepEqual((await read(files[0])).drugs[0], { ...drug, applications: [], withdrawnApplications: [], notices: [], deaSchedule: null, status: "approved", withdrawal: null, sources: ["ecfr"] });
   assert.deepEqual((await read(files[2])).added, [drug.cfr]);
   assert.match(await readFile(path.join(outputDir, files[3]), "utf8"), /520.1/);
 });
@@ -50,6 +50,8 @@ test("integration: staging failure changes no published files", async (t) => {
 test("integration: failure after the first publication restores every previous output", async (t) => {
   const outputDir = await temp(t);
   for (const file of files) await writeFile(path.join(outputDir, file), file === files[0] ? JSON.stringify({ drugs: [drug] }) : `old ${file}`);
+  await writeFile(path.join(outputDir, files[1]), JSON.stringify({catalogVersion:'2026-11',sources:{}}));
+  await writeFile(path.join(outputDir, files[2]), JSON.stringify({}));
   const before = await Promise.all(files.map((file) => readFile(path.join(outputDir, file))));
   const rename = fs.rename;
   let calls = 0;

@@ -1,0 +1,142 @@
+<ROOT><HD SOURCE="HD1">I. Approval of Applications</HD>
+                <P>
+                    FDA is amending the animal drug regulations to reflect approval actions for NADAs, ANADAs, and CNADAs during October, November, and December 2025, as listed in table 1. Documentation of environmental review required under the National Environmental Policy Act, summaries of the basis of approval under the Freedom of Information Act (FOIA summaries), and marketing exclusivity and patent information are available at Animal Drugs @FDA: 
+                    <E T="03">https://animaldrugsatfda.fda.gov/adafda/views/#/search.</E>
+                </P>
+                <GPOTABLE COLS="6" OPTS="L2,nj,p7,7/8,i1" CDEF="xs72,10,r50,r50,r50,9">
+                    <TTITLE>Table 1—Original, Conditional, and Supplemental Applications Approved During October, November, and December 2025</TTITLE>
+                    <BOXHD>
+                        <CHED H="1">Date of approval</CHED>
+                        <CHED H="1">
+                            Application
+                            <LI>No.</LI>
+                        </CHED>
+                        <CHED H="1">
+                            Sponsor
+                            <LI>
+                                (drug labeler code 
+                                <SU>1</SU>
+                                )
+                            </LI>
+                        </CHED>
+                        <CHED H="1">Product name</CHED>
+                        <CHED H="1">Effect of the action</CHED>
+                        <CHED H="1">
+                            21 CFR
+                            <LI>sections</LI>
+                        </CHED>
+                    </BOXHD>
+                    <ROW>
+                        <ENT I="01">October 20, 2025</ENT>
+                        <ENT>141-581</ENT>
+                        <ENT>Elanco US Inc. (058198)</ENT>
+                        <ENT>CREDELIO QUATTRO (lotilaner, moxidectin, praziquantel, and pyrantel chewable tablets)</ENT>
+                        <ENT>Supplemental Approval</ENT>
+                        <ENT>520.1287</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">October 21, 2025</ENT>
+                        <ENT>200-825</ENT>
+                        <ENT>Felix Pharmaceuticals Pvt. Ltd. (086101)</ENT>
+                        <ENT>Clomipramine Hydrochloride Tablets</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-120</ENT>
+                        <ENT>520.455</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">October 21, 2025</ENT>
+                        <ENT>141-574</ENT>
+                        <ENT>Pharmgate Inc. (069254)</ENT>
+                        <ENT>PENNITRACIN MD 50G (bacitracin methylenedisalicylate Type A medicated article) and MONTEBAN (narasin Type A medicated article)</ENT>
+                        <ENT>Original approval</ENT>
+                        <ENT>558.363</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">October 24, 2025</ENT>
+                        <ENT>141-494</ENT>
+                        <ENT>Elanco US Inc. (058198)</ENT>
+                        <ENT>CREDELIO (lotilaner)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>520.1286</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 5, 2025</ENT>
+                        <ENT>200-710</ENT>
+                        <ENT>Dechra Veterinary Products LLC (017033)</ENT>
+                        <ENT>Maropitant Citrate (maropitant citrate) injectable solution</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-263</ENT>
+                        <ENT>522.1315</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 17, 2025</ENT>
+                        <ENT>141-619</ENT>
+                        <ENT>Elanco US Inc. (058198)</ENT>
+                        <ENT>CREDELIO QUATTRO CA1 (lotilaner, moxidectin, praziquantel, and pyrantel chewable tablets)</ENT>
+                        <ENT>Conditional approval</ENT>
+                        <ENT>516.1287</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 18, 2025</ENT>
+                        <ENT>141-614</ENT>
+                        <ENT>Anivive Lifesciences, Inc. (086121)</ENT>
+                        <ENT>LAVERDIA (verdinexor tablets)</ENT>
+                        <ENT>Original approval from conditional approval</ENT>
+                        <ENT>
+                            520.2700
+                            <LI>516.2980</LI>
+                        </ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 19, 2025</ENT>
+                        <ENT>141-576</ENT>
+                        <ENT>Dechra, Ltd. (043264)</ENT>
+                        <ENT>COSACTHEN (cosyntropin injection)</ENT>
+                        <ENT>Original approval</ENT>
+                        <ENT>522.500</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 19, 2025</ENT>
+                        <ENT>141-273</ENT>
+                        <ENT>Boehringer Ingelheim Animal Health USA, Inc. (000010)</ENT>
+                        <ENT>VETMEDIN (pimobendan)</ENT>
+                        <ENT>Supplemental approval</ENT>
+                        <ENT>520.1780</ENT>
+                    </ROW>
+                    <ROW>
+                        <PRTPAGE P="20338"/>
+                        <ENT I="01">December 19, 2025</ENT>
+                        <ENT>200-823</ENT>
+                        <ENT>Dechra Veterinary Products LLC (017033)</ENT>
+                        <ENT>Zygolide (pergolide tablets)</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-331</ENT>
+                        <ENT>520.1705</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 22, 2025</ENT>
+                        <ENT>200-832</ENT>
+                        <ENT>ZyVet Animal Health, Inc. (086117)</ENT>
+                        <ENT>Robenacoxib (robenacoxib)</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-320</ENT>
+                        <ENT>520.2075</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 22, 2025</ENT>
+                        <ENT>200-834</ENT>
+                        <ENT>Felix Pharmaceuticals Pvt. Ltd. (086101)</ENT>
+                        <ENT>Praziquantel Tablets (praziquantel tablets)</ENT>
+                        <ENT>Original approval as a generic copy of NADA 111-798</ENT>
+                        <ENT>520.1870</ENT>
+                    </ROW>
+                    <ROW>
+                        <ENT I="01">December 22, 2025</ENT>
+                        <ENT>200-829</ENT>
+                        <ENT>Aurora Pharmaceutical, Inc. (051072)</ENT>
+                        <ENT>Klentz (florfenicol, terbinafine, mometasone furoate) otic solution</ENT>
+                        <ENT>Original approval as a generic copy of NADA 141-440</ENT>
+                        <ENT>524.957</ENT>
+                    </ROW>
+                    <TNOTE>
+                        <SU>1</SU>
+                         See 21 CFR 510.600(c) for sponsor addresses.
+                    </TNOTE>
+                </GPOTABLE>
+                </ROOT>
