@@ -26,6 +26,8 @@ test('end-to-end: catalog test gate accepts a refreshed manifest with real prove
   await mkdir(path.join(root, 'agent-home/rx'), { recursive: true });
   await writeFile(path.join(root, 'package.json'), '{"type":"module"}');
   await cp('lib/rx', path.join(root, 'lib/rx'), { recursive: true });
+  await cp('agent-home/rx/extra-label-drugs.json', path.join(root, 'agent-home/rx/extra-label-drugs.json'));
+  await cp('agent-home/rx/name-detection-exclusions.json', path.join(root, 'agent-home/rx/name-detection-exclusions.json'));
   await cp('test/catalog-manifest.test.js', path.join(root, 'test/catalog-manifest.test.js'));
   await symlink(path.resolve('node_modules'), path.join(root, 'node_modules'), 'dir');
   const data = JSON.parse(await readFile('agent-home/rx/fda-approved-drugs.json', 'utf8'));
