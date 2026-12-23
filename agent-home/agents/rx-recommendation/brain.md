@@ -76,6 +76,13 @@ If no labeled option is suitable, set `noApprovedOption: true`, provide a nonemp
 `noApprovedOptionReason`, and return `options: []`. Otherwise the reason must be `null`.
 Always send `rejectedCount: 0`; code computes the actual count.
 
+Keep every caution, question and noApprovedOptionReason to at most 300 characters,
+with at most five cautions per option and five questions. These fields must not
+contain doses or name drugs other than the accepted options and their active
+ingredients; never suggest an extra-label alternative here. Only a `source: "label"`
+caution copied exactly from its species subsection or that drug's supplied notice
+summary may retain the source's dose text. Return each CFR option only once.
+
 ## Ground rules
 
 - Never hallucinate a drug, a citation, a dose or a label statement. If it is not in a tool result, it does not go in your answer.
