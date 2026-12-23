@@ -29,6 +29,8 @@ jobs:
     env:
       CYCLE_INPUT: ${{ inputs.cycle }}
       DRY_RUN: ${{ inputs.dry-run || false }}
+      # Keep this floor identical at evaluation, publish and merge boundaries.
+      MIN_CATALOG_DRUGS: '500'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,16 +83,43 @@ jobs:
         run: |
           set -o pipefail
           npm test 2>&1 | tee -a catalog-build.log
+      - name: Evaluate catalog safety gates
+        id: gates
+        if: steps.cycle.outputs.should-run == 'true'
+        run: |
+          set -o pipefail
+          node scripts/catalog-gates.js --diff agent-home/rx/catalog-diff.json --min-drugs "$MIN_CATALOG_DRUGS" | tee catalog-gates.md
+      - name: Preserve catalog diff audit
+        id: diff-artifact
+        if: steps.cycle.outputs.should-run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fda-catalog-diff-${{ steps.cycle.outputs.cycle }}-${{ github.run_attempt }}
+          path: |
+            agent-home/rx/catalog-diff.json
+            catalog-gates.md
+          retention-days: 400
       - name: Commit and open or update refresh PR
         id: publish
         if: steps.cycle.outputs.should-run == 'true' && env.DRY_RUN != 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REFRESH_CYCLE: ${{ steps.cycle.outputs.cycle }}
+          RUN_URL: ${{ steps.diff-artifact.outputs.artifact-url }}
         run: |
           set -o pipefail
           gh auth setup-git 2>&1 | tee -a catalog-build.log
-          node scripts/refresh-cycle.js publish --cycle "$REFRESH_CYCLE" 2>&1 | tee -a catalog-build.log
+          node scripts/refresh-cycle.js publish --cycle "$REFRESH_CYCLE" --run-url "$RUN_URL" --min-drugs "$MIN_CATALOG_DRUGS" 2>&1 | tee -a catalog-build.log
+      - name: Apply auto-merge safety policy
+        if: steps.publish.outputs.published == 'true' && env.DRY_RUN != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REFRESH_PR: ${{ steps.publish.outputs.pr }}
+          REFRESH_REPO: ${{ github.repository }}
+          DIFF_ARTIFACT_URL: ${{ steps.diff-artifact.outputs.artifact-url }}
+        run: |
+          set -o pipefail
+          node scripts/refresh-cycle.js auto-merge --pr "$REFRESH_PR" --repo "$REFRESH_REPO" --run-url "$DIFF_ARTIFACT_URL" --min-drugs "$MIN_CATALOG_DRUGS" 2>&1 | tee -a catalog-build.log
       - name: Preserve refresh diagnostics
         if: always() && (steps.cycle.outputs.should-run == 'true' || failure())
         uses: actions/upload-artifact@v4
@@ -99,6 +128,7 @@ jobs:
           path: |
             agent-home/rx/catalog-diff.json
             catalog-build.log
+            catalog-gates.md
           retention-days: 400
       - name: Check final retry after failure
         id: retry

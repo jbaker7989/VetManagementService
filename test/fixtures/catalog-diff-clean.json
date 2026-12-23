@@ -1,0 +1,10 @@
+{
+  "totals": { "old": 600, "new": 600, "removed": 0, "withdrawn": 0 },
+  "removed": [], "withdrawn": [], "changed": [], "added": [],
+  "sourceDisagreements": [],
+  "importers": {
+    "greenBook": { "records": 600, "matched": 600, "unmatched": 0, "unparseable": 0, "unparseableThreshold": 0 },
+    "ecfr": { "records": 600, "unparseable": 0, "unparseableThreshold": 0 }
+  },
+  "crossCheck": { "unmatchedGreenBook": [], "unmatchedCfr": [] }
+}

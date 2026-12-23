@@ -4,7 +4,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cycleFor, isCycleDone, isLastRetry, failureIssue } from '../lib/rx/refreshCycle.js';
+import { cycleFor, isCycleDone, isLastRetry, failureIssue, applyCatalogAutoMerge } from '../lib/rx/refreshCycle.js';
+import { evaluateGates, renderGateReport } from '../lib/rx/catalogGates.js';
 
 const exec = promisify(execFile);
 const run = async (command, args, cwd) => (await exec(command, args, { cwd, maxBuffer: 8 * 1024 * 1024 })).stdout;
@@ -15,13 +16,20 @@ export async function refreshCycleCli(args = process.argv.slice(2), {
 } = {}) {
   const [command, ...flags] = args;
   const options = {};
-  const allowed = new Set(['cycle', 'date', 'dry-run', 'source', 'error', 'error-file', 'run-url']);
+  const allowed = new Set(['cycle', 'date', 'dry-run', 'source', 'error', 'error-file', 'run-url', 'pr', 'repo', 'min-drugs']);
   for (let i = 0; i < flags.length; i += 2) {
     const key = flags[i].slice(2);
     if (!flags[i].startsWith('--') || !allowed.has(key) || flags[i + 1] === undefined) throw Error('Expected supported --option value');
     options[key] = flags[i + 1];
   }
   const date = options.date ? new Date(options.date) : now();
+  if (command === 'auto-merge') {
+    if (options['dry-run'] === 'true') return { autoMerge: false, dryRun: true };
+    const diff = JSON.parse(await readFile(path.join(cwd, 'agent-home/rx/catalog-diff.json'), 'utf8'));
+    return applyCatalogAutoMerge({ diff, pr: options.pr, repo: options.repo, gh,
+      runUrl: options['run-url'],
+      minDrugs: options['min-drugs'] === undefined ? 500 : Number(options['min-drugs']) });
+  }
   if (command === 'is-last-retry') return { lastRetry: isLastRetry(date) };
   const cycle = cycleFor(date, options.cycle);
   if (command === 'status') {
@@ -56,6 +64,19 @@ export async function refreshCycleCli(args = process.argv.slice(2), {
     const asOf = Object.entries(manifest.sources).map(([name, source]) => `${name} ${source.asOf}`).join(', ');
     const title = `FDA catalog refresh ${cycle} (${asOf})`;
     const bodyFile = 'agent-home/rx/catalog-diff.md';
+    const diffFile = path.join(cwd, 'agent-home/rx/catalog-diff.json');
+    // Legacy fixture-only publishers lack a JSON diff; they still get a fail-closed report.
+    let diff = {};
+    try { diff = JSON.parse(await readFile(diffFile, 'utf8')); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    const gates = evaluateGates(diff, { minDrugs: options['min-drugs'] === undefined ? 500 : Number(options['min-drugs']) });
+    diff.gates = gates.gates;
+    await writeFile(diffFile, JSON.stringify(diff, null, 2) + '\n');
+    let body = '';
+    try { body = await readFile(path.join(cwd, bodyFile), 'utf8'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    body = body.split('\n<!-- catalog-gates -->')[0];
+    const runUrl = options['run-url'];
+    if (runUrl && !/^https:\/\/[\w./-]+$/.test(runUrl)) throw Error('Invalid artifact/run URL');
+    await writeFile(path.join(cwd, bodyFile), `${body}\n<!-- catalog-gates -->\n${renderGateReport(gates)}\n${runUrl ? `[Catalog diff artifact and build logs](${runUrl})` : 'Catalog diff artifact: see the FDA catalog refresh Actions run.'}\n`);
     // Stage only catalog outputs and label files; never clinic memory or unrelated changes.
     await git(['checkout', '-B', branch]);
     await git(['add', '--', 'agent-home/rx']);
@@ -63,9 +84,13 @@ export async function refreshCycleCli(args = process.argv.slice(2), {
     // The workflow serializes publishers; retries replace only this dedicated cycle branch.
     await git(['push', '--force-with-lease', 'origin', `HEAD:refs/heads/${branch}`]);
     const prs = JSON.parse(await gh(['pr', 'list', '--state', 'open', '--base', 'main', '--head', branch, '--json', 'number']));
-    if (prs.length) await gh(['pr', 'edit', String(prs[0].number), '--title', title, '--body-file', bodyFile]);
-    else await gh(['pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body-file', bodyFile]);
-    return { cycle, published: true };
+    let pr = prs[0]?.number;
+    if (pr) await gh(['pr', 'edit', String(pr), '--title', title, '--body-file', bodyFile]);
+    else {
+      const url = await gh(['pr', 'create', '--base', 'main', '--head', branch, '--title', title, '--body-file', bodyFile]);
+      pr = url.trim().match(/\/pull\/(\d+)$/)?.[1];
+    }
+    return { cycle, published: true, ...(pr ? { pr } : {}) };
   }
   throw Error(`Unknown refresh command: ${command}`);
 }
