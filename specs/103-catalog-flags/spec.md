@@ -21,3 +21,9 @@ PrescribedBy remains the medication's recorded roster name. Missing prescription
 dates on closed visits do not establish recency. Withdrawal takes priority over
 removal, which takes priority over label changes, producing one flag per affected CFR and medication. An ambiguous exact name may
 produce multiple possible CFR flags; none is silently selected or omitted.
+
+Review follow-up: K2 may include `removedDrugs: [{ cfr, name }]`, using names from
+before removal. Add these exact case-insensitive names to the possible-match index;
+reference matching still takes priority. The optional field is validated when
+present. Older diffs without it remain valid: absent catalog names cannot establish
+a name-only match, while removed CFR references still match normally.

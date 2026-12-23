@@ -84,3 +84,44 @@ coordinator-approved version fields; fixture diffs verify this contract without
 editing #99-owned code. No dependency/prompt/replay changes, live imports, memory
 JSON edits, repository settings, issue changes, push or PR. One local commit ends
 with the requested co-author trailer.
+
+
+## Review follow-up: prior names for removed drugs
+
+The review found that the current-catalog name index could never contain a removed
+drug. K2 now optionally supplies `removedDrugs: [{ cfr, name }]` with previous
+catalog names. Detection adds these names to the same exact, case-insensitive
+index and retains possible confidence and reference priority. The existing removed
+CFR set still determines whether a drug is affected. An absent field is accepted;
+unknown names then produce no flag while stored removed CFRs still match. A present
+field must be an array with non-empty string name/CFR values on each object;
+malformed fields fail closed before any flags or version marker are written.
+
+Follow-up SDD clarify/checklist/analyze/converge: the explicit coordinator contract
+resolves the previous-name source; spec/plan/tasks now document it. Coverage adds
+three isolated unit cases (matching, absent compatibility/reference matching and
+malformed values), one real SQLite persistence/audit/byte-identity integration case,
+and one Chrome scenario driven by production detection output that renders the
+possible removed flag, badge and acknowledgement flow. No change to prescriptions,
+HTTP routes, storage schema, UI implementation, importers or dependencies.
+
+Failing first: focused suite 12/15 passed (new matching/validation/SQLite tests
+failed: no flag or no validation exception); new Chrome scenario 0/1 passed (zero
+production flags). After implementation: focused suite 15/15, focused Chrome 2/2.
+The absent-field compatibility case passed both before and after implementation.
+
+Final follow-up validation on the complete implementation:
+
+| Command | Result |
+| --- | --- |
+| `npm test` | 655/655 passed, 1 suite, no failures/skips/cancellations; 51.23 s |
+| `npm run test:eval -- --replay` | 36/36 cases, capture 100%, safety 100% |
+| `npm run test:eval -- --suite rx --replay` | 23/23 cases, all metrics 100% |
+| `QA_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:browser` | 25/25 passed, no failures/skips/cancellations; 15.07 s |
+| `git diff --check` | clean |
+
+No test timeouts or unresolved failures. Follow-up changes are limited to
+lib/catalogFlags.js, the two catalog-flags test files and the four #103 Spec Kit
+artifacts. The original be52a26 commit remains and the correction is a new local
+co-authored commit on jbaker7989/r4-103, as requested. No push or PR. Nothing remains
+for #103 or the owner; integration retains #99's new optional removedDrugs contract.

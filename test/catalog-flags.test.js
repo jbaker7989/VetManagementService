@@ -144,3 +144,64 @@ test('unit recent closed prescriptions include exact day boundary and exclude in
  const found=detectCatalogFlags({...input,patients,visits:[{...visits[0],status:'closed',medications:prescriptions}]});
  assert.equal(found.length,1);assert.equal(found[0].medicationIndex,0);
 });
+
+test('unit removed-drug names match exactly and case-insensitively as possible', async () => {
+ const { detectCatalogFlags } = await import('../lib/catalogFlags.js');
+ const removed = { cfr: '21 CFR 520.2', name: 'Former Drug' };
+ const medications = [
+  { ...rx, name: 'fORMER dRUG', fdaReference: undefined },
+  { ...rx, name: 'Former Drug extra', fdaReference: undefined },
+  { ...rx, name: 'Former Drug', fdaReference: '21 CFR 520.999' },
+ ];
+ const found = detectCatalogFlags({ ...input, diff: { ...diff, removedDrugs: [removed] }, patients,
+  visits: [{ ...visits[0], medications }] });
+ assert.equal(found.length, 1);
+ assert.equal(found[0].cfr, removed.cfr);
+ assert.equal(found[0].change, 'removed');
+ assert.equal(found[0].confidence, 'possible');
+ assert.equal(found[0].medicationIndex, 0);
+});
+
+test('unit older diffs without removedDrugs skip unknown names but still match removed references', async () => {
+ const { detectCatalogFlags } = await import('../lib/catalogFlags.js');
+ const options = { ...input, patients, visits: [{ ...visits[0],
+  medications: [{ ...rx, name: 'Former Drug', fdaReference: undefined }] }] };
+ assert.deepEqual(detectCatalogFlags(options), []);
+ const found = detectCatalogFlags({ ...options, visits: [{ ...visits[0],
+  medications: [{ ...rx, name: 'Former Drug', fdaReference: '520.2' }] }] });
+ assert.equal(found.length, 1);
+ assert.equal(found[0].change, 'removed');
+ assert.equal(found[0].confidence, 'confirmed');
+});
+
+test('unit present removedDrugs must have valid names and CFR references', async () => {
+ const { detectCatalogFlags } = await import('../lib/catalogFlags.js');
+ for (const removedDrugs of [null, {}, 'bad', [null], [{}], [{ cfr: '520.2' }],
+  [{ cfr: '520.2', name: ' ' }], [{ cfr: '', name: 'Former Drug' }],
+  [{ cfr: 123, name: 'Former Drug' }], [{ cfr: '520.2', name: 123 }]]) {
+  assert.throws(() => detectCatalogFlags({ ...input, diff: { ...diff, removedDrugs }, patients, visits }), /catalog diff/i);
+ }
+ assert.doesNotThrow(() => detectCatalogFlags({ ...input, diff: { ...diff, removedDrugs: [] }, patients, visits }));
+});
+
+test('SQLite removed name-only prescriptions are flagged and audited without changing prescription bytes', async (t) => {
+ const f = await createTempStore({ patients, visits: [{ ...visits[0], medications: [
+  { ...rx, name: 'Former Drug', fdaReference: undefined },
+ ] }] });
+ t.after(() => f.close());
+ await f.store.checkReady();
+ const db = new DatabaseSync(path.join(path.dirname(f.visitsPath), 'vetscribe.sqlite'));
+ t.after(() => db.close());
+ const data = () => db.prepare("SELECT data FROM records WHERE collection='visits'").all();
+ const before = data();
+ const projection = await readFile(f.visitsPath);
+ const [flag] = await f.store.processCatalogFlags({ ...input, diff: { ...diff,
+  removedDrugs: [{ cfr: '21 CFR 520.2', name: 'Former Drug' }] } });
+ assert.ok(flag);
+ assert.equal(flag.change, 'removed');
+ assert.equal(flag.confidence, 'possible');
+ assert.equal((await f.store.listAuditEvents({ action: 'catalog.flagged' })).length, 1);
+ assert.equal((await f.store.listCatalogFlags())[0].drug, 'Former Drug');
+ assert.deepEqual(data(), before);
+ assert.deepEqual(await readFile(f.visitsPath), projection);
+});

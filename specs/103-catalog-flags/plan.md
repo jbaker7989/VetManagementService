@@ -26,3 +26,8 @@ The current diff's fields are displayed inline in each corresponding flag entry;
 badges link to these entries and reveal the clinic list when needed. Historical
 flags retain their version, CFR and change even when a newer sibling diff replaces
 full field details. No archive of catalog diffs is introduced by this story.
+
+Review follow-up: index optional K2 removedDrugs beside current catalog names.
+Validate that the field is an array of objects with non-empty string cfr/name.
+Use the existing affected-CFR filter so names alone cannot create changes. Retain
+reference priority, possible confidence and compatibility with absent removedDrugs.

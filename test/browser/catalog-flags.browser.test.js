@@ -65,3 +65,33 @@ test('Catalog flags browser: panel, clinic toggle, prescription badge and acknow
  `);
  assert.match(dom,/data-catalog-flags="passed"/);
 });
+
+test('Catalog flags browser: removed name-only drug remains possible and can be acknowledged', {timeout:30000}, async(t)=>{
+ const { detectCatalogFlags } = await import('../../lib/catalogFlags.js');
+ const detected = detectCatalogFlags({
+  catalogVersion: '2026-12', catalog: { drugs: [] },
+  diff: { catalogVersion: '2026-12', withdrawn: [], changed: [], removed: ['21 CFR 520.2'],
+   removedDrugs: [{ cfr: '21 CFR 520.2', name: 'Former Drug' }] },
+  patients: [{ id: 'p-flag', isActive: true }],
+  visits: [{ id: 'v-flag', patientId: 'p-flag', status: 'checked-in', medications: [{ name: 'former drug' }] }],
+ });
+ assert.equal(detected.length, 1);
+ const dom = await browserFixture(t, fixture + `
+ Object.assign(flag, ${JSON.stringify(detected[0])}, {drug:'former drug'});
+ const baseFetch=window.fetch;
+ window.fetch=async(url,options)=>url==='/api/visits'
+  ? reply([{id:'v-flag',patientId:'p-flag',status:'checked-in',medications:[{name:'former drug'}]}])
+  : baseFetch(url,options);
+ let clicked=false;const timer=setInterval(()=>{
+  const panel=document.querySelector('.catalog-flags');
+  const badge=document.querySelector('.catalog-prescription-badge');
+  if(!panel || !badge || !panel.textContent.includes('former drug') || !panel.textContent.includes('possible match')) return;
+  if(!badge.textContent.includes('Removed from catalog')) return;
+  if(!clicked) {panel.querySelector('.catalog-ack').click();clicked=true;return;}
+  if(panel.textContent.includes('Acknowledged') && requests.some(url=>url.endsWith('/acknowledge'))) {
+   document.body.dataset.removedFlag='passed';clearInterval(timer);
+  }
+ },40);
+ `);
+ assert.match(dom,/data-removed-flag="passed"/);
+});

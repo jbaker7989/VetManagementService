@@ -36,3 +36,22 @@
 
 Final convergence includes 11 focused tests and one new Chrome end-to-end test.
 See converge.md for required suite totals, decisions and the initial full-run fixes.
+
+## Review follow-up: removed drug name matching
+
+- [x] AC1 failing-first unit: prior-catalog name creates a possible removed flag;
+  absent removedDrugs is tolerated and produces no name-only flag; malformed
+  present fields are rejected.
+- [x] AC2 failing-first SQLite: persisted name-only removed flag and audit, with
+  unchanged prescription bytes.
+- [x] AC4 Chrome: removed name-only prescription panel/badge/acknowledgement.
+- [x] Implement matching/validation, rerun all four required suites, record evidence,
+  and make a follow-up co-authored local commit on the same branch.
+
+Follow-up failing-first evidence: `node --test test/catalog-flags.test.js` passed
+12/15 and failed the new name-only unit match, malformed-field validation and real
+SQLite persistence tests for the expected reasons (no flags; no validation error).
+The absent-field regression test passed before and after implementation. The new
+Chrome scenario first failed 0/1 at its production detection result (0 flags), then
+passed with a possible removed flag rendered and acknowledged in Chrome. Focused
+results after implementation: 15/15 datastore/unit/HTTP, 2/2 Chrome.
