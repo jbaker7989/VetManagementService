@@ -154,7 +154,8 @@ const initialize = { id: 1, method: "initialize", params: { protocolVersion: "20
 test("17 e2e AC2: the real MCP SDK stdio server durably records its run, disclosures and mutations while stdout carries only protocol frames", async (t) => {
   const temp = await createTempStore(seed);
   t.after(() => temp.close());
-  const env = { ...cleanEnv(), VET_CLINIC_ID: "north", VET_DATA_DIR: path.dirname(temp.patientsPath), VET_MCP_INTEGRATION_ID: "mcp-qa" };
+  const env = { ...cleanEnv(), VET_CLINIC_ID: "north", VET_DATA_DIR: path.dirname(temp.patientsPath), VET_MCP_INTEGRATION_ID: "mcp-qa",
+    VET_MCP_API_URL: "http://127.0.0.1:1", VET_MCP_API_TOKEN: "x".repeat(40) };
   const transport = new StdioClientTransport({ command: process.execPath, args: [MCP_SERVER], cwd: ROOT, stderr: "pipe", env });
   let stderr = "";
   transport.stderr.on("data", (chunk) => { stderr += chunk; });
@@ -168,7 +169,8 @@ test("17 e2e AC2: the real MCP SDK stdio server durably records its run, disclos
   const found = await client.callTool({ name: "find_patient", arguments: { id: "p-1" } });
   assert.doesNotMatch(JSON.stringify(found.content), /555-0100/);
   const created = await client.callTool({ name: "upsert_patient", arguments: { name: "Mcp Dog", species: "dog" } });
-  assert.equal(created.isError, undefined, JSON.stringify(created));
+  assert.equal(created.isError, true, JSON.stringify(created));
+  assert.equal((await temp.store.listPatients()).some(patient => patient.name === "Mcp Dog"), false);
   const bulk = await client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nBulk Bird,bird\n" } });
   assert.equal(bulk.isError, undefined, JSON.stringify(bulk));
   const failed = await client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "not,structured" } });
@@ -182,7 +184,7 @@ test("17 e2e AC2: the real MCP SDK stdio server durably records its run, disclos
     return byAction(list, WORKFLOW_ACTIONS.runEnd).length && list;
   }, "MCP run end");
   const [start] = byAction(all, WORKFLOW_ACTIONS.runStart);
-  const machine = { type: "integration", id: "mcp-qa", clinicId: "north", role: "integration", scopes: ["read", "upload"] };
+  const machine = { type: "integration", id: "mcp-qa", clinicId: "north", role: "integration", scopes: ["propose", "read", "upload"] };
   assert.deepEqual(start.actor, machine);
   assert.deepEqual(start.metadata, { source: "mcp" });
   const graph = all.filter((event) => event.runId === start.runId);
@@ -190,13 +192,13 @@ test("17 e2e AC2: the real MCP SDK stdio server durably records its run, disclos
   assert.deepEqual(toolStarts.map((event) => event.metadata.tool), ["list_patients", "find_patient", "upsert_patient", "bulk_intake", "bulk_intake"]);
   const results = byAction(graph, WORKFLOW_ACTIONS.toolResult);
   assert.deepEqual(results.map((event) => [event.metadata.tool, event.outcome]),
-    [["list_patients", "success"], ["find_patient", "success"], ["upsert_patient", "success"], ["bulk_intake", "success"], ["bulk_intake", "failure"]]);
+    [["list_patients", "success"], ["find_patient", "success"], ["upsert_patient", "failure"], ["bulk_intake", "success"], ["bulk_intake", "failure"]]);
   assert.deepEqual(results[0].scope, { collection: "patients", recordIds: ["p-1"], count: 1, truncated: false });
   results.forEach((event, index) => assert.equal(event.causationId, toolStarts[index].eventId));
   const creates = byAction(graph, "patient.create");
-  assert.equal(creates.length, 2, "MCP and bulk mutations carry the run id");
-  assert.equal(creates[0].causationId, toolStarts[2].eventId);
-  assert.equal(creates[1].causationId, toolStarts[3].eventId);
+  assert.equal(creates.length, 1, "Only bulk intake creates a record; the unreachable approval API cannot write");
+  assert.equal(creates[0].causationId, toolStarts[3].eventId);
+  assert.equal(results[2].metadata.reason, "error");
   for (const event of graph) assert.deepEqual(event.actor, machine);
   assert.equal(results[4].metadata.reason, "invalid_request");
   assert.equal(byAction(graph, WORKFLOW_ACTIONS.runEnd)[0].causationId, start.eventId);

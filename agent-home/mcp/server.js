@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Local stdio MCP server exposing the clinic's patient/visit data to any
 // MCP-speaking client (e.g. Claude Desktop). Reads/writes the same JSON files
-// as the Express app, via the same lib/store.js — no HTTP hop, no dependency
-// on server.js running. See SKILL.md in this folder for setup and tool docs.
+// as the Express app. Scoped upserts go over HTTP to its staff approval gate.
+// See SKILL.md in this folder for setup and tool docs.
 //
 // #17: one stdio connection is one durable workflow run (workflow.run_start/run_end) executed by the
 // configured integration identity. Every tool call is a durable workflow.tool_start; reads commit the
@@ -35,6 +35,7 @@ import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
 import { boundedScope } from "../../lib/auditEvents.js";
 import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
 import { DEFAULT_RUN_LEASE_MS, leaseMsFrom } from "../../lib/leases.js";
+import { awaitIntegrationProposal, mcpPermissions, safeIntakeRows, TOOL_PERMISSIONS } from "../../lib/integrationProposals.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AGENT_DIR = path.resolve(__dirname, "..");
@@ -46,8 +47,11 @@ const identity = createClinicIdentity(process.env);
 if (identity.clinicId && !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(process.env.VET_MCP_INTEGRATION_ID ?? "")) {
   throw new Error("VET_MCP_INTEGRATION_ID is required for clinic-scoped MCP deployments");
 }
+const permissions = mcpPermissions(process.env.VET_MCP_PERMISSIONS);
+const directWrites = !identity.clinicId && process.env.VET_MCP_DIRECT_WRITES === "true";
+if (directWrites) console.error("vet-clinic-mcp: development-only direct writes enabled; no staff approval");
 const actor = identity.clinicId
-  ? identity.machine({ id: process.env.VET_MCP_INTEGRATION_ID, permissions: new Set(["read", "upload"]) })
+  ? identity.machine({ id: process.env.VET_MCP_INTEGRATION_ID, permissions })
   : identity.anonymous();
 
 const store = createStore({
@@ -92,6 +96,10 @@ async function traced(tool, fn) {
     throw error;
   }
   try {
+    if (!permissions.has(TOOL_PERMISSIONS[tool])) {
+      await workflow.toolOutcome(mcpRun, operation, { outcome: "denied", reason: "permission_denied" });
+      throw Object.assign(new Error(`Permission ${TOOL_PERMISSIONS[tool]} required`), { workflowOutcomeRecorded: true });
+    }
     return await fn(operation);
   } catch (error) {
     if (error?.code === "LEASE_FENCED") { setImmediate(stopFenced); throw leaseLost(); }
@@ -116,6 +124,20 @@ const mutated = (tool, collection, write, view = (record) => record) => traced(t
   await workflow.toolOutcome(mcpRun, operation, { scope: boundedScope([record.id], { collection }) });
   return view(record);
 });
+
+const proposed = (tool, params, collection, write, view = record => record) => {
+  if (!identity.clinicId && directWrites) return mutated(tool, collection, write, view);
+  return traced(tool, async operation => {
+    if (!identity.clinicId) throw inputError("Upserts require VET_MCP_DIRECT_WRITES=true in development-only local mode");
+    const result = await awaitIntegrationProposal({ url: process.env.VET_MCP_API_URL, token: process.env.VET_MCP_API_TOKEN, tool, params });
+    await workflow.toolOutcome(mcpRun, operation, {
+      outcome: result.status === "approved" ? "success" : result.status === "rejected" ? "denied" : "failure",
+      reason: result.status === "approved" ? "approved" : result.status === "rejected" ? "rejected" : result.status === "expired" ? "expired" : "error",
+      ...(result.record ? { scope: boundedScope([result.record.id], { collection }) } : {}),
+    });
+    return { ...result, ...(result.record ? { record: view(result.record) } : {}) };
+  });
+};
 
 // A fenced lease means this run was recovered by another process (this one stalled or lost storage):
 // stop serving at once. Nothing more is written under the terminated run; the client must reconnect.
@@ -177,7 +199,7 @@ server.registerTool(
     inputSchema: patientFields,
   },
   async (params) => run("upsert_patient", params, () =>
-    mutated("upsert_patient", "patients", (context) => store.upsertPatient(params, context), redactPatient)),
+    proposed("upsert_patient", params, "patients", (context) => store.upsertPatient(params, context), redactPatient)),
 );
 
 server.registerTool(
@@ -204,7 +226,7 @@ server.registerTool(
     inputSchema: visitFields,
   },
   async (params) => run("upsert_visit", params, () =>
-    mutated("upsert_visit", "visits", (context) => store.upsertVisit(params, context))),
+    proposed("upsert_visit", params, "visits", (context) => store.upsertVisit(params, context))),
 );
 
 server.registerTool(
@@ -233,7 +255,14 @@ server.registerTool(
       if (upload.records.length === 0) throw inputError("No records found in file");
 
       // Each row commits with its own derived request ID and this tool call as causation (lib/intake.js rowContext).
-      const summary = await commitIntake(store, await planIntake(store, upload.records), mutationContext(operation));
+      let plan;
+      if (identity.clinicId) {
+        const { allowed, needsProposal } = safeIntakeRows(upload.records);
+        plan = await planIntake(store, allowed.map(item => item.record));
+        plan.items = plan.items.map(item => ({ ...item, row: allowed[item.row - 1].row }));
+        plan.rejected = [...plan.rejected.map(item => ({ ...item, row: allowed[item.row - 1].row })), ...needsProposal];
+      } else plan = await planIntake(store, upload.records);
+      const summary = await commitIntake(store, plan, mutationContext(operation));
       await workflow.toolOutcome(mcpRun, operation, {
         scope: boundedScope(summary.patients.map((patient) => patient.id), { collection: "patients" }),
         metadata: { createdCount: summary.created, updatedCount: summary.updated, rejectedCount: summary.rejected.length },
