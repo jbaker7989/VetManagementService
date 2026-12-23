@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { catalogFlagsConfig, matchingCatalogDiff, readCatalogFlagsDiff, readFlagsCatalog } from "./lib/catalogFlags.js";
 import { catalogAge, catalogAgeConfig, readCatalogManifest, catalogResponse, catalogWarning, withCatalogWarning, CATALOG_EXPIRED } from "./lib/rx/catalogAge.js";
 import { createRxEnablement } from "./lib/rx/enablement.js";
 import { randomUUID } from "node:crypto";
@@ -59,6 +60,8 @@ export function createApp({
   rxStatus,
   rxCatalog,
   catalogManifest = readCatalogManifest(),
+  catalogDiff,
+  catalogFlagsCatalog,
   now = () => Date.now(),
   env = process.env,
   isDraining = () => false,
@@ -71,6 +74,7 @@ export function createApp({
   allowLoopbackOIDCForTests = false,
   workflow,
 } = {}) {
+  const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
   const currentCatalog = () => catalogAge({ manifest: catalogManifest, now, ...ageConfig });
   const startupCatalog = currentCatalog();
@@ -97,6 +101,27 @@ export function createApp({
     if (!identity.clinicId) return verifyClinicBinding();
     clinicBinding ??= verifyClinicBinding().catch((error) => { clinicBinding = undefined; throw error; });
     return clinicBinding;
+  };
+  let flagsStartup;
+  let flagsDiff = catalogDiff;
+  let flagsDiagnosticLogged = false;
+  const ensureCatalogFlags = () => {
+    if (typeof dataStore.processCatalogFlags !== "function") return Promise.resolve();
+    flagsStartup ??= (async () => {
+      await ensureClinicBinding();
+      await dataStore.checkReady();
+      if (await dataStore.getCatalogFlagsVersion() === catalogManifest.catalogVersion) return;
+      const diff = flagsDiff === undefined ? readCatalogFlagsDiff() : flagsDiff;
+      flagsDiff = diff;
+      if (!matchingCatalogDiff(diff, catalogManifest.catalogVersion)) {
+        if (!flagsDiagnosticLogged) logError("catalog flags: missing or mismatched catalog diff; no version recorded");
+        flagsDiagnosticLogged = true;
+        return;
+      }
+      await dataStore.processCatalogFlags({ catalogVersion: catalogManifest.catalogVersion, diff,
+        catalog: catalogFlagsCatalog ?? readFlagsCatalog(), activeDays, now });
+    })().catch(error => { flagsStartup = undefined; throw error; });
+    return flagsStartup;
   };
   // Durable audit: every append first verifies this volume belongs to the configured clinic.
   const httpAudit = createHttpAudit({ dataStore, diagnostics: audit, beforeAppend: ensureClinicBinding, logError });
@@ -260,6 +285,7 @@ export function createApp({
   // Readiness includes the durable audit authority: without it no protected read can succeed.
   const checkStorage = async () => {
     await ensureClinicBinding();
+    await ensureCatalogFlags();
     if (dataStore.checkReady) await dataStore.checkReady();
     else await Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
     if (typeof dataStore.appendAuditEvent !== "function" || typeof dataStore.getAuditHealth !== "function") throw new Error("Audit storage unavailable");
@@ -297,6 +323,7 @@ export function createApp({
   api.use(async (_req, res, next) => {
     try {
       await ensureClinicBinding();
+      await ensureCatalogFlags();
       res.locals.actor = res.locals.machineClient ? identity.machine(res.locals.machineClient) : identity.anonymous();
       if (staffOidc) return staffOidc.authenticate(_req, res, next);
       return next();
@@ -441,6 +468,43 @@ export function createApp({
   // --- Ask Rx: deterministic, veterinarian-initiated consultations ---
 
   // #45 UI routes (coordinator-approved context/proposal scope extension).
+  get("/catalog-flags", ["chat"], async (req, res) => {
+    const actor = actorFor(res);
+    if (res.locals.machineClient || (req.query.mine !== "1" && !canConsultRx(actor, { clinicId: identity.clinicId }))) {
+      return rejectRequest(res, 403, { error: "Catalog flags are available to clinic staff; clinic-wide access requires a veterinarian" }, "permission_denied");
+    }
+    if (Object.keys(req.query).some(key => !["mine", "offset"].includes(key)) || (req.query.mine !== undefined && req.query.mine !== "1")) {
+      return rejectRequest(res, 400, { error: "Invalid catalog flag filter" }, "invalid");
+    }
+    let rows;
+    const actorId = actor.id ?? (actor.type === "anonymous" ? "local-user" : undefined);
+    if (req.query.mine === "1") {
+      const vet = actor.type === "staff" ? (await veterinarians.list()).find(vet => vet.staffId === actor.id) : null;
+      rows = vet ? await dataStore.listCatalogFlags({ prescribedBy: vet.name, actorId }) : [];
+    } else rows = await dataStore.listCatalogFlags({ actorId });
+    // Already-checked startups skip detection inputs; load the public diff lazily for display.
+    if (flagsDiff === undefined) {
+      try { flagsDiff = readCatalogFlagsDiff(); }
+      catch { flagsDiff = null; }
+    }
+    // Expose the exact changed fields for the running version's inline diff entry.
+    rows = rows.map(flag => ({ ...flag, ...(flagsDiff?.catalogVersion === flag.catalogVersion ? {
+      diffEntry: { cfr: flag.cfr, change: flag.change,
+        fields: (flagsDiff.changed ?? []).find(entry => entry.cfr === flag.cfr)?.fields ?? {} },
+    } : {}) }));
+    return sendPage(req, res, rows, { action: "catalog_flags_read", target: { type: "catalog_flag" },
+      metadata: req.query.mine === "1" ? { filter: ["mine"] } : {} });
+  });
+
+  post("/catalog-flags/:id/acknowledge", ["chat"], async (req, res) => {
+    const actor = actorFor(res);
+    if (res.locals.machineClient || !canConsultRx(actor, { clinicId: identity.clinicId })) {
+      return rejectRequest(res, 403, { error: NOT_A_VETERINARIAN }, "permission_denied");
+    }
+    const ack = await dataStore.acknowledgeCatalogFlag(req.params.id, { actor, requestId: res.locals.requestId });
+    return res.json({ ...ack, acknowledged: true });
+  });
+
   get("/rx/status", [], async (_req, res) => {
     res.set("Cache-Control", "no-store");
     try {
@@ -837,6 +901,7 @@ export function createApp({
 
   // #17 background hooks (start()) verify the clinic binding through the same guard before writing evidence.
   app.locals.ensureClinicBinding = ensureClinicBinding;
+  app.locals.ensureCatalogFlags = ensureCatalogFlags;
   // Startup recovery must never close this app's own in-progress turn runs or pending proposals: the
   // listener accepts requests while recovery is still running.
   app.locals.isWorkflowLive = ({ runId, proposalId } = {}) =>
@@ -857,6 +922,7 @@ export function start({
   const identity = createClinicIdentity(process.env);
   const systemActor = identity.system("backup");
   const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining });
+  app.locals.ensureCatalogFlags().catch(() => logError("catalog flags: startup processing unavailable"));
   // #17: background work is durable evidence under configured system principals (never stdout-only).
   const recordSystem = async (input) => {
     try {
