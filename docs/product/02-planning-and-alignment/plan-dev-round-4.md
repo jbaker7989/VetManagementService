@@ -230,4 +230,24 @@ tests including `test/browser/*`.
 
 ## Results
 
-*(filled in after integration)*
+Integrated on `r4/integration` in the order #83 → #70 → #99 → #103. Each story was built by a Codex worker test-first with an SDD folder under `specs/`, then reviewed and validated by Claude.
+
+| Check | Result |
+|---|---|
+| `npm test` | 707/707 |
+| Clinical eval replay | 36/36 (capture 100%, safety 100%) |
+| Rx eval replay | 23/23 |
+| Browser suite | 25/25 |
+| `actionlint` | clean (also fixes the SC2337 warning in `ci.yml`) |
+| `scripts/audit-gate.js` | pass (21 allowlisted advisories, expiring 2027-02-20) |
+
+Review fixes made before merging:
+
+- **#83:** only accepted options' cautions are checked for dose text. `glucose` and `syrup` are excluded from drug-name detection to stop false positives.
+- **#99:** the diff now carries `removedDrugs [{cfr,name}]`. A section is withdrawn only when all of its applications are withdrawn (`withdrawnApplications`). A partial withdrawal is recorded under `notices.partialWithdrawals` and leaves the section active.
+- **#103:** removed drugs are matched by name through `diff.removedDrugs`, because they no longer exist in the running catalog. Older diffs without the field still match by stored FDA reference.
+
+Owner follow-ups:
+
+- Add the `audit` check to the `main` ruleset alongside test, eval and docker.
+- Renew or remove the audit allowlist entries before 2027-02-20 (#67, #68, #69).
