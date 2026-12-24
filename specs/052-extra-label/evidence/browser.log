@@ -1,134 +1,134 @@
 npm notice run vet-agent-build@1.0.0 test:browser
 npm notice run node --test test/browser/*.browser.test.js
-✔ Ask Rx browser: controlled option remains visible with badge and blocked prescription (3107.048417ms)
-✔ Ask Rx browser: card injection is literal text, questions come first and options cap at five (1924.580833ms)
-✔ Ask Rx browser: corrections await approval and prescriptions require confirmed fields (1820.81925ms)
-✔ Ask Rx browser: loading, timeout, model/log failures, unverifiable, off and no-option have distinct visible states (1353.454875ms)
-✔ Ask Rx browser: stale catalog banner appears on recommendation card (760.26125ms)
-✔ Ask Rx browser: blocked catalog disables button and explains why (614.816541ms)
-{"ts":"2026-12-24T19:16:02.637Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
-2026-12-24T19:16:03.753Z catalog flags: missing or mismatched catalog diff; no version recorded
-{"ts":"2026-12-24T19:16:03.778Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.794Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.818Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.837Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.909Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.979Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.161Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.459Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.485Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.487Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.489Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.536Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.778Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.839Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.884Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.888Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.891Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.892Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-✔ Chromium History opens newest first, offers an accessible oldest-first toggle and resets paging on order or filter changes (3295.554ms)
-{"ts":"2026-12-24T19:16:05.421Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
-2026-12-24T19:16:06.782Z catalog flags: missing or mismatched catalog diff; no version recorded
-{"ts":"2026-12-24T19:16:06.840Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:06.915Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:06.932Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:06.993Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.003Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.007Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.012Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.017Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.020Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.024Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.029Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.035Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.039Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-✔ Chromium History ignores stale completions, errors and loading updates from a previous order and cancels their fetches (1873.207958ms)
-{"ts":"2026-12-24T19:16:02.605Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
-2026-12-24T19:16:03.827Z catalog flags: missing or mismatched catalog diff; no version recorded
-{"ts":"2026-12-24T19:16:03.842Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.844Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.852Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.906Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:03.994Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.104Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.339Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.475Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.488Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.555Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.782Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.837Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.872Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.885Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.888Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.890Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.892Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.894Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:04.896Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-✔ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (3295.24075ms)
-{"ts":"2026-12-24T19:16:05.438Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
-2026-12-24T19:16:06.782Z catalog flags: missing or mismatched catalog diff; no version recorded
-{"ts":"2026-12-24T19:16:06.926Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:06.975Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:06.996Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.006Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.012Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.021Z","level":"alert","event":"api_activity","action":"audit_history_read","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.029Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.035Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.038Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.041Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.047Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.051Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.055Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-{"ts":"2026-12-24T19:16:07.057Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
-✔ Chromium unauthorized staff have no History entry and direct history denial is audited (1930.524833ms)
-{"ts":"2026-12-24T19:16:07.405Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
-2026-12-24T19:16:08.590Z catalog flags: missing or mismatched catalog diff; no version recorded
-{"ts":"2026-12-24T19:16:08.594Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.595Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.599Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.623Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.627Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.636Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.638Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.640Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.642Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.644Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-{"ts":"2026-12-24T19:16:08.646Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
-✔ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (1485.905458ms)
-✔ Catalog flags browser: panel, clinic toggle, prescription badge and acknowledgement (2875.297875ms)
-✔ Catalog flags browser: removed name-only drug remains possible and can be acknowledged (2079.6895ms)
-✔ extra-label badge: visit medication list and approval card (2670.803208ms)
-✔ Chromium approval card shows escaped bill line items, office charge and calculated total (4963.32375ms)
-2026-12-24T19:16:07.243Z catalog flags: missing or mismatched catalog diff; no version recorded
-{"ts":"2026-12-24T19:16:08.115Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:08.234Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:08.241Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:08.259Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:08.370Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:08.420Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:09.142Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-✔ Chromium loads same-origin clinic data and protects it from another local origin (2292.547042ms)
-✔ Chromium lets staff manually retry a failed integration approval (769.481333ms)
-✔ Chromium recovers an expired review session discovered by poll (698.774583ms)
-✔ Chromium recovers an expired review session discovered by decision (534.967666ms)
-✔ Chromium leaves generic denials alone and recovers after a failed renewal (996.638209ms)
-✔ a completed decision invalidates an older pending-list response (716.299167ms)
-✔ a late upload preview cannot restore an expired session or expose confirmation (506.034292ms)
-✔ a rejected replacement session backs off without an immediate renewal loop (477.972791ms)
-✔ Chromium shows every patient across advertised API pages instead of the first 100 (545.305333ms)
-2026-12-24T19:16:14.574Z catalog flags: missing or mismatched catalog diff; no version recorded
-{"ts":"2026-12-24T19:16:15.018Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:15.018Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:15.020Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:15.021Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:15.117Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:15.118Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-{"ts":"2026-12-24T19:16:15.119Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
-✔ Chromium loads more than 100 real clinic patients through the paged API (645.502833ms)
-✔ prescriber card: other staff cannot approve but can reject (2877.515292ms)
-✔ prescriber card: unlinked cannot approve but can reject (2112.005625ms)
-✔ prescriber card: multiple prescribers cannot approve but can reject (1801.3535ms)
+✔ Ask Rx browser: controlled option remains visible with badge and blocked prescription (4171.495958ms)
+✔ Ask Rx browser: card injection is literal text, questions come first and options cap at five (2145.852584ms)
+✔ Ask Rx browser: corrections await approval and prescriptions require confirmed fields (1020.978209ms)
+✔ Ask Rx browser: loading, timeout, model/log failures, unverifiable, off and no-option have distinct visible states (1029.982125ms)
+✔ Ask Rx browser: stale catalog banner appears on recommendation card (736.509ms)
+✔ Ask Rx browser: blocked catalog disables button and explains why (695.8825ms)
+{"ts":"2026-12-24T19:24:10.377Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-24T19:24:11.517Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:24:11.539Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.546Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.551Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.560Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.576Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.593Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.606Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.615Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.626Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.629Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.634Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.637Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.640Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.643Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.645Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.649Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.656Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.658Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium History opens newest first, offers an accessible oldest-first toggle and resets paging on order or filter changes (1668.645083ms)
+{"ts":"2026-12-24T19:24:12.236Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-24T19:24:13.599Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:24:13.612Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.627Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.630Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.658Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.662Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.666Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.670Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.675Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.689Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.709Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.721Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.739Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:13.752Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium History ignores stale completions, errors and loading updates from a previous order and cancels their fetches (2247.652333ms)
+{"ts":"2026-12-24T19:24:10.393Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-24T19:24:11.529Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:24:11.550Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.552Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.555Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.565Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.592Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.603Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.615Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.624Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.629Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.637Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.642Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.644Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.647Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.652Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.656Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.659Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.661Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.665Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:11.671Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (1911.427209ms)
+{"ts":"2026-12-24T19:24:13.344Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-24T19:24:14.123Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:24:14.135Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.136Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.140Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.144Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.159Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.167Z","level":"alert","event":"api_activity","action":"audit_history_read","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.189Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.194Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.199Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.206Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.209Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.211Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.217Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-24T19:24:14.222Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ Chromium unauthorized staff have no History entry and direct history denial is audited (2717.359125ms)
+{"ts":"2026-12-24T19:24:14.997Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-24T19:24:15.699Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:24:15.777Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.790Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.816Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.842Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.851Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.857Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.861Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.866Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.872Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.875Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-24T19:24:15.877Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (1141.195709ms)
+✔ Catalog flags browser: panel, clinic toggle, prescription badge and acknowledgement (4080.707208ms)
+✔ Catalog flags browser: removed name-only drug remains possible and can be acknowledged (2364.602708ms)
+✔ extra-label badge: visit medication list and approval card (4081.23425ms)
+✔ Chromium approval card shows escaped bill line items, office charge and calculated total (1499.121833ms)
+2026-12-24T19:24:11.844Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:24:13.191Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:13.196Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:13.200Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:13.241Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:13.252Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:13.257Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:14.542Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Chromium loads same-origin clinic data and protects it from another local origin (3175.170792ms)
+✔ Chromium lets staff manually retry a failed integration approval (1054.35175ms)
+✔ Chromium recovers an expired review session discovered by poll (769.3615ms)
+✔ Chromium recovers an expired review session discovered by decision (702.970167ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (499.292666ms)
+✔ a completed decision invalidates an older pending-list response (609.587375ms)
+✔ a late upload preview cannot restore an expired session or expose confirmation (549.146208ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (522.697041ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (470.37275ms)
+2026-12-24T19:24:20.151Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:24:20.620Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:20.621Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:20.622Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:20.623Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:20.699Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:20.701Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T19:24:20.702Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Chromium loads more than 100 real clinic patients through the paged API (626.5275ms)
+✔ prescriber card: other staff cannot approve but can reject (3882.591458ms)
+✔ prescriber card: unlinked cannot approve but can reject (2431.938041ms)
+✔ prescriber card: multiple prescribers cannot approve but can reject (1086.809667ms)
 ℹ tests 28
 ℹ suites 0
 ℹ pass 28
@@ -136,4 +136,4 @@ npm notice run node --test test/browser/*.browser.test.js
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 14908.192583
+ℹ duration_ms 13169.581625

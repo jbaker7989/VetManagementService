@@ -36,3 +36,10 @@ Logs: `specs/052-extra-label/evidence/red-*.log`.
 
 The two integration tests that already passed (complete entries persist; companion entry with legacy history) are
 regression guards: the store already kept unknown entry fields, so they protect against over-refusal.
+
+## Review follow-up
+
+- [x] Keep the tester's regression tests (5a7309c, `test/extra-label-review.test.js`).
+- [x] Integration: a reassigning change completes prescriptions with the new patient's owner and food-animal rules (new test).
+- [x] Confirm red without the fix: 3 failing of 15 (`evidence/red-review.log`).
+- [x] Fix: `effectivePatientId` in `lib/store.js` for `applyVisit` and `prescriptionProblem`; rerun all four suites.

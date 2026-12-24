@@ -35,6 +35,22 @@ Analysis notes:
    covers the `prescriberRequirement` default and both gate call sites.
 4. The badge reuses the existing `calculated-badge` style, so `public/styles.css` is untouched.
 
+## Review fix: patient reassignment (Codex review, 5a7309c)
+
+**Bug.** A visit update that also set `patientId` was checked and completed against the visit's old patient.
+For example, an extra-label entry with no `withdrawalTime` passed as "dog" and was saved on a cattle patient,
+with the dog owner's name in `ownerName`. The owner-name part predates #52.
+
+**Decision.** Use the effective post-update patient, `fields.patientId ?? existing.patientId`, through one helper,
+`effectivePatientId`, in `lib/store.js`. The `applyVisit` extra-label check, the `prescriptionProblem` preflight and
+`completePrescriptions` (owner name) all use it, so they always agree. I did not refuse reassignment outright: the
+upsert contract allows correcting a visit's patient, and refusing it would change behaviour beyond the prescription
+rules. Entries already on the visit are not rewritten (append-only history).
+
+**Evidence.** Without the fix, the two tester tests plus my new owner-name test failed: 3 of 15 in
+`test/extra-label-review.test.js` and `test/extra-label-integration.test.js` (`evidence/red-review.log`). With the
+fix, 15 of 15 pass. Final suites: `npm test` 822/822, eval replay 36/36, Rx replay 24/24, browser 28/28.
+
 ## Failing-first evidence
 
 See `tasks.md` and `evidence/red-*.log`. Summary: unit 0/1 (module missing); integration 2/8; e2e 0/5 (4 failed,
@@ -45,7 +61,7 @@ See `tasks.md` and `evidence/red-*.log`. Summary: unit 0/1 (module missing); int
 | Command | Result |
 | --- | --- |
 | `node --test test/extra-label-unit.test.js test/extra-label-integration.test.js test/extra-label-e2e.test.js` | 22/22 passed (9 + 8 + 5) |
-| `npm test` | **815/815 passed**, 0 failed, cancelled or skipped (`evidence/npm-test.summary.log`) |
+| `npm test` | **815/815 passed** before the review fix (822/822 after it), 0 failed, cancelled or skipped (`evidence/npm-test.summary.log`) |
 | `npm run test:eval -- --replay` | **36/36 cases passed**, capture 100%, safety 100% |
 | `npm run test:eval -- --suite rx --replay` | **24/24 cases passed** (was 23); citationFidelity 24/24, extraLabelDecline 1/1, all gates passed |
 | `QA_CHROME=... npm run test:browser` | **28/28 passed** |

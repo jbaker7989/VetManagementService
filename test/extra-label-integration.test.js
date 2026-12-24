@@ -84,3 +84,24 @@ test('integration: approval gate requires prescriber sign-off for an extra-label
   assert.equal(outcome.approved, true);
   assert.equal((await medicationsOf(store))[0].prescribedBy, 'Dr. Priya Nair');
 });
+
+test('integration: a change that reassigns the visit completes prescriptions for the new patient', async (t) => {
+  const temp = await createTempStore({
+    patients: [{ id: 'dog', name: 'Dog', species: 'dog', owner: { name: 'Dog owner' } },
+      { id: 'cow', name: 'Cow', species: 'Bovine', owner: { name: 'Cow owner' } }],
+    visits: [{ id: 'visit', patientId: 'dog', status: 'checked-in', assignedVeterinarian: 'Dr. Priya Nair', medications: [] }],
+  });
+  t.after(() => temp.close());
+  const missing = { id: 'visit', patientId: 'cow', medications: [extra] };
+  assert.match(await temp.store.prescriptionProblem(missing), /food-animal.*withdrawalTime/);
+  await assert.rejects(temp.store.upsertVisit(missing), /withdrawalTime/);
+  const entry = { ...extra, withdrawalTime: 'Meat 28 days' };
+  assert.equal(await temp.store.prescriptionProblem({ ...missing, medications: [entry] }), null);
+  await temp.store.upsertVisit({ ...missing, medications: [entry] });
+  const visit = (await temp.store.listVisits())[0];
+  assert.equal(visit.patientId, 'cow');
+  assert.equal(visit.medications[0].ownerName, 'Cow owner');
+  // An ordinary (pre-#52) prescription is completed with the new patient's owner too.
+  await temp.store.upsertVisit({ id: 'visit', patientId: 'dog', medications: [{ name: 'Plain', dosage: '1', frequency: 'daily', route: 'oral', instructions: '' }] });
+  assert.equal((await temp.store.listVisits())[0].medications[1].ownerName, 'Dog owner');
+});
