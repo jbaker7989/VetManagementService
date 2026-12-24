@@ -61,3 +61,36 @@ New baseline semantics: against current main, #67 contributes 12 new regression 
 - GREEN: upstream-range-green.log. Same tree with the updated guard: 12/12, exit 0.
 - In this child (not merged with upstream, package.json still has the 0a342a7 ranges), the updated guard fails as expected (upstream-range-child-prerebase.log). The delta is meant to be cherry-picked onto the integration branch.
 - A fresh final production audit on the integrated head is still required (Codex). The semver residual (GHSA-rfgr-cjwv-66j6) is unchanged: pi 1.11.0 still pins semver 7.8.5.
+
+## Exact-head CI timing races (PR #124 head 4a24a04, CI run 51582894747)
+
+Two older, scheduling-sensitive tests failed on a loaded runner. The previous head e1e58b4, whose production code is identical, passed (CI 51582358698). Both failures were the production code correctly failing closed, so the fix is in the test fixtures only. No production code, default lease or approval timeout, safety threshold, lock or package file changed. No test was skipped or retried, and no assertion was removed.
+
+1. `integration: medication proposal stays pending until expire, isolated by creator` (test/mcp-approval.test.js)
+   - Cause: the gate's 100 ms expiry timer starts when the proposal is created. The test then makes four real HTTP/store round trips before asserting `pending`. On a slow runner those took longer than 100 ms, so the proposal had correctly expired (CI: actual `expired`, expected `pending`).
+   - RED: timing-mcp-approval-red.log. The original test under controlled load, a scratch `--import` preload that busy-waits 40 ms per server request, fails with the same `expired` vs `pending`.
+   - Fix: the expire case runs on a controlled clock. `t.mock.timers` mocks `setTimeout` and `Date`, starting immediately before the proposal POST. These are the gate's real expiry timer and the pending-store TTL clock. Time moves only when the test ticks it.
+     - The same pending, creator-isolation, review-queue and no-write assertions run first.
+     - New boundary checks: 1 ms before the 100 ms TTL the proposal is still `pending` and still in the review queue; after the TTL tick it is `expired`, has left the queue, and has written nothing.
+     - The audit disclosure assertions are unchanged.
+     - Requests in this case use a `node:http` helper without keep-alive (`nodeFetch`), because `fetch` (undici) schedules on the global `setTimeout` and stalls under mocked timers.
+     - The approve and reject cases are unchanged.
+   - GREEN: timing-mcp-approval-green.log, under the same 40 ms load and under 250 ms per request.
+2. `C2L e2e: MCP heartbeats keep a connection open; …` (test/cycle2-lease.test.js)
+   - Cause: a 300 ms test lease with a heartbeat every 100 ms, while three MCP children start. On a loaded runner connection A's heartbeat was delayed past its lease, so A was correctly fenced and exited (`MCP error -32000: Connection closed`). After that the fixed 900 ms sleep could not tell the cause.
+   - RED: timing-cycle2-lease-red.log. An evidence-only copy of the original test SIGSTOPs A for 400 ms after B and S stop, and A is fenced (`Not connected`).
+   - Fix:
+     - The test lease is 1500 ms (`VET_WORKFLOW_LEASE_MS`; the production default of 30 s is untouched), so the heartbeat every 500 ms tolerates about 1 s of starvation.
+     - The fixed sleep is replaced by a bounded wait on the store's actual lease rows, read in one transaction. It waits until the store clock is past both B's and S's `expiresAt` while A is live.
+     - New assertions: B's (SIGKILL) and S's (SIGSTOP) `expiresAt` never advance and stay `held` until recovery. A's `expiresAt` advanced past their deadline, and at least one A renewal was observed.
+     - Every later check is unchanged: A's real MCP `list_patients` after the stall, no run end without recovery, the next MCP start recovering exactly B and S as `lease_expired` by the recovery principal, S fenced with no clinic data and exiting, nothing after S's recovered end, A's single normal end, clean protocol stdout, and no data in stderr.
+   - GREEN: timing-cycle2-lease-green.log, with the same injected stall at 400 ms and 800 ms.
+   - Control: timing-cycle2-lease-control-overlease.log. With a 2500 ms stall, longer than the lease, the fixed test fails ("A is live when B and S stop"). Production still fails closed and the new assertions detect it.
+
+Why the fixture change is valid: the tests asserted wall-clock ordering that the system never promised under CPU starvation. The expire test now controls the very timers that implement expiry, so pending-before-expiry is deterministic and the expiry boundary is tested to the millisecond. The lease test keeps real processes, real SQLite fencing, a real heartbeat and real SIGKILL/SIGSTOP. It now observes expiry on the persisted lease rows instead of assuming it from elapsed time, with a bounded margin that is still a short, sub-default lease.
+
+Runs:
+- Focused (both files, 34 tests), 5 consecutive runs: 34/34 each (timing-focused.log).
+- Under synthetic CPU load (10 busy processes = hw.ncpu), 3 runs: 34/34 each (timing-focused-cpu-load.log).
+- `npm test` in this child: 718/719 (timing-npm-test.log). The one failure is the expected range guard, because this child's package.json predates upstream #122/#123 (see Upstream reconciliation).
+- `npm test` on a scratch `git archive` of integration head 5735c37 with this delta's two test files: 763/763, exit 0 (timing-npm-test-integration.log).

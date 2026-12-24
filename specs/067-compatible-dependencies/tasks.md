@@ -35,3 +35,5 @@ Followup (review): real pi session check. A child process with a temp HOME/agent
 - [x] Upstream reconciliation: range guard updated to current main 87c31e0 ranges; RED/GREEN recorded on the upstream-merged tree; original RED/GREEN/audit evidence preserved. [ ] Fresh final audit on the integrated head (Codex).
 
 Publication evidence: [PR #124](https://github.com/jbaker7989/VetManagementService/pull/124), pushed head e1e58b4045c60bafe00223b07aeb22f3c5641c56 independently matched by ls-remote and [CI](https://github.com/jbaker7989/VetManagementService/actions/runs/51582358698) success (audit/eval/test/docker). Final documentation head must also pass its exact-head checks before the issue is closed; final result is recorded in PR checks and issue completion evidence.
+
+- [x] Exact-head CI timing races (test/mcp-approval.test.js expire, test/cycle2-lease.test.js C2L e2e): reproduced RED under controlled load/stall, fixed in the fixtures only (controlled clock; observed lease expiry with a bounded test lease), GREEN under load, over-lease fail-closed control recorded. See evidence/README.md "Exact-head CI timing races". [ ] New exact-head CI (Codex).

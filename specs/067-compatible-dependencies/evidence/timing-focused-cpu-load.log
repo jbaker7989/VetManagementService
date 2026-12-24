@@ -1,0 +1,13 @@
+# synthetic CPU load: 10 busy-loop node processes (= hw.ncpu) while running the fixed timing files 3x in the integration scratch tree
+## run 1
+ℹ tests 34
+ℹ pass 34
+ℹ fail 0
+## run 2
+ℹ tests 34
+ℹ pass 34
+ℹ fail 0
+## run 3
+ℹ tests 34
+ℹ pass 34
+ℹ fail 0

@@ -1,0 +1,68 @@
+# GREEN: FIXED test/mcp-approval.test.js under the same controlled load (LOAD_MS=40), plus a harsher LOAD_MS=250 run
+2026-12-24T12:21:32.849Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T12:21:32.940Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-24T12:21:32.983Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:33.025Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"13a104f2-8b71-4c1a-be6c-bbc3b4efb88a"}
+{"ts":"2026-12-24T12:21:33.067Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"13a104f2-8b71-4c1a-be6c-bbc3b4efb88a"}
+{"ts":"2026-12-24T12:21:33.112Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"13a104f2-8b71-4c1a-be6c-bbc3b4efb88a"}
+✔ integration: medication proposal stays pending until approve, isolated by creator (323.908125ms)
+2026-12-24T12:21:33.161Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T12:21:33.249Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-24T12:21:33.291Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:33.333Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"719ee5ad-2ec4-479a-b290-44bd9d01a887"}
+{"ts":"2026-12-24T12:21:33.375Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"719ee5ad-2ec4-479a-b290-44bd9d01a887"}
+{"ts":"2026-12-24T12:21:33.375Z","level":"alert","event":"approval_rejected","sessionId":"98a99ddef117d5820e64346c4544ea24","ip":"127.0.0.1","actionId":"719ee5ad-2ec4-479a-b290-44bd9d01a887","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-24T12:21:33.417Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"719ee5ad-2ec4-479a-b290-44bd9d01a887"}
+✔ integration: medication proposal stays pending until reject, isolated by creator (303.869917ms)
+2026-12-24T12:21:33.464Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T12:21:33.546Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-24T12:21:33.587Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:33.628Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"1228cbfd-2926-4d60-a65c-2e1f0325bf50"}
+{"ts":"2026-12-24T12:21:33.668Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"1228cbfd-2926-4d60-a65c-2e1f0325bf50"}
+{"ts":"2026-12-24T12:21:33.709Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:33.750Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"1228cbfd-2926-4d60-a65c-2e1f0325bf50"}
+{"ts":"2026-12-24T12:21:33.791Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ integration: medication proposal stays pending until expire, isolated by creator (372.880958ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1343.012375
+exit 0
+## LOAD_MS=250
+2026-12-24T12:21:34.431Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T12:21:34.944Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-24T12:21:35.197Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:35.452Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"b3be013a-8360-448c-92ff-1eca5c5ebe63"}
+{"ts":"2026-12-24T12:21:35.705Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"b3be013a-8360-448c-92ff-1eca5c5ebe63"}
+{"ts":"2026-12-24T12:21:35.964Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"b3be013a-8360-448c-92ff-1eca5c5ebe63"}
+✔ integration: medication proposal stays pending until approve, isolated by creator (1806.274042ms)
+2026-12-24T12:21:36.224Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T12:21:36.728Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-24T12:21:36.984Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:37.239Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"a9c6dd5a-6c2e-4dae-b4c9-37384ef712e9"}
+{"ts":"2026-12-24T12:21:37.492Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"a9c6dd5a-6c2e-4dae-b4c9-37384ef712e9"}
+{"ts":"2026-12-24T12:21:37.492Z","level":"alert","event":"approval_rejected","sessionId":"746f14950e6c22cb8e5fc15ab4939a4e","ip":"127.0.0.1","actionId":"a9c6dd5a-6c2e-4dae-b4c9-37384ef712e9","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-24T12:21:37.747Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"a9c6dd5a-6c2e-4dae-b4c9-37384ef712e9"}
+✔ integration: medication proposal stays pending until reject, isolated by creator (1781.369208ms)
+2026-12-24T12:21:38.007Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T12:21:38.510Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-24T12:21:38.762Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:39.016Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"792c7386-58fb-4c9a-9690-c2254f6598b9"}
+{"ts":"2026-12-24T12:21:39.267Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"792c7386-58fb-4c9a-9690-c2254f6598b9"}
+{"ts":"2026-12-24T12:21:39.519Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T12:21:39.772Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"792c7386-58fb-4c9a-9690-c2254f6598b9"}
+{"ts":"2026-12-24T12:21:40.026Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ integration: medication proposal stays pending until expire, isolated by creator (2279.043125ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6212.827917
+exit 0

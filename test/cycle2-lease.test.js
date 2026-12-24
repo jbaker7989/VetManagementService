@@ -186,7 +186,11 @@ test("C2L integration: SIGKILL after the claim leaves the attempt owned until ex
 test("C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is recovered by the next MCP start once its lease expires; a stalled one is fenced", async (t) => {
   const temp = await createTempStore(seed);
   t.after(() => temp.close());
-  const env = { ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath), VET_WORKFLOW_LEASE_MS: "300" };
+  // Test lease (production default 30 s is unchanged): long enough that A's heartbeat (every LEASE_MS / 3) survives
+  // ~1 s of scheduler starvation while three MCP children start on a loaded runner, short enough to expire quickly.
+  // Expiry is then OBSERVED on the store's lease rows instead of assumed from a fixed sleep.
+  const LEASE_MS = 1500;
+  const env = { ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath), VET_WORKFLOW_LEASE_MS: String(LEASE_MS) };
   const connect = async () => {
     const transport = new StdioClientTransport({ command: process.execPath, args: [MCP_SERVER], cwd: ROOT, stderr: "pipe", env });
     let stderr = "";
@@ -210,9 +214,27 @@ test("C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is 
   t.after(() => { try { process.kill(s.pid, "SIGCONT"); process.kill(s.pid, "SIGKILL"); } catch { /* gone */ } });
   const sStart = (await waitFor(async () => (await runStarts()).length === 3 && runStarts(), "S run start"))[2];
 
+  // One read transaction returns the store clock and all three run lease rows.
+  const leases = () => temp.store.leaseTransaction((h) => ({
+    now: h.now, a: h.lease("run", aStart.runId), b: h.lease("run", bStart.runId), s: h.lease("run", sStart.runId),
+  }));
   process.kill(b.pid, "SIGKILL"); // crash: no run end
   process.kill(s.pid, "SIGSTOP"); // stall past its lease
-  await sleep(900); // three lease periods: A must keep renewing meanwhile
+  const stopped = await leases();
+  const deadline = Math.max(stopped.b.expiresAt, stopped.s.expiresAt);
+  assert.ok(stopped.a.expiresAt > stopped.now, "A is live when B and S stop");
+  // Wait (bounded) until B's and S's leases are past expiry on the store clock while A keeps renewing.
+  const aExpiries = new Set([stopped.a.expiresAt]);
+  const observed = await waitFor(async () => {
+    const current = await leases();
+    aExpiries.add(current.a.expiresAt);
+    return current.now > deadline && current.a.expiresAt > current.now && current;
+  }, "B and S leases expire while A renews", 400);
+  assert.deepEqual([observed.b.expiresAt, observed.b.state], [stopped.b.expiresAt, "held"], "a SIGKILLed connection never renews");
+  assert.deepEqual([observed.s.expiresAt, observed.s.state], [stopped.s.expiresAt, "held"], "a SIGSTOPped connection never renews");
+  assert.equal(observed.a.state, "held");
+  assert.ok(observed.a.expiresAt > deadline, "A renewed past the point where B and S expired");
+  assert.ok(aExpiries.size >= 2, `A's heartbeat renewed while B and S were stopped (${aExpiries.size - 1} renewals observed)`);
   const listed = await a.client.callTool({ name: "list_patients", arguments: {} });
   assert.match(JSON.stringify(listed.content), /Synthetic Cat/, "A's heartbeats kept its run live");
   assert.equal((await runEnds()).length, 0, "no MCP run is closed without a recovery entry");
