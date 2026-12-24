@@ -24,7 +24,7 @@ Pagination works over a snapshot:
 - The first page fixes `upperWatermark`, the last committed sequence before this request's own audit event. Later pages stop at that watermark, so the request's own and later self-audit events never extend the pagination. A fresh search does see them.
 - Results are ordered by `sequence`: ascending by default, newest first with `order=desc`. Sequence is the SQLite AUTOINCREMENT key, so equal or skewed timestamps still sort in a fixed order. See [Newest first](#newest-first-orderdesc-37).
 - A request scans at most 10,000 events, reading at most 1,000 per datastore call. A page that uses up its scan budget returns `complete:false` and a `nextCursor`, even if nothing matched. A page with fewer than `limit` rows is not the end of the history until `complete:true`.
-- The cursor is base64url JSON `{v, p, w, f, c}`: version, last scanned sequence, watermark, filter fingerprint and clinic. It is checked against the caller's clinic, the current filters, `p <= w` and `w <= current last sequence`. Anything else gets a 400. The cursor carries no identity and grants no permission, because permission is checked on every request.
+- New cursors are base64url JSON `{v, o, p, w, f, c}`: version, order, scan position, watermark, filter fingerprint and clinic. They are checked against the caller's clinic, current filters and order, `p <= w` and `w <= current last sequence`. Legacy cursors omit `o` and resume ascending only. Anything else gets a 400. The cursor carries no identity and grants no permission, because permission is checked on every request.
 
 Response: `{ clinicId, items:[...], page:{ order, limit, returned, scannedCount, startAfterSequence, scannedThroughSequence, upperWatermark, complete, nextCursor } }`. A descending page has `startThroughSequence` and `remainingThroughSequence` in place of `startAfterSequence` and `scannedThroughSequence`.
 
@@ -58,13 +58,13 @@ The JSON export is `{clinicId, window, filters, complete:true, count, scannedCou
 Every successful search commits `audit_history_read`, and every successful export commits `audit_history_export`, before any byte is sent. Each event records:
 - the trusted actor and request ID;
 - scope: the disclosed event IDs (at most 100), `count` and `truncated`;
-- metadata: `filter` (names only), `format`, `returnedCount`, and `page` progress: `offset` = start-after sequence, `nextOffset` = scanned-through sequence, `totalCount` = upper watermark, `recordCount` = events scanned. This reuses the existing allowlisted keys, so `lib/auditEvents.js` needs no change.
+- metadata: `filter` (names only), `format`, `returnedCount`, and `page` progress: for ascending reads, `offset` = start-after sequence and `nextOffset` = scanned-through sequence; for descending reads, they are the start-through and remaining-through bounds. `totalCount` = upper watermark and `recordCount` = events scanned. This reuses the existing allowlisted keys, so `lib/auditEvents.js` needs no change.
 
 If the health or watermark read, the scan, or the evidence commit fails, the response is a generic 503 `{"error":"Service temporarily unavailable"}` with no history bytes and no attachment. A scan failure also tries to record an `audit_history_*` failure event. Invalid queries are recorded as `request_rejected` 400, and over-limit exports as `request_rejected` 413.
 
 ## Known limits
 
-- The scan is sequence-ordered. A `from`/`to` filter narrows the results but not the number of events scanned, so on a long history a time-window search needs more cursor pages. The datastore port has no time index (no storage changes were made in this lane).
+- The scan is sequence-ordered. A `from`/`to` filter narrows the results but not the number of events scanned, so on a long history a time-window search needs more cursor pages. The datastore port has no time index; #37 adds descending reads over the existing sequence index without a migration.
 - Every request calls `getAuditHealth()` for the committed last sequence. That call runs SQLite `quick_check` and a write probe. During a write outage it waits for the finite busy timeout (5 s) before the generic 503.
 - Cursors expire only by validation: they stay usable while the filters and clinic match. They are not signed. Tampering can only rewind or skip within history the caller is already authorized to read.
 - Causal links (`runId`, `causationId`, initiator and reviewer) come from the events themselves. Full agent, MCP and background linkage arrives with #17. History shows those links once #17 writes them.

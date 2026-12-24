@@ -257,7 +257,7 @@ marks the container unhealthy after 3 consecutive failures.
 | `/api/actions` | GET | List pending approvals for a session | Session required |
 | `/api/actions/:id/approve` | POST | Approve a pending change | Session required |
 | `/api/actions/:id/reject` | POST | Reject a pending change | Session required |
-| `/api/audit/history` | GET | Search the clinic's audit history (filters, cursor paging) | Clinic admin or `audit-read` machine scope; reads are audited |
+| `/api/audit/history` | GET | Search the clinic's audit history (filters, cursor paging, `order=asc` default or `desc`; History UI defaults newest first) | Clinic admin or `audit-read` machine scope; reads are audited; cursors bind clinic, filters and order |
 | `/api/audit/export` | GET | Export audit history as CSV or JSON | Clinic admin or `audit-export` machine scope; exports are audited |
 | `/api/audit/agent-messages` | GET | The permanent agent-to-agent message log, oldest first, with a check of its hash chain | Clinic admin or `audit-read` machine scope; `?conversationId=`, `?afterSeq=`, `?limit=` (1–500); every read is audited |
 
