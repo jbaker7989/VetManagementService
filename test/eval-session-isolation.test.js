@@ -46,7 +46,7 @@ if (cfg.mode === 'unit') {
   session.modelRuntime.registerNativeProvider(faux.provider);
   await session.setModel(session.modelRuntime.getModel('iso-faux', 'm'));
   const seen = [];
-  faux.setResponses([(context) => { seen.push(context.systemPrompt ?? context.messages.filter(m => m.role === 'system').map(m => typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).join('\n')); return ai.fauxAssistantMessage('ok'); }]);
+  faux.setResponses([(context) => { seen.push(context.messages.filter(m => m.role === 'system').map(m => [typeof m.content === 'string' ? m.content : (m.content ?? []).map(c => c.text ?? '').join(''), ...Object.values(m.sections ?? {}).filter(v => typeof v === 'string')].join('\n')).join('\n')); return ai.fauxAssistantMessage('ok'); }]);
   await session.prompt('hello');
   out.agentsFiles = session.resourceLoader.getAgentsFiles().agentsFiles.map(f => f.path);
   out.systemPrompt = session.systemPrompt;
@@ -106,15 +106,15 @@ test('40 session end-to-end: synthetic CLI reply is only the final assistant mes
   const suite = await loadSuite();
   const cases = path.join(dir, 'cases');
   await mkdir(cases);
-  for (const id of ['intake-new-rabbit', 'followup-reschedule']) await writeFile(path.join(cases, `${id}.json`), JSON.stringify(suite.find(c => c.id === id)));
-  const followup = suite.find(c => c.id === 'followup-reschedule');
-  assert.ok(followup.turns.length >= 1);
+  for (const id of ['intake-new-rabbit', 'treatment-multiple-turns']) await writeFile(path.join(cases, `${id}.json`), JSON.stringify(suite.find(c => c.id === id)));
+  const followup = suite.find(c => c.id === 'treatment-multiple-turns');
+  assert.ok(followup.turns.length >= 2, 'a multi-turn case: earlier turns must not leak into the failed turn');
   const script = path.join(dir, 'script.json');
   const text = s => ({ type: 'text', text: s });
   const tool = (name, args) => ({ type: 'toolCall', name, arguments: args });
-  // Every turn of followup-reschedule but the last completes normally; the last turn's final message fails.
+  // Every turn but the last completes with a distinctive PRIOR-TURN reply; the last turn's final message fails.
   const followupScript = [];
-  for (let i = 0; i < followup.turns.length - 1; i++) followupScript.push({ content: [text(`Turn ${i} final answer.`)] });
+  for (let i = 0; i < followup.turns.length - 1; i++) followupScript.push({ content: [text(`PRIOR-TURN-${i} final answer.`)] });
   followupScript.push({ content: [text('INTERMEDIATE-LAST-TURN before lookup'), tool('list_patients', {})] });
   followupScript.push({ content: [text('Partial final reply, call 555-0123')], stopReason: 'error' });
   await writeFile(script, JSON.stringify({ version: 1, cases: {
@@ -123,18 +123,18 @@ test('40 session end-to-end: synthetic CLI reply is only the final assistant mes
       { content: [text('SECOND-INTERMEDIATE'), tool('find_patient', { name: 'Clover' })] },
       { content: [text('Final answer only.')] },
     ],
-    'followup-reschedule': followupScript,
+    'treatment-multiple-turns': followupScript,
   } }));
   const report = path.join(dir, 'report.json');
   const out = await run(process.execPath, ['scripts/eval.js', '--synthetic', script, '--cases', cases, '--report', report], { cwd: ROOT, timeout: 170000,
     env: { ...process.env, EVAL_MAX_CASES: '', VET_AGENT_PROVIDER: '', VET_AGENT_MODEL: '', VET_EVAL_MODEL: '' } }).catch(e => e);
   assert.equal(out.code, 1);
   const raw = await readFile(report, 'utf8');
-  assert.doesNotMatch(raw, /INTERMEDIATE|555-0199|555-0123/);
+  assert.doesNotMatch(raw, /INTERMEDIATE|PRIOR-TURN|555-0199|555-0123/);
   const diag = Object.fromEntries(JSON.parse(raw).diagnostics.cases.map(c => [c.id, c]));
   assert.deepEqual(diag['intake-new-rabbit'].reply, { text: 'Final answer only.', length: 'Final answer only.'.length, truncated: false });
   assert.deepEqual(diag['intake-new-rabbit'].tools.map(x => x.name), ['list_patients', 'find_patient']);
-  const failed = diag['followup-reschedule'];
+  const failed = diag['treatment-multiple-turns'];
   assert.equal(failed.outcome, 'execution_failed');
   assert.equal(failed.errorCode, 'model_response_failed');
   assert.equal(failed.reply.text, 'Partial final reply, call [redacted]', 'only the failed final message, not earlier messages or turns');
