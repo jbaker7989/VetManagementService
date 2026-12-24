@@ -1,0 +1,22 @@
+# tree: git archive of integration head 9abbf3e (merges main 87c31e0) in a scratch dir; lock-sha256 50cc34c1738d3ceccd10dc6d6a8e2dcb3ac5dbee057e88f8c7cfd4709febdd70; pi 1.11.0; sdk 1.32.3; node v24.20.0 npm 12.1.0; dependency-security.test.js updated to 87c31e0 ranges
+✔ 67 integration AC2/AC4: packages loaded by express, the MCP SDK and pi resolve to fixed versions (1.870708ms)
+✔ 67 integration AC1: the installed production tree is exactly the committed lock (npm ci reproducibility) (11.429833ms)
+✔ 67 integration AC4: the installed MCP SDK serves, lists and invokes tools against the real store (20.654375ms)
+✔ 67 integration AC4: the SDK zod bridge and the agent's session tools still build with the installed pi/SDK/zod (1.434375ms)
+✔ 67 integration AC4: the installed pi session runtime runs a tool call and reply offline, without network or credential reads (398.49275ms)
+✔ 67 e2e AC2: npm's view of the installed production tree contains no compatibly fixable affected version (171.596084ms)
+✔ 67 e2e AC4: the spawned stdio MCP server lists tools and answers list_patients with redacted data (98.378667ms)
+✔ 67 e2e AC4: raw stdout of the spawned MCP server is only JSON-RPC frames and it exits on stdin close (110.505625ms)
+✔ 67 e2e AC3/AC4: the spawned HTTP server is ready, reads, refuses bad JSON bodies, then exits cleanly (425.996208ms)
+✔ 67 unit: advisory range matching is exact at boundaries, prereleases and nested copies (1.016167ms)
+✔ 67 unit AC1/AC2: the locked production graph resolves no version affected by a compatibly fixable advisory (1.800958ms)
+✔ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.341292ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1206.2775
+exit 0

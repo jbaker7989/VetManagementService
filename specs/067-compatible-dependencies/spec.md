@@ -1,6 +1,6 @@
 # #67 Compatible dependency security patches
 
-Status: developer implementation complete with RED/GREEN evidence; independent Codex gates and review pending. Source: GitHub issue #67 and docs/product/02-planning-and-alignment/plan-issues-37-40-67.md. Baseline main 0a342a7.
+Status: developer implementation complete with RED/GREEN evidence; independent Codex gates and review pending. Source: GitHub issue #67 and docs/product/02-planning-and-alignment/plan-issues-37-40-67.md. Baseline main 0a342a7; reconciled with current main 87c31e0 (see evidence/README.md, Upstream reconciliation).
 
 Clarified on current main: the issue's historical 17 -> 6 counts are superseded. Current main audit is 9 packages (3 high, 5 moderate, 1 low, 30 advisories); the compatible fix leaves 2 moderate entries (1 advisory: semver GHSA-rfgr-cjwv-66j6 via pi-coding-agent's exact pin). See evidence/advisories.md.
 
@@ -13,3 +13,5 @@ Clarified on current main: the issue's historical 17 -> 6 counts are superseded.
 | AC5 | Reviewable PR lists every fixed advisory and residual scope | evidence/advisories.md ready for the PR body; PR is Codex's | Pending Codex |
 
 No production deployment or merge. Synthetic fixtures only; no credentials or clinic data in evidence.
+
+Upstream reconciliation: main 87c31e0 independently reached the identical patched lock via Dependabot #122/#123, merged by another actor, with root ranges pi ^1.11.0 and SDK ^1.32.3. Against current main, #67 contributes 12 regression tests and evidence rather than a net dependency patch. The AC1 guard tracks the current-main ranges. RED is evidence/upstream-range-red.log and GREEN is evidence/upstream-range-green.log. A fresh final audit is pending with Codex.

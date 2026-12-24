@@ -11,3 +11,5 @@ Post-implementation (developer): only package-lock.json changed outside tests/ev
 - Residual semver GHSA-rfgr-cjwv-66j6 (moderate) needs upstream pi or a package.json override; not hidden by the allowlist: security/audit-allowlist.json is unchanged (21 historical entries, none for semver) and the gate applies 0 of them after the patch. The now-unneeded historical entries are left for the allowlist owner; removing them is outside #67.
 
 Status: developer GREEN. Independent gates, review and final converge pending; no acceptance claimed for them.
+
+Upstream reconciliation: the fixes independently reached main 87c31e0 through Dependabot #122/#123, merged by another actor. The #67 delta against current main is the 12 regression tests plus evidence. The range guard is updated to the current-main ranges, with RED/GREEN on the upstream-merged tree. The child itself is not merged with upstream, to keep the cherry-pick simple.

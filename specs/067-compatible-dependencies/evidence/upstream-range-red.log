@@ -1,0 +1,56 @@
+# tree: git archive of integration head 9abbf3e (merges main 87c31e0) in a scratch dir; lock-sha256 50cc34c1738d3ceccd10dc6d6a8e2dcb3ac5dbee057e88f8c7cfd4709febdd70; pi 1.11.0; sdk 1.32.3; node v24.20.0 npm 12.1.0; dependency-security.test.js as committed in f4b3455 (0a342a7 ranges)
+✔ 67 integration AC2/AC4: packages loaded by express, the MCP SDK and pi resolve to fixed versions (2.569542ms)
+✔ 67 integration AC1: the installed production tree is exactly the committed lock (npm ci reproducibility) (19.857167ms)
+✔ 67 integration AC4: the installed MCP SDK serves, lists and invokes tools against the real store (26.789208ms)
+✔ 67 integration AC4: the SDK zod bridge and the agent's session tools still build with the installed pi/SDK/zod (1.384ms)
+✔ 67 integration AC4: the installed pi session runtime runs a tool call and reply offline, without network or credential reads (417.65475ms)
+✔ 67 e2e AC2: npm's view of the installed production tree contains no compatibly fixable affected version (288.097958ms)
+✔ 67 e2e AC4: the spawned stdio MCP server lists tools and answers list_patients with redacted data (109.3475ms)
+✔ 67 e2e AC4: raw stdout of the spawned MCP server is only JSON-RPC frames and it exits on stdin close (109.829041ms)
+✔ 67 e2e AC3/AC4: the spawned HTTP server is ready, reads, refuses bad JSON bodies, then exits cleanly (422.045458ms)
+✔ 67 unit: advisory range matching is exact at boundaries, prereleases and nested copies (1.053666ms)
+✔ 67 unit AC1/AC2: the locked production graph resolves no version affected by a compatibly fixable advisory (1.838041ms)
+✖ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.75875ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1586.641417
+
+✖ failing tests:
+
+test at test/dependency-security.test.js:178:1
+✖ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.75875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      '@aws-sdk/client-s3': '3.1189.0',
+  +   '@earendil-works/pi-coding-agent': '^1.11.0',
+  +   '@modelcontextprotocol/sdk': '^1.32.3',
+  -   '@earendil-works/pi-coding-agent': '^1.10.0',
+  -   '@modelcontextprotocol/sdk': '^1.30.0',
+      'openid-client': '6.9.1',
+      dotenv: '^18.0.10',
+      express: '^5.3.0',
+      typebox: '^1.4.10',
+      zod: '^4.6.7'
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-jbaker-orca-workspaces-vet-agent-build-compatible-patches-67/0a02d943-0948-4212-b04a-8d6a7927065a/scratchpad/int-9abbf3e/test/dependency-security.test.js:179:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { '@aws-sdk/client-s3': '3.1189.0', '@earendil-works/pi-coding-agent': '^1.11.0', '@modelcontextprotocol/sdk': '^1.32.3', dotenv: '^18.0.10', express: '^5.3.0', 'openid-client': '6.9.1', typebox: '^1.4.10', zod: '^4.6.7' },
+    expected: { '@aws-sdk/client-s3': '3.1189.0', '@earendil-works/pi-coding-agent': '^1.10.0', '@modelcontextprotocol/sdk': '^1.30.0', dotenv: '^18.0.10', express: '^5.3.0', 'openid-client': '6.9.1', typebox: '^1.4.10', zod: '^4.6.7' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit 1

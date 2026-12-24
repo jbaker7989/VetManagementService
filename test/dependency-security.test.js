@@ -1,6 +1,6 @@
 // #67 unit: the committed production dependency graph (package-lock.json) must exclude every version
 // affected by the advisories that a compatible `npm audit fix` (no --force) resolves, package.json ranges
-// stay as they were on main 0a342a7, and every direct dependency still resolves inside its declared range.
+// match fetched current main 87c31e0, and every direct dependency still resolves inside its declared range.
 //
 // CURRENT_ADVISORIES are the exact per-advisory vulnerable ranges reported by `npm audit --omit=dev --json`
 // on current main 0a342a7 (specs/batch-37-40-67/evidence/baseline-audit.json). PRIOR_ADVISORIES were fixed
@@ -55,17 +55,19 @@ const PRIOR_ADVISORIES = [
   ["brace-expansion", "GHSA-q2hr-2g5m-vwhr", ">=4.0.0 <=5.0.11"],
   ["protobufjs", "GHSA-vr58-973w-rrxh", "<=7.6.5"],
 ];
-// Pinned exactly (semver: "7.8.5") by every @earendil-works/pi-coding-agent release in ^1.10.0, including
-// the latest 1.11.0; the only audit "fix" is --force to pi 0.79.3, a breaking downgrade. Follow-up, not #67.
+// Pinned exactly (semver: "7.8.5") by every @earendil-works/pi-coding-agent release in ^1.11.0 (and 1.10.x),
+// including the latest 1.11.0; the only audit "fix" is --force to pi 0.79.3, a breaking downgrade. Follow-up, not #67.
 const RESIDUAL = [["node_modules/semver", "GHSA-rfgr-cjwv-66j6"]];
 export const ADVISORIES = [...CURRENT_ADVISORIES, ...PRIOR_ADVISORIES, ["semver", "GHSA-rfgr-cjwv-66j6", ">=7.0.0 <7.8.6"]];
 
-// package.json ranges on main 0a342a7; #67 must not change them (AC1).
+// package.json ranges on fetched current main 87c31e0. #67 itself changed no range (its fix on 0a342a7 was
+// lock-only); Dependabot #122/#123, merged upstream by another actor, raised pi to ^1.11.0 and the MCP SDK to
+// ^1.32.3 with a production lock identical to #67's. Any further range change must update this guard (AC1).
 const BASELINE_RANGES = {
   dependencies: {
     "@aws-sdk/client-s3": "3.1189.0",
-    "@earendil-works/pi-coding-agent": "^1.10.0",
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@earendil-works/pi-coding-agent": "^1.11.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     dotenv: "^18.0.10",
     express: "^5.3.0",
     "openid-client": "6.9.1",

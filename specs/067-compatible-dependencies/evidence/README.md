@@ -50,3 +50,14 @@ apply a different script policy; Codex's Docker run is the evidence for that pat
 - Allowlist wording corrected: security/audit-allowlist.json is unchanged (21 historical entries). The gate applied 7 at baseline and applies 0 after the patch (followup-audit-gate.log, exit 0).
 - Added `67 integration AC4: the installed pi session runtime runs a tool call and reply offline, without network or credential reads`. It passes on pi 1.10.0 (pi-session-baseline-pi110.log, run by temporarily installing the baseline lock and then restoring it with npm ci) and on pi 1.11.0, so it found no pi 1.11 regression and needed no production change. Fixture boundary: faux scripted provider, and the test mirrors agentSession's createAgentSession call rather than calling getOrCreateSession.
 - Focused: 12/12 (followup-green.log). npm test: 719/719 (followup-npm-test.log).
+
+## Upstream reconciliation (main 87c31e0)
+
+While the batch ran, another actor merged Dependabot #122 and #123 into main (fetched 87c31e0b295f578f2a49c8bee34cb4cb8315df73). Main independently reached the same security fixes. Its production package versions and entire package-lock.json equal #67's patched lock (5a69f44); the only difference is the root ranges that upstream changed in package.json: `@earendil-works/pi-coding-agent` ^1.10.0 -> ^1.11.0 and `@modelcontextprotocol/sdk` ^1.30.0 -> ^1.32.3. Codex merged main into the integration branch normally (9abbf3e). No PR or Dependabot branch was merged or edited by the batch.
+
+New baseline semantics: against current main, #67 contributes 12 new regression tests plus evidence, not a net new dependency patch. The original RED/GREEN and pre/post audit evidence above (against 0a342a7) is preserved unchanged and remains the record that the compatible fix resolves the 29 advisories. The range guard `67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range` now pins the fetched current-main ranges (^1.11.0, ^1.32.3). Still no #67-authored range change; any later change must update the guard deliberately.
+
+- RED: upstream-range-red.log. This is a scratch `git archive` of 9abbf3e after npm ci (pi 1.11.0, SDK 1.32.3) running the guard as committed in f4b3455: 11 pass, 1 fail (the range guard, ^1.10.0/^1.30.0 expected), exit 1. Codex's own RED is specs/batch-37-40-67/evidence/upstream-range-red.log.
+- GREEN: upstream-range-green.log. Same tree with the updated guard: 12/12, exit 0.
+- In this child (not merged with upstream, package.json still has the 0a342a7 ranges), the updated guard fails as expected (upstream-range-child-prerebase.log). The delta is meant to be cherry-picked onto the integration branch.
+- A fresh final production audit on the integrated head is still required (Codex). The semver residual (GHSA-rfgr-cjwv-66j6) is unchanged: pi 1.11.0 still pins semver 7.8.5.
