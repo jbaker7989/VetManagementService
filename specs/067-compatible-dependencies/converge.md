@@ -1,11 +1,9 @@
-# Converge (developer pre-converge)
+# Codex converge
 
-| Requirement | Plan item | Implementation | Evidence | State |
-| --- | --- | --- | --- | --- |
-| AC1 | npm audit fix, ranges preserved | package-lock.json only | audit-fix.log, lockfile-version-changes.txt, fresh-npm-ci.log, unit/integration tests | Developer converged |
-| AC2 | resolved/residual identities | lock patches 29 advisories | pre/post audit JSON, advisories.md, gate log, 3 RED->GREEN tests | Developer converged |
-| AC3 | full regressions | none needed | npm-test.log, test-browser.log, eval logs | Docker + independent reruns pending Codex |
-| AC4 | MCP stdio/HTTP behavior | none needed | green.log (integration + e2e) | Developer converged |
-| AC5 | PR lists advisories | advisories.md | — | Pending Codex PR |
+Local requirements, plan, tasks, implementation and independent validation converge. All AC mappings and RED/GREEN names are in tasks.md and evidence/README.md; the authoritative integration commands/counts/logs and reviewed limitations are in [batch converge](../batch-37-40-67/converge.md).
 
-Final converge after Codex's independent gates and review.
+- [x] At least three distinct new automated levels, with expected RED before production implementation.
+- [x] Unit, real-boundary integration and normal-entry E2E GREEN independently executed.
+- [x] Full relevant Node/browser/clinical-and-Rx replay/Docker/current-audit gates pass without skipped checks or weakened thresholds.
+- [x] Codex surrounding-code review, Claude RED-first fixes and documented residuals reconciled.
+- [ ] Reviewable PR, verified upstream push and exact-head CI; issue Complete only after these gates.

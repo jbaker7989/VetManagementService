@@ -16,3 +16,7 @@ Status: ready for RED-first development; final analysis and converge remain pend
 - UI: `aria-pressed` toggle button. Toggle, filter submit and opening a record reset paging. `createRequestGate` aborts the earlier fetch and drops stale success, error and finally updates. Export still sends no order.
 - Shared files not touched: README route table (line 260) could mention `order`. That is a shared doc, so it is left for Codex to decide.
 - Residual risks for review: `filter` evidence names gain `order` for desc reads (reusing the allowlisted name list, with no auditEvents change). A rollback refuses v2 cursors (the client restarts). One unrelated browser flake was observed once.
+
+## Codex final local analyze
+
+Requirements, clarified contracts, tasks, implementation and tests reconcile with the batch converge artifact. Each item has distinct NEW unit, real-boundary integration and normal-entry E2E coverage with RED evidence. Final independent Node 763, browser 27, Docker 19, clinical replay 36 and Rx replay 23 pass; security gate passes with one documented moderate advisory, no exception expansion. Review defects were sent to Claude and fixed RED-first. External publication/CI results are maintained separately before Complete.

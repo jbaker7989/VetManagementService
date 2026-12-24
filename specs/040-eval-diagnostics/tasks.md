@@ -7,8 +7,8 @@
 - [x] AC5: New tests at unit/integration/E2E; clinical and Rx replay remain compatible. New tests: Focused tests and independent full replay gates. Record RED before implementation and GREEN after.
 - [x] Record source baseline, exact test names and log paths; unit/integration/E2E must be distinct tests. See evidence/README.md.
 - [x] Implement and refactor only with RED-first evidence retained (RED commit 4a67565).
-- [ ] Codex independent full relevant regressions and surrounding-code review; Claude fixes with failing regressions.
-- [ ] Converge requirements/plan/tasks/implementation; no skipped failing gates or fabricated live evidence.
+- [x] Codex independent full relevant regressions and surrounding-code review; Claude fixes with failing regressions.
+- [x] Converge requirements/plan/tasks/implementation; no skipped failing gates or fabricated live evidence.
 - [ ] Commit/push, reviewable PR, verified exact-head CI/upstream SHA; update issue AC and Complete only when all gates pass.
 
 

@@ -12,3 +12,7 @@ Status: implemented by Claude worker with RED/GREEN evidence (`evidence/README.m
 
 No production deployment or merge. Synthetic fixtures only; no credentials or clinic data in evidence.
 
+
+## Codex local acceptance reconciliation
+
+Local implementation, independent review and test gates passed on integrated code aac4cc9 including main 87c31e0. See [batch converge](../batch-37-40-67/converge.md) for exact commands, counts, logs, upstream reconciliation and residuals. Publication and exact-head CI remain a separate gate before issue completion.

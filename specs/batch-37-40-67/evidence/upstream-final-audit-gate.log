@@ -1,0 +1,11 @@
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+

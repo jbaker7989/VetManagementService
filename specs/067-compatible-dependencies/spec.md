@@ -15,3 +15,7 @@ Clarified on current main: the issue's historical 17 -> 6 counts are superseded.
 No production deployment or merge. Synthetic fixtures only; no credentials or clinic data in evidence.
 
 Upstream reconciliation: main 87c31e0 independently reached the identical patched lock via Dependabot #122/#123, merged by another actor, with root ranges pi ^1.11.0 and SDK ^1.32.3. Against current main, #67 contributes 12 regression tests and evidence rather than a net dependency patch. The AC1 guard tracks the current-main ranges. RED is evidence/upstream-range-red.log and GREEN is evidence/upstream-range-green.log. A fresh final audit is pending with Codex.
+
+## Codex local acceptance reconciliation
+
+Local implementation, independent review and test gates passed on integrated code aac4cc9 including main 87c31e0. See [batch converge](../batch-37-40-67/converge.md) for exact commands, counts, logs, upstream reconciliation and residuals. Publication and exact-head CI remain a separate gate before issue completion.

@@ -26,8 +26,8 @@ Adapted from df68396's ten tests: advisory data rebuilt from the current-main au
 - [ ] AC5: PR body with evidence/advisories.md (Codex).
 - [x] Record source baseline, exact test names and log paths; unit/integration/E2E are distinct tests.
 - [x] Implement only after RED evidence; RED log retained.
-- [ ] Codex independent full relevant regressions and surrounding-code review; Claude fixes with failing regressions.
-- [ ] Converge after independent gates (developer pre-converge in converge.md).
+- [x] Codex independent full relevant regressions and surrounding-code review; Claude fixes with failing regressions.
+- [x] Converge after independent gates (developer pre-converge in converge.md).
 - [ ] Commit/push, reviewable PR, verified exact-head CI/upstream SHA; update issue AC and Complete only when all gates pass.
 
 Followup (review): real pi session check. A child process with a temp HOME/agent dir and a credential-free env builds the installed pi's real ModelRuntime (InMemoryCredentialStore, modelsPath null, allowModelNetwork false, refreshOnCreate false) and createAgentSession with the project's real createSessionTools and a real temp store, driven by pi-ai's own faux provider. It asserts the scripted tool call runs the real list_patients callback, the result reaches the next stream call linked by toolCallId and redacted, the assistant reply streams back, and 0 network attempts or real-home reads happen, with live sentinels proving the traps are armed. Fixture boundary: the model is scripted (faux), not a paid provider, and lib/agentSession.js getOrCreateSession is not called (its module-level store/workflow/timer setup is shared). The test mirrors its createAgentSession arguments with temp directories. Totals: 12 new #67 tests, npm test 719/719 (evidence/followup-npm-test.log).
