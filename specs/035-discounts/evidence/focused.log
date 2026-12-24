@@ -1,0 +1,51 @@
+✔ buildDiff bill preview: add (0.825833ms)
+✔ buildDiff bill preview: change vet fee (0.08075ms)
+✔ buildDiff bill preview: remove vet fee (0.061375ms)
+✔ buildDiff bill preview: replace agent office (0.066792ms)
+✔ buildDiff bill preview: legacy untyped (0.055ms)
+✔ buildDiff bill preview: mixed typed and untyped (0.053042ms)
+✔ buildDiff bill preview: empty bill (0.044458ms)
+✔ buildDiff bill preview: zero fee (0.043084ms)
+✔ buildDiff bill preview: negative fee (0.057167ms)
+✔ buildDiff bill preview: fractional cents (0.094292ms)
+✔ buildDiff bill preview: 50 lines (0.134083ms)
+✔ proposals without costs keep their existing diff (0.050084ms)
+✔ costs still get a calculated total when the preview matches the existing bill (0.067709ms)
+✔ gate/store integration: saved bill equals preview for add (25.38175ms)
+✔ gate/store integration: saved bill equals preview for change vet fee (6.220417ms)
+✔ gate/store integration: saved bill equals preview for remove vet fee (7.988417ms)
+✔ gate/store integration: saved bill equals preview for replace agent office (5.717959ms)
+✔ gate/store integration: saved bill equals preview for legacy untyped (7.559959ms)
+✔ gate/store integration: saved bill equals preview for mixed typed and untyped (7.44525ms)
+✔ gate/store integration: saved bill equals preview for empty bill (5.369834ms)
+✔ gate/store integration: saved bill equals preview for zero fee (7.1445ms)
+✔ gate/store integration: saved bill equals preview for 50 lines (5.533708ms)
+✔ proposal audit fields exclude server-derived totalCost (0.920041ms)
+✔ default rate is 10% (0.347709ms)
+✔ adds 10% of vet fee only, not other items (story example: $400 + $150 → $590) (0.330375ms)
+✔ sums multiple vet-fee lines (0.044667ms)
+✔ rounds half-up to the cent (0.0525ms)
+✔ no office charge without a vet fee, or when vet fee is $0 (0.045ms)
+✔ caller-supplied office-charge lines are replaced, never duplicated (0.047625ms)
+✔ legacy uncategorized lines get no office charge (never guessed from name) (0.037458ms)
+✔ honours a custom rate (0.04075ms)
+✔ schema: every cost line needs a known type (1.284666ms)
+✔ #28: totalCost is summed in cents, without floating-point drift (0.073917ms)
+✔ store: add, update, remove office charge as the vet fee changes; no backfill (28.504792ms)
+✔ amounts must be whole cents; 50-line cap excludes the office charge (0.739333ms)
+✔ store refuses fractional-cent amounts and over-long bills on every path (6.176875ms)
+✔ agent tool refuses a fractional-cent bill before any proposal reaches staff (2.266875ms)
+✔ discount unit: signs, reason bounds, cents and computed total are enforced (2.060791ms)
+✔ discount integration: store rejects invalid writes atomically and preserves legacy reads (22.920875ms)
+2026-12-24T23:54:27.490Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:54:27.504Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-24T23:54:27.511Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"8d670873-74fa-4ac5-aee5-ff57343eb936"}
+✔ discount e2e: tool rejects sign mistakes and staff approve the exact discount bill via HTTP (41.649167ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 746.740542

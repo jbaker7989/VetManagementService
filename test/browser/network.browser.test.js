@@ -55,6 +55,31 @@ test("Chromium approval card shows escaped bill line items, office charge and ca
   assert.match(dom, /&lt;img src=x/);
 });
 
+test("Chromium highlights discounts with escaped reasons and gross bill summary", { timeout: 30000 }, async (t) => {
+  const diff = buildDiff("upsert_visit", { costs: [
+    { item: "Exam", type: "vet-fee", amount: 100 },
+    { item: "Courtesy", type: "discount", amount: -20, reason: '<img src=x onerror="window.discountXss=true">' },
+  ] });
+  const action = JSON.stringify({ id: "discount-preview", ...diff }).replaceAll("<", "\\u003c");
+  const dom = await runReviewFixture(t, `<script>
+    const action = ${action};
+    window.fetch = async (url) => new Response(JSON.stringify(url === "/api/session" ? { sessionId: "discount-staff" } : url.startsWith("/api/actions?") ? [action] : []));
+    const timer = setInterval(() => {
+      const after = document.querySelector("#pending-discount-preview .after");
+      if (after?.querySelector(".discount-line")?.textContent.includes("img src=x") &&
+          after.textContent.includes("Gross subtotal") && after.textContent.includes("110.00") &&
+          after.textContent.includes("Discounts") && after.textContent.includes("-20.00") &&
+          after.textContent.includes("Total") && after.textContent.includes("90.00") &&
+          !after.querySelector("img") && !window.discountXss) {
+        document.body.dataset.discountPreview = "passed";
+        clearInterval(timer);
+      }
+    }, 40);
+  </script>`);
+  assert.match(dom, /data-discount-preview="passed"/);
+  assert.match(dom, /&lt;img src=x/);
+});
+
 test("Chromium loads same-origin clinic data and protects it from another local origin", { timeout: 45000 }, async (t) => {
   const browser = process.env.QA_CHROME;
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
