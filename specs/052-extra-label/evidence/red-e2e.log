@@ -1,0 +1,101 @@
+{"ts":"2026-12-24T19:12:06.890Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-24T19:12:06.894Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:12:06.906Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+✖ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (vet) (256.098292ms)
+{"ts":"2026-12-24T19:12:07.035Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-24T19:12:07.036Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:12:07.039Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+✖ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (desk) (132.700583ms)
+{"ts":"2026-12-24T19:12:07.095Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-24T19:12:07.096Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T19:12:07.099Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+✖ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (other) (54.508917ms)
+{"ts":"2026-12-24T19:12:07.166Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-24T19:12:07.168Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ e2e: the clinic agent tool refuses an incomplete food-animal extra-label entry before any approval is queued (20075.389167ms)
+✖ e2e: Rx eval CLI replays 24 cases including a passing extra-label decline (1368.16375ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22887.345708
+
+✖ failing tests:
+
+test at test/extra-label-e2e.test.js:69:3
+✖ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (vet) (256.098292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-e2e.test.js:73:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/extra-label-e2e.test.js:69:3
+✖ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (desk) (132.700583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-e2e.test.js:73:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/extra-label-e2e.test.js:69:3
+✖ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (other) (54.508917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-e2e.test.js:73:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/extra-label-e2e.test.js:92:1
+✖ e2e: the clinic agent tool refuses an incomplete food-animal extra-label entry before any approval is queued (20075.389167ms)
+  'test timed out after 20000ms'
+
+test at test/extra-label-e2e.test.js:102:1
+✖ e2e: Rx eval CLI replays 24 cases including a passing extra-label decline (1368.16375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  23 !== 24
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-e2e.test.js:107:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 23,
+    expected: 24,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

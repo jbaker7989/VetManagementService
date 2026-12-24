@@ -530,6 +530,13 @@ async function refreshCatalogPanel() {
     if (generation === catalogListGeneration) list.textContent = "Catalog changes unavailable. Refresh to try again.";
   }
 }
+// K7 (#52): extra-label (AMDUCA) entries are always marked, on the visit and on the approval card.
+function extraLabelBadge(medication) {
+  return medication?.extraLabel === true
+    ? '<span class="calculated-badge extra-label-badge" title="Extra-label (AMDUCA) use recorded by the prescriber">Extra-label</span>'
+    : "";
+}
+
 function addPrescriptions(info, patientId, visits) {
   for (const visit of (visits ?? []).filter(visit => visit.patientId === patientId && visit.medications?.length)) {
     const entry = document.createElement("div");
@@ -541,6 +548,8 @@ function addPrescriptions(info, patientId, visits) {
     visit.medications.forEach((medication, index) => {
       const prescription = document.createElement("div");
       prescription.textContent = medication.name;
+      const extraLabel = extraLabelBadge(medication);
+      if (extraLabel) prescription.insertAdjacentHTML("beforeend", ` ${extraLabel}`);
       for (const flag of catalogFlags.filter(flag => flag.visitId === visit.id && flag.medicationIndex === index)) {
         const badge = document.createElement("a");
         badge.className = "catalog-prescription-badge";
@@ -800,6 +809,9 @@ function renderPendingActions(actions, cardSession, generation) {
       .join("");
     card.innerHTML = `
       <div class="pending-title">${action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
+      ${(action.changes ?? []).filter((c) => c.field === "medications" && Array.isArray(c.after)).flatMap((c) => c.after)
+        .filter((medication) => extraLabelBadge(medication))
+        .map((medication) => `<div class="extra-label-medication">${extraLabelBadge(medication)} ${escapeHtml(medication.name)}</div>`).join("")}
       ${action.prescriberOnly ? `<div class="prescriber-requirement">${escapeHtml(action.approvalMessage ?? `Needs approval by ${action.prescribedBy}`)}</div>` : ""}
       <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="upload-actions">

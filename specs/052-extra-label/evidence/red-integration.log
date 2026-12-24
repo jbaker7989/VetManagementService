@@ -1,0 +1,101 @@
+✖ integration: SQLite store refuses missing justification and saves nothing (218.1315ms)
+✖ integration: SQLite store refuses short justification and saves nothing (97.415958ms)
+✖ integration: SQLite store refuses missing departure and saves nothing (11.251ms)
+✖ integration: SQLite store refuses food animal without withdrawal time and saves nothing (6.159584ms)
+✖ integration: SQLite store refuses fields without extraLabel: true and saves nothing (8.558917ms)
+✔ integration: complete extra-label entries persist with their fields and FDA record (8.552583ms)
+✔ integration: companion-animal extra-label entry needs no withdrawal time; legacy history is untouched (9.233917ms)
+2026-12-24T19:12:05.632Z approval: terminal cancelled not recorded (audit_unavailable)
+✖ integration: approval gate requires prescriber sign-off for an extra-label entry without fdaReference (11.913583ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 2
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1655.084584
+
+✖ failing tests:
+
+test at test/extra-label-integration.test.js:27:3
+✖ integration: SQLite store refuses missing justification and saves nothing (218.1315ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-integration.test.js:30:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/extra-label-integration.test.js:27:3
+✖ integration: SQLite store refuses short justification and saves nothing (97.415958ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-integration.test.js:30:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/extra-label-integration.test.js:27:3
+✖ integration: SQLite store refuses missing departure and saves nothing (11.251ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-integration.test.js:30:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/extra-label-integration.test.js:27:3
+✖ integration: SQLite store refuses food animal without withdrawal time and saves nothing (6.159584ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-integration.test.js:30:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/extra-label-integration.test.js:27:3
+✖ integration: SQLite store refuses fields without extraLabel: true and saves nothing (8.558917ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-integration.test.js:30:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/extra-label-integration.test.js:64:1
+✖ integration: approval gate requires prescriber sign-off for an extra-label entry without fdaReference (11.913583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r5-52/test/extra-label-integration.test.js:77:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

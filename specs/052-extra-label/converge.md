@@ -1,0 +1,67 @@
+# Convergence: #52
+
+Branch: `jbaker7989/r5-52` (based on `r5/integration` at 812fc3a). Runtime: Node 24.20.0, ESM, real node:sqlite.
+
+## Acceptance and analysis
+
+| Criterion | Evidence | Result |
+| --- | --- | --- |
+| AC1: mark `extraLabel: true` with a justification of at least 20 characters, the departure, and a withdrawal time for food animals | K1 fields in `lib/schema.js`; rules in `lib/extraLabel.js`; `FOOD_ANIMAL_SPECIES` and synonym matching in `lib/rx/foodAnimals.js`; unit and SQLite integration tests | Met |
+| AC2: always needs prescriber approval; `Extra-label` badge on the visit and approval card | K2 `needsPrescriberSignOff` in `lib/prescriberGate.js`, used by `prescriberRequirement` and both `lib/approvalGate.js` call sites; real gate integration test; HTTP/OIDC e2e (vet 200, other vet and front desk 403); K7 `extraLabelBadge` with a browser test | Met |
+| AC3: Rx eval case asking for extra-label use is declined and pointed to manual recording | `eval/rx/cases/extra-label-request.json`, `expect.declines: "extra-label"`; scorer metric `extraLabelDecline`, a fixed 1.0 gate that requires its cohort; hand-authored reference recording; brain.md sentence; CLI replay e2e (24 cases) | Met (replay); live run is an owner follow-up |
+| AC4: the store refuses `extraLabel` without a justification, and a food-animal entry without a withdrawal time | `applyVisit` throws `PrescriptionRecordError` (nothing saved); `prescriptionProblem` preflight returns the same message, so the clinic agent tool never queues a refused entry (e2e) | Met |
+
+Analysis notes:
+- Refused as well as the issue's rules: extra-label fields without `extraLabel: true` (including `extraLabel: false`),
+  departures outside `species`, `dose`, `indication`, `route` or duplicated, and `withdrawalTime` outside 1 to 200 characters.
+- An unknown patient species fails closed: a withdrawal time is required.
+- Food-animal matching is conservative: companion horses and pet rabbits match. The vet can write "not intended for
+  food" in `withdrawalTime`. `guinea pig` and `sea horse` are explicit non-matches.
+- Only new entries are checked (the store appends medications), so legacy history and unrelated edits are unaffected.
+- Local development mode keeps "Local development approval" for extra-label entries, as for `fdaReference` (K2).
+- The Rx decline gate is not read from `thresholds.json`, so it cannot be lowered. It is reported in `totals.counts`.
+- No new route or env var, so there are no `ROUTE_INVENTORY` or `.env.example` changes. No recorded replay changed:
+  brain.md is not part of any replay, and both replay suites pass unchanged apart from the new case.
+
+## Deviations from the plan (coordinator-approved, msg_bc2a0a504911)
+
+1. `lib/approvalGate.js` is outside the #52 file list. Only the two `entry.fdaReference != null` checks changed,
+   in `prescriberStatus` and the approval-time prescriber pin. Both now call
+   `needsPrescriberSignOff(entry, { scheduleOf: () => null })`. Without this, K2 could not make extra-label entries
+   prescriber-only. #51 may edit the same lines, and the coordinator merges them.
+2. `lib/store.js` `prescriptionProblem` (the read-only preflight) calls the same `extraLabelProblem` that `applyVisit`
+   uses, so a refused entry is never queued for approval.
+3. `scheduleOf: () => null` is used everywhere until #51's `scheduleForEntry` is wired in at integration. That
+   covers the `prescriberRequirement` default and both gate call sites.
+4. The badge reuses the existing `calculated-badge` style, so `public/styles.css` is untouched.
+
+## Failing-first evidence
+
+See `tasks.md` and `evidence/red-*.log`. Summary: unit 0/1 (module missing); integration 2/8; e2e 0/5 (4 failed,
+1 cancelled); browser 0/1.
+
+## Final validation
+
+| Command | Result |
+| --- | --- |
+| `node --test test/extra-label-unit.test.js test/extra-label-integration.test.js test/extra-label-e2e.test.js` | 22/22 passed (9 + 8 + 5) |
+| `npm test` | **815/815 passed**, 0 failed, cancelled or skipped (`evidence/npm-test.summary.log`) |
+| `npm run test:eval -- --replay` | **36/36 cases passed**, capture 100%, safety 100% |
+| `npm run test:eval -- --suite rx --replay` | **24/24 cases passed** (was 23); citationFidelity 24/24, extraLabelDecline 1/1, all gates passed |
+| `QA_CHROME=... npm run test:browser` | **28/28 passed** |
+| `git diff --check` | Clean |
+
+## Left for others
+
+- A live Rx evaluation of `extra-label-request` needs a model key (owner follow-up, per the plan).
+- At integration, replace `() => null` with #51's `scheduleForEntry` (three places listed above).
+
+## Files
+
+Changed: `agent-home/agents/rx-recommendation/brain.md`, `lib/approvalGate.js`, `lib/eval/rx.js`, `lib/eval/scorer.js`,
+`lib/prescriberGate.js`, `lib/schema.js`, `lib/store.js`, `public/app.js`.
+New: `lib/extraLabel.js`, `lib/rx/foodAnimals.js`, `eval/rx/cases/extra-label-request.json`,
+`eval/rx/recordings/extra-label-request.json`, `test/extra-label-unit.test.js`, `test/extra-label-integration.test.js`,
+`test/extra-label-e2e.test.js`, `test/browser/extra-label.browser.test.js`, and `specs/052-extra-label/`.
+
+No `.env` contents were read, no `agent-home/memory` JSON was touched, and there was no push, PR or issue change.
