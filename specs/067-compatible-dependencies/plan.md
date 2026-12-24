@@ -1,5 +1,9 @@
 # Implementation plan
 
+## Exact-head CI review: scheduling-sensitive MCP acceptance
+
+Final documentation-head CI exposed two pre-existing real-boundary timing races in test/mcp-approval.test.js (100 ms expiry before pending assertions) and test/cycle2-lease.test.js (300 ms lease while several MCP child processes start under full-suite CPU load). The preceding production-identical head passed. Claude must reproduce the timing assumptions RED, then make fixture time progression/observation deterministic or provide bounded realistic scheduling margins while preserving every pending/expiry, heartbeat, crash recovery, fencing, scope and protocol assertion. No production lease/approval defaults, safety thresholds or skipped checks may change. Independently run focused timing tests and the full Node gate, preserve failed CI evidence, then verify the next exact head.
+
 Read the full committed batch plan and constitution. Own: package-lock.json; test/dependency-security.test.js; test/dependency-compatibility.test.js; test/dependency-entrypoints.test.js; Dockerfile/test/docker only if current packaging reproduction requires repair.
 
 1. Write at least three distinct NEW tests: unit, integration crossing real project boundary, and E2E through normal entry point. Run against baseline and record expected RED by AC.
