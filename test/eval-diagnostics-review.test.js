@@ -228,15 +228,15 @@ test('40 review end-to-end: synthetic CLI workers are isolated from real HOME, c
   for (const c of Object.values(diag)) {
     assert.deepEqual(c.harness, { kind: 'synthetic', armed: true, sentinel: 'blocked', isolatedHome: true, credentialEnv: 0, networkAttempts: 0, realHomeReads: 0, checkoutContextReads: 0 }, c.id);
   }
-  // Same run against the operator's real HOME: no credential/config read, while pi's ancestor AGENTS.md/CLAUDE.md
-  // discovery (and git worktree metadata) above the checkout is reported, not hidden.
+  // Same run against the operator's real HOME: no credential/config read and no ancestor AGENTS.md/CLAUDE.md or git
+  // metadata read at all (the clinical session loads only its explicit trusted instructions).
   const realReport = path.join(dir, 'real-home.json');
   await run(process.execPath, ['scripts/eval.js', '--synthetic', script, '--cases', cases, '--report', realReport], { cwd: ROOT, env: { ...env, HOME: os.homedir() }, timeout: 170000 }).catch(e => e);
   for (const c of JSON.parse(await readFile(realReport, 'utf8')).diagnostics.cases) {
     assert.equal(c.harness.realHomeReads, 0, c.id);
     assert.equal(c.harness.networkAttempts, 0, c.id);
     assert.equal(c.harness.credentialEnv, 0, c.id);
-    if (path.resolve(ROOT).startsWith(path.resolve(os.homedir()) + path.sep)) assert.ok(c.harness.checkoutContextReads > 0, `${c.id}: ancestor context discovery is visible`);
+    assert.equal(c.harness.checkoutContextReads, 0, `${c.id}: no unintended context reads`);
   }
   assert.equal(diag['intake-new-rabbit'].outcome, 'execution_failed');
   assert.equal(diag['intake-new-rabbit'].errorCode, 'model_response_failed');
