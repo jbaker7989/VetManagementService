@@ -3,7 +3,9 @@ FROM node:24-slim AS deps
 WORKDIR /app
 # Manifests first so this layer is rebuilt only when dependencies change.
 COPY package.json package-lock.json .npmrc ./
-RUN npm ci --omit=dev
+# Some runtime packages (p-retry, protobufjs) list @types/* as dependencies. They hold only
+# TypeScript declarations, never runtime code, so they are dropped from the production image.
+RUN npm ci --omit=dev && rm -rf node_modules/@types
 
 FROM node:24-slim
 ENV NODE_ENV=production
