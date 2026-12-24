@@ -1,0 +1,138 @@
+✖ NH-037 end-to-end: spawned server pages newest-first across chunk boundaries, refuses opposite-order cursors and keeps export ascending (401.009958ms)
+✖ NH-037 integration: the real SQLite datastore answers bounded descending reads at or below an inclusive sequence (17.518875ms)
+2026-12-24T10:08:55.383Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T10:08:55.385Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T10:08:55.474Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✖ NH-037 integration: descending HTTP pages cross chunk and scan-budget boundaries with sparse filters and identical timestamps, with no duplicates or gaps (117.279417ms)
+2026-12-24T10:08:55.486Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T10:08:55.486Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T10:08:55.488Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✖ NH-037 integration: the read's own self-audit and concurrent appends stay outside the descending snapshot (12.432083ms)
+2026-12-24T10:08:55.499Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T10:08:55.499Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+2026-12-24T10:08:55.510Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T10:08:55.510Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"south","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T10:08:55.511Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T10:08:55.512Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T10:08:55.513Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✖ NH-037 integration: cursors from the other order, other filters, legacy descending use and another clinic are refused; invalid order is a recorded refusal (27.23425ms)
+2026-12-24T10:08:55.525Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T10:08:55.526Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T10:08:55.527Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✖ NH-037 integration: export keeps ascending sequence order and refuses an order parameter (12.136708ms)
+file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-unit.test.js:8
+import { createRequestGate, historyQuery } from "../public/history.js";
+         ^^^^^^^^^^^^^^^^^
+SyntaxError: The requested module '../public/history.js' does not provide an export named 'createRequestGate'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.20.0
+✖ test/audit-history-desc-unit.test.js (30.766ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1009.660875
+
+✖ failing tests:
+
+test at test/audit-history-desc-e2e.test.js:43:1
+✖ NH-037 end-to-end: spawned server pages newest-first across chunk boundaries, refuses opposite-order cursors and keeps export ascending (401.009958ms)
+  AssertionError [ERR_ASSERTION]: {"error":"Unsupported query parameter; the clinic always comes from your sign-in"}
+  
+  400 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-e2e.test.js:60:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 400,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-history-desc-integration.test.js:40:1
+✖ NH-037 integration: the real SQLite datastore answers bounded descending reads at or below an inclusive sequence (17.518875ms)
+  AssertionError [ERR_ASSERTION]: bounded, descending, inclusive upper bound
+  + actual - expected
+  
+    [
+  +   1,
+  +   2,
+  +   3,
+  +   4,
+  +   5
+  -   20,
+  -   19,
+  -   18,
+  -   17,
+  -   16
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-integration.test.js:50:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 1, 2, 3, 4, 5 ],
+    expected: [ 20, 19, 18, 17, 16 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-history-desc-integration.test.js:70:1
+✖ NH-037 integration: descending HTTP pages cross chunk and scan-budget boundaries with sparse filters and identical timestamps, with no duplicates or gaps (117.279417ms)
+  TypeError: Cannot read properties of undefined (reading 'nextCursor')
+      at pageAll (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-integration.test.js:29:33)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-integration.test.js:84:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-history-desc-integration.test.js:110:1
+✖ NH-037 integration: the read's own self-audit and concurrent appends stay outside the descending snapshot (12.432083ms)
+  TypeError: Cannot read properties of undefined (reading 'nextCursor')
+      at pageAll (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-integration.test.js:29:33)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-integration.test.js:115:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-history-desc-integration.test.js:134:1
+✖ NH-037 integration: cursors from the other order, other filters, legacy descending use and another clinic are refused; invalid order is a recorded refusal (27.23425ms)
+  AssertionError [ERR_ASSERTION]: no order keeps the existing ascending API default
+  
+  undefined !== 'asc'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-integration.test.js:145:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'asc',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-history-desc-integration.test.js:180:1
+✖ NH-037 integration: export keeps ascending sequence order and refuses an order parameter (12.136708ms)
+  TypeError: Cannot read properties of undefined (reading '0')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/newest-history-37/test/audit-history-desc-integration.test.js:183:63)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-history-desc-unit.test.js:1:1
+✖ test/audit-history-desc-unit.test.js (30.766ms)
+  'test failed'
