@@ -23,4 +23,10 @@ Reviewed all 17 lock node updates and package ranges, installed-resolution graph
 
 ## #40
 
-Developer callback and independent review pending. No acceptance claimed yet.
+Initial implementation aa1fff0 integrated. Independently ran the original 19 focused tests: pass. Review of diagnostics/redact/capture/runner/worker/scorer/format/rx/CLI/synthetic and surrounding real tools/workflow found blockers the original tests miss:
+
+1. Top-level expected parameter keys allow unexpected nested values (medications[].unrelatedNested) to persist. Recursive expected-field selection is required.
+2. cleanText truncates before masking known secrets. A long known environment secret containing whitespace persists a prefix when the first bounded slice no longer contains the complete secret.
+3. Prepared capture directory identity is not checked on writes. Renaming it and replacing its path with a symlink to eval/recordings permits a reference write without overwrite. Atomic final file creation alone does not protect ancestor traversal.
+
+Codex synthetic reproducer: /tmp/vetscribe-review-probes.mjs; results evidence/eval-review-probes-red.log (all three leak/safety predicates true). No clinic data or actual secrets used. Sent fixes to Claude followup ctx_740bbc589fa7, requiring RED-first regressions. Also requested bounded missing-end bookkeeping/raw names/tree accumulation, bounded streamed text plus partial failure reply, truthful toolStart failure outcomes and isolated credential-free synthetic runtime. Final acceptance and converge are blocked pending reviewed fixes and independent integrated gates.
