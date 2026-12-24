@@ -184,9 +184,8 @@ test("AC3: the assignment is recorded in the change log with source 'ui', and re
   assert.equal(changes[0].type, "visit");
   assert.equal(changes[0].before.assignedVeterinarian, null);
   assert.equal(changes[0].after.assignedVeterinarian, "Dr. A Example");
-  const snapshots = await backups.listSnapshots();
-  assert.equal(snapshots.length, 1, "a before-change snapshot was taken");
-  assert.equal(JSON.parse(await readFile(path.join(backupDir, `snapshot-${snapshots[0].id}.json`), "utf8")).visits[0].assignedVeterinarian, null);
+  // #80: no before-change snapshot; the protected revision above keeps the prior state for revert.
+  assert.deepEqual(await backups.listSnapshots(), []);
 });
 
 test("AC6: assigning creates no pending agent action and starts no agent prompt; chat and approvals still work", async (t) => {
