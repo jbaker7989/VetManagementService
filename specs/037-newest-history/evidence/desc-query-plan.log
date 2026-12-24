@@ -1,0 +1,8 @@
+[
+  [Object: null prototype] {
+    id: 6,
+    parent: 0,
+    notused: 156,
+    detail: 'SEARCH audit_events USING INTEGER PRIMARY KEY (rowid>? AND rowid<?)'
+  }
+]

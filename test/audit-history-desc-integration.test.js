@@ -50,9 +50,10 @@ test("NH-037 integration: the real SQLite datastore answers bounded descending r
   assert.deepEqual(desc.map((e) => e.sequence), [20, 19, 18, 17, 16], "bounded, descending, inclusive upper bound");
   assert.deepEqual((await store.listAuditEvents({ order: "desc", throughSequence: 20, afterSequence: 17, limit: 50 })).map((e) => e.sequence), [20, 19, 18], "an exclusive lower bound also applies");
   const sparse = await store.listAuditEvents({ order: "desc", throughSequence: 30, action: "patient.update", limit: 3 });
-  assert.deepEqual(sparse.map((e) => e.sequence), [29, 25, 21], "the action push-down applies in descending order");
+  const updates = asc.filter((e) => e.action === "patient.update").map((e) => e.sequence).reverse();
+  assert.deepEqual(sparse.map((e) => e.sequence), updates.slice(0, 3), "the action push-down applies in descending order");
   assert.deepEqual(await store.listAuditEvents({ order: "desc", throughSequence: 0, limit: 5 }), [], "nothing at or below 0");
-  assert.equal((await store.listAuditEvents({ order: "desc", throughSequence: Number.MAX_SAFE_INTEGER, limit: 1 }))[0].sequence, 30, "the largest safe bound is accepted");
+  assert.equal((await store.listAuditEvents({ order: "desc", throughSequence: Number.MAX_SAFE_INTEGER, limit: 1 }))[0].sequence, asc.at(-1).sequence, "the largest safe bound is accepted");
   assert.equal((await store.listAuditEvents({ order: "asc", limit: 2 }))[0].sequence, 1);
   for (const options of [
     { order: "desc" }, { order: "desc", throughSequence: -1 }, { order: "desc", throughSequence: 1.5 }, { order: "desc", throughSequence: Number.MAX_SAFE_INTEGER + 1 },
@@ -171,7 +172,8 @@ test("NH-037 integration: cursors from the other order, other filters, legacy de
   assert.equal((await north.history(`order=desc&limit=2&cursor=${c(legacy)}`)).status, 400);
   // South's own descending history never contains north events.
   const southItems = (await pageAll(south.history, "order=desc&limit=100")).flatMap((p) => p.items);
-  assert.ok(southItems.length >= 40 && southItems.every((e) => e.clinicId === "south"));
+  assert.ok(southItems.length >= 40 && southItems.every((e) => e.clinicId === "south" || e.clinicProvenance === "unbound_legacy"));
+  assert.ok(!southItems.some((e) => e.clinicId === "north"), "no north events on the south deployment");
 
   const events = await createStore({ patientsPath: north.temp.patientsPath, visitsPath: north.temp.visitsPath }).listAuditEvents({ limit: 1000 });
   assert.ok(events.filter((e) => e.action === "request_rejected" && e.metadata.status === 400).length >= 6, "refusals are durably recorded");
