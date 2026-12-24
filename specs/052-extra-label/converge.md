@@ -103,3 +103,15 @@ New: `lib/extraLabel.js`, `lib/rx/foodAnimals.js`, `eval/rx/cases/extra-label-re
 `test/extra-label-e2e.test.js`, `test/browser/extra-label.browser.test.js`, and `specs/052-extra-label/`.
 
 No `.env` contents were read, no `agent-home/memory` JSON was touched, and there was no push, PR or issue change.
+
+## Re-test 2 fix (8a71276): species correction
+
+A patient change that sets a new species now re-checks the extra-label entries already saved on that patient's
+visits (`speciesChangeProblem` in `lib/store.js`, inside the write transaction). If any would lack a required
+`withdrawalTime`, the change is refused with nothing saved and the message names the visit. The read-only
+`store.patientProblem` preflight runs on the `upsert_patient` tool (only for an existing patient's species change, so
+other proposals still queue synchronously), on `POST /api/integrations/proposals` (400, never queued) and on Rx patient
+corrections. The structured-upload confirm (`commitIntake`) goes through the store, so the row is rejected with the
+reason. Red before the fix: 2 of 14 failing (`evidence/red-retest2.log`). Final: `npm test` 838/838. Eval replay
+36/36, Rx replay 24/24 and browser 28/28 were run before the last `lib/tools.js` tweak, which only skips the preflight
+when no species change is present.

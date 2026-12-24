@@ -148,3 +148,48 @@ test('e2e: POST /api/integrations/proposals runs the prescription preflight and 
   // An unrelated valid integration change is still queued.
   assert.equal((await propose({ id: 'visit', diagnosis: 'Mange' })).status, 202);
 });
+
+test('e2e: a species change to a food animal re-checks saved extra-label records on every patient path', async (t) => {
+  const { createHash } = await import('node:crypto');
+  const { commitIntake } = await import('../lib/intake.js');
+  const token = 'f'.repeat(40);
+  const clients = JSON.stringify([{ id: 'mcp', sha256: createHash('sha256').update(token).digest('hex'), permissions: ['propose'] }]);
+  const temp = await createTempStore({
+    patients: [{ id: 'dog', name: 'Dog', species: 'dog', owner: { name: 'Dog owner' } }, { id: 'cat', name: 'Cat', species: 'cat', owner: { name: 'Cat owner' } }],
+    visits: [{ id: 'v-dog', patientId: 'dog', status: 'checked-in', assignedVeterinarian: 'Dr. Priya Nair', medications: [] },
+      { id: 'v-cat', patientId: 'cat', status: 'checked-in', assignedVeterinarian: 'Dr. Priya Nair', medications: [] }] });
+  const { withdrawalTime: _w, ...noWithdrawal } = extra;
+  await temp.store.upsertVisit({ id: 'v-dog', medications: [noWithdrawal] });
+  await temp.store.upsertVisit({ id: 'v-cat', medications: [extra] });
+  const gate = createApprovalGate({ store: temp.store, timeoutMs: 5000 });
+  const server = createApp({ dataStore: temp.store, approvals: gate, sessions: createSessionRegistry({ idleMs: 60000 }), env: { HOST: '127.0.0.1', VET_API_CLIENTS: clients } }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => { await gate.cancelAll(); server.closeAllConnections(); await new Promise((r) => server.close(r)); await temp.close(); });
+  const before = await temp.store.listPatients();
+
+  // Store preflight and save.
+  assert.match(await temp.store.patientProblem({ id: 'dog', species: 'cattle' }), /visit v-dog.*withdrawalTime/);
+  await assert.rejects(temp.store.upsertPatient({ id: 'dog', species: 'Cows' }), (e) => e.status === 400 && /visit v-dog.*withdrawalTime/.test(e.message));
+  // Clinic agent tool: refused before any proposal.
+  let proposed = false;
+  const tool = createVetTools(temp.store, async () => { proposed = true; return { approved: false }; }, 'chat').find((c) => c.name === 'upsert_patient');
+  assert.match((await tool.execute('species', { id: 'dog', species: 'cattle' })).content[0].text, /visit v-dog.*withdrawalTime/);
+  assert.equal(proposed, false);
+  // MCP integration proposal: 400 and never queued.
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/integrations/proposals`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ tool: 'upsert_patient', params: { id: 'dog', species: 'cattle' } }) });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /visit v-dog/);
+  // Structured-upload confirm: the row is rejected with the reason.
+  const summary = await commitIntake(temp.store, { items: [{ row: 2, action: 'updated', record: { id: 'dog', species: 'pig' } }], rejected: [] });
+  assert.equal(summary.updated, 0);
+  assert.match(summary.rejected[0].errors[0], /visit v-dog.*withdrawalTime/);
+  assert.deepEqual(await temp.store.listPatients(), before);
+
+  // Allowed: an entry that already has a withdrawal time, a companion species, and unrelated edits.
+  assert.equal(await temp.store.patientProblem({ id: 'cat', species: 'goat' }), null);
+  await temp.store.upsertPatient({ id: 'cat', species: 'goat' });
+  await temp.store.upsertPatient({ id: 'dog', species: 'Dog (mixed)' });
+  await temp.store.upsertPatient({ id: 'dog', name: 'Renamed dog' });
+  assert.equal((await temp.store.findPatient({ id: 'cat' })).species, 'goat');
+});

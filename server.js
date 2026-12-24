@@ -555,6 +555,10 @@ export function createApp({
       const problem = await dataStore.prescriptionProblem?.({ id: visit.id, medications: [body.medication] });
       if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
     }
+    if (body.kind === "patient") {
+      const problem = await dataStore.patientProblem?.({ id: patient.id, ...body.fields });
+      if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
+    }
     const event = await record(eventFor(res, { action: "rx_proposal", outcome: "success", target: { type: "visit", id: visit.id }, metadata: { source: "ui" } }));
     if (!event) return unavailable(res);
     const run = await startTurnRun(res, "ui", event);
@@ -709,6 +713,12 @@ export function createApp({
     if (body.tool === "upsert_visit" && (body.params.medications?.length || body.params.patientId != null)) {
       let problem;
       try { problem = await dataStore.prescriptionProblem?.(body.params); }
+      catch { return unavailable(res); }
+      if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
+    }
+    if (body.tool === "upsert_patient" && body.params.id && Object.hasOwn(body.params, "species")) {
+      let problem;
+      try { problem = await dataStore.patientProblem?.(body.params); }
       catch { return unavailable(res); }
       if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
     }
