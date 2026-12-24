@@ -1,0 +1,17 @@
+✔ 40 review unit: expected-field allowlist is recursive through objects and arrays (3.031583ms)
+✔ 40 review unit: failed-field actual values never persist nested data the golden did not expect (0.457041ms)
+✔ 40 review unit: known secrets are redacted across truncation boundaries with bounded work (92.1505ms)
+✔ 40 review unit: callback accumulation is bounded (open ids, names, value trees, per-case budget) (31.745291ms)
+✔ 40 review integration: real tools whose audit start fails are traced as errors, not completed or refused (15.789416ms)
+✔ 40 review integration: a capture directory swapped for a reference symlink BEFORE write is refused (5.974916ms)
+✔ 40 review integration: swaps DURING write (after temp create, before publish) never reach the reference (24.433959ms)
+✔ 40 review integration: the synthetic network guard blocks and records every network primitive (33.301375ms)
+✔ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (1564.190541ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2092.663542

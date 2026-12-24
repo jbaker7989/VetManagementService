@@ -10,3 +10,7 @@ Status: ready for RED-first development; final analysis and converge remain pend
 ## Post-implementation analyze (worker)
 
 All AC have distinct new unit, integration and E2E tests with RED and GREEN logs. Risks addressed: bounds at accumulation (collector) and serialization (`boundCaseDiagnostics`); partial-failure diagnostics over IPC; parent re-redaction with parent env secrets; symlink/alias/nested reference refusal before creation; link/rename atomic publish with temp cleanup. Residuals: directory-component TOCTOU between check and write is narrowed (re-check after mkdir and before rename) but not eliminated; free-text redaction is pattern-based and over-redacts; `eval/captures/` needs a .gitignore entry (shared file). Converge pending Codex gates.
+
+## Review follow-up analyze (worker)
+
+Codex's three blocking findings and five further concerns are each covered by a new RED-first regression (evidence/README.md). Remaining limits: directory safety is fail-closed checking, not descriptor-relative I/O (Node lacks openat/linkat); a double swap can strand an empty temp file in the other directory but cannot create or modify a reference file. Redaction is pattern-based. pi loads ancestor AGENTS.md/CLAUDE.md into every session's context (live and production via lib/agentSession.js); this is outside #40's files and is reported to Codex.

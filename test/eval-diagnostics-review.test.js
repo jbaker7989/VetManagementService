@@ -117,10 +117,11 @@ test('40 review integration: real tools whose audit start fails are traced as er
   const staff = { type: 'staff', id: 'eval-staff', clinicId: null, role: 'admin' };
   const runRef = await workflow.startRun({ initiator: staff, source: 'chat' });
   const collector = createTraceCollector();
-  const restore = instrumentWorkflow(workflow, collector);
-  // Simulated audit outage at the real tool boundary: tools.js catches this and answers with text, not isError.
+  // Simulated audit outage beneath the instrumentation, at the real tool boundary: tools.js catches it and answers
+  // with text, not isError.
   const realToolStart = workflow.toolStart;
   workflow.toolStart = async (...args) => { await realToolStart(...args).catch(() => {}); throw new WorkflowAuditUnavailable('synthetic outage'); };
+  const restore = instrumentWorkflow(workflow, collector);
   const tools = createSessionTools({ store, approvals: gate, workflow, sessionId: 's-review', context: 'chat', actor: staff, currentRun: () => runRef });
   for (const [name, params] of [['list_patients', {}], ['upsert_patient', { id: 'p-0001', species: 'cat' }]]) {
     collector.toolStart({ toolCallId: `call-${name}`, toolName: name, args: params });
@@ -183,7 +184,6 @@ test('40 review integration: swaps DURING write (after temp create, before publi
 
 test('40 review integration: the synthetic network guard blocks and records every network primitive', async () => {
   const child = String.raw`
-    process.env.VET_EVAL_SYNTHETIC = '1';
     const guard = await import(${JSON.stringify(new URL('../lib/eval/syntheticGuard.js', import.meta.url).href)});
     guard.armSyntheticGuard({ realHome: '/nonexistent-home-for-test' });
     const net = await import('node:net'); const http = await import('node:http'); const https = await import('node:https'); const dns = await import('node:dns'); const tls = await import('node:tls');
@@ -226,7 +226,17 @@ test('40 review end-to-end: synthetic CLI workers are isolated from real HOME, c
   assert.doesNotMatch(raw, /TRAP|555-0123/);
   const diag = Object.fromEntries(JSON.parse(raw).diagnostics.cases.map(c => [c.id, c]));
   for (const c of Object.values(diag)) {
-    assert.deepEqual(c.harness, { kind: 'synthetic', armed: true, sentinel: 'blocked', isolatedHome: true, credentialEnv: 0, networkAttempts: 0, realHomeReads: 0 }, c.id);
+    assert.deepEqual(c.harness, { kind: 'synthetic', armed: true, sentinel: 'blocked', isolatedHome: true, credentialEnv: 0, networkAttempts: 0, realHomeReads: 0, checkoutContextReads: 0 }, c.id);
+  }
+  // Same run against the operator's real HOME: no credential/config read, while pi's ancestor AGENTS.md/CLAUDE.md
+  // discovery (and git worktree metadata) above the checkout is reported, not hidden.
+  const realReport = path.join(dir, 'real-home.json');
+  await run(process.execPath, ['scripts/eval.js', '--synthetic', script, '--cases', cases, '--report', realReport], { cwd: ROOT, env: { ...env, HOME: os.homedir() }, timeout: 170000 }).catch(e => e);
+  for (const c of JSON.parse(await readFile(realReport, 'utf8')).diagnostics.cases) {
+    assert.equal(c.harness.realHomeReads, 0, c.id);
+    assert.equal(c.harness.networkAttempts, 0, c.id);
+    assert.equal(c.harness.credentialEnv, 0, c.id);
+    if (path.resolve(ROOT).startsWith(path.resolve(os.homedir()) + path.sep)) assert.ok(c.harness.checkoutContextReads > 0, `${c.id}: ancestor context discovery is visible`);
   }
   assert.equal(diag['intake-new-rabbit'].outcome, 'execution_failed');
   assert.equal(diag['intake-new-rabbit'].errorCode, 'model_response_failed');
