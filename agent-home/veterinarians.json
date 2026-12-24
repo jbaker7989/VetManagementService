@@ -2,12 +2,16 @@
   {
     "id": "vet-001",
     "name": "Dr. Priya Nair",
-    "specialty": "General practice"
+    "specialty": "General practice",
+    "deaRegistration": "AN1234563",
+    "deaExpiresAt": "2099-12-31"
   },
   {
     "id": "vet-002",
     "name": "Dr. Mateo Rivera",
-    "specialty": "Soft tissue surgery"
+    "specialty": "Soft tissue surgery",
+    "deaRegistration": "AR7654329",
+    "deaExpiresAt": "2099-12-31"
   },
   {
     "id": "vet-003",

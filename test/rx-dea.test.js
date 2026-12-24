@@ -61,10 +61,12 @@ test('DEA build integration: missing known ingredient fails before publication',
 });
 test('DEA SQLite integration: preflight and save refuse controlled reference and permit unscheduled entries', async (t) => {
   const f = await createTempStore({ patients: [patient], visits: [visit] }); t.after(() => f.close());
+  // #51 replaced the MA-09 hard block: a scheduled entry needs a DEA registration, quantity and prescriber approval.
   const fields = { id: visit.id, medications: [{ ...medication, deaSchedule: null }] };
-  const message = 'controlled substance (C-IV) needs controlled-substance records (MA-09)';
-  assert.equal(await f.store.prescriptionProblem(fields), message);
-  await assert.rejects(f.store.upsertVisit({ id: visit.id, medications: [medication] }, { source: 'ui' }), { message });
+  const preflight = await f.store.prescriptionProblem(fields);
+  assert.match(preflight, /"Butorphanol tablets" \(C-IV\) needs quantity dispensed and units/);
+  assert.doesNotMatch(preflight, /prescriber-only approval/, 'approval is checked at save time, not before a proposal exists');
+  await assert.rejects(f.store.upsertVisit({ id: visit.id, medications: [medication] }, { source: 'ui' }), /\(C-IV\) needs prescriber-only approval.*Nothing was saved/);
   assert.equal((await f.store.listVisits())[0].medications.length, 0);
   const plain = { ...medication, name: 'Carprofen', fdaReference: '21 CFR 520.304' };
   assert.equal(await f.store.prescriptionProblem({ id: visit.id, medications: [plain] }), null);
@@ -100,7 +102,7 @@ test('DEA HTTP end-to-end: controlled consultation stays visible, but proposal i
   assert.equal(JSON.parse(consultation.body).recommendation.options[0].deaSchedule, 'IV');
   const response = await request(`/api/visits/${visit.id}/rx-proposals`, { kind: 'medication', medication });
   assert.equal(response.status, 400, response.body);
-  assert.match(response.body, /controlled substance \(C-IV\) needs controlled-substance records \(MA-09\)/);
+  assert.match(response.body, /Controlled substance \(C-IV\): not prescribed from Rx recommendations\. Record it manually for prescriber approval\./);
   assert.equal(approvals.list(sessionId).length, 0);
   assert.equal((await f.store.listVisits())[0].medications.length, 0);
 });

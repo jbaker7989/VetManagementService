@@ -173,6 +173,60 @@ docker compose -f docker-compose.deploy.yml up -d --wait
 
 Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
+## DEA registrations and the controlled-substance log (MA-09, #51)
+
+**Roster fields.** Each veterinarian in `agent-home/veterinarians.json` who prescribes controlled (DEA-scheduled) drugs needs both:
+
+- `deaRegistration`: two capital letters then seven digits, for example `AN1234563`. The last digit is the DEA check digit and is validated.
+- `deaExpiresAt`: the registration's expiry date as `YYYY-MM-DD`.
+
+Give both fields or neither. A malformed value, or only one of the two, is a roster error, and roster reads fail closed. The values in the repository's example roster are synthetic: they pass the check digit but belong to no one. Replace them with the clinic's real registrations, and remove them from any veterinarian who has none. `GET /api/veterinarians` never returns either field.
+
+**What is enforced.** A new medication entry is treated as scheduled when its FDA catalog section is scheduled, or when its name contains a name from the reviewed controlled-name list (for example "buprenorphine", "morphine" or "Telazol"), even with no `fdaReference`. Before matching and saving, the server normalises each medication name:
+- NFKC
+- accents and other combining marks removed
+- the dotless ı mapped to i
+- a micro sign in a unit ("25 µg/h") written as "mc" ("25 mcg/h")
+- invisible format characters (zero-width spaces, soft hyphens) removed
+- whitespace collapsed
+
+A name that is empty after this, or that still contains a letter outside the Latin script, is refused and nothing is saved. Cyrillic and Greek look-alike letters could otherwise hide a controlled name. The saved entry and the log row carry the normalised name. On every entry, `quantityDispensed` and `quantityUnits` must be given together or not at all. A scheduled entry is saved only when:
+
+1. it was approved through the prescriber-only approval card, by the prescriber's own linked staff account (in clinic-scoped deployments)
+2. the prescriber's registration is on the roster and `deaExpiresAt` is not before the prescribing date (UTC)
+3. `quantityDispensed` and `quantityUnits` are given
+
+Otherwise the change is refused with a message that names what is missing, and nothing is saved. The server adds `deaSchedule` and `deaRegistration` to the saved entry. Callers cannot set them. The Rx recommendation agent still never recommends scheduled drugs, and its prescribe button stays disabled for them.
+
+**The controlled-name list** is `agent-home/rx/dea-controlled-names.json`.
+- **What it holds:** generic names and common veterinary brand names. A generic's schedule and citation are its own numbered entry in 21 CFR 1308.12 to 1308.15. A brand cites its active ingredient's paragraph, or the combination paragraph that schedules it (for example Euthasol, 1308.13(c)(1)(iii)).
+- **How matching works:** whole words, ignoring case. Only letters block a match, so "Ketamine100mg/mL" is still ketamine. When several names match (a combination product, or a brand plus its ingredient), the most restrictive schedule wins.
+- **Limit:** a manual entry whose name is not on the list, such as a misspelling, an unlisted brand or a new substance, cannot be detected as controlled. It is saved as an ordinary prescription. Staff must use a listed generic name for controlled drugs.
+- **Not listed on purpose:** substances that are not federally scheduled, such as gabapentin (state-scheduled only) and xylazine, The file's `excluded` section records each one and why.
+- **Codeine** is listed as C-II (1308.12(b)(1)(i)) even though some low-concentration preparations are C-III or C-V. A name cannot show the concentration, so every codeine entry, including combination products, needs C-II records. That is a deliberately conservative choice.
+- **Maintaining it:** add a name only when you can cite its 21 CFR 1308.12 to 1308.15 paragraph, and set `reviewedAt`.
+  - For generics, use the eCFR text the catalog is built from.
+  - For brands, use the active ingredient on the FDA label.
+  - `test/controlled-substances-names.test.js` checks every generic against the bundled part 1308 text (`test/fixtures/dea-part1308.xml`) and fails on a wrong schedule or an unsourced entry.
+  - When DEA reschedules a substance, update the fixture, the list and the catalog together.
+  - The list is read at process start, so restart the service after a change.
+
+**The log.** Each saved scheduled entry also writes one row to the `controlled_substance_log` table in `vetscribe.sqlite`, in the same transaction as the visit change. Rows are append-only (database triggers refuse UPDATE and DELETE) and hash-chained: `hash = sha256(prev_hash + canonical JSON of the row without seq and hash)`, starting from 64 zeros.
+
+**Export.** A clinic admin signed in through OIDC can download the log as CSV:
+
+```
+GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<optional name>
+```
+
+- `from` and `to` are UTC prescribing dates, inclusive, at most 366 days apart.
+- `drug` matches any drug name containing the text, ignoring case.
+- Other roles and machine credentials get 403.
+- Each export, and each refused attempt, writes a `controlled_substance.export` audit event, which you can see in the audit history.
+- Cells that a spreadsheet could run as a formula are prefixed with `'`.
+
+**Local development mode** keeps its "Local development approval" path, so any local user can approve. The log records `approved_by` as `local-development`.
+
 ## Secret rotation
 
 - **`OPENROUTER_API_KEY`**: edit `~/vet-agent/.env` on the VM, then `docker compose -f docker-compose.deploy.yml up -d --force-recreate` (with `IMAGE_REPO` and `IMAGE_TAG` set; `.env` is only read at container creation). Revoke the old key at the provider. No GitHub change is needed.

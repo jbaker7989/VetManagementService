@@ -530,6 +530,15 @@ async function refreshCatalogPanel() {
     if (generation === catalogListGeneration) list.textContent = "Catalog changes unavailable. Refresh to try again.";
   }
 }
+// #51 K7: DEA schedule chip for a controlled-substance medication entry ("C-II · 10 tablets"); empty otherwise.
+const DEA_SCHEDULE_NAMES = ["II", "III", "IV", "V"];
+function scheduleChip(medication) {
+  const schedule = medication?.deaSchedule;
+  if (!DEA_SCHEDULE_NAMES.includes(schedule)) return "";
+  const quantity = typeof medication.quantityDispensed === "number" ? ` · ${medication.quantityDispensed} ${medication.quantityUnits ?? ""}`.trimEnd() : "";
+  return ` <span class="schedule-chip calculated-badge" title="DEA Schedule ${schedule} controlled substance">${escapeHtml(`C-${schedule}${quantity}`)}</span>`;
+}
+
 function addPrescriptions(info, patientId, visits) {
   for (const visit of (visits ?? []).filter(visit => visit.patientId === patientId && visit.medications?.length)) {
     const entry = document.createElement("div");
@@ -541,6 +550,7 @@ function addPrescriptions(info, patientId, visits) {
     visit.medications.forEach((medication, index) => {
       const prescription = document.createElement("div");
       prescription.textContent = medication.name;
+      prescription.insertAdjacentHTML("beforeend", scheduleChip(medication));
       for (const flag of catalogFlags.filter(flag => flag.visitId === visit.id && flag.medicationIndex === index)) {
         const badge = document.createElement("a");
         badge.className = "catalog-prescription-badge";
@@ -777,6 +787,9 @@ function renderCostLines(costs) {
 
 function renderChangeValue(change, value) {
   if (change.field === "costs") return renderCostLines(value);
+  if (change.field === "medications" && Array.isArray(value)) {
+    return value.map((medication) => `<div class="medication-entry">${escapeHtml(formatValue(medication))}${scheduleChip(medication)}</div>`).join("");
+  }
   if (change.field === "totalCost" && change.derived && typeof value === "number") return escapeHtml(value.toFixed(2));
   return escapeHtml(formatValue(value));
 }

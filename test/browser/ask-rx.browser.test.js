@@ -62,7 +62,7 @@ test('Ask Rx browser: controlled option remains visible with badge and blocked p
       if(step===2 && item) {
         const prescribe=item.querySelector('.rx-prescribe');
         if(!item.textContent.includes('Controlled substance (C-III)') || !prescribe.disabled) return;
-        if(!item.textContent.includes('Controlled-substance prescriptions need DEA records (coming in MA-09)')) return;
+        if(!item.textContent.includes('Controlled substances are not prescribed from Rx recommendations. Record them manually for prescriber approval.')) return;
         if(!prescribe.getAttribute('aria-describedby')) return;
         prescribe.click();
         if(document.querySelector('.rx-prescription-form') || requests.some(r=>r.body.kind==='medication')) return;

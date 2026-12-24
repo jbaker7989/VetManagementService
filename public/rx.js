@@ -201,7 +201,7 @@ export function renderRecommendation(recommendation, onPrescribe, catalog) {
     const prescribe = button('Prescribe this', 'ghost-btn rx-prescribe');
     if (['II', 'III', 'IV', 'V'].includes(option.deaSchedule)) {
       const badge = element('p', `Controlled substance (C-${option.deaSchedule})`, 'rx-controlled-badge');
-      const explanation = element('p', 'Controlled-substance prescriptions need DEA records (coming in MA-09)', 'rx-help');
+      const explanation = element('p', 'Controlled substances are not prescribed from Rx recommendations. Record them manually for prescriber approval.', 'rx-help');
       explanation.id = `rx-controlled-${++controlledExplanationId}`;
       prescribe.disabled = true;
       prescribe.setAttribute('aria-describedby', explanation.id);
