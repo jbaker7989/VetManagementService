@@ -115,3 +115,20 @@ corrections. The structured-upload confirm (`commitIntake`) goes through the sto
 reason. Red before the fix: 2 of 14 failing (`evidence/red-retest2.log`). Final: `npm test` 838/838. Eval replay
 36/36, Rx replay 24/24 and browser 28/28 were run before the last `lib/tools.js` tweak, which only skips the preflight
 when no species change is present.
+
+## Re-test 3 fixes (c0c26fc)
+
+1. **Medium (introduced in 89c219a): a move-only change and the save disagreed.** `mutate` built the trusted patient
+   lookup only when a visit change added medications. A move-only change (`{ id, patientId }`) therefore reached the
+   `applyVisit` extra-label check with the destination species read as unrecorded. Moving a visit with a companion
+   extra-label entry to a cat was refused at save, while `prescriptionProblem` accepted it. `commitChangeIn` now always
+   gives visit changes the patient lookup, so the save and the preflight read the same destination patient. A new
+   matrix test in `test/extra-label-integration.test.js` asserts that they agree across 12 cases: stay, move-only and
+   move-with-new-entry; food-animal or companion destination; withdrawal time present or absent.
+2. **Low, deferred: revert of a species change.** `revertChange` does not re-check extra-label records. That is the
+   operator-only recovery CLI (server stopped, audited), and it belongs to #53's revert path. The coordinator is
+   opening a follow-up issue. The re-test is now
+   `test.todo('follow-up: revert of a species change re-checks extra-label records')`.
+
+Red before the fix: 2 failing of 15 (`evidence/red-retest3.log`). Final: `npm test` 844 tests (843 pass, 1 todo,
+0 fail), eval replay 36/36, Rx replay 24/24, browser 28/28.

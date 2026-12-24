@@ -72,19 +72,9 @@ test('re-test 3 #52 integration: a queued species change is refused at approval 
 });
 
 // Low (recovery CLI): revertChange writes the earlier record directly, so reverting a cattle -> dog species
-// correction puts the patient back to cattle without re-checking the extra-label record saved meanwhile.
-test('re-test 3 #52 integration: reverting a species change re-checks saved extra-label records', async (t) => {
-  const { store } = await fixture(t);
-  await store.upsertPatient({ id: 'dog', species: 'cattle' });
-  await store.upsertPatient({ id: 'dog', species: 'dog' });
-  const correction = (await store.listChanges()).filter((c) => c.type === 'patient' && c.recordId === 'dog').at(-1);
-  assert.equal(correction.after.species, 'dog');
-  await store.upsertVisit({ id: 'visit', medications: [extra] });
-  const before = await snapshot(store);
-  await assert.rejects(store.revertChange(correction.id), /withdrawalTime/,
-    'a revert must not leave a food-animal patient with an extra-label record lacking a withdrawal time');
-  assert.deepEqual(await snapshot(store), before);
-});
+// correction could put the patient back to cattle without re-checking an extra-label record saved meanwhile.
+// Deferred by the coordinator to a follow-up issue on #53's operator-only revert path (server stopped, audited).
+test.todo('follow-up: revert of a species change re-checks extra-label records');
 
 test('re-test 3 #52 e2e: an Rx patient correction to a food animal is refused with 400 and never queued', async (t) => {
   const temp = await createTempStore({

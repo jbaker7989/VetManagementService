@@ -105,3 +105,40 @@ test('integration: a change that reassigns the visit completes prescriptions for
   await temp.store.upsertVisit({ id: 'visit', patientId: 'dog', medications: [{ name: 'Plain', dosage: '1', frequency: 'daily', route: 'oral', instructions: '' }] });
   assert.equal((await temp.store.listVisits())[0].medications[1].ownerName, 'Dog owner');
 });
+
+test('integration: the preflight and the save agree for every move/stay, food/companion and withdrawal combination', async (t) => {
+  const outcomes = [];
+  for (const move of ['stay', 'move-only', 'move-with-new-entry']) {
+    for (const destination of ['cow', 'cat']) {
+      for (const withWithdrawal of [true, false]) {
+        const entry = withWithdrawal ? { ...extra, withdrawalTime: 'Meat 28 days' } : extra;
+        const start = move === 'stay' ? destination : 'dog';
+        const temp = await createTempStore({
+          patients: [{ id: 'dog', name: 'Dog', species: 'dog', owner: { name: 'Dog owner' } },
+            { id: 'cat', name: 'Cat', species: 'cat', owner: { name: 'Cat owner' } },
+            { id: 'cow', name: 'Cow', species: 'cattle', owner: { name: 'Cow owner' } }],
+          visits: [{ id: 'visit', patientId: start, status: 'checked-in', assignedVeterinarian: 'Dr. Priya Nair', medications: [] }],
+        });
+        t.after(() => temp.close());
+        // A move-only change re-checks the entry already saved on the (companion) dog visit.
+        if (move === 'move-only') await temp.store.upsertVisit({ id: 'visit', medications: [entry] });
+        const fields = move === 'stay' ? { id: 'visit', medications: [entry] }
+          : move === 'move-only' ? { id: 'visit', patientId: destination }
+          : { id: 'visit', patientId: destination, medications: [entry] };
+        const label = `${move} to ${destination}, withdrawal ${withWithdrawal}`;
+        const expectedOk = destination === 'cat' || withWithdrawal;
+        const preflight = await temp.store.prescriptionProblem(fields);
+        const saved = await temp.store.upsertVisit(fields).then(() => true, (error) => {
+          assert.equal(error.code, 'PRESCRIPTION_RECORD_INCOMPLETE', `${label}: ${error.message}`);
+          return false;
+        });
+        assert.equal(preflight === null, saved, `${label}: preflight ${preflight} disagrees with the save`);
+        assert.equal(saved, expectedOk, label);
+        if (!expectedOk) assert.match(preflight, /withdrawalTime/, label);
+        assert.equal((await temp.store.listVisits())[0].patientId, saved ? destination : start, label);
+        outcomes.push(saved);
+      }
+    }
+  }
+  assert.equal(outcomes.length, 12);
+});
