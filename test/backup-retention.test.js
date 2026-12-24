@@ -308,3 +308,34 @@ test("#80 end-to-end: stopping the server writes a snapshot with trigger shutdow
   assert.equal(listed.status, 0, listed.stderr);
   assert.match(listed.stdout.trim(), /^\S+  \S+  shutdown  1 patients, 0 visits$/);
 });
+
+test("#80 integration: a prune that failed is retried on the next snapshot, and stray files are never touched", async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  const dir = path.join(path.dirname(temp.patientsPath), "backups");
+  const now = clock();
+  const backups = createBackups({ dir, store: temp.store, now, maxSafetySnapshots: 1 });
+  const edit = (i) => temp.store.upsertPatient({ name: `Pet ${i}`, species: "cat" }, { source: "test", sessionId: "s" });
+  await edit(0);
+  const first = await backups.snapshot("shutdown");
+  const stray = path.join(dir, "snapshot-manual-copy.json");
+  await writeFile(stray, "not json");
+  const failing = mock.method(fsPromises, "rm", async () => { throw Object.assign(new Error("synthetic"), { code: "EBUSY" }); });
+  const logged = mock.method(console, "error", () => {});
+  now.advance(1000);
+  await edit(1);
+  const second = await backups.snapshot("before-revert");
+  failing.mock.restore();
+  logged.mock.restore();
+  assert.ok(second, "the committed snapshot is reported despite the failed delete");
+  assert.deepEqual(logged.mock.calls.map((c) => c.arguments[0]), ["backup: snapshot prune deferred (EBUSY)"]);
+  assert.ok((await snapshotFiles(dir)).includes(`snapshot-${first}.json`), "the delete really failed");
+
+  now.advance(1000);
+  await edit(2);
+  const third = await backups.snapshot("before-restore");
+  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [third]);
+  assert.deepEqual((await snapshotFiles(dir)).sort(), [`snapshot-${third}.json`, "snapshot-manual-copy.json"].sort(),
+    "the earlier prune is retried; the stray file is left alone");
+  assert.equal(await readFile(stray, "utf8"), "not json");
+});

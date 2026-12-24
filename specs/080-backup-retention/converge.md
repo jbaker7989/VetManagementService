@@ -50,6 +50,17 @@ Three test levels: unit (`#80 unit:` x2), integration (`#80 integration:` x5), e
    falls back to the id's timestamp and the trigger `unknown` when a body's values are invalid, so a rebuilt
    index always validates.
 
+## Re-test fixes (Claude re-test, commit 76a42eb, `test/backup-retention-retest.test.js`)
+1. **A stray `snapshot-*.json` broke every snapshot, restore and revert (medium).** Only names that
+   `snapshot()` could generate count as snapshots: they must match `SNAPSHOT_ID` and encode a real UTC
+   time. Any other file is filtered out when listing, so it is never parsed, indexed, validated against or
+   pruned. Index entries use the same check.
+2. **A prune failure failed a committed snapshot (low).** Once the snapshot file and the index are written,
+   each delete failure is logged with the error code only (`backup: snapshot prune deferred (EBUSY)`), and
+   the snapshot id is returned. The file is no longer in the index, so the next call sees the mismatch,
+   rebuilds and prunes it again. A test in `test/backup-retention.test.js` covers the retry, and also
+   checks that a stray file is left untouched.
+
 ## Notes for review
 - `BACKUP_MAX_SNAPSHOTS` changes meaning, from "all snapshots, default 100" to a hard cap of 1000. This is
   called out in the runbook.
