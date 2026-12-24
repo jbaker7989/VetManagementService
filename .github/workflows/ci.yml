@@ -77,7 +77,7 @@ jobs:
         env:
           VET_AGENT_PROVIDER: ${{ vars.VET_AGENT_PROVIDER }}
           VET_AGENT_MODEL: ${{ vars.VET_AGENT_MODEL }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: clinical-eval-reports
