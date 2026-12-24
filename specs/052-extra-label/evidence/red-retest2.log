@@ -1,0 +1,6 @@
+✖ e2e: a species change to a food animal re-checks saved extra-label records on every patient path (9.863541ms)
+ℹ fail 2
+✖ failing tests:
+ℹ pass 12
+✖ re-test 2 #52 integration: correcting a patient's species to a food animal re-checks its extra-label records (16.53875ms)
+ℹ tests 14

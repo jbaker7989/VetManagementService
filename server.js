@@ -33,6 +33,8 @@ import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.
 import { createDrugCatalog } from "./lib/rx/drugCatalog.js";
 import { attachDoses, clinicalContext, rxProposalSchema } from "./lib/rx/uiContracts.js";
 import { createIntegrationProposals, parseIntegrationProposal } from "./lib/integrationProposals.js";
+import { defaultScheduleOf } from "./lib/prescriberGate.js";
+import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -444,7 +446,9 @@ export function createApp({
       await recordFailure(res, { action: "veterinarian_list_read", target: { type: "veterinarian" }, metadata: { reason: "error" } });
       return failVeterinarianRequest(res, err);
     }
-    return sendPage(req, res, roster, { action: "veterinarian_list_read", target: { type: "veterinarian" } });
+    // DEA registrations (#51) are prescribing credentials, not directory data: never sent to clients.
+    return sendPage(req, res, roster, { action: "veterinarian_list_read", target: { type: "veterinarian" },
+      project: ({ deaRegistration: _dea, deaExpiresAt: _expires, ...vet }) => vet });
   });
 
   // --- Staff action: picking a vet in the UI is human-initiated, so it skips the agent and the approval gate ---
@@ -552,7 +556,16 @@ export function createApp({
         !section.species.some((species) => species.toLowerCase() === patient.species?.toLowerCase())) {
         return rejectRequest(res, 400, { error: "Drug, species and label route must match the approved catalog" }, "invalid");
       }
+      // #50 is unchanged: the Rx recommendation path never prescribes a scheduled drug. #51 opens only manual recording.
+      const schedule = defaultScheduleOf(body.medication);
+      if (schedule) {
+        return rejectRequest(res, 400, { error: `Controlled substance (C-${schedule}): not prescribed from Rx recommendations. Record it manually for prescriber approval.` }, "invalid");
+      }
       const problem = await dataStore.prescriptionProblem?.({ id: visit.id, medications: [body.medication] });
+      if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
+    }
+    if (body.kind === "patient") {
+      const problem = await dataStore.patientProblem?.({ id: patient.id, ...body.fields });
       if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
     }
     const event = await record(eventFor(res, { action: "rx_proposal", outcome: "success", target: { type: "visit", id: visit.id }, metadata: { source: "ui" } }));
@@ -705,6 +718,19 @@ export function createApp({
     let body;
     try { body = parseIntegrationProposal(req.body); }
     catch { return rejectRequest(res, 400, { error: "Invalid proposal tool or parameters" }, "invalid_request"); }
+    // Same prescription preflight as the clinic agent's upsert_visit tool: never queue a change the save refuses.
+    if (body.tool === "upsert_visit" && (body.params.medications?.length || body.params.patientId != null)) {
+      let problem;
+      try { problem = await dataStore.prescriptionProblem?.(body.params); }
+      catch { return unavailable(res); }
+      if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
+    }
+    if (body.tool === "upsert_patient" && body.params.id && Object.hasOwn(body.params, "species")) {
+      let problem;
+      try { problem = await dataStore.patientProblem?.(body.params); }
+      catch { return unavailable(res); }
+      if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
+    }
     try {
       const queued = await integrationProposals.propose({ ...body, clientId: res.locals.machineClient.id, actor: actorFor(res) });
       return res.status(202).json(queued);
@@ -886,6 +912,44 @@ export function createApp({
   // --- Tenant audit history and export (#19): admin or explicit audit scopes, self-audited before bytes ---
   registerAuditHistoryRoutes({ get, dataStore, record, recordDenial, eventFor, rejectRequest, unavailable });
 
+  // --- #51 MA-09: controlled-substance log export. Clinic admin only (the audit-export staff check, never a machine
+  // client); the export event (filter names, row count) commits before any byte is sent. ---
+  get("/controlled-substances/export", [], async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const target = { type: "controlled_substance_log" };
+    const actor = res.locals.actor;
+    if (res.locals.machineClient || actor?.type !== "staff" || !auditPermission({ actor, machineClient: res.locals.machineClient }, "export")) {
+      await recordDenial(eventFor(res, { action: CONTROLLED_EXPORT_ACTION, outcome: "denied", target, metadata: { reason: "permission_denied", status: 403 } }));
+      return res.status(403).json({ error: "Clinic administrator permission required" });
+    }
+    let query;
+    try { query = parseControlledExportQuery(req.query); } catch (error) { return rejectRequest(res, 400, { error: error.message }, "invalid"); }
+    let rows;
+    try {
+      if (typeof dataStore.listControlledSubstanceLog !== "function") return unavailable(res);
+      rows = await dataStore.listControlledSubstanceLog(query);
+    } catch {
+      await recordFailure(res, { action: CONTROLLED_EXPORT_ACTION, target, metadata: { reason: "error" } });
+      return unavailable(res);
+    }
+    if (rows.length > MAX_EXPORT_ROWS) {
+      return rejectRequest(res, 413, { error: `An export may contain at most ${MAX_EXPORT_ROWS} rows; narrow the date range or drug` }, "invalid_request");
+    }
+    const filter = Object.entries(query).filter(([, value]) => value !== undefined).map(([name]) => name);
+    const committed = await record(eventFor(res, {
+      action: CONTROLLED_EXPORT_ACTION, outcome: "success", target,
+      scope: { recordIds: rows.slice(0, MAX_SCOPE_IDS).map((row) => row.entry_id), count: rows.length, truncated: rows.length > MAX_SCOPE_IDS },
+      metadata: { format: "csv", filter, returnedCount: rows.length },
+    }));
+    if (!committed) return unavailable(res);
+    res.set({
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="controlled-substances-${actor.clinicId}-${query.from}-${query.to}.csv"`,
+      "X-Content-Type-Options": "nosniff",
+    });
+    return res.send(controlledLogCsv(rows));
+  });
+
   // Unknown API routes are refused (and recorded) rather than falling through to static files.
   api.use((_req, res) => rejectRequest(res, 404, { error: "Not found" }, "not_found"));
 
@@ -935,7 +999,7 @@ export function start({
   };
   const snapshot = async (trigger = "scheduled") => {
     try {
-      const result = await store.snapshot();
+      const result = await store.snapshot(trigger);
       audit.systemEvent({ action: "scheduled_backup", outcome: "success", actor: systemActor });
       await recordSystem({
         action: "system.snapshot", outcome: "success", actor: systemActor, target: { type: "snapshot", ...(result ? { id: result } : {}) },

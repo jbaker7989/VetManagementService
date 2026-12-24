@@ -1,0 +1,7 @@
+ℹ fail 3
+✖ failing tests:
+✖ integration: a change that reassigns the visit completes prescriptions for the new patient (7.443625ms)
+ℹ pass 12
+✖ review #52 integration: changing a dog visit to a food-animal patient requires withdrawal time at save (13.070917ms)
+✖ review #52 tool: changing a dog visit to a food-animal patient refuses before queuing approval (428.510291ms)
+ℹ tests 15

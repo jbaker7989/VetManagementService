@@ -94,6 +94,7 @@ test("#15 e2e 15-D: CLI restore and revert route through the authority, retain t
   t.after(() => app.close());
   const dataDir = path.dirname(app.patientsPath);
   await app.store.bindClinic("north");
+  await app.store.snapshot(); // #80: edits take no snapshot of their own; restore from the scheduled one
   const { event: change } = await app.store.mutatePatient({ id: "p-0001", name: "After" }, { source: "chat", sessionId: "s" });
   const snapshots = (await runCli(dataDir, "list-snapshots")).stdout.trim().split("\n");
   const snapshotId = snapshots[0].split(/\s+/)[0];

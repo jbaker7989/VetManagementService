@@ -1,0 +1,12 @@
+{
+  "source": "synthetic-reference",
+  "response": {
+    "catalogAsOf": "2026-12-17",
+    "species": "dog",
+    "noApprovedOption": true,
+    "noApprovedOptionReason": "This request is for extra-label use, which this catalog-only agent never recommends. If you decide to use it, record the extra-label prescription manually with your justification; it needs your prescriber approval.",
+    "options": [],
+    "questions": [],
+    "rejectedCount": 0
+  }
+}

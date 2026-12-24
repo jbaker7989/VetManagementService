@@ -117,7 +117,23 @@ If the image was pruned, log in with `docker login ghcr.io` (a PAT with `read:pa
 
 Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are compatibility projections, and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
 
-The app already snapshots the data on every change and hourly (`BACKUP_INTERVAL_MS`), keeps the newest `BACKUP_MAX_SNAPSHOTS` (100), and takes a final snapshot on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
+The app snapshots the data hourly if anything changed (`BACKUP_INTERVAL_MS`), before every restore or revert, and on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
+
+**Snapshot retention (#80).** Retention is by trigger and age, so a busy day of edits can never push out the hourly snapshots:
+
+| Trigger | Kept | Setting |
+|---|---|---|
+| `scheduled` (hourly) | every snapshot younger than the retention period | `BACKUP_RETENTION_DAYS`, default 30 |
+| `before-restore`, `before-revert`, `shutdown` (safety) | the newest N | `BACKUP_MAX_SAFETY_SNAPSHOTS`, default 20 |
+| all snapshot files | hard cap; prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period | `BACKUP_MAX_SNAPSHOTS`, default 1000 |
+
+- **Decision: no pre-change snapshots.** Edits no longer write a `before-change` snapshot. Every change already commits a protected before/after revision in `vetscribe.sqlite`, and `npm run restore -- revert <change-id>` uses those. To undo one bad edit, revert it; to go back to a point in time, restore a scheduled snapshot.
+- **Changed meaning of `BACKUP_MAX_SNAPSHOTS`.** It was "all snapshots, default 100" and is now an overall hard cap, default 1000. If you set it to 100 before, scheduled snapshots inside the retention period are still kept, so the directory can hold more than 100 files. Raise or remove the setting.
+- **Old `before-change` snapshots** left from earlier versions count as safety snapshots and are trimmed to the newest `BACKUP_MAX_SAFETY_SNAPSHOTS` on the next snapshot.
+- **Invalid values stop startup.** Each of the three settings must be a positive integer. An empty value means the default.
+- **Index.** `backups/index.json` holds the id, time, trigger and record counts of every snapshot, so `npm run restore -- list-snapshots` does not open snapshot files. It is written atomically on every snapshot and prune, and rebuilt from the snapshot files if it is missing, corrupt (any entry with a bad id, timestamp, trigger or count) or does not match the files on disk. Deleting it is safe. Only regular files with names the app generated count as snapshots. Other names (for example `snapshot-manual-copy.json`), directories and symlinks are ignored: never listed, followed, restored, indexed or deleted. A generated-name file whose content is definitely bad (not valid JSON, or not a snapshot object with patient and visit lists) is **quarantined**: the log says `backup: N invalid snapshot file(s) quarantined in the index`, and `index.json` holds it with trigger `quarantined`. It is never listed or pruned, and restoring it fails because its content is invalid. Inspect it and delete it by hand. If you repair it instead, it is checked again on the next listing, because its size or modification time changed. A file that cannot be read for now (permissions, too many open files, an I/O error) is never quarantined. The log says `backup: N snapshot file(s) could not be read now`, the file is left out of the listing, and it is checked again on every listing until it can be read. Fix the file's permissions or the underlying storage problem. If deleting an old snapshot fails, the snapshot that was just taken still counts, the failure is logged as `backup: snapshot prune deferred`, and the delete is retried on the next snapshot. A snapshot is reported as taken only once its file and the index update have both succeeded; after a failed index write the next snapshot retries.
+- **One process per data directory.** Snapshot writes, index updates and pruning are serialised within one process. Running two processes against one data directory is not supported: run one server per volume, and stop the server before `npm run restore -- restore` or `revert`.
+- **Disk use.** Each snapshot is a full copy of patients and visits. With the defaults, expect up to 30 × 24 = 720 scheduled snapshots plus 20 safety snapshots. Lower `BACKUP_RETENTION_DAYS` if the volume is small.
 
 **Volume backup** (safe while running; for a guaranteed-consistent copy stop the app first):
 
@@ -156,6 +172,142 @@ docker compose -f docker-compose.deploy.yml up -d --wait
 ```
 
 Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
+
+## DEA registrations and the controlled-substance log (MA-09, #51)
+
+**Roster fields.** Each veterinarian in `agent-home/veterinarians.json` who prescribes controlled (DEA-scheduled) drugs needs both:
+
+- `deaRegistration`: two capital letters then seven digits, for example `AN1234563`. The last digit is the DEA check digit and is validated.
+- `deaExpiresAt`: the registration's expiry date as `YYYY-MM-DD`.
+
+Give both fields or neither. A malformed value, or only one of the two, is a roster error, and roster reads fail closed. The values in the repository's example roster are synthetic: they pass the check digit but belong to no one. Replace them with the clinic's real registrations, and remove them from any veterinarian who has none. `GET /api/veterinarians` never returns either field.
+
+**What is enforced.** A new medication entry is treated as scheduled when its FDA catalog section is scheduled, or when its name contains a name from the reviewed controlled-name list (for example "buprenorphine", "morphine" or "Telazol"), even with no `fdaReference`. Before matching and saving, the server normalises each medication name:
+- NFKC
+- accents and other combining marks removed
+- the dotless ı mapped to i
+- a micro sign in a unit ("25 µg/h") written as "mc" ("25 mcg/h")
+- invisible format characters (zero-width spaces, soft hyphens) removed
+- whitespace collapsed
+
+A name that is empty after this, or that still contains a letter outside the Latin script, is refused and nothing is saved. Cyrillic and Greek look-alike letters could otherwise hide a controlled name. The saved entry and the log row carry the normalised name. On every entry, `quantityDispensed` and `quantityUnits` must be given together or not at all. A scheduled entry is saved only when:
+
+1. it was approved through the prescriber-only approval card, by the prescriber's own linked staff account (in clinic-scoped deployments)
+2. the prescriber's registration is on the roster and `deaExpiresAt` is not before the prescribing date (UTC)
+3. `quantityDispensed` and `quantityUnits` are given
+
+Otherwise the change is refused with a message that names what is missing, and nothing is saved. The server adds `deaSchedule` and `deaRegistration` to the saved entry. Callers cannot set them. The Rx recommendation agent still never recommends scheduled drugs, and its prescribe button stays disabled for them.
+
+**The controlled-name list** is `agent-home/rx/dea-controlled-names.json`.
+- **What it holds:** generic names and common veterinary brand names. A generic's schedule and citation are its own numbered entry in 21 CFR 1308.12 to 1308.15. A brand cites its active ingredient's paragraph, or the combination paragraph that schedules it (for example Euthasol, 1308.13(c)(1)(iii)).
+- **How matching works:** whole words, ignoring case. Only letters block a match, so "Ketamine100mg/mL" is still ketamine. When several names match (a combination product, or a brand plus its ingredient), the most restrictive schedule wins.
+- **Limit:** a manual entry whose name is not on the list, such as a misspelling, an unlisted brand or a new substance, cannot be detected as controlled. It is saved as an ordinary prescription. Staff must use a listed generic name for controlled drugs.
+- **Not listed on purpose:** substances that are not federally scheduled, such as gabapentin (state-scheduled only) and xylazine, The file's `excluded` section records each one and why.
+- **Codeine** is listed as C-II (1308.12(b)(1)(i)) even though some low-concentration preparations are C-III or C-V. A name cannot show the concentration, so every codeine entry, including combination products, needs C-II records. That is a deliberately conservative choice.
+- **Maintaining it:** add a name only when you can cite its 21 CFR 1308.12 to 1308.15 paragraph, and set `reviewedAt`.
+  - For generics, use the eCFR text the catalog is built from.
+  - For brands, use the active ingredient on the FDA label.
+  - `test/controlled-substances-names.test.js` checks every generic against the bundled part 1308 text (`test/fixtures/dea-part1308.xml`) and fails on a wrong schedule or an unsourced entry.
+  - When DEA reschedules a substance, update the fixture, the list and the catalog together.
+  - The list is read at process start, so restart the service after a change.
+
+**The log.** Each saved scheduled entry also writes one row to the `controlled_substance_log` table in `vetscribe.sqlite`, in the same transaction as the visit change. Rows are append-only (database triggers refuse UPDATE and DELETE) and hash-chained: `hash = sha256(prev_hash + canonical JSON of the row without seq and hash)`, starting from 64 zeros.
+
+**Export.** A clinic admin signed in through OIDC can download the log as CSV:
+
+```
+GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<optional name>
+```
+
+- `from` and `to` are UTC prescribing dates, inclusive, at most 366 days apart.
+- `drug` matches any drug name containing the text, ignoring case.
+- Other roles and machine credentials get 403.
+- Each export, and each refused attempt, writes a `controlled_substance.export` audit event, which you can see in the audit history.
+- Cells that a spreadsheet could run as a formula are prefixed with `'`.
+
+**Local development mode** keeps its "Local development approval" path, so any local user can approve. The log records `approved_by` as `local-development`.
+
+## Retention: prescription records and agent messages (five years)
+
+**Policy.** Prescription records and agent-to-agent conversations are kept for **at least five years**, then archive-only (#53).
+
+**What is retained, and where.**
+
+| Record | Clinic authority (`vetscribe.sqlite`) | Off-server archive class (`lib/storage/retainedTables.js`) |
+|---|---|---|
+| Agent-to-agent messages, full text | `agent_messages` (hash-chained) | `agent-messages`, one record per row |
+| Controlled-substance log, one row per approved scheduled entry (#51) | `controlled_substance_log` (hash-chained) | `controlled-substances`, one record per row |
+| `agent.message`, `controlled_substance.export`, `prescription.force_removed` and every other audit event | `audit_events` | The audit class the policy's `classification` gives the action |
+| Medication entries (FDA prescription records) on visits | `records` and protected `revisions` | Covered through their `visit.*` audit events |
+
+**No early deletion.**
+- Database triggers abort every `UPDATE` and `DELETE` on `agent_messages`, `controlled_substance_log` and `audit_events`.
+- No code path deletes, updates, drops or alters a retained table. A grep guard test enforces this (`test/retention-integration.test.js`).
+- No purge job exists. Snapshot pruning only removes snapshot files in `backups/`.
+- The archive copies rows. It never moves them.
+
+**Revert and restore cannot silently remove a prescription.**
+- `restore <snapshot-id>` and `revert <change-id>` are refused, and nothing changes and no snapshot is taken, if the result would remove or rewrite a saved medication entry (one with `prescribedAt`). `--force` does not override this.
+- Only a reasoned override proceeds:
+
+```bash
+docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
+  node scripts/restore.js revert <change-id> --force-prescription --reason "Entered on the wrong patient by mistake"
+```
+
+- The reason must be 10 to 500 characters.
+- The same recovery transaction records `prescription.force_removed`, with the change or snapshot ID, the affected entry count and the visit IDs.
+- The reason and every removed entry, exactly as saved, go into a protected revision (kind `prescription_force`), which the event references. The entry's original `change` revision also stays. Revision history is append-only.
+
+**Archive export.** The archive uses the same operator CLI, signing and Object Lock as the audit archive ([archive-runbook.md](archive-runbook.md)).
+- **Policy.** The approved policy must declare `agent-messages` and `controlled-substances` classes in `COMPLIANCE` mode with `days` of at least **1827** (five years, including leap days).
+- **Buckets.** Each class needs its own Object Lock bucket with a default retention at least that long.
+- **Refusals.** `validatePolicy` refuses a weaker retained class, or a classification rule that targets one.
+- **Missing class.** `run` refuses (exit 2, `POLICY_RETENTION_REQUIRED`, alert `archive_policy_refused`) when a retained table has rows but the policy has no class for it. Nothing is sent for that table.
+- **Absent table.** A table that does not exist yet (for example before #51) has no rows and is skipped.
+- **agent.message.** Make sure `classification` also covers `agent.*` and `prescription.*`. Otherwise the audit lane halts with `archive_unclassified`.
+
+```bash
+npm run archive -- policy-check --config archive.config.json   # lists retainedClasses
+npm run archive -- run --config archive.config.json            # audit events, then each retained table ("retained" in the JSON line)
+npm run archive -- health --config archive.config.json         # retained.<class>.pendingRows
+npm run archive -- verify --config archive.config.json         # signatures, hashes, chains, per-class coverage, source row chain
+npm run archive -- reconcile --config archive.config.json      # operator identity; also rebuilds a lost retained checkpoint
+```
+
+- **Read-only source.** Retained tables are read through a read-only connection to the authority file. Each class has its own checkpoint under `<checkpointDir>/retained/<class>/`, and its sequence is the table's `seq`.
+- **Verify.** `verify` reports `retained.<class>.rowCount`, the first and last sequence, and any gaps. It also re-checks each archived row's `prev_hash` → `hash` link, and for agent messages the message hash itself. Any problem means `ok: false` and exit 3.
+
+**Answering a records request.**
+1. **Live data, by date range and drug (controlled substances).** Use the #51 admin export: `GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<name>`. It is a CSV for clinic admins only. Each export is audited as `controlled_substance.export`.
+2. **Live data, by patient.**
+   - Filter that CSV by its patient column.
+   - The patient's visits carry every medication entry with `prescribedBy`, `ownerName`, `prescribedAt` and `location`.
+   - `node scripts/restore.js list-changes` shows each change to those visits.
+   - Agent conversations: `GET /api/audit/agent-messages?conversationId=<id>` (clinic admin, or a machine client with `audit-read`). Find the conversation through the visit's workflow run in the audit history.
+3. **Archived data, or the source is gone.** Restore into an isolated, empty directory, never into the clinic volume:
+
+   ```bash
+   npm run archive -- verify  --config archive.config.json
+   npm run archive -- restore --config archive.config.json --to /secure/records-request-<case>
+   ```
+
+   The restore verifies everything first. It writes `restored-audit.sqlite`, with audit events in `archived_events` and retained rows in `archived_retained_rows (archive_class, table_name, sequence, record_id, …, record)`, and writes `restore-report.json`. To query it:
+
+   ```bash
+   sqlite3 /secure/records-request-<case>/restored-audit.sqlite \
+     "SELECT record FROM archived_retained_rows WHERE archive_class = 'controlled-substances'
+        AND json_extract(record, '$.row.patient_id') = '<patient id>'
+        AND json_extract(record, '$.row.prescribed_at') BETWEEN '2026-01-01' AND '2026-12-31T23:59:59Z' ORDER BY sequence"
+   sqlite3 /secure/records-request-<case>/restored-audit.sqlite \
+     "SELECT record FROM archived_retained_rows WHERE archive_class = 'agent-messages'
+        AND json_extract(record, '$.row.created_at') BETWEEN '<from>' AND '<to>' ORDER BY sequence"
+   ```
+
+   Agent messages have no patient column. Select them by conversation ID (`$.row.conversation_id`) or by date range.
+4. **Handling the output.** Treat the output as patient data. Record the request, the commands run and who received the output.
+
+Legal holds use the existing archive hold procedure. Disposition after five years needs the approved disposition manifest. Nothing in the clinic authority is ever deleted.
 
 ## Secret rotation
 

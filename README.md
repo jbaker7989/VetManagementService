@@ -290,7 +290,9 @@ All routes validate the Host header. API calls require same-origin browser check
 | `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` | — | Optional pin for both agents' model (set both or neither); unset, pi-coding-agent's default model applies |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
 | `BACKUP_INTERVAL_MS` | `3600000` (1 hr) | Scheduled snapshot interval |
-| `BACKUP_MAX_SNAPSHOTS` | `100` | Maximum point-in-time snapshots kept (oldest pruned first) |
+| `BACKUP_RETENTION_DAYS` | `30` | Days scheduled snapshots are kept; positive integer, an invalid value stops startup |
+| `BACKUP_MAX_SAFETY_SNAPSHOTS` | `20` | Newest safety snapshots kept (taken before a restore or revert, and on shutdown); positive integer, an invalid value stops startup |
+| `BACKUP_MAX_SNAPSHOTS` | `1000` | Overall hard cap on snapshot files. Prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period; positive integer, an invalid value stops startup |
 | `BACKUP_MAX_CHANGES` | `5000` | Maximum entries in change log before rotation |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Grace period for in-flight requests after SIGTERM/SIGINT before forcing exit |
 | `VET_EVAL_API_KEY`, `VET_EVAL_MODEL`, `EVAL_MAX_CASES` | — | Live clinical evaluation only (CI secret / pinned model / case cap); see [`docs/devops/eval-suite.md`](docs/devops/eval-suite.md) |
@@ -524,10 +526,16 @@ Clinic data is stored in a transactional datastore, `agent-home/memory/vetscribe
 (Node 24 `node:sqlite`). Each change to a patient or visit commits the record, a protected
 before/after revision and a versioned audit event together in one transaction, or commits none
 of them. `patients.json` and `visits.json` are kept up to date as compatibility exports, and
-existing JSON data is validated and imported automatically the first time the store opens. Every
-change also triggers a point-in-time snapshot in `agent-home/memory/backups/` (git-ignored), plus
-hourly snapshots if anything changed. Environment variables (see above) control:
-- `BACKUP_MAX_SNAPSHOTS` (default 100): oldest snapshots pruned when this limit is reached
+existing JSON data is validated and imported automatically the first time the store opens. The
+server takes an hourly point-in-time snapshot in `agent-home/memory/backups/` (git-ignored) if
+anything changed. Individual edits take no snapshot: the datastore's protected before/after
+revisions are what `revert` uses. `backups/index.json` lists the snapshots and is rebuilt from the
+snapshot files if it is missing or out of date. Environment variables (see above) control:
+- `BACKUP_RETENTION_DAYS` (default 30): scheduled snapshots older than this are pruned
+- `BACKUP_MAX_SAFETY_SNAPSHOTS` (default 20): newest safety snapshots (before a restore or revert,
+  and on shutdown) kept
+- `BACKUP_MAX_SNAPSHOTS` (default 1000): overall hard cap; never prunes a scheduled snapshot inside
+  its retention period
 - `BACKUP_MAX_CHANGES` (default 5000): when the `changes.jsonl` export reaches this size it rotates
   to `changes.1.jsonl` (the datastore keeps every revision and event)
 - `BACKUP_INTERVAL_MS` (default 3600000 / 1 hour): how often the server takes a scheduled

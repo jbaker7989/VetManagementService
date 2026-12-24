@@ -25,7 +25,7 @@ async function runCli(dataDir, ...args) {
   return { status, signal, stdout, stderr };
 }
 
-test("each store mutation and committed intake snapshots pre-change state and logs its source", async (t) => {
+test("each store mutation and committed intake records its pre-change state and source in the change log", async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-0001", name: "Miso", species: "cat" }] });
   t.after(() => temp.close());
   await temp.store.upsertPatient({ id: "p-0001", name: "Miso Updated" }, { source: "chat", sessionId: "s1" });
@@ -43,7 +43,7 @@ test("each store mutation and committed intake snapshots pre-change state and lo
   await intakeProposal;
 
   const changes = await temp.store.snapshot();
-  assert.ok(changes, "scheduled snapshot records mutations since the pre-change snapshot");
+  assert.ok(changes, "the scheduled snapshot records the mutations");
   const changesPath = path.join(path.dirname(temp.patientsPath), "backups/changes.jsonl");
   const entriesText = (await readFile(changesPath, "utf8")).trim().split("\n").join(",");
   const entries = JSON.parse(`[${entriesText}]`);
@@ -71,7 +71,7 @@ test("each store mutation and committed intake snapshots pre-change state and lo
   assert.equal(names.some((name) => name.endsWith(".tmp")), false);
 });
 
-test("snapshot content is captured before each mutation and retention keeps newest snapshots", async (t) => {
+test("a scheduled snapshot keeps the state from before later mutations and safety retention keeps the newest", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "vet-backup-retention-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const patientsPath = path.join(dir, "patients.json");
@@ -79,9 +79,10 @@ test("snapshot content is captured before each mutation and retention keeps newe
   await writeFile(patientsPath, "[]");
   await writeFile(visitsPath, "[]");
   const store = createStore({ patientsPath, visitsPath });
+  assert.ok(await store.snapshot());
   await store.upsertPatient({ name: "First", species: "cat" });
   const backupDir = path.join(dir, "backups");
-  const firstName = (await readdir(backupDir)).find((name) => name.endsWith(".json"));
+  const firstName = (await readdir(backupDir)).find((name) => name.startsWith("snapshot-"));
   const firstSnapshot = JSON.parse(await readFile(path.join(backupDir, firstName), "utf8"));
   assert.deepEqual(firstSnapshot.patients, []);
   await store.upsertPatient({ name: "Second", species: "dog" });
@@ -89,11 +90,13 @@ test("snapshot content is captured before each mutation and retention keeps newe
   assert.equal(await store.snapshot(), null);
 
   const { createBackups } = await import("../lib/backups.js");
-  const backups = createBackups({ patientsPath, visitsPath, dir: backupDir, maxSnapshots: 1 });
-  await backups.snapshot("scheduled");
-  await writeFile(visitsPath, JSON.stringify([{ id: "v1" }]));
-  await backups.snapshot("scheduled");
-  assert.equal((await backups.listSnapshots()).length, 1);
+  const backups = createBackups({ patientsPath, visitsPath, dir: backupDir, maxSafetySnapshots: 1 });
+  await backups.snapshot("before-restore");
+  await store.upsertPatient({ name: "Third", species: "cat" });
+  const newest = await backups.snapshot("before-revert");
+  assert.deepEqual((await backups.listSnapshots()).map(({ id, trigger }) => [id, trigger]).slice(-1), [[newest, "before-revert"]]);
+  assert.equal((await backups.listSnapshots()).filter(({ trigger }) => trigger !== "scheduled").length, 1);
+  await backups.close();
 });
 
 test("JSON writes leave no temporary file on success and preserve existing data when rename fails", async (t) => {
@@ -133,10 +136,9 @@ test("parallel writes and snapshots leave valid JSON and preserve every patient"
 test("restore, revert, refusal, forced revert, and command errors work through the recovery CLI", async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-0001", name: "Before", species: "cat" }] });
   t.after(() => temp.close());
+  const snapshotId = await temp.store.snapshot();
   await temp.store.upsertPatient({ id: "p-0001", name: "After" }, { source: "chat", sessionId: "restore-test" });
   const backupDir = path.join(path.dirname(temp.patientsPath), "backups");
-  const snapshotName = (await readdir(backupDir)).find((name) => name.endsWith(".json"));
-  const snapshotId = snapshotName.replace(/^snapshot-/, "").replace(/\.json$/, "");
   assert.ok(await temp.store.snapshot());
   const listedSnapshots = await runCli(path.dirname(temp.patientsPath), "list-snapshots");
   const listedChanges = await runCli(path.dirname(temp.patientsPath), "list-changes");
@@ -153,7 +155,7 @@ test("restore, revert, refusal, forced revert, and command errors work through t
   assert.equal(restore.status, 0, restore.stderr || "restore command failed");
   assert.equal(JSON.parse(await readFile(temp.patientsPath, "utf8"))[0].name, "Before");
   assert.match(restore.stdout, /previous state saved as snapshot/);
-  const safetyNames = (await readdir(backupDir)).filter((name) => name.endsWith(".json"));
+  const safetyNames = (await readdir(backupDir)).filter((name) => name.startsWith("snapshot-"));
   const safetySnapshots = await Promise.all(safetyNames.map(async (name) =>
     JSON.parse(await readFile(path.join(backupDir, name), "utf8")),
   ));
@@ -188,6 +190,7 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   });
   t.after(() => temp.close());
   const priorContent = JSON.parse(await readFile(temp.patientsPath, "utf8"));
+  await temp.store.snapshot(); // the hourly scheduled snapshot before the incident
   await temp.store.upsertPatient(
     { id: "p-0001", isActive: false, notes: "false clinical alert" },
     { source: "chat", sessionId: "incident" },
@@ -202,7 +205,7 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   assert.equal(JSON.parse(await readFile(temp.patientsPath, "utf8"))[0].isActive, false);
 
   const backupDir = path.join(path.dirname(temp.patientsPath), "backups");
-  const snapshotNames = (await readdir(backupDir)).filter((name) => name.endsWith(".json"));
+  const snapshotNames = (await readdir(backupDir)).filter((name) => name.startsWith("snapshot-"));
   const snapshots = await Promise.all(snapshotNames.map(async (name) => ({
     name,
     contents: JSON.parse(await readFile(path.join(backupDir, name), "utf8")),
@@ -212,8 +215,14 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   );
   const snapshot = matchingSnapshot?.name.replace(/^snapshot-/, "").replace(/\.json$/, "");
   assert.ok(snapshot, "a snapshot contains the exact pre-incident state");
-  const recovered = await runCli(path.dirname(temp.patientsPath), "restore", snapshot);
+  // #53: the injected entry is a saved prescription record, so a plain restore is refused and the rehearsal
+  // must name a reason; the forced removal is audited.
+  const refused = await runCli(path.dirname(temp.patientsPath), "restore", snapshot);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /would remove 1 saved prescription record/);
+  const recovered = await runCli(path.dirname(temp.patientsPath), "restore", snapshot, "--force-prescription", "--reason", "Removing a prescription injected during the incident");
   assert.equal(recovered.status, 0, recovered.stderr || "restore command failed");
+  assert.ok((await temp.store.listAuditEvents({ limit: 1000 })).some((event) => event.action === "prescription.force_removed"));
   assert.deepEqual(JSON.parse(await readFile(temp.patientsPath, "utf8")), priorContent);
   assert.deepEqual(
     JSON.parse(await readFile(temp.visitsPath, "utf8")),

@@ -1,0 +1,580 @@
+{
+  "schemaVersion": 1,
+  "description": "Names that mark a manually entered medication as a federally controlled substance (#51 MA-09). A generic name's schedule and citation are its own numbered entry in 21 CFR 1308.12 to 1308.15. A brand name's schedule and citation are those of its active controlled ingredient, or of the combination paragraph that schedules the product. Matching is whole-word after NFKC normalisation, removal of Unicode format characters and whitespace collapse; the most restrictive match wins.",
+  "source": "21 CFR part 1308, eCFR snapshot 2026-12-17 (the same text as test/fixtures/dea-part1308.xml)",
+  "reviewedAt": "2026-12-24",
+  "excluded": [
+    {
+      "name": "gabapentin",
+      "reason": "Not federally scheduled (scheduled by some states only)."
+    },
+    {
+      "name": "xylazine",
+      "reason": "Not listed in the 21 CFR part 1308 snapshot."
+    },
+    {
+      "name": "nalbuphine",
+      "reason": "Expressly excluded from 1308.12(b)(1)."
+    }
+  ],
+  "names": [
+    {
+      "name": "codeine",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(i)",
+      "note": "Conservative: codeine itself is C-II; limited preparations are C-III (1308.13(e)(1)) or C-V (1308.15(c)(1)), but a name alone cannot show the concentration, so every codeine entry, including combination products, is treated as C-II."
+    },
+    {
+      "name": "morphine",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(ix)"
+    },
+    {
+      "name": "hydrocodone",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(vi)"
+    },
+    {
+      "name": "hydromorphone",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(vii)"
+    },
+    {
+      "name": "oxycodone",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(xiv)"
+    },
+    {
+      "name": "oxymorphone",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(xv)"
+    },
+    {
+      "name": "etorphine",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(iv)",
+      "cfrName": "etorphine hydrochloride"
+    },
+    {
+      "name": "alfentanil",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(1)"
+    },
+    {
+      "name": "carfentanil",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(6)"
+    },
+    {
+      "name": "fentanyl",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(9)"
+    },
+    {
+      "name": "methadone",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(15)"
+    },
+    {
+      "name": "pethidine",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(19)"
+    },
+    {
+      "name": "meperidine",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(19)",
+      "cfrName": "pethidine"
+    },
+    {
+      "name": "remifentanil",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(27)"
+    },
+    {
+      "name": "sufentanil",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(28)"
+    },
+    {
+      "name": "thiafentanil",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(30)"
+    },
+    {
+      "name": "amobarbital",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(e)(1)"
+    },
+    {
+      "name": "pentobarbital",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(e)(3)"
+    },
+    {
+      "name": "secobarbital",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(e)(5)"
+    },
+    {
+      "name": "ketamine",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(7)"
+    },
+    {
+      "name": "tiletamine",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(15)"
+    },
+    {
+      "name": "zolazepam",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(15)"
+    },
+    {
+      "name": "buprenorphine",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(e)(2)(i)"
+    },
+    {
+      "name": "boldenone",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(11)"
+    },
+    {
+      "name": "methyltestosterone",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(61)"
+    },
+    {
+      "name": "nandrolone",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(64)"
+    },
+    {
+      "name": "stanozolol",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(81)"
+    },
+    {
+      "name": "testosterone",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(84)"
+    },
+    {
+      "name": "trenbolone",
+      "kind": "generic",
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(86)"
+    },
+    {
+      "name": "tramadol",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(b)(3)"
+    },
+    {
+      "name": "alfaxalone",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(1)"
+    },
+    {
+      "name": "alprazolam",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(2)"
+    },
+    {
+      "name": "barbital",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(3)"
+    },
+    {
+      "name": "chloral hydrate",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(9)"
+    },
+    {
+      "name": "chlordiazepoxide",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(10)"
+    },
+    {
+      "name": "clonazepam",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(13)"
+    },
+    {
+      "name": "clorazepate",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(14)"
+    },
+    {
+      "name": "diazepam",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(19)"
+    },
+    {
+      "name": "lorazepam",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(34)"
+    },
+    {
+      "name": "methohexital",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(39)"
+    },
+    {
+      "name": "midazolam",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(41)"
+    },
+    {
+      "name": "phenobarbital",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(49)"
+    },
+    {
+      "name": "zolpidem",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(59)"
+    },
+    {
+      "name": "phentermine",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(f)(10)"
+    },
+    {
+      "name": "pentazocine",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(g)(1)"
+    },
+    {
+      "name": "butorphanol",
+      "kind": "generic",
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(g)(2)"
+    },
+    {
+      "name": "cenobamate",
+      "kind": "generic",
+      "schedule": "V",
+      "citation": "21 CFR 1308.15(e)(2)"
+    },
+    {
+      "name": "lacosamide",
+      "kind": "generic",
+      "schedule": "V",
+      "citation": "21 CFR 1308.15(e)(5)"
+    },
+    {
+      "name": "pregabalin",
+      "kind": "generic",
+      "schedule": "V",
+      "citation": "21 CFR 1308.15(e)(7)"
+    },
+    {
+      "name": "Telazol",
+      "kind": "brand",
+      "ingredients": [
+        "tiletamine",
+        "zolazepam"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(15)"
+    },
+    {
+      "name": "Zoletil",
+      "kind": "brand",
+      "ingredients": [
+        "tiletamine",
+        "zolazepam"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(15)"
+    },
+    {
+      "name": "Euthasol",
+      "kind": "brand",
+      "ingredients": [
+        "pentobarbital",
+        "phenytoin"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(1)(iii)"
+    },
+    {
+      "name": "Beuthanasia-D",
+      "kind": "brand",
+      "ingredients": [
+        "pentobarbital",
+        "phenytoin"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(1)(iii)"
+    },
+    {
+      "name": "Fatal-Plus",
+      "kind": "brand",
+      "ingredients": [
+        "pentobarbital"
+      ],
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(e)(3)"
+    },
+    {
+      "name": "Simbadol",
+      "kind": "brand",
+      "ingredients": [
+        "buprenorphine"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(e)(2)(i)"
+    },
+    {
+      "name": "Buprenex",
+      "kind": "brand",
+      "ingredients": [
+        "buprenorphine"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(e)(2)(i)"
+    },
+    {
+      "name": "Torbugesic",
+      "kind": "brand",
+      "ingredients": [
+        "butorphanol"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(g)(2)"
+    },
+    {
+      "name": "Torbutrol",
+      "kind": "brand",
+      "ingredients": [
+        "butorphanol"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(g)(2)"
+    },
+    {
+      "name": "Dolorex",
+      "kind": "brand",
+      "ingredients": [
+        "butorphanol"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(g)(2)"
+    },
+    {
+      "name": "Alfaxan",
+      "kind": "brand",
+      "ingredients": [
+        "alfaxalone"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(1)"
+    },
+    {
+      "name": "Ketaset",
+      "kind": "brand",
+      "ingredients": [
+        "ketamine"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(7)"
+    },
+    {
+      "name": "Vetalar",
+      "kind": "brand",
+      "ingredients": [
+        "ketamine"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(7)"
+    },
+    {
+      "name": "Recuvyra",
+      "kind": "brand",
+      "ingredients": [
+        "fentanyl"
+      ],
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(9)"
+    },
+    {
+      "name": "Duragesic",
+      "kind": "brand",
+      "ingredients": [
+        "fentanyl"
+      ],
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(9)"
+    },
+    {
+      "name": "Dilaudid",
+      "kind": "brand",
+      "ingredients": [
+        "hydromorphone"
+      ],
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(vii)"
+    },
+    {
+      "name": "Demerol",
+      "kind": "brand",
+      "ingredients": [
+        "meperidine"
+      ],
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(c)(19)"
+    },
+    {
+      "name": "Valium",
+      "kind": "brand",
+      "ingredients": [
+        "diazepam"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(19)"
+    },
+    {
+      "name": "Xanax",
+      "kind": "brand",
+      "ingredients": [
+        "alprazolam"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(2)"
+    },
+    {
+      "name": "Ativan",
+      "kind": "brand",
+      "ingredients": [
+        "lorazepam"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(34)"
+    },
+    {
+      "name": "Tranxene",
+      "kind": "brand",
+      "ingredients": [
+        "clorazepate"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(c)(14)"
+    },
+    {
+      "name": "Ultram",
+      "kind": "brand",
+      "ingredients": [
+        "tramadol"
+      ],
+      "schedule": "IV",
+      "citation": "21 CFR 1308.14(b)(3)"
+    },
+    {
+      "name": "Lyrica",
+      "kind": "brand",
+      "ingredients": [
+        "pregabalin"
+      ],
+      "schedule": "V",
+      "citation": "21 CFR 1308.15(e)(7)"
+    },
+    {
+      "name": "Equipoise",
+      "kind": "brand",
+      "ingredients": [
+        "boldenone"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(11)"
+    },
+    {
+      "name": "Winstrol",
+      "kind": "brand",
+      "ingredients": [
+        "stanozolol"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(f)(81)"
+    },
+    {
+      "name": "Zorbium",
+      "kind": "brand",
+      "ingredients": [
+        "buprenorphine"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(e)(2)(i)",
+      "note": "Buprenorphine transdermal solution for cats (NADA 141-547)."
+    },
+    {
+      "name": "Tussigon",
+      "kind": "brand",
+      "ingredients": [
+        "hydrocodone",
+        "homatropine"
+      ],
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(vi)",
+      "note": "Hydrocodone bitartrate and homatropine methylbromide tablets."
+    },
+    {
+      "name": "Somnasol",
+      "kind": "brand",
+      "ingredients": [
+        "pentobarbital",
+        "phenytoin"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(1)(iii)",
+      "note": "Pentobarbital sodium and phenytoin sodium euthanasia solution, the same combination as Euthasol."
+    }
+  ]
+}
