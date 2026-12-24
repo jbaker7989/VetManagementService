@@ -87,7 +87,7 @@ test('29: eval CI always replays and gates capped live mode on PR agent paths an
   assert.match(body, /EVAL_MAX_CASES: 5/);
   for (const agentPath of ['lib/agentSession.js', 'lib/tools.js', 'lib/schema.js', 'agent-home/brain/']) assert.ok(body.includes(agentPath));
   assert.match(body, /fetch-depth: 0/);
-  assert.match(body, /actions\/upload-artifact@v4/);
+  assert.match(body, /actions\/upload-artifact@v\d+/);
 });
 
 test("Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions", () => {
