@@ -1,0 +1,11 @@
+# baseline lock 335d93ba6bdb4c64312bb8663516557510f596a38a36515d1b0fe02ca22bb560, pi 1.10.0
+✔ 67 integration AC4: the installed pi 1.11 session runtime runs a tool call and reply offline, without network or credential reads (352.741333ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 725.705709
+exit 0

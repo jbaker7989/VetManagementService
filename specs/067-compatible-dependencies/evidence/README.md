@@ -14,7 +14,7 @@ Base: shared plan commit 6505c0d (main 0a342a7). Node v24.20.0, npm 12.1.0, macO
 | Fresh install | `rm -rf node_modules && npm ci` | exit 0 | fresh-npm-ci.log |
 | Post audit | `npm audit --omit=dev --json` | exit 1; 2 moderate (semver + its pi parent), 0 high/critical | post-fix-audit.json, post-fix-audit.exit |
 | Advisory delta | pre vs post IDs | 29 resolved, 1 residual, 0 new | advisory-delta.txt, advisories.md |
-| Gate | `node scripts/audit-gate.js` | exit 0, allowlist empty (unchanged) | post-fix-audit-gate.log |
+| Gate | `node scripts/audit-gate.js` | exit 0; the gate's applied-exceptions table is empty (0 applied, baseline applied 7: 4 MCP SDK, 1 body-parser, 2 fast-uri). security/audit-allowlist.json is unchanged and still holds 21 historical entries, none for semver | post-fix-audit-gate.log |
 | GREEN | same 3 files | 11/11 pass, exit 0 | green.log |
 | Drift probe | baseline lock + patched node_modules, reproducibility test only | fails as designed (pi 1.11 installed vs 1.10 locked), then lock restored | drift-detection.log |
 | Node suite | `npm test` | 718 pass / 0 fail / 0 skip (707 baseline + 11 new) | npm-test.log |
@@ -44,3 +44,9 @@ npm 12.1.0 blocks install scripts not covered by `allowScripts`: `esbuild@0.28.2
 macOS) and `protobufjs@7.6.6` postinstall are blocked identically before and after this change (baseline-npm-ci.log,
 fresh-npm-ci.log). Tests pass with them blocked. The Docker `node:24-slim` image ships its own npm version, which may
 apply a different script policy; Codex's Docker run is the evidence for that path. No `.npmrc`/package.json change made.
+
+## Followup after Codex review (integration 3b5f0f9)
+
+- Allowlist wording corrected: security/audit-allowlist.json is unchanged (21 historical entries). The gate applied 7 at baseline and applies 0 after the patch (followup-audit-gate.log, exit 0).
+- Added `67 integration AC4: the installed pi session runtime runs a tool call and reply offline, without network or credential reads`. It passes on pi 1.10.0 (pi-session-baseline-pi110.log, run by temporarily installing the baseline lock and then restoring it with npm ci) and on pi 1.11.0, so it found no pi 1.11 regression and needed no production change. Fixture boundary: faux scripted provider, and the test mirrors agentSession's createAgentSession call rather than calling getOrCreateSession.
+- Focused: 12/12 (followup-green.log). npm test: 719/719 (followup-npm-test.log).

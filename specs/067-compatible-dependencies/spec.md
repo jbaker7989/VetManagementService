@@ -7,7 +7,7 @@ Clarified on current main: the issue's historical 17 -> 6 counts are superseded.
 | ID | Requirement | Acceptance evidence | Status |
 | --- | --- | --- | --- |
 | AC1 | npm audit fix without force preserves package.json ranges unless demonstrated constraint | Unit ranges/lock-root test; integration installed==lock test (drift probe RED); fresh npm ci; package.json unchanged | Developer GREEN |
-| AC2 | Fresh production audit documents exact resolved and residual advisory identities on current main | Unit graph test RED->GREEN; integration loaded-chain test RED->GREEN; e2e npm ls test RED->GREEN; pre/post audit JSON, 29 resolved, 1 residual, gate exit 0 with empty allowlist | Developer GREEN |
+| AC2 | Fresh production audit documents exact resolved and residual advisory identities on current main | Unit graph test RED->GREEN; integration loaded-chain test RED->GREEN; e2e npm ls test RED->GREEN; pre/post audit JSON, 29 resolved, 1 residual, gate exit 0 applying 0 exceptions (baseline applied 7); security/audit-allowlist.json unchanged (21 historical entries, none for semver) | Developer GREEN |
 | AC3 | Full Node/browser/clinical/Rx/Docker regression suites pass | Developer: npm test 718/718, browser 25/25, clinical 36 and Rx 23 replay PASS. Docker and independent reruns: Codex | Pending independent (Docker not run by developer) |
 | AC4 | Normal MCP stdio starts, lists tools, answers synthetic list_patients; HTTP readiness/read works | Integration in-memory SDK + real store; e2e spawned stdio SDK client, raw stdio frames, spawned HTTP server incl. bad-JSON/oversize refusal | Developer GREEN |
 | AC5 | Reviewable PR lists every fixed advisory and residual scope | evidence/advisories.md ready for the PR body; PR is Codex's | Pending Codex |
