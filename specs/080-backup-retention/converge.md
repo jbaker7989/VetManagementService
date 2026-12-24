@@ -81,6 +81,21 @@ the generated pattern count as snapshots.
 calls. I added an integration test for an EACCES file: quarantined, not listed, kept over both caps, logs
 carry counts only, and restore refuses it once readable again.
 
+## Re-test 3 fix (Claude re-test, commit b7e4a18, `test/backup-retention-retest3.test.js`)
+**A transient read error permanently quarantined a valid snapshot (low).** A rebuild now quarantines only
+definitely bad content: invalid JSON, `EISDIR`, or a body that fails the shape check (an object with
+`patients` and `visits` arrays). Any other read error (EMFILE, EIO, EBUSY, EACCES) leaves the entry out of
+the index without quarantining it, with a count-only log line. The index then no longer matches the
+directory, so the next listing rebuilds and picks the file up once it reads. Quarantined entries keep the
+file's `size` and `mtimeMs`; if either changed, the index is rebuilt and the file is checked again.
+`readSnapshot()` no longer consults the quarantine mark. It always re-reads the file, so bad content still
+fails with `Invalid snapshot`, and a repaired file can be restored.
+
+This reverses one choice from re-test 2. An EACCES file is no longer quarantined: it is a permission problem
+the operator can fix, not bad content. My earlier test for it was rewritten to cover the new rule. A
+permission error is not quarantined or pruned and is listed once readable. Invalid JSON is quarantined,
+logged by count only, refused on restore, and re-checked after the operator repairs it.
+
 ## Notes for review
 - `BACKUP_MAX_SNAPSHOTS` changes meaning, from "all snapshots, default 100" to a hard cap of 1000. This is
   called out in the runbook.

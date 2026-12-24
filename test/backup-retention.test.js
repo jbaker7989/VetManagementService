@@ -340,33 +340,45 @@ test("#80 integration: a prune that failed is retried on the next snapshot, and 
   assert.equal(await readFile(stray, "utf8"), "not json");
 });
 
-test("#80 integration: an unreadable generated-name file is quarantined once, never listed, restored or pruned", async (t) => {
+test("#80 integration: a permission error is checked again later; only invalid content is quarantined, and a fixed file is re-checked", async (t) => {
   const temp = await createTempStore();
   t.after(() => temp.close());
   const dir = path.join(path.dirname(temp.patientsPath), "backups");
   await mkdir(dir, { recursive: true });
-  const id = "2026-11-30T00-00-00.000Z-abcdef";
-  const locked = path.join(dir, `snapshot-${id}.json`);
-  await writeFile(locked, JSON.stringify({ id, createdAt: "2026-11-30T00:00:00.000Z", trigger: "before-restore", patients: [], visits: [] }));
+  const lockedId = "2026-11-30T00-00-00.000Z-abcdef";
+  const brokenId = "2026-11-30T00-00-01.000Z-abcdef";
+  const locked = path.join(dir, `snapshot-${lockedId}.json`);
+  const broken = path.join(dir, `snapshot-${brokenId}.json`);
+  const body = (id, createdAt) => JSON.stringify({ id, createdAt, trigger: "scheduled", patients: [], visits: [] });
+  await writeFile(locked, body(lockedId, "2026-11-30T00:00:00.000Z"));
+  await writeFile(broken, "{ not json");
   await chmod(locked, 0o000);
   t.after(() => chmod(locked, 0o600).catch(() => {}));
   const logs = [];
   const logSpy = mock.method(console, "error", (...args) => { logs.push(args.join(" ")); });
   t.after(() => logSpy.mock.restore());
   const now = clock();
-  const backups = createBackups({ dir, store: temp.store, now, maxSafetySnapshots: 1, maxSnapshots: 1 });
+  const backups = createBackups({ dir, store: temp.store, now, retentionDays: 3650, maxSafetySnapshots: 1, maxSnapshots: 1 });
   await temp.store.upsertPatient({ name: "Pet", species: "cat" }, { source: "test", sessionId: "s" });
   const fresh = await backups.snapshot("before-revert");
-  logSpy.mock.restore();
   assert.ok(fresh);
-  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [fresh], "quarantined files are not listed");
   const index = JSON.parse(await readFile(path.join(dir, "index.json"), "utf8"));
-  assert.deepEqual(index.map((e) => [e.id, e.trigger]), [[id, "quarantined"], [fresh, "before-revert"]]);
-  assert.ok((await snapshotFiles(dir)).includes(`snapshot-${id}.json`), "never pruned, even over both caps");
-  assert.ok(logs.some((l) => /1 unreadable snapshot file\(s\) quarantined/.test(l)));
-  assert.ok(logs.every((l) => !l.includes(dir) && !l.includes(id)), "logs carry counts only");
-
-  await chmod(locked, 0o600); // even once readable again, a quarantined file is never restored
-  await assert.rejects(backups.restoreSnapshot(id, {}), /Invalid snapshot/);
+  assert.deepEqual(index.map((e) => [e.id, e.trigger]), [[brokenId, "quarantined"], [fresh, "before-revert"]],
+    "invalid JSON is quarantined; the permission error is left out, not quarantined");
   assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [fresh]);
+  const files = await snapshotFiles(dir);
+  assert.ok(files.includes(`snapshot-${lockedId}.json`) && files.includes(`snapshot-${brokenId}.json`), "neither file is pruned");
+  assert.ok(logs.some((l) => /1 invalid snapshot file\(s\) quarantined/.test(l)));
+  assert.ok(logs.some((l) => /1 snapshot file\(s\) could not be read now/.test(l)));
+  assert.ok(logs.every((l) => !l.includes(dir) && !l.includes(lockedId) && !l.includes(brokenId)), "logs carry counts only");
+  await assert.rejects(backups.restoreSnapshot(brokenId, {}), /Invalid snapshot/, "invalid content is never restored");
+
+  // Once readable again, the next listing picks the file up (it never left the "rebuild" state).
+  await chmod(locked, 0o600);
+  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [lockedId, fresh]);
+
+  // An operator repairs the quarantined file: its size and mtime changed, so it is checked again.
+  await writeFile(broken, body(brokenId, "2026-11-30T00:00:01.000Z"));
+  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [lockedId, brokenId, fresh]);
+  logSpy.mock.restore();
 });

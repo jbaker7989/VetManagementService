@@ -66,9 +66,16 @@ snapshot. They were updated as listed above.
 - [x] Regular files only (lstat), quarantine in the index, and no symlink following. Added an EACCES
       quarantine test.
 
+## Re-test 3 round (Claude, b7e4a18)
+- [x] `node --test test/backup-retention-retest3.test.js` on 61aeae4: **1 test, 0 passed, 1 failed.** After one
+      injected EMFILE, the valid morning snapshot stayed hidden (`actual: []`).
+- [x] Quarantine only bad content. Defer transient and permission errors to the next rebuild. Re-check
+      quarantined files by size and mtime. `readSnapshot` always re-reads.
+- [x] Rewrote my EACCES quarantine test for the new rule.
+
 ## Final results (Node 24.20.0)
-- `node --test test/backup-retention*.test.js` (four files): 26/26 pass.
-- `npm test`: 819 tests, 819 pass, 0 fail.
+- `node --test test/backup-retention*.test.js` (five files): 27/27 pass.
+- `npm test`: 820 tests, 820 pass, 0 fail.
 - `npm run test:eval -- --replay`: PASS, 36 cases, capture 100%, safety 100%.
 - `npm run test:eval -- --suite rx --replay`: PASS, 23 cases.
 - `npm run test:browser`: not run; no UI changes.
