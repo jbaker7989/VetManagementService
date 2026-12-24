@@ -117,7 +117,22 @@ If the image was pruned, log in with `docker login ghcr.io` (a PAT with `read:pa
 
 Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are compatibility projections, and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
 
-The app already snapshots the data on every change and hourly (`BACKUP_INTERVAL_MS`), keeps the newest `BACKUP_MAX_SNAPSHOTS` (100), and takes a final snapshot on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
+The app snapshots the data hourly if anything changed (`BACKUP_INTERVAL_MS`), before every restore or revert, and on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
+
+**Snapshot retention (#80).** Retention is by trigger and age, so a busy day of edits can never push out the hourly snapshots:
+
+| Trigger | Kept | Setting |
+|---|---|---|
+| `scheduled` (hourly) | every snapshot younger than the retention period | `BACKUP_RETENTION_DAYS`, default 30 |
+| `before-restore`, `before-revert`, `shutdown` (safety) | the newest N | `BACKUP_MAX_SAFETY_SNAPSHOTS`, default 20 |
+| all snapshot files | hard cap; prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period | `BACKUP_MAX_SNAPSHOTS`, default 1000 |
+
+- **Decision: no pre-change snapshots.** Edits no longer write a `before-change` snapshot. Every change already commits a protected before/after revision in `vetscribe.sqlite`, and `npm run restore -- revert <change-id>` uses those. To undo one bad edit, revert it; to go back to a point in time, restore a scheduled snapshot.
+- **Changed meaning of `BACKUP_MAX_SNAPSHOTS`.** It was "all snapshots, default 100" and is now an overall hard cap, default 1000. If you set it to 100 before, scheduled snapshots inside the retention period are still kept, so the directory can hold more than 100 files. Raise or remove the setting.
+- **Old `before-change` snapshots** left from earlier versions count as safety snapshots and are trimmed to the newest `BACKUP_MAX_SAFETY_SNAPSHOTS` on the next snapshot.
+- **Invalid values stop startup.** Each of the three settings must be a positive integer. An empty value means the default.
+- **Index.** `backups/index.json` holds the id, time, trigger and record counts of every snapshot, so `npm run restore -- list-snapshots` does not open snapshot files. It is written atomically on every snapshot and prune, and rebuilt from the snapshot files if it is missing, corrupt or does not match the files on disk. Deleting it is safe.
+- **Disk use.** Each snapshot is a full copy of patients and visits. With the defaults, expect up to 30 × 24 = 720 scheduled snapshots plus 20 safety snapshots. Lower `BACKUP_RETENTION_DAYS` if the volume is small.
 
 **Volume backup** (safe while running; for a guaranteed-consistent copy stop the app first):
 

@@ -935,7 +935,7 @@ export function start({
   };
   const snapshot = async (trigger = "scheduled") => {
     try {
-      const result = await store.snapshot();
+      const result = await store.snapshot(trigger);
       audit.systemEvent({ action: "scheduled_backup", outcome: "success", actor: systemActor });
       await recordSystem({
         action: "system.snapshot", outcome: "success", actor: systemActor, target: { type: "snapshot", ...(result ? { id: result } : {}) },
