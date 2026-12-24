@@ -35,7 +35,10 @@ test("#80 review integration: concurrent backup instances enforce the shared saf
   const originalRead = fs.readFile;
   let readers = 0;
   let release;
-  const bothRead = new Promise((resolve) => { release = resolve; });
+  // Holds the first index reader until a second instance also reads it (the unserialised interleaving), or
+  // until 250 ms pass. A correct per-directory lock never lets the second read start while the first
+  // snapshot is in flight, so waiting forever for two readers would deadlock the fixed code (see converge.md).
+  const bothRead = new Promise((resolve) => { release = resolve; setTimeout(resolve, 250).unref(); });
   const spy = mock.method(fs, "readFile", async function (file, ...args) {
     const result = await originalRead.call(this, file, ...args);
     if (String(file) === indexPath) {

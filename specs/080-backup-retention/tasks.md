@@ -44,9 +44,17 @@ and the CLI listed the shutdown snapshot as `scheduled`.
 After the implementation, 5 existing tests failed because they asserted the removed `before-change`
 snapshot. They were updated as listed above.
 
+## Review round (Codex, 2d8ea14)
+- [x] `node --test test/backup-retention-review.test.js` on f759784: **4 tests, 1 passed, 3 failed.** The
+      concurrent test kept 2 safety snapshots with a cap of 1. The retry after EIO returned `null`. The index
+      with `createdAt: "not-a-timestamp"` was trusted.
+- [x] Fixed per-directory serialisation, the retry after an index failure, and full entry validation.
+- [x] The concurrency barrier deadlocked under correct serialisation; I added a 250 ms release (converge.md).
+      Verified it still fails on the old `lib/backups.js` (actual 2) and passes with the fix.
+
 ## Final results (Node 24.20.0)
-- `node --test test/backup-retention.test.js`: 10/10 pass.
-- `npm test`: 803 tests, 803 pass, 0 fail.
+- `node --test test/backup-retention.test.js test/backup-retention-review.test.js`: 14/14 pass.
+- `npm test`: 807 tests, 807 pass, 0 fail.
 - `npm run test:eval -- --replay`: PASS, 36 cases, capture 100%, safety 100%.
 - `npm run test:eval -- --suite rx --replay`: PASS, 23 cases.
 - `npm run test:browser`: not run; no UI changes.

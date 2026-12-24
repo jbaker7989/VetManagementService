@@ -31,6 +31,25 @@ Three test levels: unit (`#80 unit:` x2), integration (`#80 integration:` x5), e
   `BACKUP_MAX_SNAPSHOTS`, and an empty value means the default. Before, an invalid `BACKUP_MAX_SNAPSHOTS`
   silently fell back to 100.
 
+## Review fixes (Codex review, commit 2d8ea14, `test/backup-retention-review.test.js`)
+1. **Concurrent snapshots exceeded `maxSafetySnapshots` (medium).** Snapshot write, index update and prune now
+   run on one module-level promise chain per resolved backups directory, shared by every `createBackups()`
+   instance in the process. `listSnapshots()` uses the same chain, because a rebuild writes the index.
+   Cross-process use of one data directory is not supported (one server per volume; stop it before restore),
+   and the runbook says so. The review test models two instances in **one** process, not two OS processes.
+   **Test adjustment:** its `readFile` barrier waited until two index reads were in flight at once. Correct
+   serialisation never lets the second read start while the first snapshot holds the directory, so the
+   fixed code deadlocked until the 10 s timeout. The barrier now also releases after 250 ms. Against the old
+   code the test still fails (2 safety snapshots kept, the interleaving still happens); with the fix it passes.
+2. **A failed index write marked the state as backed up (medium).** `lastKey` is recorded only after the
+   snapshot file, the index write and pruning all succeed. If the index write fails, the orphan snapshot
+   file is removed, so a retry writes a new snapshot, commits its index entry and runs retention.
+3. **Invalid index `createdAt` was accepted (low).** Every entry is validated: id format, `createdAt` a
+   canonical ISO timestamp equal to the time encoded in the id, trigger `^[a-z][a-z-]{0,39}$`, and
+   non-negative integer counts. One invalid entry rebuilds the index from the snapshot bodies. The rebuild
+   falls back to the id's timestamp and the trigger `unknown` when a body's values are invalid, so a rebuilt
+   index always validates.
+
 ## Notes for review
 - `BACKUP_MAX_SNAPSHOTS` changes meaning, from "all snapshots, default 100" to a hard cap of 1000. This is
   called out in the runbook.
