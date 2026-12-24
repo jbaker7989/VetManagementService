@@ -29,12 +29,33 @@ Branch: `jbaker7989/r5-51` (based on `r5/integration` at 812fc3a). Runtime: Node
 
 No new env vars, so `.env.example` is unchanged. No eval recordings changed.
 
+## Review fixes (tester commit 57cd809)
+
+The tester's 16 tests, and four failures among them, were fixed in a follow-up commit:
+
+1. **Scheduled names outside the 12 build-floor ingredients.** `scheduleForEntry` now matches the reviewed list `agent-home/rx/dea-controlled-names.json`.
+   - **Contents:** 48 generic names and 25 veterinary brand names. Each carries its schedule and a 21 CFR 1308.12 to 1308.15 citation.
+   - **Coverage:** opioids including fentanyl analogues, etorphine and carfentanil; benzodiazepines; barbiturates; dissociatives; alfaxalone; anabolic steroids; pregabalin and other C-V depressants; and brands such as Telazol, Euthasol, Simbadol, Torbugesic and Alfaxan.
+   - **Verification:** a test checks every generic against the parsed part 1308 fixture.
+   - `KNOWN_CONTROLLED` stays as the catalog build floor only.
+   - Matching is whole-word under the catalog normalisation, and the most restrictive match wins.
+   - **Left out on purpose:**
+     - gabapentin: not federally scheduled, state-only
+     - xylazine: not in the part 1308 snapshot
+     - codeine: its schedule depends on concentration and combination (II, III or V)
+     - nalbuphine: expressly excluded from 1308.12(b)(1)
+   - **Known limits:**
+     - Names outside the list cannot be detected. The runbook says so and explains how to maintain the list.
+     - Trenbolone, testosterone and other anabolic steroids are matched by name, so an exempt implant product (21 CFR 1308.34) entered by its generic name is treated as C-III.
+2. **Invisible characters.** Medication names are normalised at the store boundary for every new entry: NFKC, Unicode category Cf removed, whitespace collapsed. A name that is empty after normalisation is refused, and the saved entry and the log's `drug_name` use the normalised name. The shared schema also refuses an empty normalised name. `lib/intake.js` `stripControlChars` is unchanged, so other free text, such as emoji joiners in notes, keeps its characters. The fix is specific to medication names.
+3. **Quantity and units.** The shared schema (array-level check, because `lib/rx/uiContracts.js` extends the entry object) and the store both refuse `quantityDispensed` without `quantityUnits` or the reverse, on every entry.
+
 ## Final validation
 
 | Command | Result |
 |---|---|
-| `node --test test/controlled-substances-*.test.js` | **22/22 passed** |
-| `npm test` | **815/815 passed**, 0 failed, skipped or cancelled |
+| `node --test test/controlled-substances-*.test.js` | **44/44 passed** (22 original, 16 tester, 6 review-fix) |
+| `npm test` | **837/837 passed**, 0 failed, skipped or cancelled |
 | `npm run test:eval -- --replay` | **PASS**: 36 cases, capture 100%, safety 100% |
 | `npm run test:eval -- --suite rx --replay` | **PASS**: 23 cases, all five metric gates (citation fidelity 23/23) |
 | `QA_CHROME=... npm run test:browser` | **28/28 passed** |

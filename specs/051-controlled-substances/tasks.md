@@ -68,3 +68,12 @@ QA_CHROME=... node --test test/browser/controlled-substances.browser.test.js
 During implementation, two test defects were fixed (not product changes): the integration row assertion omitted `event_id` from its expected object, and the browser test's title check picked the approval card's chip (first in the DOM) instead of the prescription list's.
 
 The first full `npm test` after implementation had one failure: `AUD-016 unit` lists every disclosure route, so the new export route was added to that list. After the example roster gained a registration for Dr. Priya Nair, the #50 preflight test was updated to expect only the quantity problem.
+
+## Review fixes (after tester commit 57cd809)
+
+- [x] F1 Reviewed controlled-name list `agent-home/rx/dea-controlled-names.json` (48 generics, 25 brands, each with a 21 CFR 1308.12 to 1308.15 citation), matched by `scheduleForEntry`.
+- [x] F2 Medication names normalised (NFKC, Cf removed, whitespace collapsed) at the store boundary; empty names refused; the log uses the normalised name.
+- [x] F3 `quantityDispensed` and `quantityUnits` both or neither on every entry (schema and store).
+- [x] F4 New tests: `test/controlled-substances-names.test.js` (5 unit, 1 integration).
+
+Failing-first evidence: the tester's commit 57cd809 failed 4 of its 16 tests against eef53ec: unit AC5 (morphine and others unscheduled), unit AC5 (invisible character), unit K1 (quantity without units), and integration AC5 (zero-width space direct write saved). After the fixes, all 16 pass.

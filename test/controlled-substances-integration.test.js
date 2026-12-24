@@ -68,7 +68,7 @@ test('integration AC2: missing quantity or units is refused with nothing saved',
   const { quantityDispensed, quantityUnits, ...noQuantity } = bup;
   assert.match(await f.store.prescriptionProblem({ id: 'visit', medications: [noQuantity] }), /quantity dispensed and units/);
   const { id } = await f.propose({ medications: [{ ...noQuantity, quantityDispensed }] });
-  await assert.rejects(f.gate.approve('s1', id, VET), /quantity dispensed and units/);
+  await assert.rejects(f.gate.approve('s1', id, VET), /quantityDispensed and quantityUnits together/);
   assert.deepEqual(await f.meds(), []);
   assert.equal(f.logRows().length, 0);
 });
