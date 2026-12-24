@@ -4,7 +4,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { promises as fsPromises } from "node:fs";
-import { readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -338,4 +338,35 @@ test("#80 integration: a prune that failed is retried on the next snapshot, and 
   assert.deepEqual((await snapshotFiles(dir)).sort(), [`snapshot-${third}.json`, "snapshot-manual-copy.json"].sort(),
     "the earlier prune is retried; the stray file is left alone");
   assert.equal(await readFile(stray, "utf8"), "not json");
+});
+
+test("#80 integration: an unreadable generated-name file is quarantined once, never listed, restored or pruned", async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  const dir = path.join(path.dirname(temp.patientsPath), "backups");
+  await mkdir(dir, { recursive: true });
+  const id = "2026-11-30T00-00-00.000Z-abcdef";
+  const locked = path.join(dir, `snapshot-${id}.json`);
+  await writeFile(locked, JSON.stringify({ id, createdAt: "2026-11-30T00:00:00.000Z", trigger: "before-restore", patients: [], visits: [] }));
+  await chmod(locked, 0o000);
+  t.after(() => chmod(locked, 0o600).catch(() => {}));
+  const logs = [];
+  const logSpy = mock.method(console, "error", (...args) => { logs.push(args.join(" ")); });
+  t.after(() => logSpy.mock.restore());
+  const now = clock();
+  const backups = createBackups({ dir, store: temp.store, now, maxSafetySnapshots: 1, maxSnapshots: 1 });
+  await temp.store.upsertPatient({ name: "Pet", species: "cat" }, { source: "test", sessionId: "s" });
+  const fresh = await backups.snapshot("before-revert");
+  logSpy.mock.restore();
+  assert.ok(fresh);
+  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [fresh], "quarantined files are not listed");
+  const index = JSON.parse(await readFile(path.join(dir, "index.json"), "utf8"));
+  assert.deepEqual(index.map((e) => [e.id, e.trigger]), [[id, "quarantined"], [fresh, "before-revert"]]);
+  assert.ok((await snapshotFiles(dir)).includes(`snapshot-${id}.json`), "never pruned, even over both caps");
+  assert.ok(logs.some((l) => /1 unreadable snapshot file\(s\) quarantined/.test(l)));
+  assert.ok(logs.every((l) => !l.includes(dir) && !l.includes(id)), "logs carry counts only");
+
+  await chmod(locked, 0o600); // even once readable again, a quarantined file is never restored
+  await assert.rejects(backups.restoreSnapshot(id, {}), /Invalid snapshot/);
+  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [fresh]);
 });

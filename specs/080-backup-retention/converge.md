@@ -61,6 +61,26 @@ Three test levels: unit (`#80 unit:` x2), integration (`#80 integration:` x5), e
    rebuilds and prunes it again. A test in `test/backup-retention.test.js` covers the retry, and also
    checks that a stray file is left untouched.
 
+## Re-test 2 fixes (Claude re-test, commit 936a91b, `test/backup-retention-retest2.test.js`)
+The rule: only regular files (readdir entry types and `lstat`, never following symlinks) whose names match
+the generated pattern count as snapshots.
+1. **Directory, symlink or unreadable file broke every snapshot (medium).** Entries that are not regular
+   files are skipped in listing, rebuild and pruning, and counted in a value-free log line. A regular file
+   that fails to read (EACCES, EISDIR, invalid JSON) during rebuild is quarantined, never fatal.
+2. **Invalid JSON forced a rebuild on every listing (low).** Quarantined files are recorded in the index as
+   `{ id, createdAt, trigger: "quarantined", patients: 0, visits: 0 }`, so the index still matches the
+   directory and they are not parsed again. They are excluded from `listSnapshots()`, from
+   `snapshotsToPrune()` and from `readSnapshot()`, so restore refuses them even after they become readable.
+   The runbook tells the operator to remove them. The index is now sorted by id on every write, so a
+   quarantined entry dated later than new snapshots cannot put it out of step with the directory.
+3. **Symlinks (low).** Following the coordinator's correction (msg_eab879173415), a symlink is never listed,
+   read or restored. `readSnapshot` checks `lstat`. Symlinks never enter the index, so pruning never touches
+   them or their targets.
+
+`restoreSnapshot()` (owned by #53 under K6) is unchanged. The quarantine check is in `readSnapshot()`, which it
+calls. I added an integration test for an EACCES file: quarantined, not listed, kept over both caps, logs
+carry counts only, and restore refuses it once readable again.
+
 ## Notes for review
 - `BACKUP_MAX_SNAPSHOTS` changes meaning, from "all snapshots, default 100" to a hard cap of 1000. This is
   called out in the runbook.

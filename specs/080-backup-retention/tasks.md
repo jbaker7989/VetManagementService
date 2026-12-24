@@ -59,9 +59,16 @@ snapshot. They were updated as listed above.
 - [x] Ignored non-generated snapshot names everywhere. Made a prune failure non-fatal, logged and retried.
       Added a retry and stray-file integration test.
 
+## Re-test 2 round (Claude, 936a91b)
+- [x] `node --test test/backup-retention-retest2.test.js` on 0e1c28b: **6 tests, 3 passed, 3 failed.** Invalid
+      JSON was re-parsed on every listing, a generated-name directory hit `EISDIR`, and a symlink to an outside
+      file was listed.
+- [x] Regular files only (lstat), quarantine in the index, and no symlink following. Added an EACCES
+      quarantine test.
+
 ## Final results (Node 24.20.0)
-- `node --test test/backup-retention*.test.js` (three files): 19/19 pass.
-- `npm test`: 812 tests, 812 pass, 0 fail.
+- `node --test test/backup-retention*.test.js` (four files): 26/26 pass.
+- `npm test`: 819 tests, 819 pass, 0 fail.
 - `npm run test:eval -- --replay`: PASS, 36 cases, capture 100%, safety 100%.
 - `npm run test:eval -- --suite rx --replay`: PASS, 23 cases.
 - `npm run test:browser`: not run; no UI changes.
