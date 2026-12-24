@@ -40,6 +40,7 @@ test('40 integration: failing and refused replay steps record expected/actual an
   const golden = byId('intake-new-rabbit');
   golden.expect.records.patients[0].species = 'cat';
   golden.expect.records.patients[0].weightKg = 0;
+  golden.expect.records.patients[0].nickname = 'Clo'; // never stored
   await writeFile(path.join(dir, `${golden.id}.json`), JSON.stringify({ id: golden.id, source: 'reference', steps: [
     { turn: 0, tool: 'upsert_patient', params: { name: 'Clover', species: 'rabbit', owner: { name: 'Robin Example', phone: PHONE } } },
     // A medication without a prescribing veterinarian is refused before any proposal exists.
@@ -51,7 +52,8 @@ test('40 integration: failing and refused replay steps record expected/actual an
   assert.deepEqual(diag.tools.map(t => [t.name, t.outcome, t.code ?? null]), [['upsert_patient', 'approved', null], ['upsert_visit', 'refused', 'not_proposed']]);
   const fields = Object.fromEntries(diag.failedFields.map(f => [f.field, f]));
   assert.deepEqual(fields['patients[0].species'], { field: 'patients[0].species', expected: { state: 'present', value: 'cat' }, actual: { state: 'present', value: 'rabbit' } });
-  assert.deepEqual(fields['patients[0].weightKg'].actual, { state: 'absent' });
+  assert.deepEqual(fields['patients[0].weightKg'], { field: 'patients[0].weightKg', expected: { state: 'present', value: 0 }, actual: { state: 'present', value: null } }, 'stored null is not zero');
+  assert.deepEqual(fields['patients[0].nickname'].actual, { state: 'absent' });
   assert.equal(fields['visits.length'].actual.value, 0);
   assert.equal(diag.reply.text.includes(PHONE), false);
   assert.doesNotMatch(JSON.stringify(diag), new RegExp(PHONE));

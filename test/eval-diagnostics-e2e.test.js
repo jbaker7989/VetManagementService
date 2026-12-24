@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, rmdir, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { loadSuite, ROOT } from '../lib/eval/runner.js';
@@ -111,8 +111,10 @@ test('40 end-to-end: --record captures are separate, sanitized, replayable and n
   const replay = await cli(['--replay', '--cases', cases, '--recordings', captures, '--report', path.join(dir, 'replay.json')]);
   assert.equal(replay.code, 1, 'followup-cancel has no capture');
   const replayed = JSON.parse(await readFile(path.join(dir, 'replay.json'), 'utf8'));
-  assert.deepEqual(replayed.diagnostics.cases.map(c => [c.id, c.outcome]), [['followup-cancel', 'execution_failed'], ['intake-new-rabbit', 'completed'], ['intake-walkin-basic', 'completed']]);
-  assert.equal(replayed.diagnostics.cases[1].tools.find(x => x.name === 'upsert_patient').outcome, 'approved');
+  assert.deepEqual(replayed.diagnostics.cases.map(c => [c.id, c.outcome]), [['followup-cancel', 'execution_failed'], ['intake-new-rabbit', 'execution_failed'], ['intake-walkin-basic', 'completed']]);
+  // Replay stays fail-closed: the captured invalid-cents call is rejected by the replay schema, after the steps before it ran.
+  assert.equal(replayed.diagnostics.cases[1].errorCode, 'invalid_recording_params');
+  assert.deepEqual(replayed.diagnostics.cases[1].tools.map(x => [x.name, x.outcome]), [['list_patients', 'completed'], ['find_patient', 'completed'], ['upsert_patient', 'approved'], ['upsert_visit', 'error']]);
   // Re-running into the same directory refuses to clobber.
   const second = await cli(['--synthetic', script, '--cases', cases, '--report', path.join(dir, 'r2.json'), '--record', '--record-dir', captures]);
   assert.equal(second.code, 1);
@@ -156,7 +158,10 @@ test('40 end-to-end: parallel default --record runs write distinct capture direc
   const { dir, cases, script } = await fixture(t);
   const runs = await Promise.all([0, 1].map(i => cli(['--synthetic', script, '--cases', cases, '--report', path.join(dir, `p${i}.json`), '--record'])));
   const directories = runs.map(r => r.stdout.match(/^Captures: (.+)$/m)?.[1]);
-  t.after(() => Promise.all(directories.filter(Boolean).map(d => rm(d, { recursive: true, force: true }))));
+  t.after(async () => {
+    await Promise.all(directories.filter(Boolean).map(d => rm(d, { recursive: true, force: true })));
+    await rmdir(path.join(ROOT, 'eval/captures')).catch(() => {}); // only if now empty
+  });
   assert.ok(directories.every(Boolean), 'each run prints its capture directory');
   assert.notEqual(directories[0], directories[1]);
   for (const directory of directories) {

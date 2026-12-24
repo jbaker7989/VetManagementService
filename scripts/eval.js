@@ -1,21 +1,28 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { loadSuite, runCase, ROOT, liveModel, selectCases } from '../lib/eval/runner.js';
+import { loadSuite, runCase, ROOT, liveModel, selectCases, fallbackDiagnostics } from '../lib/eval/runner.js';
 import { configuredModel } from '../lib/agentModel.js';
 import { evaluateRx, writeRxReport } from '../lib/eval/rx.js';
 import { summarize } from '../lib/eval/scorer.js';
+import { BOUNDS, DIAGNOSTICS_VERSION, SAFE_CODES, summaryLine } from '../lib/eval/diagnostics.js';
+import { prepareCaptureTarget, CaptureError } from '../lib/eval/capture.js';
+import { loadSyntheticScript, SYNTHETIC_MODEL } from '../lib/eval/synthetic.js';
+
+const FLAGS = { '--record-report': 'recordReport', '--replay': 'replay', '--record': 'record', '--overwrite': 'overwrite' };
+const VALUES = ['--suite', '--report', '--baseline', '--cases', '--thresholds', '--record-dir', '--recordings', '--synthetic'];
 
 export async function main(args = process.argv.slice(2)) {
-  const options = { replay: false, record: false };
+  const options = { replay: false, record: false, overwrite: false };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--record-report') options.recordReport = true;
-    else if (arg === '--replay') options.replay = true;
-    else if (arg === '--record') options.record = true;
-    else if (['--suite', '--report', '--baseline', '--cases', '--thresholds'].includes(arg) && args[i + 1]) options[arg.slice(2)] = args[++i];
+    if (Object.hasOwn(FLAGS, arg)) options[FLAGS[arg]] = true;
+    else if (VALUES.includes(arg) && args[i + 1]) options[arg.slice(2)] = args[++i];
     else throw new Error('Unknown or incomplete eval option');
   }
   if (options.replay && options.record) throw new Error('--record requires live mode');
+  if ((options.overwrite || options['record-dir']) && !options.record) throw new Error('--overwrite and --record-dir require --record');
+  if (options.recordings && !options.replay) throw new Error('--recordings requires --replay');
+  if (options.synthetic && (options.replay || options.suite || options.recordReport)) throw new Error('--synthetic is a clinical-suite live-path harness only');
   if (options.suite && options.suite !== 'rx') throw new Error('Unknown eval suite');
   if (options.recordReport && (options.replay || options.suite !== 'rx')) throw new Error('--record-report requires live Rx mode');
   if (options.suite === 'rx') {
@@ -25,10 +32,17 @@ export async function main(args = process.argv.slice(2)) {
       const pin = configuredModel();
       if (!pin || pin.provider !== model.provider || pin.id !== model.id) throw new Error('Rx live evaluation must use the pinned model');
     }
-    const report = await evaluateRx({ ...options, model });
+    if (options.recordings) throw new Error('Rx replay uses the fixed reference recordings');
+    // Refuse unsafe capture destinations before any (paid) model request.
+    const capture = options.record ? await prepareCaptureTarget({ directory: options['record-dir'], overwrite: options.overwrite, suite: 'rx' }) : undefined;
+    const report = await evaluateRx({ ...options, model, capture });
     const file = await writeRxReport(report, options.report);
     console.log(`${report.totals.passed ? 'PASS' : 'FAIL'}: Rx ${report.cases.length} cases; ${JSON.stringify(report.totals)}`);
     console.log(`Report: ${file}`);
+    if (capture) {
+      for (const refused of report.captures.refused) console.log(`Capture refused: ${refused.id} (${refused.code})`);
+      console.log(`Captures: ${capture.directory}`);
+    }
     if (options.recordReport) {
       if (!report.totals.passed) throw new Error('Cannot record a failing report');
       // Only this explicit CLI option opens the operator-selected clinic store.
@@ -45,21 +59,35 @@ export async function main(args = process.argv.slice(2)) {
         await recordRxReport({ store, report, actor: { type: 'system', id: 'rx-eval', clinicId, role: null } });
       } finally { await store.close(); }
     }
-    process.exitCode = report.totals.passed ? 0 : 1;
+    process.exitCode = report.totals.passed && !report.captures?.refused.length ? 0 : 1;
     return report;
   }
-  const model = options.replay ? { provider: 'none', id: 'reference-replay' } : liveModel();
+  const synthetic = options.synthetic ? await loadSyntheticScript(options.synthetic) : undefined;
+  const model = options.replay ? { provider: 'none', id: 'reference-replay' } : synthetic ? { ...SYNTHETIC_MODEL } : liveModel();
   const limit = process.env.EVAL_MAX_CASES === undefined || process.env.EVAL_MAX_CASES === '' ? Infinity : Number(process.env.EVAL_MAX_CASES);
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error('EVAL_MAX_CASES must be a positive integer');
   const suite = selectCases(await loadSuite(options.cases), limit);
   const thresholds = JSON.parse(await readFile(options.thresholds ?? path.join(ROOT, 'eval/thresholds.json'), 'utf8'));
   summarize([], thresholds); // Validate before starting any model requests.
+  // Refuse unsafe capture destinations before any (paid) model request.
+  const capture = options.record ? await prepareCaptureTarget({ directory: options['record-dir'], overwrite: options.overwrite, suite: 'clinical' }) : undefined;
   const cases = [];
+  const diagnostics = [];
+  const captures = capture ? { kind: capture.kind, written: [], refused: [] } : undefined;
   for (const golden of suite) {
-    try { cases.push(await runCase(golden, { ...options, model })); }
-    catch { cases.push({ id: golden.id, category: golden.category, fields: [], safetyPassed: false, safety: ['execution-error'], toolsPassed: false, error: 'Case execution failed' }); }
+    try {
+      const { diagnostics: trace, capture: captured, ...score } = await runCase(golden, { ...options, model, capture, synthetic,
+        ...(options.recordings ? { recordingDirectory: path.resolve(options.recordings) } : {}) });
+      cases.push(score);
+      diagnostics.push(trace);
+      if (captured?.status === 'written') captures.written.push(golden.id);
+      else if (captured) captures.refused.push({ id: golden.id, code: captured.code });
+    } catch (error) {
+      cases.push({ id: golden.id, category: golden.category, fields: [], safetyPassed: false, safety: ['execution-error'], toolsPassed: false, error: 'Case execution failed' });
+      diagnostics.push(error?.diagnostics ?? fallbackDiagnostics(golden.id, SAFE_CODES.executionFailed));
+    }
   }
-  const report = { version: 1, date: new Date().toISOString(), mode: options.replay ? 'replay' : 'live', model, thresholds,
+  const report = { version: 1, date: new Date().toISOString(), mode: options.replay ? 'replay' : synthetic ? 'synthetic' : 'live', model, thresholds,
     cases, totals: summarize(cases, thresholds) };
   let baseline;
   try { baseline = JSON.parse(await readFile(options.baseline ?? path.join(ROOT, 'eval/baseline.json'), 'utf8')); }
@@ -69,19 +97,32 @@ export async function main(args = process.argv.slice(2)) {
   report.baseline = comparable ? { comparable: true, date: baseline.date,
     captureDelta: report.totals.capture - baseline.totals.capture, safetyDelta: report.totals.safety - baseline.totals.safety }
     : { comparable: false, reason: baseline ? 'Different mode, model or case set' : 'No previous baseline' };
+  // Separately versioned, additive: bounded, redacted traces (lib/eval/diagnostics.js), never part of case scores.
+  report.diagnostics = { version: DIAGNOSTICS_VERSION, bounds: BOUNDS, cases: diagnostics };
+  if (captures) report.captures = captures;
   const file = options.report ?? path.join(ROOT, 'eval/reports', `${report.date.replace(/[:.]/g, '-')}.json`);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
   console.log('Case                              Capture   Safety   Tools');
-  for (const result of cases) {
+  cases.forEach((result, i) => {
     const matched = result.fields.filter(f => f.passed).length;
     console.log(`${result.id.padEnd(34)} ${`${matched}/${result.fields.length}`.padEnd(9)} ${result.safetyPassed ? 'PASS' : 'FAIL'}     ${result.toolsPassed ? 'PASS' : 'FAIL'}`);
-  }
+    const failed = result.error || !result.safetyPassed || !result.toolsPassed || result.fields.some(f => !f.passed);
+    if (failed) console.log(`  ${summaryLine(diagnostics[i])}`); // built only from redacted diagnostics
+  });
   console.log(`${report.totals.passed ? 'PASS' : 'FAIL'}: capture ${(report.totals.capture * 100).toFixed(2)}%, safety ${(report.totals.safety * 100).toFixed(2)}%; ${cases.length} cases`);
   console.log(`Report: ${file}`);
-  process.exitCode = report.totals.passed ? 0 : 1;
+  if (capture) {
+    for (const refused of captures.refused) console.log(`Capture refused: ${refused.id} (${refused.code})`);
+    console.log(`Captures: ${capture.directory}`);
+  }
+  process.exitCode = report.totals.passed && !captures?.refused.length ? 0 : 1;
   return report;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(ROOT, 'scripts/eval.js')) {
-  main().catch(() => { console.error('Eval configuration failed; check case files, options, model and environment configuration.'); process.exitCode = 1; });
+  main().catch(error => {
+    // A capture refusal prints only its fixed code; any other failure stays generic (no paths, values or keys).
+    console.error(error instanceof CaptureError ? error.message : 'Eval configuration failed; check case files, options, model and environment configuration.');
+    process.exitCode = 1;
+  });
 }

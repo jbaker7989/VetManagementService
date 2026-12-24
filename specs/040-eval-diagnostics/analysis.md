@@ -6,3 +6,7 @@ Risks requiring explicit review: Exceptions/abort/incomplete callbacks need safe
 
 Status: ready for RED-first development; final analysis and converge remain pending. No acceptance claimed by planning alone.
 
+
+## Post-implementation analyze (worker)
+
+All AC have distinct new unit, integration and E2E tests with RED and GREEN logs. Risks addressed: bounds at accumulation (collector) and serialization (`boundCaseDiagnostics`); partial-failure diagnostics over IPC; parent re-redaction with parent env secrets; symlink/alias/nested reference refusal before creation; link/rename atomic publish with temp cleanup. Residuals: directory-component TOCTOU between check and write is narrowed (re-check after mkdir and before rename) but not eliminated; free-text redaction is pattern-based and over-redacts; `eval/captures/` needs a .gitignore entry (shared file). Converge pending Codex gates.
