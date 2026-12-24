@@ -164,12 +164,19 @@ async function main() {
   if (command === "health") {
     const health = await archiveHealth({ store: openSource(config), checkpointDir: config.checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs, closeStore: true });
     const retainedSource = openRetained(config);
+    let retained;
     try {
-      health.retained = await retainedHealth({ source: retainedSource, checkpointDir: config.checkpointDir, clinicId: config.clinicId });
+      retained = await retainedHealth({ source: retainedSource, policy, checkpointDir: config.checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs });
     } finally { retainedSource.close(); }
+    // #53: a refused, failing, lagging or reconcile_required retained lane degrades health, with run's exit mapping.
+    const auditStatus = health.status;
+    health.retainedStatus = retained.status;
+    health.retained = retained.classes;
+    if (auditStatus === "ok" && retained.status !== "ok") health.status = "degraded";
     out(health);
-    if (health.status === "ok") return;
-    return fail(health.lastFailureCode ?? "ARCHIVE_BACKLOG", ["quarantined", "reconcile_required"].includes(health.status) ? EXIT.integrity : EXIT.unavailable, health.status);
+    const exitFor = (status) => (status === "refused" ? EXIT.refused : ["quarantined", "reconcile_required"].includes(status) ? EXIT.integrity : EXIT.unavailable);
+    if (auditStatus !== "ok") return fail(health.lastFailureCode ?? "ARCHIVE_BACKLOG", exitFor(auditStatus), auditStatus);
+    if (retained.status !== "ok") return fail(retained.code ?? "ARCHIVE_BACKLOG", exitFor(retained.status), `retained ${retained.status}`);
   }
 
   if (command === "reconcile") {

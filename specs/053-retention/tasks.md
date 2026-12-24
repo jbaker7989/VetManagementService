@@ -43,3 +43,13 @@ node --test test/retention-unit.test.js test/retention-integration.test.js test/
 ```
 
 The first implementation pass left 2 of 14 failing. The tests called the store's internal snapshot helper (`store.backups`) instead of the recovery API that the CLI builds (`createBackups({ store })`). The tests were corrected, and all 14 then passed. The first full `npm test` had 806/807 passing; the one failure was the AC3 behaviour change in `test/backups.test.js` described above.
+
+## Review fixes (tester Low findings, issue comment 8044149226)
+
+- [x] **`archive health` ignored the retained lanes.** `retainedHealth` now gives each class a status: refused (rows but no five-year class), quarantined, reconcile_required, lagging (failures, or pending rows older than `alertAfterMs`) or ok.
+  - The CLI reports `status: "degraded"` plus `retainedStatus` when the audit lane is ok but a retained lane is not.
+  - It exits with run's mapping: 2 refused, 3 quarantined or reconcile_required, 4 lagging.
+  - Test: `test/retention-review-fixes.test.js` (real CLI e2e). It failed before the fix: health exited 0.
+- [x] **Verify skipped the first archived row's `prev_hash`.** The row with sequence 1 is now checked against `RETAINED_GENESIS_HASH` (64 zeros, the agent-message genesis, and the same value K4 rows are expected to use). Later rows are still checked against the previous archived row across batches.
+  - Tests: a genesis test, which failed before the fix with no problem reported, and a batch-boundary regression test.
+- Final counts: `npm test` 818/818; eval replay 36/36; Rx replay 23/23; `npm run test:archive` 16/16.
