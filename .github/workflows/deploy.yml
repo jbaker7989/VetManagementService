@@ -62,7 +62,7 @@ jobs:
           echo "IMAGE_REPO=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - if: steps.target.outputs.configured == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - if: steps.target.outputs.configured == 'true'
         name: Configure SSH
