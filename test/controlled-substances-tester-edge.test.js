@@ -194,7 +194,7 @@ test('integration AC4: export date filter is inclusive of the prescribing day in
 
 // --- Re-test after d4a3cca (round 5) ---
 
-test('unit AC5 (bug): look-alike letters and combining marks do not hide a controlled name', () => {
+test('unit AC5 (fixed d63e89a): look-alike letters and combining marks do not hide a controlled name', () => {
   // NFKC does not fold Cyrillic look-alikes (U+043E о, U+0430 а, U+041C М) or strip combining accents, so each of these
   // renders as a controlled name but resolves to no schedule.
   for (const name of ['Mоrphine', 'Мorphine', 'Ketаmine', 'Fentаnyl', 'Mórphine', 'Morphiné', 'Morphıne']) {
@@ -202,22 +202,22 @@ test('unit AC5 (bug): look-alike letters and combining marks do not hide a contr
   }
 });
 
-test('integration AC5 (bug): a direct write of a controlled name spelled with a Cyrillic letter is refused', async (t) => {
+test('integration AC5 (fixed d63e89a): a direct write of a controlled name spelled with a Cyrillic letter is refused', async (t) => {
   const f = await fixture(t);
   await f.store.upsertVisit({ id: 'visit', medications: [{ ...bup, name: 'Mоrphine 10 mg/mL' }] }, { source: 'ui', reviewer: VET, requestId: 'edge-cyrillic' })
     .then(() => assert.fail('saved a scheduled drug with no prescriber approval, DEA check or log row'), (error) => assert.match(error.message, /needs prescriber-only approval/));
 });
 
-test('unit AC5 (bug): a controlled name written straight against its strength is still scheduled', () => {
+test('unit AC5 (fixed d63e89a): a controlled name written straight against its strength is still scheduled', () => {
   for (const name of ['Ketamine100mg/mL', 'Buprenorphine0.3mg/mL', 'Methadone10mg']) assert.ok(defaultScheduleOf({ name }), name);
 });
 
-test('unit AC5 (bug): codeine fails closed to its most restrictive schedule instead of being unscheduled', () => {
+test('unit AC5 (fixed d63e89a): codeine fails closed to its most restrictive schedule instead of being unscheduled', () => {
   // 21 CFR 1308.12(b)(1)(i) lists codeine itself in C-II; only limited preparations are C-III or C-V.
   assert.equal(defaultScheduleOf({ name: 'Codeine phosphate 15 mg' }), 'II');
 });
 
-test('unit AC5 (bug): common veterinary brands of listed generics are scheduled', () => {
+test('unit AC5 (fixed d63e89a): common veterinary brands of listed generics are scheduled', () => {
   // Zorbium (buprenorphine transdermal, cats), Tussigon (hydrocodone and homatropine, dogs), Somnasol (pentobarbital and phenytoin).
   assert.equal(defaultScheduleOf({ name: 'Zorbium' }), 'III');
   assert.equal(defaultScheduleOf({ name: 'Tussigon' }), 'II');
@@ -234,4 +234,28 @@ test('integration AC5: names hidden by format characters or fullwidth letters no
   assert.equal(await f.gate.approve('s1', id, VET), true);
   assert.equal((await f.meds())[0].name, 'Buprenorphine 0.3 mg/mL');
   assert.equal(f.logRows()[0].drug_name, 'Buprenorphine 0.3 mg/mL');
+});
+
+// --- Re-test 2 after d63e89a (round 5) ---
+
+test('unit: the Latin-script rule accepts ordinary names with diacritics, symbols and punctuation', () => {
+  const schema = z.object(visitFields);
+  for (const name of ['Vetmedin®', 'Amoxicillin/Clavulanate', 'Rimadyl (carprofen)', 'Clavamox™', 'Metacam® 1.5 mg/mL', 'Kéflex',
+    'Sulfadiméthoxine', 'Œstradiol', 'Lactated Ringer’s', 'Enrofloxacin “Baytril”', 'Omeprazole – 20 mg', 'Prednisolone ½ tab', 'Vitamin B₁₂']) {
+    assert.equal(schema.safeParse({ medications: [{ ...carprofen, name }] }).success, true, name);
+    assert.equal(defaultScheduleOf({ name }), null, name);
+  }
+});
+
+test('unit (bug): a dose written with the micro sign (µg) is not refused as a non-Latin name', () => {
+  // U+00B5 MICRO SIGN becomes Greek mu (U+03BC) under NFKC, so "µg" now counts as a non-Latin letter.
+  const schema = z.object(visitFields);
+  assert.equal(schema.safeParse({ medications: [{ ...carprofen, name: 'Dexmedetomidine 0.5 µg/kg' }] }).success, true);
+  assert.equal(defaultScheduleOf({ name: 'Dexmedetomidine 0.5 µg/kg' }), null, 'dexmedetomidine is not controlled');
+});
+
+test('integration (bug): an unscheduled entry whose name has a microgram strength (µg) can be saved', async (t) => {
+  const f = await fixture(t);
+  await f.store.upsertVisit({ id: 'visit', medications: [{ ...carprofen, name: 'Dexmedetomidine 0.5 µg/kg' }] }, { source: 'ui', reviewer: VET, requestId: 'edge-micro' });
+  assert.equal((await f.meds()).length, 1);
 });
