@@ -1,0 +1,7 @@
+ℹ fail 2
+✖ failing tests:
+✖ integration: the preflight and the save agree for every move/stay, food/companion and withdrawal combination (58.769916ms)
+ℹ pass 12
+✖ re-test 3 #52 integration: moving a visit with a companion extra-label record to another companion animal succeeds (8.585208ms)
+ℹ tests 15
+ℹ todo 1
