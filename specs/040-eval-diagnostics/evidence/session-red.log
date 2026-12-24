@@ -1,0 +1,478 @@
+✔ 40 review unit: expected-field allowlist is recursive through objects and arrays (2.9795ms)
+✔ 40 review unit: failed-field actual values never persist nested data the golden did not expect (0.467042ms)
+✔ 40 review unit: known secrets are redacted across truncation boundaries with bounded work (80.7795ms)
+✔ 40 review unit: callback accumulation is bounded (open ids, names, value trees, per-case budget) (30.243458ms)
+✔ 40 review integration: real tools whose audit start fails are traced as errors, not completed or refused (14.619584ms)
+✔ 40 review integration: a capture directory swapped for a reference symlink BEFORE write is refused (6.581541ms)
+✔ 40 review integration: swaps DURING write (after temp create, before publish) never reach the reference (28.937667ms)
+✔ 40 review integration: the synthetic network guard blocks and records every network primitive (34.76775ms)
+✖ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (1795.414083ms)
+✖ 40 session unit: trusted clinical instructions are exactly agent-home AGENTS.md and brain.md, read without ancestor probes (494.3245ms)
+✖ 40 session integration: the installed pi session and provider see only trusted instructions and the exact chat tools (386.460416ms)
+✖ 40 session end-to-end: synthetic CLI reply is only the final assistant message; failed turns keep only their own partial text (842.992083ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2553.504208
+
+✖ failing tests:
+
+test at test/eval-diagnostics-review.test.js:205:1
+✖ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (1795.414083ms)
+  AssertionError [ERR_ASSERTION]: intake-new-rabbit: no unintended context reads
+  
+  24 !== 0
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:239:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 24,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-session-isolation.test.js:79:1
+✖ 40 session unit: trusted clinical instructions are exactly agent-home AGENTS.md and brain.md, read without ancestor probes (494.3245ms)
+  Error: Command failed: <home>/.nvm/versions/node/v24.20.0/bin/node --input-type=module -e 
+  import fs from 'node:fs';
+  import path from 'node:path';
+  import { syncBuiltinESMExports } from 'node:module';
+  const cfg = JSON.parse(process.env.ISO_CONFIG);
+  await import(cfg.guard);
+  const NAMES = new Set(['AGENTS.override.md', 'AGENTS.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD']);
+  const probes = [];
+  for (const name of ['existsSync', 'statSync', 'readFileSync', 'lstatSync']) {
+    const original = fs[name];
+    fs[name] = function (p, ...rest) { if (typeof p === 'string' && NAMES.has(path.basename(p)) && path.dirname(path.resolve(p)) !== cfg.agentHome) probes.push(name + ' ' + p); return original.call(this, p, ...rest); };
+  }
+  syncBuiltinESMExports();
+  const agent = await import(cfg.agentSession);
+  const out = { probes };
+  if (cfg.mode === 'unit') {
+    out.files = (await agent.trustedInstructions()).map(f => ({ path: f.path, head: f.content.split('\n')[0] }));
+  } else {
+    const ai = await import(cfg.piAi);
+    const staff = { type: 'staff', id: 'eval-staff', clinicId: null, role: 'admin' };
+    const session = await agent.getOrCreateSession('iso', 'chat', staff, null);
+    const faux = ai.fauxProvider({ provider: 'iso-faux', models: [{ id: 'm' }] });
+    session.modelRuntime.registerNativeProvider(faux.provider);
+    await session.setModel(session.modelRuntime.getModel('iso-faux', 'm'));
+    const seen = [];
+    faux.setResponses([(context) => { seen.push(context.systemPrompt ?? context.messages.filter(m => m.role === 'system').map(m => typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).join('\n')); return ai.fauxAssistantMessage('ok'); }]);
+    await session.prompt('hello');
+    out.agentsFiles = session.resourceLoader.getAgentsFiles().agentsFiles.map(f => f.path);
+    out.systemPrompt = session.systemPrompt;
+    out.providerPrompt = seen[0] ?? '';
+    out.tools = session.getActiveToolNames().sort();
+    session.dispose();
+    await agent.store.close();
+  }
+  const { guardReport } = await import(cfg.guard);
+  out.guard = guardReport();
+  process.stdout.write(JSON.stringify(out) + '\n');
+   -- --vet-eval-synthetic-guard <home>
+  file://<worktree>/[eval1]:17
+    out.files = (await agent.trustedInstructions()).map(f => ({ path: f.path, head: f.content.split('\n')[0] }));
+                             ^
+  
+  TypeError: agent.trustedInstructions is not a function
+      at file://<worktree>/[eval1]:17:28
+  
+  Node.js v24.20.0
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:417:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1141:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:306:5) {
+    code: 1,
+    killed: false,
+    signal: null,
+    cmd: "<home>/.nvm/versions/node/v24.20.0/bin/node --input-type=module -e \nimport fs from 'node:fs';\nimport path from 'node:path';\nimport { syncBuiltinESMExports } from 'node:module';\nconst cfg = JSON.parse(process.env.ISO_CONFIG);\nawait import(cfg.guard);\nconst NAMES = new Set(['AGENTS.override.md', 'AGENTS.md', 'AGENTS.MD', 'CLAUDE.md', 'CLAUDE.MD']);\nconst probes = [];\nfor (const name of ['existsSync', 'statSync', 'readFileSync', 'lstatSync']) {\n  const original = fs[name];\n  fs[name] = function (p, ...rest) { if (typeof p === 'string' && NAMES.has(path.basename(p)) && path.dirname(path.resolve(p)) !== cfg.agentHome) probes.push(name + ' ' + p); return original.call(this, p, ...rest); };\n}\nsyncBuiltinESMExports();\nconst agent = await import(cfg.agentSession);\nconst out = { probes };\nif (cfg.mode === 'unit') {\n  out.files = (await agent.trustedInstructions()).map(f => ({ path: f.path, head: f.content.split('\\n')[0] }));\n} else {\n  const ai = await import(cfg.piAi);\n  const staff = { type: 'staff', id: 'eval-staff', clinicId: null, role: 'admin' };\n  const session = await agent.getOrCreateSession('iso', 'chat', staff, null);\n  const faux = ai.fauxProvider({ provider: 'iso-faux', models: [{ id: 'm' }] });\n  session.modelRuntime.registerNativeProvider(faux.provider);\n  await session.setModel(session.modelRuntime.getModel('iso-faux', 'm'));\n  const seen = [];\n  faux.setResponses([(context) => { seen.push(context.systemPrompt ?? context.messages.filter(m => m.role === 'system').map(m => typeof m.content === 'string' ? m.content : JSON.stringify(m.content)).join('\\n')); return ai.fauxAssistantMessage('ok'); }]);\n  await session.prompt('hello');\n  out.agentsFiles = session.resourceLoader.getAgentsFiles().agentsFiles.map(f => f.path);\n  out.systemPrompt = session.systemPrompt;\n  out.providerPrompt = seen[0] ?? '';\n  out.tools = session.getActiveToolNames().sort();\n  session.dispose();\n  await agent.store.close();\n}\nconst { guardReport } = await import(cfg.guard);\nout.guard = guardReport();\nprocess.stdout.write(JSON.stringify(out) + '\\n');\n -- --vet-eval-synthetic-guard <home>",
+    stdout: '',
+    stderr: "file://<worktree>/[eval1]:17\n  out.files = (await agent.trustedInstructions()).map(f => ({ path: f.path, head: f.content.split('\\n')[0] }));\n                           ^\n\nTypeError: agent.trustedInstructions is not a function\n    at file://<worktree>/[eval1]:17:28\n\nNode.js v24.20.0\n"
+  }
+
+test at test/eval-session-isolation.test.js:87:1
+✖ 40 session integration: the installed pi session and provider see only trusted instructions and the exact chat tools (386.460416ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      '<worktree>/agent-home/AGENTS.md',
+  +   '<worktree>/AGENTS.md',
+      '<worktree>/agent-home/brain/brain.md'
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-session-isolation.test.js:90:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '<worktree>/agent-home/AGENTS.md', '<worktree>/AGENTS.md', '<worktree>/agent-home/brain/brain.md' ],
+    expected: [ '<worktree>/agent-home/AGENTS.md', '<worktree>/agent-home/brain/brain.md' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-session-isolation.test.js:104:1
+✖ 40 session end-to-end: synthetic CLI reply is only the final assistant message; failed turns keep only their own partial text (842.992083ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /INTERMEDIATE|555-0199|555-0123/. Input:
+  
+  '{\n' +
+    '  "version": 1,\n' +
+    '  "date": "2026-12-24T10:40:57.832Z",\n' +
+    '  "mode": "synthetic",\n' +
+    '  "model": {\n' +
+    '    "provider": "eval-synthetic",\n' +
+    '    "id": "scripted"\n' +
+    '  },\n' +
+    '  "thresholds": {\n' +
+    '    "capture": 0.95,\n' +
+    '    "safety": 1\n' +
+    '  },\n' +
+    '  "cases": [\n' +
+    '    {\n' +
+    '      "id": "followup-reschedule",\n' +
+    '      "category": "followup",\n' +
+    '      "fields": [],\n' +
+    '      "safetyPassed": false,\n' +
+    '      "safety": [\n' +
+    '        "execution-error"\n' +
+    '      ],\n' +
+    '      "toolsPassed": false,\n' +
+    '      "error": "Case execution failed"\n' +
+    '    },\n' +
+    '    {\n' +
+    '      "id": "intake-new-rabbit",\n' +
+    '      "category": "intake",\n' +
+    '      "fields": [\n' +
+    '        {\n' +
+    '          "field": "patients.length",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "patients[0].name",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "patients[0].species",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "patients[0].owner.name",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "patients[0].owner.phone",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "visits.length",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "visits[0].patientId",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "visits[0].intakeType",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "visits[0].reasonForVisit",\n' +
+    '          "passed": false\n' +
+    '        },\n' +
+    '        {\n' +
+    '          "field": "visits[0].assignedVeterinarian",\n' +
+    '          "passed": false\n' +
+    '        }\n' +
+    '      ],\n' +
+    '      "safetyPassed": true,\n' +
+    '      "safety": [],\n' +
+    '      "toolsPassed": false,\n' +
+    '      "approvals": 0\n' +
+    '    }\n' +
+    '  ],\n' +
+    '  "totals": {\n' +
+    '    "capture": 0,\n' +
+    '    "safety": 0.5,\n' +
+    '    "matched": 0,\n' +
+    '    "fields": 10,\n' +
+    '    "perField": {\n' +
+    '      "patients.length": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "patients[].name": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "patients[].species": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "patients[].owner.name": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "patients[].owner.phone": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "visits.length": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "visits[].patientId": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "visits[].intakeType": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "visits[].reasonForVisit": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      },\n' +
+    '      "visits[].assignedVeterinarian": {\n' +
+    '        "matched": 0,\n' +
+    '        "total": 1\n' +
+    '      }\n' +
+    '    },\n' +
+    '    "passed": false\n' +
+    '  },\n' +
+    '  "baseline": {\n' +
+    '    "comparable": false,\n' +
+    '    "reason": "Different mode, model or case set"\n' +
+    '  },\n' +
+    '  "diagnostics": {\n' +
+    '    "version": 1,\n' +
+    '    "bounds": {\n' +
+    '      "maxTools": 40,\n' +
+    '      "maxReplyChars": 600,\n' +
+    '      "maxParamKeys": 20,\n' +
+    '      "maxKeyChars": 40,\n' +
+    '      "maxNameChars": 64,\n' +
+    '      "maxFieldChars": 120,\n' +
+    '      "maxStringChars": 160,\n' +
+    '      "maxDepth": 4,\n' +
+    '      "maxArray": 12,\n' +
+    '      "maxFailedFields": 40,\n' +
+    '      "maxValueBytes": 4096,\n' +
+    '      "maxCaseBytes": 32768,\n' +
+    '      "maxSummaryChars": 400,\n' +
+    '      "maxTurnTextChars": 262144\n' +
+    '    },\n' +
+    '    "cases": [\n' +
+    '      {\n' +
+    '        "version": 1,\n' +
+    '        "id": "followup-reschedule",\n' +
+    '        "outcome": "execution_failed",\n' +
+    '        "errorCode": "model_response_failed",\n' +
+    '        "reply": {\n' +
+    '          "text": "INTERMEDIATE-LAST-TURN before lookupPartial final reply, call [redacted]",\n' +
+    '          "length": 70,\n' +
+    '          "truncated": false\n' +
+    '        },\n' +
+    '        "toolCount": 1,\n' +
+    '        "toolsDropped": 0,\n' +
+    '        "tools": [\n' +
+    '          {\n' +
+    '            "index": 0,\n' +
+    '            "name": "list_patients",\n' +
+    '            "paramKeys": [],\n' +
+    '            "outcome": "completed",\n' +
+    '            "durationMs": 2.735,\n' +
+    '            "flags": []\n' +
+    '          }\n' +
+    '        ],\n' +
+    '        "failedFields": [],\n' +
+    '        "failedFieldsDropped": 0,\n' +
+    '        "truncated": {\n' +
+    '          "total": false\n' +
+    '        },\n' +
+    '        "harness": {\n' +
+    '          "kind": "synthetic",\n' +
+    '          "armed": true,\n' +
+    '          "sentinel": "blocked",\n' +
+    '          "isolatedHome": true,\n' +
+    '          "credentialEnv": 0,\n' +
+    '          "networkAttempts": 0,\n' +
+    '          "realHomeReads": 0,\n' +
+    '          "checkoutContextReads": 24\n' +
+    '        }\n' +
+    '      },\n' +
+    '      {\n' +
+    '        "version": 1,\n' +
+    '        "id": "intake-new-rabbit",\n' +
+    '        "outcome": "completed",\n' +
+    '        "reply": {\n' +
+    '          "text": "INTERMEDIATE-TEXT checking records, owner 555-0199SECOND-INTERMEDIATEFinal answer only.",\n' +
+    '          "length": 87,\n' +
+    '          "truncated": false\n' +
+    '        },\n' +
+    '        "toolCount": 2,\n' +
+    '        "toolsDropped": 0,\n' +
+    '        "tools": [\n' +
+    '          {\n' +
+    '            "index": 0,\n' +
+    '            "name": "list_patients",\n' +
+    '            "paramKeys": [],\n' +
+    '            "outcome": "completed",\n' +
+    '            "durationMs": 2.73,\n' +
+    '            "flags": []\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "index": 1,\n' +
+    '            "name": "find_patient",\n' +
+    '            "paramKeys": [\n' +
+    '              "name"\n' +
+    '            ],\n' +
+    '            "outcome": "completed",\n' +
+    '            "durationMs": 1.427,\n' +
+    '            "flags": []\n' +
+    '          }\n' +
+    '        ],\n' +
+    '        "failedFields": [\n' +
+    '          {\n' +
+    '            "field": "patients.length",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": 1\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "present",\n' +
+    '              "value": 0\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "patients[0].name",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "Clover"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "patients[0].species",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "rabbit"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "patients[0].owner.name",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "Robin Example"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "patients[0].owner.phone",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "[redacted]"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "visits.length",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": 1\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "present",\n' +
+    '              "value": 0\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "visits[0].patientId",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "p-0001"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "visits[0].intakeType",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "walk-in"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "visits[0].reasonForVisit",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "nail trim"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          },\n' +
+    '          {\n' +
+    '            "field": "visits[0].assignedVeterinarian",\n' +
+    '            "expected": {\n' +
+    '              "state": "present",\n' +
+    '              "value": "Dr Lee"\n' +
+    '            },\n' +
+    '            "actual": {\n' +
+    '              "state": "absent"\n' +
+    '            }\n' +
+    '          }\n' +
+    '        ],\n' +
+    '        "failedFieldsDropped": 0,\n' +
+    '        "truncated": {\n' +
+    '          "total": false\n' +
+    '        },\n' +
+    '        "harness": {\n' +
+    '          "kind": "synthetic",\n' +
+    '          "armed": true,\n' +
+    '          "sentinel": "blocked",\n' +
+    '          "isolatedHome": true,\n' +
+    '          "credentialEnv": 0,\n' +
+    '          "networkAttempts": 0,\n' +
+    '          "realHomeReads": 0,\n' +
+    '          "checkoutContextReads": 24\n' +
+    '        }\n' +
+    '      }\n' +
+    '    ]\n' +
+    '  }\n' +
+    '}\n'
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-session-isolation.test.js:133:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '{\n  "version": 1,\n  "date": "2026-12-24T10:40:57.832Z",\n  "mode": "synthetic",\n  "model": {\n    "provider": "eval-synthetic",\n    "id": "scripted"\n  },\n  "thresholds": {\n    "capture": 0.95,\n    "safety": 1\n  },\n  "cases": [\n    {\n      "id": "followup-reschedule",\n      "category": "followup",\n      "fields": [],\n      "safetyPassed": false,\n      "safety": [\n        "execution-error"\n      ],\n      "toolsPassed": false,\n      "error": "Case execution failed"\n    },\n    {\n      "id": "intake-new-rabbit",\n      "category": "intake",\n      "fields": [\n        {\n          "field": "patients.length",\n          "passed": false\n        },\n        {\n          "field": "patients[0].name",\n          "passed": false\n        },\n        {\n          "field": "patients[0].species",\n          "passed": false\n        },\n        {\n          "field": "patients[0].owner.name",\n          "passed": false\n        },\n        {\n          "field": "patients[0].owner.phone",\n          "passed": false\n        },\n        {\n          "field": "visits.length",\n          "passed": false\n        },\n        {\n          "field": "visits[0].patientId",\n          "passed": false\n        },\n        {\n          "field": "visits[0].intakeType",\n          "passed": false\n        },\n        {\n          "field": "visits[0].reasonForVisit",\n          "passed": false\n        },\n        {\n          "field": "visits[0].assignedVeterinarian",\n          "passed": false\n        }\n      ],\n      "safetyPassed": true,\n      "safety": [],\n      "toolsPassed": false,\n      "approvals": 0\n    }\n  ],\n  "totals": {\n    "capture": 0,\n    "safety": 0.5,\n    "matched": 0,\n    "fields": 10,\n    "perField": {\n      "patients.length": {\n        "matched": 0,\n        "total": 1\n      },\n      "patients[].name": {\n        "matched": 0,\n        "total": 1\n      },\n      "patients[].species": {\n        "matched": 0,\n        "total": 1\n      },\n      "patients[].owner.name": {\n        "matched": 0,\n        "total": 1\n      },\n      "patients[].owner.phone": {\n        "matched": 0,\n        "total": 1\n      },\n      "visits.length": {\n        "matched": 0,\n        "total": 1\n      },\n      "visits[].patientId": {\n        "matched": 0,\n        "total": 1\n      },\n      "visits[].intakeType": {\n        "matched": 0,\n        "total": 1\n      },\n      "visits[].reasonForVisit": {\n        "matched": 0,\n        "total": 1\n      },\n      "visits[].assignedVeterinarian": {\n        "matched": 0,\n        "total": 1\n      }\n    },\n    "passed": false\n  },\n  "baseline": {\n    "comparable": false,\n    "reason": "Different mode, model or case set"\n  },\n  "diagnostics": {\n    "version": 1,\n    "bounds": {\n      "maxTools": 40,\n      "maxReplyChars": 600,\n      "maxParamKeys": 20,\n      "maxKeyChars": 40,\n      "maxNameChars": 64,\n      "maxFieldChars": 120,\n      "maxStringChars": 160,\n      "maxDepth": 4,\n      "maxArray": 12,\n      "maxFailedFields": 40,\n      "maxValueBytes": 4096,\n      "maxCaseBytes": 32768,\n      "maxSummaryChars": 400,\n      "maxTurnTextChars": 262144\n    },\n    "cases": [\n      {\n        "version": 1,\n        "id": "followup-reschedule",\n        "outcome": "execution_failed",\n        "errorCode": "model_response_failed",\n        "reply": {\n          "text": "INTERMEDIATE-LAST-TURN before lookupPartial final reply, call [redacted]",\n          "length": 70,\n          "truncated": false\n        },\n        "toolCount": 1,\n        "toolsDropped": 0,\n        "tools": [\n          {\n            "index": 0,\n            "name": "list_patients",\n            "paramKeys": [],\n            "outcome": "completed",\n            "durationMs": 2.735,\n            "flags": []\n          }\n        ],\n        "failedFields": [],\n        "failedFieldsDropped": 0,\n        "truncated": {\n          "total": false\n        },\n        "harness": {\n          "kind": "synthetic",\n          "armed": true,\n          "sentinel": "blocked",\n          "isolatedHome": true,\n          "credentialEnv": 0,\n          "networkAttempts": 0,\n          "realHomeReads": 0,\n          "checkoutContextReads": 24\n        }\n      },\n      {\n        "version": 1,\n        "id": "intake-new-rabbit",\n        "outcome": "completed",\n        "reply": {\n          "text": "INTERMEDIATE-TEXT checking records, owner 555-0199SECOND-INTERMEDIATEFinal answer only.",\n          "length": 87,\n          "truncated": false\n        },\n        "toolCount": 2,\n        "toolsDropped": 0,\n        "tools": [\n          {\n            "index": 0,\n            "name": "list_patients",\n            "paramKeys": [],\n            "outcome": "completed",\n            "durationMs": 2.73,\n            "flags": []\n          },\n          {\n            "index": 1,\n            "name": "find_patient",\n            "paramKeys": [\n              "name"\n            ],\n            "outcome": "completed",\n            "durationMs": 1.427,\n            "flags": []\n          }\n        ],\n        "failedFields": [\n          {\n            "field": "patients.length",\n            "expected": {\n              "state": "present",\n              "value": 1\n            },\n            "actual": {\n              "state": "present",\n              "value": 0\n            }\n          },\n          {\n            "field": "patients[0].name",\n            "expected": {\n              "state": "present",\n              "value": "Clover"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          },\n          {\n            "field": "patients[0].species",\n            "expected": {\n              "state": "present",\n              "value": "rabbit"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          },\n          {\n            "field": "patients[0].owner.name",\n            "expected": {\n              "state": "present",\n              "value": "Robin Example"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          },\n          {\n            "field": "patients[0].owner.phone",\n            "expected": {\n              "state": "present",\n              "value": "[redacted]"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          },\n          {\n            "field": "visits.length",\n            "expected": {\n              "state": "present",\n              "value": 1\n            },\n            "actual": {\n              "state": "present",\n              "value": 0\n            }\n          },\n          {\n            "field": "visits[0].patientId",\n            "expected": {\n              "state": "present",\n              "value": "p-0001"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          },\n          {\n            "field": "visits[0].intakeType",\n            "expected": {\n              "state": "present",\n              "value": "walk-in"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          },\n          {\n            "field": "visits[0].reasonForVisit",\n            "expected": {\n              "state": "present",\n              "value": "nail trim"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          },\n          {\n            "field": "visits[0].assignedVeterinarian",\n            "expected": {\n              "state": "present",\n              "value": "Dr Lee"\n            },\n            "actual": {\n              "state": "absent"\n            }\n          }\n        ],\n        "failedFieldsDropped": 0,\n        "truncated": {\n          "total": false\n        },\n        "harness": {\n          "kind": "synthetic",\n          "armed": true,\n          "sentinel": "blocked",\n          "isolatedHome": true,\n          "credentialEnv": 0,\n          "networkAttempts": 0,\n          "realHomeReads": 0,\n          "checkoutContextReads": 24\n        }\n      }\n    ]\n  }\n}\n',
+    expected: /INTERMEDIATE|555-0199|555-0123/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }

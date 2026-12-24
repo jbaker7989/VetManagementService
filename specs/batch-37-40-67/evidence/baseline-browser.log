@@ -1,0 +1,496 @@
+npm notice run vet-agent-build@1.0.0 test:browser
+npm notice run node --test test/browser/*.browser.test.js
+✖ Ask Rx browser: controlled option remains visible with badge and blocked prescription (0.585083ms)
+✖ Ask Rx browser: card injection is literal text, questions come first and options cap at five (0.101ms)
+✖ Ask Rx browser: corrections await approval and prescriptions require confirmed fields (0.080416ms)
+✖ Ask Rx browser: loading, timeout, model/log failures, unverifiable, off and no-option have distinct visible states (0.069375ms)
+✖ Ask Rx browser: stale catalog banner appears on recommendation card (0.07ms)
+✖ Ask Rx browser: blocked catalog disables button and explains why (0.06325ms)
+✖ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (0.625458ms)
+✖ Chromium unauthorized staff have no History entry and direct history denial is audited (0.29675ms)
+✖ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (0.265917ms)
+✖ Catalog flags browser: panel, clinic toggle, prescription badge and acknowledgement (0.58575ms)
+✖ Catalog flags browser: removed name-only drug remains possible and can be acknowledged (0.809ms)
+✖ Chromium approval card shows escaped bill line items, office charge and calculated total (0.787625ms)
+✖ Chromium loads same-origin clinic data and protects it from another local origin (0.108541ms)
+✖ Chromium lets staff manually retry a failed integration approval (0.07375ms)
+✖ Chromium recovers an expired review session discovered by poll (0.081417ms)
+✖ Chromium recovers an expired review session discovered by decision (0.061334ms)
+✖ Chromium leaves generic denials alone and recovers after a failed renewal (0.070833ms)
+✖ a completed decision invalidates an older pending-list response (0.062667ms)
+✖ a late upload preview cannot restore an expired session or expose confirmation (0.06575ms)
+✖ a rejected replacement session backs off without an immediate renewal loop (0.084667ms)
+✖ Chromium shows every patient across advertised API pages instead of the first 100 (0.115917ms)
+✖ Chromium loads more than 100 real clinic patients through the paged API (0.09175ms)
+✖ prescriber card: other staff cannot approve but can reject (1.083167ms)
+✖ prescriber card: unlinked cannot approve but can reject (0.175792ms)
+✖ prescriber card: multiple prescribers cannot approve but can reject (0.128209ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 0
+ℹ fail 25
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 795.052
+
+✖ failing tests:
+
+test at test/browser/ask-rx.browser.test.js:53:1
+✖ Ask Rx browser: controlled option remains visible with badge and blocked prescription (0.585083ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:54:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/ask-rx.browser.test.js:76:1
+✖ Ask Rx browser: card injection is literal text, questions come first and options cap at five (0.101ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:77:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/ask-rx.browser.test.js:98:1
+✖ Ask Rx browser: corrections await approval and prescriptions require confirmed fields (0.080416ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:99:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/ask-rx.browser.test.js:131:1
+✖ Ask Rx browser: loading, timeout, model/log failures, unverifiable, off and no-option have distinct visible states (0.069375ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:132:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/ask-rx.browser.test.js:160:1
+✖ Ask Rx browser: stale catalog banner appears on recommendation card (0.07ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:161:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/ask-rx.browser.test.js:178:1
+✖ Ask Rx browser: blocked catalog disables button and explains why (0.06325ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/ask-rx.browser.test.js:179:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/audit-history.browser.test.js:50:1
+✖ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (0.625458ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at fixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/audit-history.browser.test.js:19:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/audit-history.browser.test.js:51:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/audit-history.browser.test.js:104:1
+✖ Chromium unauthorized staff have no History entry and direct history denial is audited (0.29675ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at fixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/audit-history.browser.test.js:19:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/audit-history.browser.test.js:105:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/audit-history.browser.test.js:121:1
+✖ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (0.265917ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at fixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/audit-history.browser.test.js:19:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/audit-history.browser.test.js:122:25)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/catalog-flags.browser.test.js:46:1
+✖ Catalog flags browser: panel, clinic toggle, prescription badge and acknowledgement (0.58575ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/catalog-flags.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/catalog-flags.browser.test.js:47:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/catalog-flags.browser.test.js:69:1
+✖ Catalog flags browser: removed name-only drug remains possible and can be acknowledged (0.809ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/catalog-flags.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/catalog-flags.browser.test.js:79:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:15:1
+✖ Chromium approval card shows escaped bill line items, office charge and calculated total (0.787625ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:53:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:58:1
+✖ Chromium loads same-origin clinic data and protects it from another local origin (0.108541ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:60:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:123:1
+✖ Chromium lets staff manually retry a failed integration approval (0.07375ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:153:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:157:3
+✖ Chromium recovers an expired review session discovered by poll (0.081417ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:218:24)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:157:3
+✖ Chromium recovers an expired review session discovered by decision (0.061334ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:218:24)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:222:1
+✖ Chromium leaves generic denials alone and recovers after a failed renewal (0.070833ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:263:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:266:1
+✖ a completed decision invalidates an older pending-list response (0.062667ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:306:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:309:1
+✖ a late upload preview cannot restore an expired session or expose confirmation (0.06575ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:352:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:355:1
+✖ a rejected replacement session backs off without an immediate renewal loop (0.084667ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:379:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:383:1
+✖ Chromium shows every patient across advertised API pages instead of the first 100 (0.115917ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at runReviewFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:89:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:407:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/network.browser.test.js:412:1
+✖ Chromium loads more than 100 real clinic patients through the paged API (0.09175ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to the path of a Chromium or Chrome executable
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/network.browser.test.js:414:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/prescriber-approval.browser.test.js:31:77
+✖ prescriber card: other staff cannot approve but can reject (1.083167ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/prescriber-approval.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/prescriber-approval.browser.test.js:34:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/prescriber-approval.browser.test.js:31:77
+✖ prescriber card: unlinked cannot approve but can reject (0.175792ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/prescriber-approval.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/prescriber-approval.browser.test.js:34:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/browser/prescriber-approval.browser.test.js:31:77
+✖ prescriber card: multiple prescribers cannot approve but can reject (0.128209ms)
+  AssertionError [ERR_ASSERTION]: Set QA_CHROME to Chromium or Chrome
+      at browserFixture (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/prescriber-approval.browser.test.js:13:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-37-40-67/test/browser/prescriber-approval.browser.test.js:34:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

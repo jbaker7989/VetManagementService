@@ -1,0 +1,38 @@
+npm notice run vet-agent-build@1.0.0 test:docker
+npm notice run node --test --test-concurrency=1 --test-timeout=300000 test/docker/*.docker.test.js
+▶ DEVOPS-001 Docker acceptance
+  ✔ Story 1: runs as non-root (1139.24575ms)
+  ✔ Story 1: excludes development and secret files (220.341208ms)
+  ✔ Story 2: declares persistent data volume (67.121833ms)
+  ✔ Story 2: preserves data across down and up, then removes it with down -v (13140.503417ms)
+  ✔ Story 2: dev override enables watch mode and source bind mount (90.29275ms)
+  ✔ Story 3: starts healthy and serves health endpoint (6689.509791ms)
+  ✖ Story 3: SIGTERM exits cleanly (915074.671041ms)
+  ✔ Story 3: SIGINT exits cleanly (5790.725459ms)
+Story 8 measured image size: 602.9 MB (650 MB budget).
+  ✔ Story 7: runtime key is present but absent from image metadata and layers (7191.045375ms)
+  ✔ Story 8: image fits the 650 MB budget and has expected launch config (35.285791ms)
+  ✔ Story 8: reuses npm ci layer after only public file changes (963.799125ms)
+  ✔ Story 10: app logs go to Docker and it creates no .log files (6196.033541ms)
+  ✔ SEC-002: read-only clinic storage keeps the app live but unavailable for traffic (702.419292ms)
+  ✔ SEC-002: local HTTPS proxy exposes only the proxy and preserves browser, machine, and probe access (13528.901792ms)
+  ✔ PR26: bind-mounted clinic storage fixture is writable by the image's node user only through the shared group (493.189958ms)
+  ✔ SEC-002: readiness detects malformed persisted rows and recovers after volume repair (1472.298375ms)
+✖ DEVOPS-001 Docker acceptance (983321.614458ms)
+✔ Story 4/5/6: actionlint accepts the GitHub Actions workflows (312.162833ms)
+✔ Story 6/9: deploy Compose requires image inputs and resolves locked-down runtime settings (188.114208ms)
+✔ Story 6: deployed Compose project starts, serves health, and records the old image tag (14140.623625ms)
+ℹ tests 19
+ℹ suites 1
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 999813.375916
+
+✖ failing tests:
+
+test at test/docker/docker.docker.test.js:225:3
+✖ Story 3: SIGTERM exits cleanly (915074.671041ms)
+  'test timed out after 300000ms'

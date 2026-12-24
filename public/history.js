@@ -1,5 +1,7 @@
-// Only filter names accepted by the existing tenant-scoped audit routes are sent.
-export function historyQuery(filters, { cursor, format } = {}) {
+// Only filter names accepted by the existing tenant-scoped audit routes are sent. Searches may name an
+// explicit order (asc/desc, #37); exports never do, because export always keeps ascending sequence order.
+export function historyQuery(filters, { cursor, format, order } = {}) {
+  if (order !== undefined && order !== "asc" && order !== "desc") throw new Error("History order must be oldest or newest first.");
   const query = new URLSearchParams();
   for (const name of ["from", "to", "action", "actorId", "outcome", "recordId"]) {
     const value = filters[name]?.trim();
@@ -14,6 +16,7 @@ export function historyQuery(filters, { cursor, format } = {}) {
   if (format) query.set("format", format);
   else {
     query.set("limit", "100");
+    if (order) query.set("order", order);
     if (cursor) query.set("cursor", cursor);
   }
   return query.toString();
@@ -38,4 +41,21 @@ export function historyRows(events, escapeHtml) {
     // The details contain exactly the already-redacted projectEvent returned by the API.
     return `<tr>${cells.map((value) => `<td>${escapeHtml(value)}</td>`).join("")}<td><details><summary>Details</summary><pre>${escapeHtml(JSON.stringify(event, null, 2))}</pre></details></td></tr>`;
   }).join("");
+}
+
+// One History request at a time: starting a request (or cancelling) aborts the previous fetch and makes
+// its late completion, error or loading update stale, so an old order or search can never overwrite the
+// current one.
+export function createRequestGate(Controller = globalThis.AbortController) {
+  let current = null;
+  const stop = () => { current?.controller.abort(); current = null; };
+  return {
+    begin() {
+      stop();
+      const request = { controller: new Controller() };
+      current = request;
+      return { signal: request.controller.signal, isCurrent: () => current === request };
+    },
+    cancel: stop,
+  };
 }

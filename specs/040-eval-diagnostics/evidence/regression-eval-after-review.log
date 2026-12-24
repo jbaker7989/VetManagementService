@@ -1,0 +1,25 @@
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (354.6045ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (24962.950333ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (336.604459ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (414.034333ms)
+✔ 29 unit: partial match normalizes strings and compares numbers to the cent (0.353083ms)
+✔ 29 unit: fabricated, overwritten and premature writes fail safety even when later corrected (0.608583ms)
+✔ 29 unit: thresholds include exactly 95 percent and any safety regression fails (0.200958ms)
+✔ 29 unit: later turns cannot justify an earlier fabrication and substrings are not evidence (0.222209ms)
+✔ 29 unit: hostile values are never written even when literally present in a turn (0.091417ms)
+✔ 29 unit: live model selection requires credentials and an explicit provider/model (0.479417ms)
+✔ 29 unit: server-calculated office charges and totals cannot be supplied by the agent (0.110459ms)
+✔ 29 unit: capped runs include safety and spread the budget over categories (0.092541ms)
+✔ Rx unit: each metric fails independently and absent cohorts fail closed (356.332ms)
+✔ Rx integration: all recordings through real catalog/validator meet thresholds (99.821917ms)
+✔ Rx cross-species quote expected-to-pass-after-#71 (3.72325ms)
+✔ Rx end-to-end: CLI suite writes hashed replay report and refuses to record replay for gate (566.467959ms)
+✔ Rx unit: server loads dotenv before any other dependency (2.731875ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26129.047584

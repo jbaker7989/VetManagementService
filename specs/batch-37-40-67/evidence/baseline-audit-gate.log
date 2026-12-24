@@ -1,0 +1,17 @@
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+| GHSA-22jm-h49p-29qw | @modelcontextprotocol/sdk | Existing production advisory; pending non-breaking dependency fixes (#67). | repository owner | 2026-12-22 | 2027-02-20 | https://github.com/jbaker7989/VetManagementService/issues/67 |
+| GHSA-46jr-4wx8-v453 | @modelcontextprotocol/sdk | Existing production advisory; pending non-breaking dependency fixes (#67). | repository owner | 2026-12-22 | 2027-02-20 | https://github.com/jbaker7989/VetManagementService/issues/67 |
+| GHSA-f897-62hf-6gxq | @modelcontextprotocol/sdk | Existing production advisory; pending non-breaking dependency fixes (#67). | repository owner | 2026-12-22 | 2027-02-20 | https://github.com/jbaker7989/VetManagementService/issues/67 |
+| GHSA-6qxp-vccf-f47h | @modelcontextprotocol/sdk | Existing production advisory; pending non-breaking dependency fixes (#67). | repository owner | 2026-12-22 | 2027-02-20 | https://github.com/jbaker7989/VetManagementService/issues/67 |
+| GHSA-27r3-jxmh-p828 | body-parser | Existing production advisory; pending non-breaking dependency fixes (#67). | repository owner | 2026-12-22 | 2027-02-20 | https://github.com/jbaker7989/VetManagementService/issues/67 |
+| GHSA-qw65-cvwx-89v3 | fast-uri | Existing production advisory; pending non-breaking dependency fixes (#67). | repository owner | 2026-12-22 | 2027-02-20 | https://github.com/jbaker7989/VetManagementService/issues/67 |
+| GHSA-58mr-gqgx-xq4g | fast-uri | Existing production advisory; pending non-breaking dependency fixes (#67). | repository owner | 2026-12-22 | 2027-02-20 | https://github.com/jbaker7989/VetManagementService/issues/67 |
+

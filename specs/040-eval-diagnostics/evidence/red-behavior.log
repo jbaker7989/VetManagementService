@@ -1,0 +1,262 @@
+✖ 40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for failing cases (70.71925ms)
+✖ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (61.658958ms)
+✖ 40 end-to-end: reference, symlink and invalid record options are refused before any case runs (59.7035ms)
+✖ 40 end-to-end: parallel default --record runs write distinct capture directories under eval/captures (64.58375ms)
+✖ 40 integration: replay through the real worker returns a bounded redacted trace of actual tool outcomes (663.854417ms)
+✖ 40 integration: failing and refused replay steps record expected/actual and refusal without leaking values (357.394417ms)
+✖ 40 integration: partial worker failure keeps safe diagnostics for steps that ran; cases never share traces (347.641084ms)
+✖ 40 integration: default captures are separate run directories, sanitized, replay-compatible and never clobbered (1.598208ms)
+✖ 40 integration: reference directories require explicit overwrite, including aliases and nested paths (2.116792ms)
+✖ 40 integration: interrupted overwrite and no-clobber writes leave existing bytes intact and clean temp files (1.297084ms)
+✖ 40 integration: symlinked capture directories, ancestors and target files are refused (1.393833ms)
+✖ 40 unit: collector records versioned trace with actual outcome, safe code and monotonic injected duration (0.3475ms)
+✖ 40 unit: missing end, missing start, duplicate ids, cancellation and non-finite clocks stay safe (0.070084ms)
+✖ 40 unit: bounds apply while accumulating tools, keys, names and reply (0.068083ms)
+✖ 40 unit: safe serializer handles cycles, depth, width, non-JSON types and throwing getters (0.0895ms)
+✖ 40 unit: redaction removes contacts, secrets, nested sensitive keys and env secrets before persistence (0.071125ms)
+✖ 40 unit: scorer details and failed-field diagnostics distinguish absent, null, false, zero and empty (4.191375ms)
+✖ 40 unit: console summary is bounded and redacted (0.065458ms)
+✖ 40 unit: capture identifiers reject traversal, absolute, separators and oversize values (0.180084ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 0
+ℹ fail 19
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1451.491583
+
+✖ failing tests:
+
+test at test/eval-diagnostics-e2e.test.js:52:1
+✖ 40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for failing cases (70.71925ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /trace: .*upsert_patient:approved/. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-e2e.test.js:59:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /trace: .*upsert_patient:approved/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-e2e.test.js:94:1
+✖ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (61.658958ms)
+  Error: ENOENT: no such file or directory, scandir '<tmp>'
+      at async readdir (node:internal/fs/promises:1661:18)
+      at async hashes (file://<worktree>/test/eval-diagnostics-e2e.test.js:50:73)
+      at async TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-e2e.test.js:101:19)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'scandir',
+    path: '<tmp>'
+  }
+
+test at test/eval-diagnostics-e2e.test.js:129:1
+✖ 40 end-to-end: reference, symlink and invalid record options are refused before any case runs (59.7035ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /reference_requires_overwrite/. Input:
+  
+  'Eval configuration failed; check case files, options, model and environment configuration.\n'
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-e2e.test.js:144:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Eval configuration failed; check case files, options, model and environment configuration.\n',
+    expected: /reference_requires_overwrite/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-e2e.test.js:155:1
+✖ 40 end-to-end: parallel default --record runs write distinct capture directories under eval/captures (64.58375ms)
+  AssertionError [ERR_ASSERTION]: each run prints its capture directory
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-e2e.test.js:160:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-integration.test.js:21:1
+✖ 40 integration: replay through the real worker returns a bounded redacted trace of actual tool outcomes (663.854417ms)
+  TypeError: Cannot read properties of undefined (reading 'version')
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-integration.test.js:24:21)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/eval-diagnostics-integration.test.js:38:1
+✖ 40 integration: failing and refused replay steps record expected/actual and refusal without leaking values (357.394417ms)
+  TypeError: Cannot read properties of undefined (reading 'tools')
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-integration.test.js:51:25)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-integration.test.js:60:1
+✖ 40 integration: partial worker failure keeps safe diagnostics for steps that ran; cases never share traces (347.641084ms)
+  TypeError: Cannot read properties of undefined (reading 'outcome')
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-integration.test.js:71:34)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-integration.test.js:94:1
+✖ 40 integration: default captures are separate run directories, sanitized, replay-compatible and never clobbered (1.598208ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/capture.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-integration.test.js:96:23)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-integration.test.js:124:1
+✖ 40 integration: reference directories require explicit overwrite, including aliases and nested paths (2.116792ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/capture.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-integration.test.js:130:26)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-integration.test.js:141:1
+✖ 40 integration: interrupted overwrite and no-clobber writes leave existing bytes intact and clean temp files (1.297084ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/capture.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-integration.test.js:145:24)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-integration.test.js:160:1
+✖ 40 integration: symlinked capture directories, ancestors and target files are refused (1.393833ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/capture.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-integration.test.js:165:24)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-unit.test.js:19:1
+✖ 40 unit: collector records versioned trace with actual outcome, safe code and monotonic injected duration (0.3475ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/diagnostics.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:20:111)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/eval-diagnostics-unit.test.js:47:1
+✖ 40 unit: missing end, missing start, duplicate ids, cancellation and non-finite clocks stay safe (0.070084ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/diagnostics.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:48:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/eval-diagnostics-unit.test.js:74:1
+✖ 40 unit: bounds apply while accumulating tools, keys, names and reply (0.068083ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/diagnostics.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:75:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-unit.test.js:104:1
+✖ 40 unit: safe serializer handles cycles, depth, width, non-JSON types and throwing getters (0.0895ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/diagnostics.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:107:17)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-unit.test.js:127:1
+✖ 40 unit: redaction removes contacts, secrets, nested sensitive keys and env secrets before persistence (0.071125ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/redact.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:128:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-unit.test.js:144:1
+✖ 40 unit: scorer details and failed-field diagnostics distinguish absent, null, false, zero and empty (4.191375ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(details.length === score.fields.length && details.every((d, i) => d.field === score.fields[i].field))
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:149:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-unit.test.js:174:1
+✖ 40 unit: console summary is bounded and redacted (0.065458ms)
+  Error: not implemented
+      at todo (file://<worktree>/lib/eval/diagnostics.js:2:28)
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:175:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-unit.test.js:184:1
+✖ 40 unit: capture identifiers reject traversal, absolute, separators and oversize values (0.180084ms)
+  AssertionError [ERR_ASSERTION]: ../x
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:186:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: Error: not implemented
+        at todo (file://<worktree>/lib/eval/capture.js:2:28)
+        at file://<worktree>/test/eval-diagnostics-unit.test.js:186:25
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-unit.test.js:186:12)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19)
+        at Test.run (node:internal/test_runner/test:1462:12),
+    operator: 'throws',
+    diff: 'simple'
+  }

@@ -1,0 +1,52 @@
+# drift probe: baseline lock vs freshly installed patched node_modules
+✖ 67 integration AC1: the installed production tree is exactly the committed lock (npm ci reproducibility) (9.549125ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 408.657083
+
+✖ failing tests:
+
+test at test/dependency-compatibility.test.js:75:1
+✖ 67 integration AC1: the installed production tree is exactly the committed lock (npm ci reproducibility) (9.549125ms)
+  AssertionError [ERR_ASSERTION]: run npm ci: node_modules diverges from package-lock.json
+  + actual - expected
+  
+  + [
+  +   'node_modules/@earendil-works/pi-agent-core installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@earendil-works/pi-ai installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@earendil-works/pi-codemode installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@earendil-works/pi-coding-agent installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@earendil-works/pi-mcp installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@earendil-works/pi-schema installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@earendil-works/pi-telemetry installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@earendil-works/pi-tui installed 1.11.0, locked 1.10.0',
+  +   'node_modules/@hono/node-server installed 2.1.13, locked 2.1.1',
+  +   'node_modules/@isaacs/nonrecursive-glob-match installed 1.1.10, locked 1.1.9',
+  +   'node_modules/@modelcontextprotocol/sdk installed 1.32.3, locked 1.30.0',
+  +   'node_modules/body-parser installed 2.4.0, locked 2.3.0',
+  +   'node_modules/fast-uri installed 3.1.9, locked 3.1.6',
+  +   'node_modules/hono installed 4.13.28, locked 4.13.5',
+  +   'node_modules/ip-address installed 10.7.8, locked 10.7.0',
+  +   'node_modules/jwa installed 2.0.2, locked 2.0.1',
+  +   'node_modules/minimatch installed 11.0.13, locked 11.0.9'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/compatible-patches-67/test/dependency-compatibility.test.js:87:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'node_modules/@earendil-works/pi-agent-core installed 1.11.0, locked 1.10.0', 'node_modules/@earendil-works/pi-ai installed 1.11.0, locked 1.10.0', 'node_modules/@earendil-works/pi-codemode installed 1.11.0, locked 1.10.0', 'node_modules/@earendil-works/pi-coding-agent installed 1.11.0, locked 1.10.0', 'node_modules/@earendil-works/pi-mcp installed 1.11.0, locked 1.10.0', 'node_modules/@earendil-works/pi-schema installed 1.11.0, locked 1.10.0', 'node_modules/@earendil-works/pi-telemetry installed 1.11.0, locked 1.10.0', 'node_modules/@earendil-works/pi-tui installed 1.11.0, locked 1.10.0', 'node_modules/@hono/node-server installed 2.1.13, locked 2.1.1', 'node_modules/@isaacs/nonrecursive-glob-match installed 1.1.10, locked 1.1.9', 'node_modules/@modelcontextprotocol/sdk installed 1.32.3, locked 1.30.0', 'node_modules/body-parser installed 2.4.0, locked 2.3.0', 'node_modules/fast-uri installed 3.1.9, locked 3.1.6', 'node_modules/hono installed 4.13.28, locked 4.13.5', 'node_modules/ip-address installed 10.7.8, locked 10.7.0', 'node_modules/jwa installed 2.0.2, locked 2.0.1', 'node_modules/minimatch installed 11.0.13, locked 11.0.9' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit 1

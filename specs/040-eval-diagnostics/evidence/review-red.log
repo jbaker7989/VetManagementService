@@ -1,0 +1,231 @@
+✖ 40 review unit: expected-field allowlist is recursive through objects and arrays (1.938583ms)
+✖ 40 review unit: failed-field actual values never persist nested data the golden did not expect (0.445458ms)
+✖ 40 review unit: known secrets are redacted across truncation boundaries with bounded work (0.2675ms)
+✖ 40 review unit: callback accumulation is bounded (open ids, names, value trees, per-case budget) (1.873833ms)
+✖ 40 review integration: real tools whose audit start fails are traced as errors, not completed or refused (11.381334ms)
+✖ 40 review integration: a capture directory swapped for a reference symlink BEFORE write is refused (3.499167ms)
+✖ 40 review integration: swaps DURING write (after temp create, before publish) never reach the reference (33.699708ms)
+✖ 40 review integration: the synthetic network guard blocks and records every network primitive (25.827166ms)
+✖ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (795.03575ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1500.628667
+
+✖ failing tests:
+
+test at test/eval-diagnostics-review.test.js:26:1
+✖ 40 review unit: expected-field allowlist is recursive through objects and arrays (1.938583ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /UNEXPECTED/. Input:
+  
+  '{"version":1,"outcome":"completed","reply":null,"toolCount":1,"toolsDropped":0,"tools":[{"index":0,"name":"upsert_patient","paramKeys":["medications","other","owner","species"],"params":{"medications":{"state":"present","value":[{"name":"Expected","unrelatedNested":"UNEXPECTED-NESTED-VALUE"},{"deeper":{"x":"UNEXPECTED-DEEPER"},"name":"Second"}]},"owner":{"state":"present","value":{"name":"Robin","nickname":"[redacted]"}},"species":{"state":"present","value":{"injected":"UNEXPECTED-SHAPE"}}},"outcome":"refused","code":"not_proposed","durationMs":0.998,"flags":[]}],"failedFields":[],"failedFieldsDropped":0,"truncated":{"total":false}}'
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:36:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '{"version":1,"outcome":"completed","reply":null,"toolCount":1,"toolsDropped":0,"tools":[{"index":0,"name":"upsert_patient","paramKeys":["medications","other","owner","species"],"params":{"medications":{"state":"present","value":[{"name":"Expected","unrelatedNested":"UNEXPECTED-NESTED-VALUE"},{"deeper":{"x":"UNEXPECTED-DEEPER"},"name":"Second"}]},"owner":{"state":"present","value":{"name":"Robin","nickname":"[redacted]"}},"species":{"state":"present","value":{"injected":"UNEXPECTED-SHAPE"}}},"outcome":"refused","code":"not_proposed","durationMs":0.998,"flags":[]}],"failedFields":[],"failedFieldsDropped":0,"truncated":{"total":false}}',
+    expected: /UNEXPECTED/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-review.test.js:45:1
+✖ 40 review unit: failed-field actual values never persist nested data the golden did not expect (0.445458ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /UNEXPECTED/. Input:
+  
+  '{"fields":[{"field":"patients[0].name","expected":{"state":"present","value":"Clover"},"actual":{"state":"present","value":{"nested":"UNEXPECTED-ACTUAL"}}},{"field":"patients[0].tags.length","expected":{"state":"present","value":1},"actual":{"state":"present","value":{"length":1,"x":"UNEXPECTED-TAGS"}}},{"field":"patients[0].tags[0]","expected":{"state":"present","value":"a"},"actual":{"state":"absent"}}],"dropped":0}'
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:50:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '{"fields":[{"field":"patients[0].name","expected":{"state":"present","value":"Clover"},"actual":{"state":"present","value":{"nested":"UNEXPECTED-ACTUAL"}}},{"field":"patients[0].tags.length","expected":{"state":"present","value":1},"actual":{"state":"present","value":{"length":1,"x":"UNEXPECTED-TAGS"}}},{"field":"patients[0].tags[0]","expected":{"state":"present","value":"a"},"actual":{"state":"absent"}}],"dropped":0}',
+    expected: /UNEXPECTED/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-review.test.js:55:1
+✖ 40 review unit: known secrets are redacted across truncation boundaries with bounded work (0.2675ms)
+  AssertionError [ERR_ASSERTION]: no prefix of a long known secret
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:60:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-review.test.js:82:1
+✖ 40 review unit: callback accumulation is bounded (open ids, names, value trees, per-case budget) (1.873833ms)
+  TypeError: collector.stats is not a function
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:87:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-diagnostics-review.test.js:108:1
+✖ 40 review integration: real tools whose audit start fails are traced as errors, not completed or refused (11.381334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      [
+        'list_patients',
+  +     'completed',
+  +     undefined
+  -     'error',
+  -     'audit_unavailable'
+      ],
+      [
+        'upsert_patient',
+  +     'refused',
+  +     'not_proposed'
+  -     'error',
+  -     'audit_unavailable'
+      ]
+    ]
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:133:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'list_patients', 'completed', undefined ], [ 'upsert_patient', 'refused', 'not_proposed' ] ],
+    expected: [ [ 'list_patients', 'error', 'audit_unavailable' ], [ 'upsert_patient', 'error', 'audit_unavailable' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-review.test.js:151:1
+✖ 40 review integration: a capture directory swapped for a reference symlink BEFORE write is refused (3.499167ms)
+  AssertionError [ERR_ASSERTION]: overwrite=false
+      at async TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:156:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: CaptureError: Eval capture refused: exists
+        at refuseUnsafeTarget (file://<worktree>/lib/eval/capture.js:158:25)
+        at async writeCapture (file://<worktree>/lib/eval/capture.js:128:3)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:156:5)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/eval-diagnostics-review.test.js:162:1
+✖ 40 review integration: swaps DURING write (after temp create, before publish) never reach the reference (33.699708ms)
+  Error: ENOENT: no such file or directory, scandir '<tmp>'
+      at async readdir (node:internal/fs/promises:1661:18)
+      at async TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:179:21)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'scandir',
+    path: '<tmp>'
+  }
+
+test at test/eval-diagnostics-review.test.js:184:1
+✖ 40 review integration: the synthetic network guard blocks and records every network primitive (25.827166ms)
+  Error: Command failed: <home>/.nvm/versions/node/v24.20.0/bin/node --input-type=module -e 
+      process.env.VET_EVAL_SYNTHETIC = '1';
+      const guard = await import("file://<worktree>/lib/eval/syntheticGuard.js");
+      guard.armSyntheticGuard({ realHome: '/nonexistent-home-for-test' });
+      const net = await import('node:net'); const http = await import('node:http'); const https = await import('node:https'); const dns = await import('node:dns'); const tls = await import('node:tls');
+      const tries = [() => fetch('https://example.invalid/'), () => http.request('http://example.invalid/'), () => https.get('https://example.invalid/'),
+        () => net.connect(80, 'example.invalid'), () => tls.connect(443, 'example.invalid'), () => dns.lookup('example.invalid', () => {}), () => new net.Socket().connect(80, 'example.invalid')];
+      const results = [];
+      for (const attempt of tries) { try { await attempt(); results.push('allowed'); } catch { results.push('blocked'); } }
+      console.log(JSON.stringify({ results, report: guard.guardReport() }));
+  node:internal/modules/esm/resolve:272
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+  
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/eval/syntheticGuard.js' imported from <worktree>/[eval1]
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://<worktree>/lib/eval/syntheticGuard.js'
+  }
+  
+  Node.js v24.20.0
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:417:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1141:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:306:5) {
+    code: 1,
+    killed: false,
+    signal: null,
+    cmd: `<home>/.nvm/versions/node/v24.20.0/bin/node --input-type=module -e \n    process.env.VET_EVAL_SYNTHETIC = '1';\n    const guard = await import("file://<worktree>/lib/eval/syntheticGuard.js");\n    guard.armSyntheticGuard({ realHome: '/nonexistent-home-for-test' });\n    const net = await import('node:net'); const http = await import('node:http'); const https = await import('node:https'); const dns = await import('node:dns'); const tls = await import('node:tls');\n    const tries = [() => fetch('https://example.invalid/'), () => http.request('http://example.invalid/'), () => https.get('https://example.invalid/'),\n      () => net.connect(80, 'example.invalid'), () => tls.connect(443, 'example.invalid'), () => dns.lookup('example.invalid', () => {}), () => new net.Socket().connect(80, 'example.invalid')];\n    const results = [];\n    for (const attempt of tries) { try { await attempt(); results.push('allowed'); } catch { results.push('blocked'); } }\n    console.log(JSON.stringify({ results, report: guard.guardReport() }));`,
+    stdout: '',
+    stderr: "node:internal/modules/esm/resolve:272\n    throw new ERR_MODULE_NOT_FOUND(\n          ^\n\nError [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/eval/syntheticGuard.js' imported from <worktree>/[eval1]\n    at finalizeResolution (node:internal/modules/esm/resolve:272:11)\n    at moduleResolve (node:internal/modules/esm/resolve:879:10)\n    at defaultResolve (node:internal/modules/esm/resolve:1006:11)\n    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)\n    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)\n    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)\n    at #resolve (node:internal/modules/esm/loader:687:17)\n    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)\n    at node:internal/modules/esm/loader:636:32\n    at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {\n  code: 'ERR_MODULE_NOT_FOUND',\n  url: 'file://<worktree>/lib/eval/syntheticGuard.js'\n}\n\nNode.js v24.20.0\n"
+  }
+
+test at test/eval-diagnostics-review.test.js:205:1
+✖ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (795.03575ms)
+  AssertionError [ERR_ASSERTION]: intake-new-rabbit
+  + actual - expected
+  
+  + undefined
+  - {
+  -   armed: true,
+  -   credentialEnv: 0,
+  -   isolatedHome: true,
+  -   kind: 'synthetic',
+  -   networkAttempts: 0,
+  -   realHomeReads: 0,
+  -   sentinel: 'blocked'
+  - }
+  
+      at TestContext.<anonymous> (file://<worktree>/test/eval-diagnostics-review.test.js:229:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { kind: 'synthetic', armed: true, sentinel: 'blocked', isolatedHome: true, credentialEnv: 0, networkAttempts: 0, realHomeReads: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

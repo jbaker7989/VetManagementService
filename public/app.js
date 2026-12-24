@@ -1,5 +1,5 @@
 import { collectPages, withOffset } from "./paging.js";
-import { historyQuery, historyRows } from "./history.js";
+import { createRequestGate, historyQuery, historyRows } from "./history.js";
 
 const chatScroll = document.getElementById("chatScroll");
 const composer = document.getElementById("composer");
@@ -875,11 +875,23 @@ const historyBody = document.getElementById("historyRows");
 const historyStatus = document.getElementById("historyStatus");
 const historyMore = document.getElementById("historyMore");
 const historyExports = document.getElementById("historyExports");
+const historyOrderButton = document.getElementById("historyOrder");
+const historyOrderText = document.getElementById("historyOrderText");
+const historyRequests = createRequestGate();
 let historyCursor = null;
 let historySearch = {};
 let historyEvents = [];
 let historyGeneration = 0;
+let historyOrder = "desc"; // History opens newest first; the API default (asc) is never relied on.
 let historyOpener;
+
+// The toggle is pressed when the panel shows oldest first.
+function setHistoryOrder(order) {
+  historyOrder = order;
+  historyOrderButton.setAttribute("aria-pressed", String(order === "asc"));
+  historyOrderText.textContent = order === "asc" ? "Oldest first" : "Newest first";
+}
+const orderLabel = () => (historyOrder === "asc" ? "oldest first" : "newest first");
 
 function addHistoryButton(parent, recordId, label, accessibleLabel) {
   if (!capabilities.auditRead) return;
@@ -892,6 +904,7 @@ function addHistoryButton(parent, recordId, label, accessibleLabel) {
     historyOpener = button;
     historyFilters.reset();
     historyFilters.elements.recordId.value = recordId;
+    setHistoryOrder("desc");
     historyPanel.hidden = false;
     historyExports.hidden = !capabilities.auditExport;
     document.getElementById("historyTitle").focus();
@@ -905,6 +918,7 @@ async function historyFailure(res) {
   return describeFailure(res); // Includes the existing unavailable and export-refusal messages.
 }
 
+// A new search, filter or order always restarts paging from the first page of a new snapshot.
 function startHistorySearch() {
   historyGeneration++;
   historySearch = Object.fromEntries(new FormData(historyFilters));
@@ -915,32 +929,40 @@ function startHistorySearch() {
 }
 
 async function loadHistory() {
-  const generation = historyGeneration;
+  // Starting a request cancels any earlier one; a stale completion, error or finally changes nothing.
+  const request = historyRequests.begin();
+  const order = historyOrder;
   historyMore.disabled = true;
   historyMore.hidden = !historyCursor;
   historyStatus.textContent = "Loading history…";
   try {
-    const query = historyQuery(historySearch, { cursor: historyCursor });
-    const res = await fetch(`/api/audit/history?${query}`, { headers: { "X-Requested-With": "vet-agent" } });
+    const query = historyQuery(historySearch, { cursor: historyCursor, order });
+    const res = await fetch(`/api/audit/history?${query}`, { headers: { "X-Requested-With": "vet-agent" }, signal: request.signal });
+    if (!request.isCurrent()) return;
     if (!res.ok) throw new Error(await historyFailure(res));
     const page = await res.json();
-    if (generation !== historyGeneration) return;
+    if (!request.isCurrent()) return;
     historyEvents.push(...page.items);
     historyBody.innerHTML = historyRows(historyEvents, escapeHtml);
     historyCursor = page.page.nextCursor;
     historyMore.hidden = !historyCursor;
-    historyStatus.textContent = historyEvents.length ? `${historyEvents.length} events shown · oldest first` : historyCursor ? "No matching events yet. Load more to continue searching." : "No matching events.";
+    historyStatus.textContent = historyEvents.length ? `${historyEvents.length} events shown · ${orderLabel()}` : historyCursor ? "No matching events yet. Load more to continue searching." : "No matching events.";
   } catch (error) {
-    if (generation === historyGeneration) historyStatus.textContent = error.message;
+    if (request.isCurrent()) historyStatus.textContent = error.message;
   } finally {
-    if (generation === historyGeneration) historyMore.disabled = false;
+    if (request.isCurrent()) historyMore.disabled = false;
   }
 }
 
 historyFilters.addEventListener("submit", (event) => { event.preventDefault(); startHistorySearch(); });
 historyMore.addEventListener("click", loadHistory);
+historyOrderButton.addEventListener("click", () => {
+  setHistoryOrder(historyOrder === "asc" ? "desc" : "asc");
+  startHistorySearch();
+});
 document.getElementById("closeHistory").addEventListener("click", () => {
   historyPanel.hidden = true;
+  historyRequests.cancel();
   historyGeneration++;
   historyEvents = [];
   historyBody.innerHTML = "";

@@ -1,0 +1,11 @@
+✔ 40 session unit: trusted clinical instructions are exactly agent-home AGENTS.md and brain.md, read without ancestor probes (335.787417ms)
+✔ 40 session integration: the installed pi session and provider see only trusted instructions and the exact chat tools (353.417625ms)
+✔ 40 session end-to-end: synthetic CLI reply is only the final assistant message; failed turns keep only their own partial text (794.460625ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1541.898417

@@ -1,0 +1,110 @@
+✔ NH-037 end-to-end: spawned server pages newest-first across chunk boundaries, refuses opposite-order cursors and keeps export ascending (3172.210208ms)
+✔ NH-037 integration: the real SQLite datastore answers bounded descending reads at or below an inclusive sequence (124.823666ms)
+2026-12-24T11:10:53.762Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T11:10:53.763Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.063Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.162Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.189Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.286Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.304Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.325Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.557Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.600Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.607Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.616Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ NH-037 integration: descending HTTP pages cross chunk and scan-budget boundaries with sparse filters and identical timestamps, with no duplicates or gaps (1917.3725ms)
+2026-12-24T11:10:55.672Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T11:10:55.673Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.684Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.687Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.691Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.695Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.704Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.713Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:55.721Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ NH-037 integration: the read's own self-audit and concurrent appends stay outside the descending snapshot (91.17025ms)
+2026-12-24T11:10:55.915Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T11:10:55.920Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+2026-12-24T11:10:56.143Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T11:10:56.144Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"south","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.147Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.149Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.152Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.156Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.161Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"south","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.165Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.182Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.185Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.187Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.190Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.193Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.196Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.199Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.202Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"south","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ NH-037 integration: cursors from the other order, other filters, legacy descending use and another clinic are refused; invalid order is a recorded refusal (487.211667ms)
+2026-12-24T11:10:56.256Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T11:10:56.257Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.264Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.267Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.280Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.282Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-24T11:10:56.291Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+✔ NH-037 integration: export keeps ascending sequence order and refuses an order parameter (120.766125ms)
+✔ NH-037 unit: order is asc by default, accepts only asc/desc, and export does not accept an order (1.876625ms)
+✔ NH-037 unit: new cursors bind direction, clinic and filters; legacy v1 cursors resume ascending only (1.789583ms)
+✔ NH-037 unit: descending cursor integer edges are safe and positions stay inside the frozen watermark (0.344167ms)
+✔ NH-037 unit: descending scans traverse strictly below the last position inside the watermark with no duplicates or omissions (0.783792ms)
+✔ NH-037 unit: sparse descending filters report scan progress across chunks and the scan budget, without empty-page loops (0.520417ms)
+✔ NH-037 unit: descending scans handle empty history, exhaustion at the page limit, foreign clinics and invalid datastore order (1.396625ms)
+✔ NH-037 unit: History queries send an explicit order for searches only and the request gate ignores stale completions (0.403958ms)
+✔ 67 integration AC2/AC4: packages loaded by express, the MCP SDK and pi resolve to fixed versions (3.117125ms)
+✔ 67 integration AC1: the installed production tree is exactly the committed lock (npm ci reproducibility) (19.7785ms)
+✔ 67 integration AC4: the installed MCP SDK serves, lists and invokes tools against the real store (180.05425ms)
+✔ 67 integration AC4: the SDK zod bridge and the agent's session tools still build with the installed pi/SDK/zod (22.089375ms)
+✔ 67 integration AC4: the installed pi session runtime runs a tool call and reply offline, without network or credential reads (2964.525209ms)
+✔ 67 e2e AC2: npm's view of the installed production tree contains no compatibly fixable affected version (1917.003291ms)
+✔ 67 e2e AC4: the spawned stdio MCP server lists tools and answers list_patients with redacted data (876.043584ms)
+✔ 67 e2e AC4: raw stdout of the spawned MCP server is only JSON-RPC frames and it exits on stdin close (274.555458ms)
+✔ 67 e2e AC3/AC4: the spawned HTTP server is ready, reads, refuses bad JSON bodies, then exits cleanly (635.604333ms)
+✔ 67 unit: advisory range matching is exact at boundaries, prereleases and nested copies (2.22525ms)
+✔ 67 unit AC1/AC2: the locked production graph resolves no version affected by a compatibly fixable advisory (2.38425ms)
+✔ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.369666ms)
+✔ 40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for failing cases (6719.919417ms)
+✔ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (8975.420666ms)
+✔ 40 end-to-end: reference, symlink and invalid record options are refused before any case runs (795.678166ms)
+✔ 40 end-to-end: parallel default --record runs write distinct capture directories under eval/captures (2019.299792ms)
+✔ 40 integration: replay through the real worker returns a bounded redacted trace of actual tool outcomes (2600.073667ms)
+✔ 40 integration: failing and refused replay steps record expected/actual and refusal without leaking values (2851.564708ms)
+✔ 40 integration: partial worker failure keeps safe diagnostics for steps that ran; cases never share traces (2723.134208ms)
+✔ 40 integration: default captures are separate run directories, sanitized, replay-compatible and never clobbered (750.446084ms)
+✔ 40 integration: reference directories require explicit overwrite, including aliases and nested paths (14.732792ms)
+✔ 40 integration: interrupted overwrite and no-clobber writes leave existing bytes intact and clean temp files (21.287542ms)
+✔ 40 integration: symlinked capture directories, ancestors and target files are refused (14.486542ms)
+✔ 40 review unit: expected-field allowlist is recursive through objects and arrays (3.875375ms)
+✔ 40 review unit: failed-field actual values never persist nested data the golden did not expect (0.509959ms)
+✔ 40 review unit: known secrets are redacted across truncation boundaries with bounded work (1192.068875ms)
+✔ 40 review unit: callback accumulation is bounded (open ids, names, value trees, per-case budget) (726.609375ms)
+✔ 40 review integration: real tools whose audit start fails are traced as errors, not completed or refused (68.791833ms)
+✔ 40 review integration: a capture directory swapped for a reference symlink BEFORE write is refused (96.717667ms)
+✔ 40 review integration: swaps DURING write (after temp create, before publish) never reach the reference (507.755709ms)
+✔ 40 review integration: the synthetic network guard blocks and records every network primitive (272.492125ms)
+✔ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (4353.875416ms)
+✔ 40 unit: collector records versioned trace with actual outcome, safe code and monotonic injected duration (3.948209ms)
+✔ 40 unit: missing end, missing start, duplicate ids, cancellation and non-finite clocks stay safe (51.008542ms)
+✔ 40 unit: bounds apply while accumulating tools, keys, names and reply (271.265166ms)
+✔ 40 unit: safe serializer handles cycles, depth, width, non-JSON types and throwing getters (7.777042ms)
+✔ 40 unit: redaction removes contacts, secrets, nested sensitive keys and env secrets before persistence (0.370125ms)
+✔ 40 unit: scorer details and failed-field diagnostics distinguish absent, null, false, zero and empty (7.303416ms)
+✔ 40 unit: console summary is bounded and redacted (1.137041ms)
+✔ 40 unit: capture identifiers reject traversal, absolute, separators and oversize values (0.826542ms)
+✔ 40 session unit: trusted clinical instructions are exactly agent-home AGENTS.md and brain.md, read without ancestor probes (2564.798666ms)
+✔ 40 session integration: the installed pi session and provider see only trusted instructions and the exact chat tools (2998.373291ms)
+✔ 40 session end-to-end: synthetic CLI reply is only the final assistant message; failed turns keep only their own partial text (3295.202791ms)
+ℹ tests 56
+ℹ suites 0
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18740.649208

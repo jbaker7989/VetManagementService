@@ -1,0 +1,36 @@
+✔ 40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for failing cases (1478.793542ms)
+✔ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (4329.531625ms)
+✔ 40 end-to-end: reference, symlink and invalid record options are refused before any case runs (572.804291ms)
+✔ 40 end-to-end: parallel default --record runs write distinct capture directories under eval/captures (1281.629583ms)
+✔ 40 integration: replay through the real worker returns a bounded redacted trace of actual tool outcomes (596.596959ms)
+✔ 40 integration: failing and refused replay steps record expected/actual and refusal without leaking values (404.493125ms)
+✔ 40 integration: partial worker failure keeps safe diagnostics for steps that ran; cases never share traces (761.008041ms)
+✔ 40 integration: default captures are separate run directories, sanitized, replay-compatible and never clobbered (404.8965ms)
+✔ 40 integration: reference directories require explicit overwrite, including aliases and nested paths (8.393583ms)
+✔ 40 integration: interrupted overwrite and no-clobber writes leave existing bytes intact and clean temp files (13.231083ms)
+✔ 40 integration: symlinked capture directories, ancestors and target files are refused (5.470083ms)
+✔ 40 review unit: expected-field allowlist is recursive through objects and arrays (3.028667ms)
+✔ 40 review unit: failed-field actual values never persist nested data the golden did not expect (0.470625ms)
+✔ 40 review unit: known secrets are redacted across truncation boundaries with bounded work (80.388208ms)
+✔ 40 review unit: callback accumulation is bounded (open ids, names, value trees, per-case budget) (31.841625ms)
+✔ 40 review integration: real tools whose audit start fails are traced as errors, not completed or refused (15.091625ms)
+✔ 40 review integration: a capture directory swapped for a reference symlink BEFORE write is refused (7.356125ms)
+✔ 40 review integration: swaps DURING write (after temp create, before publish) never reach the reference (40.660667ms)
+✔ 40 review integration: the synthetic network guard blocks and records every network primitive (34.284666ms)
+✔ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (1775.507417ms)
+✔ 40 unit: collector records versioned trace with actual outcome, safe code and monotonic injected duration (3.231708ms)
+✔ 40 unit: missing end, missing start, duplicate ids, cancellation and non-finite clocks stay safe (0.664709ms)
+✔ 40 unit: bounds apply while accumulating tools, keys, names and reply (12.041166ms)
+✔ 40 unit: safe serializer handles cycles, depth, width, non-JSON types and throwing getters (1.729709ms)
+✔ 40 unit: redaction removes contacts, secrets, nested sensitive keys and env secrets before persistence (0.22125ms)
+✔ 40 unit: scorer details and failed-field diagnostics distinguish absent, null, false, zero and empty (0.911583ms)
+✔ 40 unit: console summary is bounded and redacted (0.353875ms)
+✔ 40 unit: capture identifiers reject traversal, absolute, separators and oversize values (0.222125ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7733.513208

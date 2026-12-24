@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { once } from 'node:events';
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -28,14 +28,25 @@ async function mcp(t, temp, env={}) {
   const client=new Client({name:'approval-test',version:'1'});await client.connect(transport);
   t.after(()=>client.close());return {client,stderr:()=>stderr};
 }
-async function httpFixture(t, {timeoutMs=1000, permissions=['propose']}={}) {
+// Minimal fetch-shaped client over node:http without keep-alive. Unlike fetch (undici), it does not schedule
+// work on the global setTimeout, so it keeps working while a test mocks timers.
+function nodeFetch(url,{method='GET',headers={},body}={}) {
+  return new Promise((resolve,reject)=>{
+    const req=httpRequest(url,{method,headers:{...headers,Connection:'close'},agent:false},res=>{
+      const chunks=[];res.on('data',c=>chunks.push(c));res.on('error',reject);
+      res.on('end',()=>{const text=Buffer.concat(chunks).toString('utf8');resolve({status:res.statusCode,text:async()=>text,json:async()=>JSON.parse(text)});});
+    });
+    req.on('error',reject);req.end(body);
+  });
+}
+async function httpFixture(t, {timeoutMs=1000, permissions=['propose'], send=fetch}={}) {
   const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',owner:{name:'Owner'}}],visits:[{id:'v',patientId:'p',status:'checked-in',assignedVeterinarian:'Dr. Priya Nair'}]});
   const gate=createApprovalGate({store:temp.store,timeoutMs});const sessions=createSessionRegistry({idleMs:60000});
   const server=createApp({dataStore:temp.store,approvals:gate,sessions,env:{HOST:'127.0.0.1',VET_API_CLIENTS:clients(permissions)}}).listen(0,'127.0.0.1');await once(server,'listening');
   t.after(async()=>{await gate.cancelAll();server.closeAllConnections();await new Promise(r=>server.close(r));await temp.close();});
   const url=`http://127.0.0.1:${server.address().port}`;
-  const machine=(route,body,credential=token)=>fetch(url+route,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${credential}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
-  const browser=(route,body)=>fetch(url+route,{method:body?'POST':'GET',headers:{Origin:url,'X-Requested-With':'vet-agent','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const machine=(route,body,credential=token)=>send(url+route,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${credential}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const browser=(route,body)=>send(url+route,{method:body?'POST':'GET',headers:{Origin:url,'X-Requested-With':'vet-agent','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
   const sessionId=(await (await browser('/api/session',{})).json()).sessionId;
   return {...temp,gate,sessions,url,machine,browser,sessionId};
 }
@@ -49,16 +60,32 @@ test('unit: existing machine credential parser accepts explicit propose and reje
   assert.equal(readMachineClients(clients())[0].permissions.has('propose'),true);
   assert.throws(()=>readMachineClients(clients(['write'])));
 });
+// Expiry runs on a controlled clock: the gate's real expiry timer and pending-store TTL (setTimeout + Date) are
+// mocked from just before the proposal, so the pending-before-expiry reads cannot race a loaded runner. Time
+// advances only by explicit ticks: 1 ms before the TTL it is still pending, at the TTL it expires.
+const EXPIRE_TTL_MS=100;
+const turn=()=>new Promise(r=>setImmediate(r));
+async function waitForTurns(fn){for(let n=0;n<2000;n++){const result=await fn();if(result)return result;await turn();}throw new Error('Timed out waiting for proposal');}
 for(const decision of ['approve','reject','expire'])test(`integration: medication proposal stays pending until ${decision}, isolated by creator`,async t=>{
-  const f=await httpFixture(t,{timeoutMs:decision==='expire'?100:2000});
+  const expire=decision==='expire';
+  const f=await httpFixture(t,{timeoutMs:expire?EXPIRE_TTL_MS:2000,...(expire?{send:nodeFetch}:{})});
+  if(expire)t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
   const response=await f.machine('/api/integrations/proposals',{tool:'upsert_visit',params:{id:'v',medications:[{name:'Routine medication',dosage:'1 tablet',frequency:'daily',route:'oral',quantity:'5 tablets',instructions:'With food'}]}});
   assert.equal(response.status,202);const {id}=await response.json();
   assert.equal(((await f.store.listVisits())[0].medications??[]).length,0);
   assert.equal((await f.machine(`/api/integrations/proposals/${id}`,undefined,otherToken)).status,404);
   const queue=await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json();assert.equal(queue[0].source,'integration');
-  assert.equal((await (await f.machine(`/api/integrations/proposals/${id}`)).json()).status,'pending');
-  if(decision!=='expire')assert.equal((await f.browser(`/api/actions/${id}/${decision}`,{sessionId:f.sessionId})).status,200);
-  const result=await waitFor(async()=>{const r=await (await f.machine(`/api/integrations/proposals/${id}`)).json();return r.status!=='pending'&&r;});
+  const status=async()=>(await (await f.machine(`/api/integrations/proposals/${id}`)).json()).status;
+  assert.equal(await status(),'pending');
+  if(expire){
+    t.mock.timers.tick(EXPIRE_TTL_MS-1);
+    assert.equal(await status(),'pending','still pending 1 ms before the TTL');
+    assert.equal((await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json()).some(a=>a.id===id),true,'still reviewable 1 ms before the TTL');
+    t.mock.timers.tick(1);
+  }
+  else assert.equal((await f.browser(`/api/actions/${id}/${decision}`,{sessionId:f.sessionId})).status,200);
+  const result=await (expire?waitForTurns:waitFor)(async()=>{const r=await (await f.machine(`/api/integrations/proposals/${id}`)).json();return r.status!=='pending'&&r;});
+  if(expire)assert.equal((await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json()).some(a=>a.id===id),false,'an expired proposal leaves the review queue');
   assert.equal(result.status,{approve:'approved',reject:'rejected',expire:'expired'}[decision]);
   assert.equal(((await f.store.listVisits())[0].medications??[]).length,decision==='approve'?1:0);
   const disclosures=(await f.store.listAuditEvents()).filter(e=>e.action==='integration_proposal_read');

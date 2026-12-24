@@ -1,0 +1,27 @@
+✔ 40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for failing cases (1500.953584ms)
+✔ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (4294.530042ms)
+✔ 40 end-to-end: reference, symlink and invalid record options are refused before any case runs (481.523833ms)
+✔ 40 end-to-end: parallel default --record runs write distinct capture directories under eval/captures (1304.082333ms)
+✔ 40 integration: replay through the real worker returns a bounded redacted trace of actual tool outcomes (677.439417ms)
+✔ 40 integration: failing and refused replay steps record expected/actual and refusal without leaking values (365.391375ms)
+✔ 40 integration: partial worker failure keeps safe diagnostics for steps that ran; cases never share traces (697.519041ms)
+✔ 40 integration: default captures are separate run directories, sanitized, replay-compatible and never clobbered (382.200667ms)
+✔ 40 integration: reference directories require explicit overwrite, including aliases and nested paths (8.378042ms)
+✔ 40 integration: interrupted overwrite and no-clobber writes leave existing bytes intact and clean temp files (13.081708ms)
+✔ 40 integration: symlinked capture directories, ancestors and target files are refused (4.447459ms)
+✔ 40 unit: collector records versioned trace with actual outcome, safe code and monotonic injected duration (2.269916ms)
+✔ 40 unit: missing end, missing start, duplicate ids, cancellation and non-finite clocks stay safe (0.687667ms)
+✔ 40 unit: bounds apply while accumulating tools, keys, names and reply (8.168334ms)
+✔ 40 unit: safe serializer handles cycles, depth, width, non-JSON types and throwing getters (1.121625ms)
+✔ 40 unit: redaction removes contacts, secrets, nested sensitive keys and env secrets before persistence (0.1725ms)
+✔ 40 unit: scorer details and failed-field diagnostics distinguish absent, null, false, zero and empty (0.803875ms)
+✔ 40 unit: console summary is bounded and redacted (0.311792ms)
+✔ 40 unit: capture identifiers reject traversal, absolute, separators and oversize values (0.126042ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7636.672

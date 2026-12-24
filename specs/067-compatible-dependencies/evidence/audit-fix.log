@@ -1,0 +1,29 @@
+
+changed 17 packages, and audited 231 packages in 1s
+
+46 packages are looking for funding
+  run `npm fund` for details
+
+# npm audit report
+
+semver  7.0.0 - 7.8.5
+Severity: moderate
+node-semver has Regular Expression Denial of Service (ReDoS) in range parsing - https://github.com/advisories/GHSA-rfgr-cjwv-66j6
+fix available via `npm audit fix --force`
+Will install @earendil-works/pi-coding-agent@0.79.3, which is a breaking change
+node_modules/semver
+  @earendil-works/pi-coding-agent  >=0.79.4
+  Depends on vulnerable versions of semver
+  node_modules/@earendil-works/pi-coding-agent
+
+2 moderate severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+npm warn install-scripts 3 packages had install scripts blocked because they are not covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+exit 1

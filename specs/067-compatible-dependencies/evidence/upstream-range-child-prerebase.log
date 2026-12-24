@@ -1,0 +1,47 @@
+# child jbaker7989/compatible-patches-67 (f4b3455 + updated guard, NOT merged with upstream; package.json still 0a342a7 ranges): expected guard failure here
+✔ 67 unit: advisory range matching is exact at boundaries, prereleases and nested copies (0.911875ms)
+✔ 67 unit AC1/AC2: the locked production graph resolves no version affected by a compatibly fixable advisory (1.68975ms)
+✖ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.558542ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 37.722167
+
+✖ failing tests:
+
+test at test/dependency-security.test.js:180:1
+✖ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.558542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+      '@aws-sdk/client-s3': '3.1189.0',
+  +   '@earendil-works/pi-coding-agent': '^1.10.0',
+  +   '@modelcontextprotocol/sdk': '^1.30.0',
+  -   '@earendil-works/pi-coding-agent': '^1.11.0',
+  -   '@modelcontextprotocol/sdk': '^1.32.3',
+      'openid-client': '6.9.1',
+      dotenv: '^18.0.10',
+      express: '^5.3.0',
+      typebox: '^1.4.10',
+      zod: '^4.6.7'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/compatible-patches-67/test/dependency-security.test.js:181:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { '@aws-sdk/client-s3': '3.1189.0', '@earendil-works/pi-coding-agent': '^1.10.0', '@modelcontextprotocol/sdk': '^1.30.0', dotenv: '^18.0.10', express: '^5.3.0', 'openid-client': '6.9.1', typebox: '^1.4.10', zod: '^4.6.7' },
+    expected: { '@aws-sdk/client-s3': '3.1189.0', '@earendil-works/pi-coding-agent': '^1.11.0', '@modelcontextprotocol/sdk': '^1.32.3', dotenv: '^18.0.10', express: '^5.3.0', 'openid-client': '6.9.1', typebox: '^1.4.10', zod: '^4.6.7' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+exit 1

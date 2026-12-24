@@ -112,7 +112,8 @@
           <h2 id="historyTitle" tabindex="-1">History</h2>
           <button class="ghost-btn" id="closeHistory" type="button">Close history</button>
         </div>
-        <p>Oldest first (audit sequence order). Up to 100 events per page. Dates use your local time.</p>
+        <p><span id="historyOrderText">Newest first</span> (audit sequence order). Up to 100 events per page. Dates use your local time. Exports are always oldest first.</p>
+        <button class="ghost-btn" id="historyOrder" type="button" aria-pressed="false" aria-describedby="historyOrderText">Oldest first</button>
         <form id="historyFilters" class="history-filters">
           <label>From <input type="datetime-local" name="from" /></label>
           <label>To <input type="datetime-local" name="to" /></label>

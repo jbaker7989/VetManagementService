@@ -1,0 +1,27 @@
+# CONTROL (expected failure): FIXED C2L e2e with an injected 2500 ms stall of A, longer than the 1500 ms lease. Production must still fence A (fail closed).
+✖ C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is recovered by the next MCP start once its lease expires; a stalled one is fenced (2767.074708ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3273.206208
+
+✖ failing tests:
+
+test at test/cycle2-lease.test.js:186:1
+✖ C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is recovered by the next MCP start once its lease expires; a stalled one is fenced (2767.074708ms)
+  AssertionError [ERR_ASSERTION]: A is live when B and S stop
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/compatible-patches-67/test/cycle2-lease.test.js:226:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+exit 1
