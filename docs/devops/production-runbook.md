@@ -157,6 +157,39 @@ docker compose -f docker-compose.deploy.yml up -d --wait
 
 Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
+## DEA registrations and the controlled-substance log (MA-09, #51)
+
+**Roster fields.** Each veterinarian in `agent-home/veterinarians.json` who prescribes controlled (DEA-scheduled) drugs needs both:
+
+- `deaRegistration`: two capital letters then seven digits, for example `AN1234563`. The last digit is the DEA check digit and is validated.
+- `deaExpiresAt`: the registration's expiry date as `YYYY-MM-DD`.
+
+Give both fields or neither. A malformed value, or only one of the two, is a roster error, and roster reads fail closed. The values in the repository's example roster are synthetic: they pass the check digit but belong to no one. Replace them with the clinic's real registrations, and remove them from any veterinarian who has none. `GET /api/veterinarians` never returns either field.
+
+**What is enforced.** A new medication entry is treated as scheduled when its FDA catalog section is scheduled, or when its name contains a known controlled ingredient (for example "buprenorphine"), even with no `fdaReference`. Such an entry is saved only when:
+
+1. it was approved through the prescriber-only approval card, by the prescriber's own linked staff account (in clinic-scoped deployments)
+2. the prescriber's registration is on the roster and `deaExpiresAt` is not before the prescribing date (UTC)
+3. `quantityDispensed` and `quantityUnits` are given
+
+Otherwise the change is refused with a message that names what is missing, and nothing is saved. The server adds `deaSchedule` and `deaRegistration` to the saved entry. Callers cannot set them. The Rx recommendation agent still never recommends scheduled drugs, and its prescribe button stays disabled for them.
+
+**The log.** Each saved scheduled entry also writes one row to the `controlled_substance_log` table in `vetscribe.sqlite`, in the same transaction as the visit change. Rows are append-only (database triggers refuse UPDATE and DELETE) and hash-chained: `hash = sha256(prev_hash + canonical JSON of the row without seq and hash)`, starting from 64 zeros.
+
+**Export.** A clinic admin signed in through OIDC can download the log as CSV:
+
+```
+GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<optional name>
+```
+
+- `from` and `to` are UTC prescribing dates, inclusive, at most 366 days apart.
+- `drug` matches any drug name containing the text, ignoring case.
+- Other roles and machine credentials get 403.
+- Each export, and each refused attempt, writes a `controlled_substance.export` audit event, which you can see in the audit history.
+- Cells that a spreadsheet could run as a formula are prefixed with `'`.
+
+**Local development mode** keeps its "Local development approval" path, so any local user can approve. The log records `approved_by` as `local-development`.
+
 ## Secret rotation
 
 - **`OPENROUTER_API_KEY`**: edit `~/vet-agent/.env` on the VM, then `docker compose -f docker-compose.deploy.yml up -d --force-recreate` (with `IMAGE_REPO` and `IMAGE_TAG` set; `.env` is only read at container creation). Revoke the old key at the provider. No GitHub change is needed.
