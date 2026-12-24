@@ -1,0 +1,17 @@
+changed node_modules/@earendil-works/pi-agent-core 1.10.0 -> 1.11.0 
+changed node_modules/@earendil-works/pi-ai 1.10.0 -> 1.11.0 
+changed node_modules/@earendil-works/pi-codemode 1.10.0 -> 1.11.0 
+changed node_modules/@earendil-works/pi-coding-agent 1.10.0 -> 1.11.0 
+changed node_modules/@earendil-works/pi-mcp 1.10.0 -> 1.11.0 
+changed node_modules/@earendil-works/pi-schema 1.10.0 -> 1.11.0 
+changed node_modules/@earendil-works/pi-telemetry 1.10.0 -> 1.11.0 
+changed node_modules/@earendil-works/pi-tui 1.10.0 -> 1.11.0 
+changed node_modules/@hono/node-server 2.1.1 -> 2.1.13 
+changed node_modules/@isaacs/nonrecursive-glob-match 1.1.9 -> 1.1.10 
+changed node_modules/@modelcontextprotocol/sdk 1.30.0 -> 1.32.3 
+changed node_modules/body-parser 2.3.0 -> 2.4.0 
+changed node_modules/fast-uri 3.1.6 -> 3.1.9 
+changed node_modules/hono 4.13.5 -> 4.13.28 
+changed node_modules/ip-address 10.7.0 -> 10.7.8 
+changed node_modules/jwa 2.0.1 -> 2.0.2 
+changed node_modules/minimatch 11.0.9 -> 11.0.13 

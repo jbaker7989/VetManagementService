@@ -1,8 +1,13 @@
-# Preimplementation analyze
+# Analyze
 
-Specification, plan and tasks cover all issue AC with unit, real-boundary integration and normal-entry E2E evidence. No code or schema migration is assumed necessary beyond the explicit contract. Constitution gates remain mandatory including dependency maintenance.
+Preimplementation: specification, plan and tasks covered all issue AC with unit, real-boundary integration and normal-entry E2E evidence; no code or schema migration assumed.
 
-Risks requiring explicit review: Old tests may assert obsolete residual versions. npm12 script policy and Docker npm version differ. Prior hoisted @types issue appears addressed by current Dockerfile; verify real behavior and runtime health.
+Post-implementation (developer): only package-lock.json changed outside tests/evidence. The three graph tests (one per level) failed on the baseline for the current affected graph and pass after the fix; behavior-preservation tests pass before and after. Risks reviewed:
 
-Status: ready for RED-first development; final analysis and converge remain pending. No acceptance claimed by planning alone.
+- Old tests asserted obsolete residuals/ranges: rebuilt from the current audit; df68396 lock not reused.
+- pi 1.10 -> 1.11 minor bump inside ^1.10.0 is required by npm to reach minimatch 11.0.13 (pi pins exact versions). Full Node, browser and replay suites pass; reviewer should still look at pi 1.11 release notes for runtime behavior changes not covered by deterministic tests (live provider paths are not exercised).
+- npm 12 install-scripts policy blocks protobufjs/esbuild/fsevents scripts identically before and after; Docker image npm may differ.
+- Hoisted @types: production @types set unchanged; Dockerfile already removes it; no Docker change made.
+- Residual semver GHSA-rfgr-cjwv-66j6 (moderate) needs upstream pi or a package.json override; not hidden by allowlist.
 
+Status: developer GREEN. Independent gates, review and final converge pending; no acceptance claimed for them.
