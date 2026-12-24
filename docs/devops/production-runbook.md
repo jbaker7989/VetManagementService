@@ -170,6 +170,7 @@ Give both fields or neither. A malformed value, or only one of the two, is a ros
 - NFKC
 - accents and other combining marks removed
 - the dotless ı mapped to i
+- a micro sign in a unit ("25 µg/h") written as "mc" ("25 mcg/h")
 - invisible format characters (zero-width spaces, soft hyphens) removed
 - whitespace collapsed
 

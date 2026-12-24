@@ -64,12 +64,19 @@ The tester's 16 tests, and four failures among them, were fixed in a follow-up c
 
    The list now holds 49 generics and 28 brands.
 
+## Re-test 2 fix (commit e61369f)
+
+**Micro sign.** NFKC turns the micro sign (U+00B5) into Greek mu (U+03BC), which the Latin-script rule refused, so "Fentanyl patch 25 µg/h" could not be saved.
+- **The fix:** the shared normaliser now maps µ or μ to "mc" when it starts a unit: after a digit, whitespace, "/", "(" or the start of the name, and before g or L. "mcg" is the safe abbreviation; "ug" is a known misreading hazard.
+- **Look-alikes stay refused:** a mu inside a word, such as "Bμprenorphine", is not a unit, so the name is still refused and fails closed to C-II.
+- **Saved name:** the store already saves the normalised medication name (since d4a3cca), so the saved entry and its log row read "25 mcg/h". Before this change, NFKC alone would have saved a Greek mu.
+
 ## Final validation
 
 | Command | Result |
 |---|---|
 | `node --test test/controlled-substances-*.test.js` | **44/44 passed** (22 original, 16 tester, 6 review-fix) |
-| `npm test` | **846/846 passed**, 0 failed, skipped or cancelled |
+| `npm test` | **850/850 passed**, 0 failed, skipped or cancelled |
 | `npm run test:eval -- --replay` | **PASS**: 36 cases, capture 100%, safety 100% |
 | `npm run test:eval -- --suite rx --replay` | **PASS**: 23 cases, all five metric gates (citation fidelity 23/23) |
 | `QA_CHROME=... npm run test:browser` | **28/28 passed** |

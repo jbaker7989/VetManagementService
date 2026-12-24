@@ -76,6 +76,18 @@ test('unit: non-Latin letters fail closed to C-II, letter-digit joins still matc
   assert.deepEqual(['Zorbium', 'Tussigon', 'Somnasol'].map((name) => scheduleForEntry({ name })), ['III', 'II', 'III']);
 });
 
+test('unit: a micro sign in a unit becomes mcg, a scheduled drug written with µg is still scheduled, and a look-alike mu is refused', () => {
+  assert.equal(normalizeMedicationName('Fentanyl patch 25 \u00b5g/h'), 'Fentanyl patch 25 mcg/h');
+  assert.equal(normalizeMedicationName('Dexmedetomidine 0.5\u03bcg/kg'), 'Dexmedetomidine 0.5mcg/kg');
+  assert.equal(normalizeMedicationName('Buprenorphine 20 \u00b5L'), 'Buprenorphine 20 mcL');
+  assert.equal(hasNonLatinLetter('Fentanyl patch 25 \u00b5g/h'), false);
+  assert.equal(scheduleForEntry({ name: 'Fentanyl patch 25 \u00b5g/h' }), 'II');
+  assert.equal(scheduleForEntry({ name: 'Buprenorphine 10\u00b5g/kg' }), 'III');
+  assert.equal(scheduleForEntry({ name: 'Dexmedetomidine 0.5 \u00b5g/kg' }), null);
+  assert.equal(hasNonLatinLetter('B\u03bcprenorphine'), true, 'a mu inside a word is not a unit');
+  assert.equal(scheduleForEntry({ name: 'B\u00b5prenorphine' }), 'II', 'and it fails closed');
+});
+
 test('unit: the shared schema refuses a medication name with non-Latin letters', async () => {
   const { visitFields } = await import('../lib/schema.js');
   const { z } = await import('zod');
