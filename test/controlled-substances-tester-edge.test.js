@@ -55,7 +55,7 @@ async function fixture(t, { roster = [nair], visits } = {}) {
 
 // --- Unit ---
 
-test('unit AC5 (bug): common scheduled drugs entered manually by name still need prescriber sign-off', () => {
+test('unit AC5 (fixed d4a3cca): common scheduled drugs entered manually by name still need prescriber sign-off', () => {
   // Morphine, methadone, oxycodone and hydrocodone are C-II; alfaxalone and alprazolam are C-IV. None is in KNOWN_CONTROLLED,
   // so a manual entry with no fdaReference is treated as unscheduled: no prescriber sign-off, no DEA check, no log row.
   for (const name of ['Morphine sulfate 10 mg/mL', 'Methadone', 'Oxycodone', 'Hydrocodone', 'Alfaxalone', 'Alprazolam']) {
@@ -64,14 +64,14 @@ test('unit AC5 (bug): common scheduled drugs entered manually by name still need
   }
 });
 
-test('unit AC5 (bug): an invisible character inside a known controlled name does not hide its schedule', () => {
+test('unit AC5 (fixed d4a3cca): an invisible character inside a known controlled name does not hide its schedule', () => {
   // U+200B zero-width space and U+00AD soft hyphen render as "Buprenorphine" but are not stripped by the store.
   for (const name of ['Bupre​norphine', 'Bupre­norphine', 'Fenta‍nyl']) {
     assert.ok(defaultScheduleOf({ name }), JSON.stringify(name));
   }
 });
 
-test('unit K1 (bug): quantityUnits is required with quantityDispensed, and the other way round', () => {
+test('unit K1 (fixed d4a3cca): quantityUnits is required with quantityDispensed, and the other way round', () => {
   const schema = z.object(visitFields);
   assert.equal(schema.safeParse({ medications: [{ ...carprofen, quantityDispensed: 10, quantityUnits: 'tablets' }] }).success, true);
   assert.equal(schema.safeParse({ medications: [{ ...carprofen, quantityDispensed: 10 }] }).success, false, 'quantity without units');
@@ -173,7 +173,7 @@ test('integration backward compatibility: a visit holding an older scheduled ent
   assert.equal(f.logRows().length, 0);
 });
 
-test('integration AC5 (bug): a direct write of a controlled name hidden by a zero-width space is refused', async (t) => {
+test('integration AC5 (fixed d4a3cca): a direct write of a controlled name hidden by a zero-width space is refused', async (t) => {
   const f = await fixture(t);
   await f.store.upsertVisit({ id: 'visit', medications: [{ ...bup, name: 'Bupre​norphine 0.3 mg/mL' }] }, { source: 'ui', reviewer: VET, requestId: 'edge-zw' })
     .then(() => assert.fail('saved a scheduled drug with no prescriber approval, DEA check or log row'), (error) => assert.match(error.message, /needs prescriber-only approval/));
@@ -190,4 +190,48 @@ test('integration AC4: export date filter is inclusive of the prescribing day in
   assert.equal((await f.store.listControlledSubstanceLog({ from: prev, to: prev })).length, 0);
   assert.equal((await f.store.listControlledSubstanceLog({ from: day, to: day, drug: 'BUPRENORPHINE' })).length, 1);
   assert.equal((await f.store.listControlledSubstanceLog({ from: day, to: day, drug: 'ketamine' })).length, 0);
+});
+
+// --- Re-test after d4a3cca (round 5) ---
+
+test('unit AC5 (bug): look-alike letters and combining marks do not hide a controlled name', () => {
+  // NFKC does not fold Cyrillic look-alikes (U+043E о, U+0430 а, U+041C М) or strip combining accents, so each of these
+  // renders as a controlled name but resolves to no schedule.
+  for (const name of ['Mоrphine', 'Мorphine', 'Ketаmine', 'Fentаnyl', 'Mórphine', 'Morphiné', 'Morphıne']) {
+    assert.ok(defaultScheduleOf({ name }), JSON.stringify(name));
+  }
+});
+
+test('integration AC5 (bug): a direct write of a controlled name spelled with a Cyrillic letter is refused', async (t) => {
+  const f = await fixture(t);
+  await f.store.upsertVisit({ id: 'visit', medications: [{ ...bup, name: 'Mоrphine 10 mg/mL' }] }, { source: 'ui', reviewer: VET, requestId: 'edge-cyrillic' })
+    .then(() => assert.fail('saved a scheduled drug with no prescriber approval, DEA check or log row'), (error) => assert.match(error.message, /needs prescriber-only approval/));
+});
+
+test('unit AC5 (bug): a controlled name written straight against its strength is still scheduled', () => {
+  for (const name of ['Ketamine100mg/mL', 'Buprenorphine0.3mg/mL', 'Methadone10mg']) assert.ok(defaultScheduleOf({ name }), name);
+});
+
+test('unit AC5 (bug): codeine fails closed to its most restrictive schedule instead of being unscheduled', () => {
+  // 21 CFR 1308.12(b)(1)(i) lists codeine itself in C-II; only limited preparations are C-III or C-V.
+  assert.equal(defaultScheduleOf({ name: 'Codeine phosphate 15 mg' }), 'II');
+});
+
+test('unit AC5 (bug): common veterinary brands of listed generics are scheduled', () => {
+  // Zorbium (buprenorphine transdermal, cats), Tussigon (hydrocodone and homatropine, dogs), Somnasol (pentobarbital and phenytoin).
+  assert.equal(defaultScheduleOf({ name: 'Zorbium' }), 'III');
+  assert.equal(defaultScheduleOf({ name: 'Tussigon' }), 'II');
+  assert.equal(defaultScheduleOf({ name: 'Somnasol' }), 'III');
+});
+
+test('integration AC5: names hidden by format characters or fullwidth letters now need the prescriber and are saved normalised', async (t) => {
+  const f = await fixture(t);
+  for (const [n, name] of [[1, 'Bupre​nor­phine'], [2, 'Ｋｅｔａｍｉｎｅ']]) {
+    await assert.rejects(f.store.upsertVisit({ id: 'visit', medications: [{ ...bup, name }] }, { source: 'ui', reviewer: VET, requestId: `edge-nfkc-${n}` }), /needs prescriber-only approval/);
+  }
+  const { id } = await f.propose('s1', { medications: [{ ...bup, name: 'Bupre​norphine  0.3\tmg/mL' }] });
+  assert.equal((await f.gate.prescriberStatus(id, VET)).prescriberOnly, true);
+  assert.equal(await f.gate.approve('s1', id, VET), true);
+  assert.equal((await f.meds())[0].name, 'Buprenorphine 0.3 mg/mL');
+  assert.equal(f.logRows()[0].drug_name, 'Buprenorphine 0.3 mg/mL');
 });

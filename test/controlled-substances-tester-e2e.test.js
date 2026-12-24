@@ -101,3 +101,16 @@ test('e2e AC1: the veterinarian directory never discloses DEA registrations', as
   assert.doesNotMatch(response.body, /AN1234563|deaRegistration|deaExpiresAt/);
   assert.match(response.body, /Dr\. Priya Nair/);
 });
+
+test('e2e AC5: desk staff cannot approve a manual controlled entry whose name hides a zero-width space', async (t) => {
+  const f = await fixture(t);
+  const desk = await f.as('oidc|desk');
+  const sessionId = JSON.parse((await call(f.base, '/api/session', { method: 'POST', headers: desk, body: {} })).body).sessionId;
+  f.gate.propose(sessionId, 'upsert_visit', { id: 'visit', medications: [{ ...manual, name: 'Bupre​norphine' }] }, 'chat');
+  while (!f.gate.list(sessionId).length) await new Promise(setImmediate);
+  const id = f.gate.list(sessionId)[0].id;
+  await f.gate.whenRecorded(id);
+  const response = await call(f.base, `/api/actions/${id}/approve`, { method: 'POST', headers: desk, body: { sessionId } });
+  assert.equal(response.status, 403, response.body);
+  assert.deepEqual((await f.store.listVisits())[0].medications, []);
+});
