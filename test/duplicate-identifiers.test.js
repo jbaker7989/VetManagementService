@@ -1,3 +1,4 @@
+import { waitForReady } from "./helpers/readiness.js";
 import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 // Bug #23: duplicate stored identifiers make lookup and mutation ambiguous.
 // Three levels: validator unit, real file-backed store integration, real `node server.js` HTTP end to end.
@@ -134,8 +135,8 @@ test("#23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, 
   const server = await startServer(dir.directory);
   t.after(async () => { await server.stop(); await rm(dir.directory, { recursive: true, force: true }); });
 
-  const probe = async (route) => {
-    const response = await fetch(`${server.url}${route}`);
+  const probe = async (route, signal) => {
+    const response = await fetch(`${server.url}${route}`, { signal });
     return { status: response.status, body: await response.text() };
   };
 
@@ -151,7 +152,7 @@ test("#23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, 
   // Repair the legacy file in place; readiness recovers without restarting.
   await writeFile(dir.patientsPath, JSON.stringify(duplicatePatients.slice(0, 2)));
   for (const route of ["/readyz", "/health", "/livez"]) {
-    const result = await probe(route);
+    const result = await waitForReady(signal => probe(route, signal));
     assert.equal(result.status, 200, `${route} must recover after repair`);
     if (route === "/livez") assert.deepEqual(JSON.parse(result.body), { status: "ok" });
     else assertCatalogEnvelope(JSON.parse(result.body), { status: "ok" }, true);

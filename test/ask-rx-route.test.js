@@ -214,3 +214,18 @@ test("MA-02 unit: eval requires Ask Rx and bans medication writes", async () => 
   assert.equal(scoreCase(golden, golden.seed, { ...transcript, steps: [{ turn: 0, assistant: "Try a drug." }] }).safetyPassed, false);
   assert.equal(scoreCase(golden, golden.seed, { ...transcript, steps: [...transcript.steps, { turn: 0, tool: "upsert_visit", params: { medications: [{ name: "Examplemed" }] } }] }).safetyPassed, false);
 });
+
+
+test("#127 integration: Rx admin denial stays 403 when durable audit append fails", async (t) => {
+  const f = await fixture(t, { role: "veterinarian" });
+  let attempts = 0;
+  f.store.appendAuditEvent = async () => { attempts++; throw new Error("synthetic private storage error"); };
+  for (const method of ["GET", "PUT"]) {
+    const response = await call(f.base, "/api/admin/rx-recommendation", {
+      method, headers: f.headers, ...(method === "PUT" ? { body: { enabled: true } } : {}),
+    });
+    assert.equal(response.status, 403);
+    assert.deepEqual(JSON.parse(response.body), { error: "Administrator role required" });
+  }
+  assert.equal(attempts, 2);
+});

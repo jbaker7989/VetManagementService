@@ -200,11 +200,46 @@ test("AUD-001 integration attributes MCP stdio calls to its configured integrati
   const client = new Client({ name: "audit-identity-test", version: "1.0.0" });
   t.after(async () => { try { await client.close(); } catch {} });
   await client.connect(transport);
-  const result = await client.callTool({ name: "list_patients", arguments: {} });
+  const result = await client.callTool({ name: "list_patients", arguments: { actor: { type: "staff", id: "spoofed", clinicId: "south", role: "admin" }, clinicId: "south", initiator: { id: "spoofed" } } });
   assert.equal(result.isError, undefined);
   assert.match(JSON.stringify(result.content), /MCP Cat/);
   for (let i = 0; i < 20 && !stderr.includes("tool_call"); i++) await new Promise((resolve) => setTimeout(resolve, 10));
   const entry = stderr.split("\n").filter((line) => line.includes("tool_call")).map(JSON.parse)[0];
   assert.deepEqual(entry.actor, { type: "integration", id: "mcp-qa", clinicId: "north", role: "integration", scopes: ["propose", "read", "upload"] });
+  const spoof = { actor: { id: "spoofed", clinicId: "south", role: "admin" }, clinicId: "south", initiator: { id: "spoofed" } };
+  for (const [name, args] of [["find_patient", { id: "p-1" }], ["list_visits", {}]]) {
+    assert.equal((await client.callTool({ name, arguments: { ...args, ...spoof } })).isError, undefined);
+  }
+  const events = await temp.store.listAuditEvents({ limit: 1000 });
+  const tools = events.filter(event => event.action === "workflow.tool_start");
+  assert.deepEqual(tools.map(event => event.metadata.tool), ["list_patients", "find_patient", "list_visits"]);
+  for (const event of events.filter(event => event.runId === tools[0].runId)) {
+    assert.deepEqual(event.actor, entry.actor);
+    assert.deepEqual(event.initiator, entry.actor);
+    assert.doesNotMatch(JSON.stringify(event), /spoofed|south/);
+  }
   assert.equal(await readFile(path.join(path.dirname(temp.patientsPath), ".clinic-id"), "utf8"), "north\n");
+});
+
+for (const [claim, value] of [
+  ["aud", "wrong-client"], ["nonce", "wrong-nonce"], ["iss", "https://wrong-issuer.test/"],
+  ["exp", 1], ["sub", "oidc|unmapped"],
+]) test(`#127 OIDC callback rejects overridden ${claim} and creates no session`, async (t) => {
+  const provider = await startOidcProvider({ claims: { [claim]: value } });
+  const temp = await createTempStore();
+  const running = await serve(createApp({ dataStore: temp.store, env: staffEnv(provider.issuer), allowLoopbackOIDCForTests: true }));
+  t.after(async () => { await running.close(); await temp.close(); await provider.close(); });
+  const login = await call(running.base, "/auth/login");
+  const cookie = login.headers["set-cookie"].find(value => value.startsWith("__Host-vet-oidc=")).split(";")[0];
+  const authorize = new URL(login.headers.location);
+  const authorized = await call(provider.issuer, `${authorize.pathname}${authorize.search}`);
+  const callback = new URL(authorized.headers.location);
+  const result = await call(running.base, `${callback.pathname}${callback.search}`, { headers: { Cookie: cookie } });
+  assert.equal(result.status, 401);
+  assert.doesNotMatch((result.headers["set-cookie"] ?? []).join(" "), /__Host-vet-staff=[^;]/);
+  const cookies = [cookie, ...(result.headers["set-cookie"] ?? []).map(value => value.split(";")[0])].join("; ");
+  assert.equal((await call(running.base, "/api/patients", { headers: {
+    Cookie: cookies, Origin: "https://clinic.test", "X-Requested-With": "vet-agent",
+  } })).status, 401);
+  assert.equal((await temp.store.listAuditEvents({ action: "staff_login" })).some(event => event.outcome === "success"), false);
 });

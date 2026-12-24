@@ -48,7 +48,8 @@ test('Rx end-to-end: failed denial audit returns a clean error and server stays 
       return append(event);
     };
     const response = await call(running.base, '/api/admin/rx-recommendation', { method: 'PUT', headers, body: { enabled: true } });
-    assert.ok([500, 503].includes(response.status), `unexpected status ${response.status}`);
+    if (role === 'veterinarian') assert.equal(response.status, 403, 'HTTP role denial survives audit failure');
+    else assert.ok([500, 503].includes(response.status), `unexpected status ${response.status}`);
     assert.doesNotMatch(response.body, /private audit failure/);
     // An unhandled rejection fails node:test; a fresh request also proves the listener remains usable.
     assert.equal((await call(running.base, '/livez')).status, 200);

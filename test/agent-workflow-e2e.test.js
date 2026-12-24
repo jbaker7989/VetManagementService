@@ -154,8 +154,7 @@ const initialize = { id: 1, method: "initialize", params: { protocolVersion: "20
 test("17 e2e AC2: the real MCP SDK stdio server durably records its run, disclosures and mutations while stdout carries only protocol frames", async (t) => {
   const temp = await createTempStore(seed);
   t.after(() => temp.close());
-  const env = { ...cleanEnv(), VET_CLINIC_ID: "north", VET_DATA_DIR: path.dirname(temp.patientsPath), VET_MCP_INTEGRATION_ID: "mcp-qa",
-    VET_MCP_API_URL: "http://127.0.0.1:1", VET_MCP_API_TOKEN: "x".repeat(40) };
+  const env = { ...cleanEnv(), VET_CLINIC_ID: "north", VET_DATA_DIR: path.dirname(temp.patientsPath), VET_MCP_INTEGRATION_ID: "mcp-qa" };
   const transport = new StdioClientTransport({ command: process.execPath, args: [MCP_SERVER], cwd: ROOT, stderr: "pipe", env });
   let stderr = "";
   transport.stderr.on("data", (chunk) => { stderr += chunk; });
@@ -196,7 +195,7 @@ test("17 e2e AC2: the real MCP SDK stdio server durably records its run, disclos
   assert.deepEqual(results[0].scope, { collection: "patients", recordIds: ["p-1"], count: 1, truncated: false });
   results.forEach((event, index) => assert.equal(event.causationId, toolStarts[index].eventId));
   const creates = byAction(graph, "patient.create");
-  assert.equal(creates.length, 1, "Only bulk intake creates a record; the unreachable approval API cannot write");
+  assert.equal(creates.length, 1, "Only bulk intake creates a record; the unconfigured approval API cannot write");
   assert.equal(creates[0].causationId, toolStarts[3].eventId);
   assert.equal(results[2].metadata.reason, "error");
   for (const event of graph) assert.deepEqual(event.actor, machine);

@@ -341,7 +341,7 @@ export function createApp({
   // Medical-director controls use trusted OIDC roles, never body-supplied actors.
   const rxAdmin = async (req, res, next) => {
     if (actorFor(res)?.type === "staff" && actorFor(res).role === "admin") return next();
-    await dataStore.appendAuditEvent(eventFor(res, { action: "rx.enablement", outcome: "denied",
+    await httpAudit.record(eventFor(res, { action: "rx.enablement", outcome: "denied",
       target: { type: "feature", id: "rx-recommendation" } }));
     return res.status(403).json({ error: "Administrator role required" });
   };
@@ -361,12 +361,13 @@ export function createApp({
     res.json({ sessionId: sessions.touch(requested, owner(res)) ? requested : sessions.issue(owner(res)) });
   });
 
-  // Staff UI capabilities only: machine audit scopes never grant a browser session.
-  get("/me", [], (_req, res) => {
+  // Staff UI capabilities and propose-client identity discovery; machine scopes grant no staff capabilities.
+  get("/me", ["propose"], (_req, res) => {
     const actor = res.locals.actor;
     const staff = actor?.type === "staff";
     res.set("Cache-Control", "no-store").json({
       role: staff ? actor.role : null,
+      ...(res.locals.machineClient ? { integration: { id: res.locals.machineClient.id, clinicId: identity.clinicId } } : {}),
       capabilities: {
         auditRead: staff && auditPermission(res.locals, "read"),
         auditExport: staff && auditPermission(res.locals, "export"),

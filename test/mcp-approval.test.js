@@ -15,7 +15,7 @@ import { readMachineClients } from '../lib/requestGuard.js';
 import { startOidcProvider } from './helpers/oidc-provider.js';
 import { createVeterinarianRoster } from '../lib/veterinarians.js';
 import { parseUpload, planIntake, commitIntake } from '../lib/intake.js';
-import { awaitIntegrationProposal, createIntegrationProposals, mcpPermissions, safeIntakeRows } from '../lib/integrationProposals.js';
+import { awaitIntegrationProposal, verifyMcpIdentity, createIntegrationProposals, mcpPermissions, safeIntakeRows } from '../lib/integrationProposals.js';
 
 const token = 'a'.repeat(40), otherToken = 'b'.repeat(40);
 const clients = (permissions=['propose']) => JSON.stringify([{id:'mcp',sha256:createHash('sha256').update(token).digest('hex'),permissions}, {id:'other',sha256:createHash('sha256').update(otherToken).digest('hex'),permissions:['propose']}]);
@@ -25,7 +25,8 @@ async function mcp(t, temp, env={}) {
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith('VET_') && k!=='OPENAI_API_KEY'));
   const transport=new StdioClientTransport({command:process.execPath,args:[path.resolve('agent-home/mcp/server.js')],cwd:temp.directory,stderr:'pipe',env:{...clean,VET_DATA_DIR:path.dirname(temp.patientsPath),...env}});
   let stderr='';transport.stderr.on('data',c=>{stderr+=c;});
-  const client=new Client({name:'approval-test',version:'1'});await client.connect(transport);
+  const client=new Client({name:'approval-test',version:'1'});
+  try { await client.connect(transport); } catch (error) { error.stderr = stderr; await client.close(); throw error; }
   t.after(()=>client.close());return {client,stderr:()=>stderr};
 }
 // Minimal fetch-shaped client over node:http without keep-alive. Unlike fetch (undici), it does not schedule
@@ -111,9 +112,14 @@ test('e2e: MCP permissions deny and durably audit without writes; scoped bulk sk
   assert.deepEqual((await temp.store.listPatients()).map(p=>p.name),['Dog']);
   assert.ok((await temp.store.listAuditEvents()).some(e=>e.action==='workflow.tool_result'&&e.outcome==='denied'&&e.metadata.reason==='permission_denied'));
 });
-test('e2e: scoped API unreachable returns tool error without writing',async t=>{
-  const temp=await createTempStore();t.after(()=>temp.close());const {client}=await mcp(t,temp,{VET_CLINIC_ID:'north',VET_MCP_INTEGRATION_ID:'mcp',VET_MCP_API_URL:'http://127.0.0.1:1',VET_MCP_API_TOKEN:token});
-  assert.equal((await client.callTool({name:'upsert_patient',arguments:{name:'Denied'}})).isError,true);assert.equal((await temp.store.listPatients()).length,0);
+test('e2e: scoped API unreachable refuses startup without writing',async t=>{
+  const temp=await createTempStore();t.after(()=>temp.close());
+  await assert.rejects(mcp(t,temp,{VET_CLINIC_ID:'north',VET_MCP_INTEGRATION_ID:'mcp',VET_MCP_API_URL:'http://127.0.0.1:1',VET_MCP_API_TOKEN:token}), error => {
+    assert.match(error.stderr, /refusing to start: MCP approval API identity unavailable/);
+    assert.doesNotMatch(error.stderr, new RegExp(token)); return true;
+  });
+  assert.equal((await temp.store.listPatients()).length,0);
+  assert.equal((await temp.store.listAuditEvents({action:'workflow.run_start'})).length,0);
 });
 test('e2e: explicit local opt-in retains direct writes and startup warning',async t=>{
   const temp=await createTempStore();t.after(()=>temp.close());const f=await mcp(t,temp,{VET_MCP_DIRECT_WRITES:'true'});
@@ -214,6 +220,11 @@ for(const decision of ['approve','reject'])test(`e2e: real scoped MCP prescripti
   assert.equal((await f.browser(`/api/actions/${action.id}/${decision}`,{sessionId:f.sessionId})).status,200);
   const result=await response;assert.equal(result.isError,undefined);assert.match(JSON.stringify(result),new RegExp(decision==='approve'?'approved':'rejected'));
   assert.equal(((await f.store.listVisits())[0].medications??[]).length,decision==='approve'?1:0);
+  const events = await f.store.listAuditEvents({ limit: 1000 });
+  const identities = events.flatMap(event => [event.actor, event.initiator]).filter(actor => actor?.type === 'integration');
+  assert.ok(identities.length > 3);
+  assert.ok(identities.every(actor => actor.id === 'mcp' && actor.clinicId === 'north'));
+
 });
 test('e2e: MCP prescription cannot be approved by non-prescribing staff',async t=>{
   const f=await scopedFixture(t,'desk');
@@ -222,4 +233,44 @@ test('e2e: MCP prescription cannot be approved by non-prescribing staff',async t
   assert.equal(action.canApprove,false);assert.equal((await f.browser(`/api/actions/${action.id}/approve`,{sessionId:f.sessionId})).status,403);
   assert.equal(((await f.store.listVisits())[0].medications??[]).length,0);
   assert.equal((await f.browser(`/api/actions/${action.id}/reject`,{sessionId:f.sessionId})).status,200);assert.match(JSON.stringify(await response),/rejected/);
+});
+
+test('#127 unit: MCP startup identity comes from the authenticated API and failures are value-free', async () => {
+  const options = { url: 'http://localhost', token, integrationId: 'mcp', clinicId: 'north' };
+  let request;
+  const fetchImpl = async (url, init) => {
+    request = { url: String(url), ...init };
+    return { ok: true, json: async () => ({ integration: { id: 'mcp', clinicId: 'north' } }) };
+  };
+  await verifyMcpIdentity({ ...options, fetchImpl });
+  assert.equal(request.url, 'http://localhost/api/me');
+  assert.equal(request.headers.Authorization, `Bearer ${token}`);
+  assert.equal(request.redirect, 'error');
+  assert.ok(request.signal instanceof AbortSignal);
+  for (const integration of [{ id: 'other', clinicId: 'north' }, { id: 'mcp', clinicId: 'south' }, null, {}]) {
+    await assert.rejects(verifyMcpIdentity({ ...options, fetchImpl: async () => ({ ok: true, json: async () => ({ integration }) }) }),
+      error => error.message === 'MCP approval API identity does not match configured integration');
+  }
+  for (const fetchImpl of [async () => { throw new Error('private token'); }, async () => ({ ok: false }), async () => ({ ok: true, json: async () => { throw new Error('private body'); } })]) {
+    await assert.rejects(verifyMcpIdentity({ ...options, fetchImpl }), /MCP approval API identity unavailable/);
+  }
+  for (const url of ['http://user:secret@localhost', 'http://localhost/path', 'file:///private']) {
+    await assert.rejects(verifyMcpIdentity({ ...options, url, fetchImpl }), /Invalid MCP approval API URL/);
+  }
+});
+
+test('#127 integration: existing me route reports token-backed integration identity only', async t => {
+  const f = await httpFixture(t);
+  assert.deepEqual((await (await f.machine('/api/me')).json()).integration, { id: 'mcp', clinicId: null });
+  assert.equal((await (await f.browser('/api/me')).json()).integration, undefined);
+});
+
+test('#127 e2e: scoped MCP refuses mismatched token identity before creating a workflow', async t => {
+  const f = await scopedFixture(t);
+  const before = await f.store.listAuditEvents({ action: 'workflow.run_start' });
+  await assert.rejects(mcp(t, f, { VET_CLINIC_ID: 'north', VET_MCP_INTEGRATION_ID: 'other', VET_MCP_API_URL: f.url, VET_MCP_API_TOKEN: token }), error => {
+    assert.match(error.stderr, /refusing to start: MCP approval API identity does not match configured integration/);
+    assert.doesNotMatch(error.stderr, new RegExp(`${token}|other|north`)); return true;
+  });
+  assert.deepEqual(await f.store.listAuditEvents({ action: 'workflow.run_start' }), before);
 });

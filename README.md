@@ -240,7 +240,7 @@ marks the container unhealthy after 3 consecutive failures.
 
 | Route | Method | Purpose | Notes |
 |-------|--------|---------|-------|
-| `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both collections contain servable records and storage is writable, else generic 503; no data leaked |
+| `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both collections contain servable records and storage is writable, else generic 503; no data leaked. After cutover, repair malformed rows in the SQLite `records` table; `patients.json` and `visits.json` are compatibility copies only |
 | `/livez` | GET / HEAD | Liveness check | Confirms the server can handle requests |
 | `/auth/login`, `/auth/callback`, `/api/logout` | GET / GET / POST | Staff OIDC sign-in and sign-out | Clinic-scoped deployments only |
 | `/api/me` | GET | The signed-in user's role and capabilities | Used by the UI, for example to show the History panel to admins |
