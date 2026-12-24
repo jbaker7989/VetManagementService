@@ -21,10 +21,13 @@ import { verifyArchive } from "../lib/archive/verify.js";
 import { restoreArchive } from "../lib/archive/restore.js";
 import { reconcileArchive } from "../lib/archive/reconcile.js";
 import { applyLegalHold, executeDisposition } from "../lib/archive/holds.js";
+import { runRetainedArchiveCycle, retainedHealth, reconcileRetained } from "../lib/archive/retained.js";
+import { RETAINED_TABLES, openRetainedSource } from "../lib/storage/retainedTables.js";
 
 const USAGE = `Usage: node scripts/archive.js <command> --config <archive.config.json> [options]
   policy-check                       validate the policy and whether it may be activated here
-  run                                archive committed events (one bounded cycle)
+  run                                archive committed events (one bounded cycle), then the five-year retained tables
+                                     (agent_messages, controlled_substance_log) each to its own archive class
   health                             backlog/acknowledged sequence/failure state (read-only)
   reconcile                          operator-only: verify the archive against the source and the pending intent,
                                      then advance the checkpoint (or allow a resend); never uses writer credentials
@@ -82,6 +85,12 @@ function credentialsFor(config, role) {
   return { accessKeyId, secretAccessKey, ...(names.sessionTokenEnv && process.env[names.sessionTokenEnv] ? { sessionToken: process.env[names.sessionTokenEnv] } : {}) };
 }
 
+// #53 read-only reader of the retained tables in the same authority file (never creates or writes it).
+const openRetained = (config) => openRetainedSource({ file: path.join(config.dataDir, AUTHORITY_FILE) });
+const retainedClassNames = (policy) => RETAINED_TABLES.map(({ archiveClass }) => archiveClass).filter((name) => policy.classes[name]);
+const retainedSummary = (report) => Object.fromEntries(Object.entries(report.retained ?? {}).map(([archiveClass, lane]) => [archiveClass,
+  { table: lane.table, rowCount: lane.rowCount, firstSequence: lane.firstSequence, lastSequence: lane.lastSequence, batchCount: lane.batches.length, gaps: lane.gaps }]));
+
 function openSource(config) {
   // Never let the archiver create an empty authority where a clinic volume is expected.
   if (!existsSync(path.join(config.dataDir, AUTHORITY_FILE))) throw archiveError("ARCHIVE_SOURCE_UNAVAILABLE");
@@ -115,7 +124,8 @@ async function main() {
 
   if (command === "policy-check") {
     assertActivatable(policy, { nodeEnv });
-    return out({ status: policy.status, environment: policy.environment, policyVersion: policy.policyVersion, classes: Object.keys(policy.classes) });
+    return out({ status: policy.status, environment: policy.environment, policyVersion: policy.policyVersion, classes: Object.keys(policy.classes),
+      retainedClasses: retainedClassNames(policy) });
   }
 
   if (command === "run") {
@@ -128,23 +138,35 @@ async function main() {
     const signer = createSigner({ privateKeyPem: await readFile(config.signing.privateKeyFile, "utf8"), keyId: config.signing.keyId });
     const writer = createWriterTransport({ policy, credentials: credentialsFor(config, "writer"), requestTimeoutMs: config.requestTimeoutMs });
     const store = openSource(config);
+    let retainedSource = null;
     try {
       const result = await runArchiveCycle({ store, policy, clinicId: config.clinicId, writer, checkpointDir: config.checkpointDir, signer, alerts, nodeEnv });
+      // #53 the retained tables are independent lanes: they run even when the audit lane stops.
+      retainedSource = openRetained(config);
+      const retained = await runRetainedArchiveCycle({ store, source: retainedSource, policy, clinicId: config.clinicId, writer, checkpointDir: config.checkpointDir, signer, alerts, nodeEnv });
       out({ status: result.status, code: result.code ?? null, archivedBatches: result.archivedBatches, archivedEvents: result.archivedEvents,
-        resentIntents: result.resentIntents, lastSequence: result.lastSequence, attempts: result.attempts, backlog: result.backlog ?? null });
-      if (result.status === "ok") return;
-      const exit = result.status === "refused" || result.code === "ARCHIVE_CLINIC_MISMATCH" ? EXIT.refused
-        : result.status === "quarantined" || result.status === "reconcile_required" || ["ARCHIVE_EVENT_INVALID", "ARCHIVE_SOURCE_GAP", "ARCHIVE_CHECKPOINT_INVALID"].includes(result.code)
-          ? EXIT.integrity : EXIT.unavailable;
-      return fail(result.code ?? "ARCHIVE_ERROR", exit, result.status);
+        resentIntents: result.resentIntents, lastSequence: result.lastSequence, attempts: result.attempts, backlog: result.backlog ?? null,
+        retained: Object.fromEntries(Object.entries(retained.classes).map(([archiveClass, c]) => [archiveClass,
+          { status: c.status, code: c.code, archivedBatches: c.archivedBatches, archivedEvents: c.archivedEvents, lastSequence: c.lastSequence, sourceLastSequence: c.sourceLastSequence }])) });
+      const exitFor = (r) => (r.status === "refused" || r.code === "ARCHIVE_CLINIC_MISMATCH" ? EXIT.refused
+        : r.status === "quarantined" || r.status === "reconcile_required" || ["ARCHIVE_EVENT_INVALID", "ARCHIVE_SOURCE_GAP", "ARCHIVE_CHECKPOINT_INVALID"].includes(r.code)
+          ? EXIT.integrity : EXIT.unavailable);
+      if (result.status !== "ok") return fail(result.code ?? "ARCHIVE_ERROR", exitFor(result), result.status);
+      if (retained.status !== "ok") return fail(retained.code ?? "ARCHIVE_ERROR", exitFor(retained), `retained ${retained.status}`);
+      return;
     } finally {
       writer.close();
+      retainedSource?.close();
       await store.close();
     }
   }
 
   if (command === "health") {
     const health = await archiveHealth({ store: openSource(config), checkpointDir: config.checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs, closeStore: true });
+    const retainedSource = openRetained(config);
+    try {
+      health.retained = await retainedHealth({ source: retainedSource, checkpointDir: config.checkpointDir, clinicId: config.clinicId });
+    } finally { retainedSource.close(); }
     out(health);
     if (health.status === "ok") return;
     return fail(health.lastFailureCode ?? "ARCHIVE_BACKLOG", ["quarantined", "reconcile_required"].includes(health.status) ? EXIT.integrity : EXIT.unavailable, health.status);
@@ -153,12 +175,25 @@ async function main() {
   if (command === "reconcile") {
     const operator = createOperatorTransport({ policy, credentials: credentialsFor(config, "operator"), requestTimeoutMs: config.requestTimeoutMs });
     try {
-      const result = await reconcileArchive({ operator, store: openSource(config), closeStore: true, policy, publicKeyPem, clinicId: config.clinicId,
-        checkpointDir: config.checkpointDir, alerts, nodeEnv });
-      out(result);
-      if (result.status === "refused") return fail(result.code, EXIT.refused);
-      if (result.status === "quarantined") return fail(result.code, EXIT.integrity, "quarantined");
-      return;
+      const store = openSource(config);
+      let retainedSource = null;
+      try {
+        const result = await reconcileArchive({ operator, store, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir: config.checkpointDir, alerts, nodeEnv });
+        let retained = { status: "ok", classes: {} };
+        if (result.status !== "refused") {
+          retainedSource = openRetained(config);
+          retained = await reconcileRetained({ operator, store, source: retainedSource, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir: config.checkpointDir, alerts, nodeEnv });
+        }
+        out({ ...result, retained: retained.classes });
+        if (result.status === "refused") return fail(result.code, EXIT.refused);
+        if (result.status === "quarantined") return fail(result.code, EXIT.integrity, "quarantined");
+        if (retained.status === "refused") return fail(retained.code, EXIT.refused);
+        if (retained.status === "quarantined") return fail(retained.code, EXIT.integrity, "retained quarantined");
+        return;
+      } finally {
+        retainedSource?.close();
+        await store.close();
+      }
     } finally {
       operator.close();
     }
@@ -170,7 +205,8 @@ async function main() {
     try {
       if (command === "verify") {
         const report = await verifyArchive({ operator, policy, publicKeyPem, clinicId: config.clinicId });
-        out({ ok: report.ok, eventCount: report.eventCount, firstSequence: report.firstSequence, lastSequence: report.lastSequence, batchCount: report.batches.length, gaps: report.gaps, problems: report.problems });
+        out({ ok: report.ok, eventCount: report.eventCount, firstSequence: report.firstSequence, lastSequence: report.lastSequence, batchCount: report.batches.length, gaps: report.gaps, problems: report.problems,
+          retained: retainedSummary(report) });
         if (!report.ok) {
           await alerts.emit(buildAlert("archive_verify_failed", config.clinicId, { problemCount: report.problems.length, firstCode: report.problems[0]?.code ?? null }));
           return fail("ARCHIVE_VERIFY_FAILED", EXIT.integrity);
