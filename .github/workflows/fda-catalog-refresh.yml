@@ -92,7 +92,7 @@ jobs:
       - name: Preserve catalog diff audit
         id: diff-artifact
         if: steps.cycle.outputs.should-run == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fda-catalog-diff-${{ steps.cycle.outputs.cycle }}-${{ github.run_attempt }}
           path: |
@@ -122,7 +122,7 @@ jobs:
           node scripts/refresh-cycle.js auto-merge --pr "$REFRESH_PR" --repo "$REFRESH_REPO" --run-url "$DIFF_ARTIFACT_URL" --min-drugs "$MIN_CATALOG_DRUGS" 2>&1 | tee -a catalog-build.log
       - name: Preserve refresh diagnostics
         if: always() && (steps.cycle.outputs.should-run == 'true' || failure())
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fda-catalog-refresh-${{ steps.cycle.outputs.cycle }}-${{ github.run_attempt }}
           path: |
