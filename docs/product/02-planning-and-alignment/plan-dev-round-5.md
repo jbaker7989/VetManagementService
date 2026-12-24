@@ -250,4 +250,71 @@ They are used on the visit's medication list and on the approval card. Claude re
 - **`BACKUP_MAX_SNAPSHOTS` meaning changes** from "all snapshots, default 100" to an overall hard cap, default 1000. This is called out in the runbook and the PR.
 
 ## Results
-*(filled in after integration)*
+Integrated on `r5/integration` in the order #80 → #51 → #52 → #53. Claude workers built each story test-first with an SDD folder under `specs/`. Testers ran every suite, reviewed for bugs and edge cases, added tests, and updated each issue's acceptance-criteria checkboxes and test-report comments.
+- **Tester change:** Codex hit its usage limit partway through, so on your instruction the remaining testing ran on independent Claude tester workers.
+- **Where fixes happened:** every confirmed bug went back to the developer that built the story, and the tester re-tested it.
+
+| Check (merged branch) | Result |
+|---|---|
+| `npm test` | 957/957 passed, plus 1 to-do (#131) |
+| Clinical eval replay | 36/36 (capture 100%, safety 100%) |
+| Rx eval replay | 24/24, including the new `extra-label-request` decline case |
+| Browser suite | 29/29 |
+| `npm run test:archive` (Object Lock fixture) | 16/16 |
+| `npm run test:docker` | 19/19 |
+| `actionlint` and the audit gate | clean, pass |
+
+**Review cycles and fixes**
+
+| Story | Test passes | Bugs fixed before merge |
+|---|---|---|
+| #80 | 5 | 9 (4 Medium, 5 Low) |
+| #51 | 3 | 8 (4 Medium, 4 Low) |
+| #52 | 5 | 5 (1 High, 2 Medium, 2 Low), plus 1 Low deferred to #131 |
+| #53 | 2 | 2 (Low) |
+
+**#80 fixes:**
+- concurrent snapshots now run one at a time per backup folder
+- a failed index write no longer counts as a completed backup
+- index entries are validated
+- stray files, directories and symlinks are ignored
+- a prune failure after commit no longer fails the snapshot
+- only definitely corrupt files are quarantined, and temporary read errors are retried
+
+**#51 fixes:**
+- scheduled drugs outside the original 12 names are now caught by a sourced list of 73 names, each citing 21 CFR 1308.12–1308.15
+- invisible characters, look-alike letters and accent marks can no longer hide a controlled name
+- a strength written straight after the name ("Ketamine100mg") is still caught
+- codeine fails closed to C-II
+- "µg" is written as "mcg"
+- quantity and units are required together
+
+**#52 fixes:**
+- **High:** moving a visit to another patient bypassed the withdrawal-time rule
+- moving a visit now re-checks its existing extra-label entries
+- correcting a patient's species to a food animal is now checked
+- a move-only change and the pre-check now agree
+- the integration-proposal route now runs the same pre-check, so invalid changes are never queued
+
+**#53 fixes:**
+- archive `health` now reports the retained logs
+- `verify` now checks the first row of each hash chain
+
+**Deviations approved during the round**
+- **`public/rx.js`:** the Ask Rx controlled-drug message was updated (#51).
+- **`lib/approvalGate.js` and the store pre-check:** both use the shared K2 rule (#52).
+- **Shutdown snapshots:** they now keep their own trigger, through one-line edits in `lib/store.js` and `server.js` (#80).
+- **Cross-process limit:** one process per data directory is the supported model, and the runbook says so (#80).
+
+**Integration changes made by Claude**
+- One merged K2 rule, `needsPrescriberSignOff`: FDA-cited, extra-label, or DEA-scheduled.
+- #51's `defaultScheduleOf` replaces #52's `() => null` placeholder.
+- `applyVisit` and `prescriptionProblem` combine the extra-label check with the controlled-substance completion.
+- #53's trigger test now requires `controlled_substance_log` and its triggers.
+
+**Follow-ups**
+- **#131 (Low):** recovery revert or restore can bring back a food-animal species without re-checking extra-label records. It was deferred because it is the operator-only CLI path; the test is a marked to-do.
+- **Live Rx evaluation:** the new extra-label case is replay-only until the live suite is run with a model key.
+- **Controlled-name limit:** a manual name that is not on the list can't be detected as controlled. The runbook documents how to maintain the list.
+- **Behaviour change:** `BACKUP_MAX_SNAPSHOTS` is now an overall hard cap (default 1000). The new settings are `BACKUP_RETENTION_DAYS` (30) and `BACKUP_MAX_SAFETY_SNAPSHOTS` (20). An invalid value stops startup.
+

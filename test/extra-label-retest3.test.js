@@ -74,7 +74,7 @@ test('re-test 3 #52 integration: a queued species change is refused at approval 
 // Low (recovery CLI): revertChange writes the earlier record directly, so reverting a cattle -> dog species
 // correction could put the patient back to cattle without re-checking an extra-label record saved meanwhile.
 // Deferred by the coordinator to a follow-up issue on #53's operator-only revert path (server stopped, audited).
-test.todo('follow-up: revert of a species change re-checks extra-label records');
+test.todo('follow-up #131: revert of a species change re-checks extra-label records');
 
 test('re-test 3 #52 e2e: an Rx patient correction to a food animal is refused with 400 and never queued', async (t) => {
   const temp = await createTempStore({
