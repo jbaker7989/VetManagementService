@@ -1,6 +1,6 @@
 # Codex independent review
 
-Integration baseline: 0a342a7, plan 6505c0d. Review in progress; final acceptance remains pending #40 and exact-head CI.
+Integration baseline: 0a342a7, plan 6505c0d. Review complete; local gates and publication CI on e1e58b4 pass. Final documentation-head verification is recorded on PR #124 before issue completion.
 
 ## #37
 

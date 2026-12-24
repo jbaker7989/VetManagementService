@@ -6,4 +6,6 @@
 - [x] Expected RED executed and recorded before production changes (evidence/red.log).
 - [x] Focused GREEN and independent local gates recorded (see ../batch-37-40-67/converge.md).
 - [x] Surrounding-code review, regressions and converge complete (Codex review complete; see batch converge).
-- [ ] Exact-head CI, push and issue evidence verified.
+- [x] Exact-head CI, push and issue evidence verified.
+
+Publication evidence: [PR #124](https://github.com/jbaker7989/VetManagementService/pull/124), pushed head e1e58b4045c60bafe00223b07aeb22f3c5641c56 independently matched by ls-remote and [CI](https://github.com/jbaker7989/VetManagementService/actions/runs/51582358698) success (audit/eval/test/docker). Final documentation head must also pass its exact-head checks before the issue is closed; final result is recorded in PR checks and issue completion evidence.

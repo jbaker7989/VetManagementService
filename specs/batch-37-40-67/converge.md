@@ -1,6 +1,6 @@
 # Batch converge: #37, #40, #67
 
-Local implementation/review gates passed 2026-12-24 on integration code aac4cc9 (includes main 87c31e0). Publication and exact-head CI are pending; issue completion waits for those results.
+Local implementation/review gates passed 2026-12-24 on integration code aac4cc9 (includes main 87c31e0). [PR #124](https://github.com/jbaker7989/VetManagementService/pull/124) is open and reviewable; pushed e1e58b4 exactly matched upstream and [CI](https://github.com/jbaker7989/VetManagementService/actions/runs/51582358698) passed audit/eval/test/docker. This final documentation commit is also gated on its exact-head CI before issue completion; final external evidence is recorded on the PR and issues.
 
 ## Constitution and AC reconciliation
 
@@ -8,7 +8,7 @@ Local implementation/review gates passed 2026-12-24 on integration code aac4cc9 
 | --- | --- | --- | --- | --- |
 | #37 | 7 unit, 5 real SQLite/HTTP integration, 1 spawned-server E2E, 2 Chrome E2E | specs/037-newest-history/evidence/red-node.log and red-browser.log; worker RED e7c0e31 before implementation31f705f | focused13 + browser2; final full Node763/browser27 | AC1-5 locally converged: bounds, clinic/filter/order cursor, v1 asc compatibility, sparse pages, frozen snapshot/read exclusion, newest UI/toggle/races, ascending exports |
 | #40 | 13 unit, 12 real-boundary integration, 6 normal-entry synthetic CLI E2E (31 total) | initial4a67565; reviewd22f3e4; sessionf21729e and corresponding red logs; maps in specs/040-eval-diagnostics/evidence/README.md | initial19, review9, session3; final full Node763 and replays | AC1-5 locally converged; bounded version1 traces with actual outcomes, recursive expected fields/redaction/absent distinctions, safe separate captures; review regressions fixed |
-| #67 | 3 unit, 5 installed-library/store integration, 4 normal MCP/HTTP/npm entry E2E (12 total) | initial pre-fix graph3 failures across levels; drift probe; upstream range guardRED | final full Node763; fresh npm ci, Docker19 and audit gate | AC1-5 locally converged except PR advisory list pending; upstream independently merged same patches, final manifests equal main |
+| #67 | 3 unit, 5 installed-library/store integration, 4 normal MCP/HTTP/npm entry E2E (12 total) | initial pre-fix graph3 failures across levels; drift probe; upstream range guardRED | final full Node763; fresh npm ci, Docker19 and audit gate | AC1-5 converged, PR body lists all 29 historically resolved advisory IDs; upstream independently merged same patches, final manifests equal main |
 
 Exact test names and AC-to-test maps remain in per-item tasks/evidence. Existing coverage supplements 58 NEW tests (56 Node + 2 browser). No skipped tests were accepted as a pass.
 
@@ -52,3 +52,7 @@ Main advanced through another actor's Dependabot122/123 merges; inspected then m
 
 All Claude tasks settled successfully. No helper agents or additional coordinator. Original dirty checkout untouched; no merge/deploy or force push authorized/performed.
 
+
+## Publication verification
+
+Branch: jbaker7989/vetscribe-37-40-67. PR: https://github.com/jbaker7989/VetManagementService/pull/124. Verified push e1e58b4045c60bafe00223b07aeb22f3c5641c56 == remote head == CI head; CI run https://github.com/jbaker7989/VetManagementService/actions/runs/51582358698, conclusion success. Structured evidence: evidence/publication-ci-e1e58b4.json and publication-checks-e1e58b4.json. Optional live clinical/Rx steps skipped because no provider secret configured; no live-model validation claimed. Required audit/eval/test/docker jobs all passed; Greptile Security is neutral, not a blocking failure. Final documentation-head CI and issue completion results are linked externally on PR #124 and issues #37/#40/#67 to avoid a self-referential commit SHA.

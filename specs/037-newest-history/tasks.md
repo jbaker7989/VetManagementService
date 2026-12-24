@@ -31,6 +31,8 @@ Counts: 7 unit, 5 integration, 1 spawned-server E2E and 2 browser E2E, all new. 
 - [x] Implement and refactor only with RED-first evidence retained (RED commit precedes implementation).
 - [x] Codex independent full relevant regressions (Node, browser, clinical+Rx replay, Docker, audit gate) and surrounding-code review; Claude fixes with failing regressions.
 - [x] Converge requirements/plan/tasks/implementation after independent checks; no skipped failing gates or fabricated live evidence.
-- [ ] Commit/push, reviewable PR, verified exact-head CI/upstream SHA; update issue AC and Complete only when all gates pass.
+- [x] Commit/push, reviewable PR, verified exact-head CI/upstream SHA; update issue AC and Complete only when all gates pass.
 
 Test-fixture corrections after RED, with no change to the asserted behaviour: two integration expectations assumed that seeded rows start at sequence 1. A store creation event already occupies sequence 1, and it is an unbound legacy event on the south volume. The expected push-down sequences and the "largest safe bound" row are now derived from the stored rows, and the south isolation check now allows `unbound_legacy` rows while still requiring that no north event appears.
+
+Publication evidence: [PR #124](https://github.com/jbaker7989/VetManagementService/pull/124), pushed head e1e58b4045c60bafe00223b07aeb22f3c5641c56 independently matched by ls-remote and [CI](https://github.com/jbaker7989/VetManagementService/actions/runs/51582358698) success (audit/eval/test/docker). Final documentation head must also pass its exact-head checks before the issue is closed; final result is recorded in PR checks and issue completion evidence.

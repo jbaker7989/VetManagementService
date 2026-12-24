@@ -9,7 +9,9 @@
 - [x] Implement and refactor only with RED-first evidence retained (RED commit 4a67565).
 - [x] Codex independent full relevant regressions and surrounding-code review; Claude fixes with failing regressions.
 - [x] Converge requirements/plan/tasks/implementation; no skipped failing gates or fabricated live evidence.
-- [ ] Commit/push, reviewable PR, verified exact-head CI/upstream SHA; update issue AC and Complete only when all gates pass.
+- [x] Commit/push, reviewable PR, verified exact-head CI/upstream SHA; update issue AC and Complete only when all gates pass.
 
 
 Note: AC rows are checked for worker RED/GREEN only (focused tests, replay and `npm test` on the worker branch). Independent Codex execution, review, converge and publication remain unchecked.
+
+Publication evidence: [PR #124](https://github.com/jbaker7989/VetManagementService/pull/124), pushed head e1e58b4045c60bafe00223b07aeb22f3c5641c56 independently matched by ls-remote and [CI](https://github.com/jbaker7989/VetManagementService/actions/runs/51582358698) success (audit/eval/test/docker). Final documentation head must also pass its exact-head checks before the issue is closed; final result is recorded in PR checks and issue completion evidence.
