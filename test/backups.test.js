@@ -215,8 +215,14 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   );
   const snapshot = matchingSnapshot?.name.replace(/^snapshot-/, "").replace(/\.json$/, "");
   assert.ok(snapshot, "a snapshot contains the exact pre-incident state");
-  const recovered = await runCli(path.dirname(temp.patientsPath), "restore", snapshot);
+  // #53: the injected entry is a saved prescription record, so a plain restore is refused and the rehearsal
+  // must name a reason; the forced removal is audited.
+  const refused = await runCli(path.dirname(temp.patientsPath), "restore", snapshot);
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /would remove 1 saved prescription record/);
+  const recovered = await runCli(path.dirname(temp.patientsPath), "restore", snapshot, "--force-prescription", "--reason", "Removing a prescription injected during the incident");
   assert.equal(recovered.status, 0, recovered.stderr || "restore command failed");
+  assert.ok((await temp.store.listAuditEvents({ limit: 1000 })).some((event) => event.action === "prescription.force_removed"));
   assert.deepEqual(JSON.parse(await readFile(temp.patientsPath, "utf8")), priorContent);
   assert.deepEqual(
     JSON.parse(await readFile(temp.visitsPath, "utf8")),

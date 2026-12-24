@@ -227,6 +227,88 @@ GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<option
 
 **Local development mode** keeps its "Local development approval" path, so any local user can approve. The log records `approved_by` as `local-development`.
 
+## Retention: prescription records and agent messages (five years)
+
+**Policy.** Prescription records and agent-to-agent conversations are kept for **at least five years**, then archive-only (#53).
+
+**What is retained, and where.**
+
+| Record | Clinic authority (`vetscribe.sqlite`) | Off-server archive class (`lib/storage/retainedTables.js`) |
+|---|---|---|
+| Agent-to-agent messages, full text | `agent_messages` (hash-chained) | `agent-messages`, one record per row |
+| Controlled-substance log, one row per approved scheduled entry (#51) | `controlled_substance_log` (hash-chained) | `controlled-substances`, one record per row |
+| `agent.message`, `controlled_substance.export`, `prescription.force_removed` and every other audit event | `audit_events` | The audit class the policy's `classification` gives the action |
+| Medication entries (FDA prescription records) on visits | `records` and protected `revisions` | Covered through their `visit.*` audit events |
+
+**No early deletion.**
+- Database triggers abort every `UPDATE` and `DELETE` on `agent_messages`, `controlled_substance_log` and `audit_events`.
+- No code path deletes, updates, drops or alters a retained table. A grep guard test enforces this (`test/retention-integration.test.js`).
+- No purge job exists. Snapshot pruning only removes snapshot files in `backups/`.
+- The archive copies rows. It never moves them.
+
+**Revert and restore cannot silently remove a prescription.**
+- `restore <snapshot-id>` and `revert <change-id>` are refused, and nothing changes and no snapshot is taken, if the result would remove or rewrite a saved medication entry (one with `prescribedAt`). `--force` does not override this.
+- Only a reasoned override proceeds:
+
+```bash
+docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
+  node scripts/restore.js revert <change-id> --force-prescription --reason "Entered on the wrong patient by mistake"
+```
+
+- The reason must be 10 to 500 characters.
+- The same recovery transaction records `prescription.force_removed`, with the change or snapshot ID, the affected entry count and the visit IDs.
+- The reason and every removed entry, exactly as saved, go into a protected revision (kind `prescription_force`), which the event references. The entry's original `change` revision also stays. Revision history is append-only.
+
+**Archive export.** The archive uses the same operator CLI, signing and Object Lock as the audit archive ([archive-runbook.md](archive-runbook.md)).
+- **Policy.** The approved policy must declare `agent-messages` and `controlled-substances` classes in `COMPLIANCE` mode with `days` of at least **1827** (five years, including leap days).
+- **Buckets.** Each class needs its own Object Lock bucket with a default retention at least that long.
+- **Refusals.** `validatePolicy` refuses a weaker retained class, or a classification rule that targets one.
+- **Missing class.** `run` refuses (exit 2, `POLICY_RETENTION_REQUIRED`, alert `archive_policy_refused`) when a retained table has rows but the policy has no class for it. Nothing is sent for that table.
+- **Absent table.** A table that does not exist yet (for example before #51) has no rows and is skipped.
+- **agent.message.** Make sure `classification` also covers `agent.*` and `prescription.*`. Otherwise the audit lane halts with `archive_unclassified`.
+
+```bash
+npm run archive -- policy-check --config archive.config.json   # lists retainedClasses
+npm run archive -- run --config archive.config.json            # audit events, then each retained table ("retained" in the JSON line)
+npm run archive -- health --config archive.config.json         # retained.<class>.pendingRows
+npm run archive -- verify --config archive.config.json         # signatures, hashes, chains, per-class coverage, source row chain
+npm run archive -- reconcile --config archive.config.json      # operator identity; also rebuilds a lost retained checkpoint
+```
+
+- **Read-only source.** Retained tables are read through a read-only connection to the authority file. Each class has its own checkpoint under `<checkpointDir>/retained/<class>/`, and its sequence is the table's `seq`.
+- **Verify.** `verify` reports `retained.<class>.rowCount`, the first and last sequence, and any gaps. It also re-checks each archived row's `prev_hash` → `hash` link, and for agent messages the message hash itself. Any problem means `ok: false` and exit 3.
+
+**Answering a records request.**
+1. **Live data, by date range and drug (controlled substances).** Use the #51 admin export: `GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<name>`. It is a CSV for clinic admins only. Each export is audited as `controlled_substance.export`.
+2. **Live data, by patient.**
+   - Filter that CSV by its patient column.
+   - The patient's visits carry every medication entry with `prescribedBy`, `ownerName`, `prescribedAt` and `location`.
+   - `node scripts/restore.js list-changes` shows each change to those visits.
+   - Agent conversations: `GET /api/audit/agent-messages?conversationId=<id>` (clinic admin, or a machine client with `audit-read`). Find the conversation through the visit's workflow run in the audit history.
+3. **Archived data, or the source is gone.** Restore into an isolated, empty directory, never into the clinic volume:
+
+   ```bash
+   npm run archive -- verify  --config archive.config.json
+   npm run archive -- restore --config archive.config.json --to /secure/records-request-<case>
+   ```
+
+   The restore verifies everything first. It writes `restored-audit.sqlite`, with audit events in `archived_events` and retained rows in `archived_retained_rows (archive_class, table_name, sequence, record_id, …, record)`, and writes `restore-report.json`. To query it:
+
+   ```bash
+   sqlite3 /secure/records-request-<case>/restored-audit.sqlite \
+     "SELECT record FROM archived_retained_rows WHERE archive_class = 'controlled-substances'
+        AND json_extract(record, '$.row.patient_id') = '<patient id>'
+        AND json_extract(record, '$.row.prescribed_at') BETWEEN '2026-01-01' AND '2026-12-31T23:59:59Z' ORDER BY sequence"
+   sqlite3 /secure/records-request-<case>/restored-audit.sqlite \
+     "SELECT record FROM archived_retained_rows WHERE archive_class = 'agent-messages'
+        AND json_extract(record, '$.row.created_at') BETWEEN '<from>' AND '<to>' ORDER BY sequence"
+   ```
+
+   Agent messages have no patient column. Select them by conversation ID (`$.row.conversation_id`) or by date range.
+4. **Handling the output.** Treat the output as patient data. Record the request, the commands run and who received the output.
+
+Legal holds use the existing archive hold procedure. Disposition after five years needs the approved disposition manifest. Nothing in the clinic authority is ever deleted.
+
 ## Secret rotation
 
 - **`OPENROUTER_API_KEY`**: edit `~/vet-agent/.env` on the VM, then `docker compose -f docker-compose.deploy.yml up -d --force-recreate` (with `IMAGE_REPO` and `IMAGE_TAG` set; `.env` is only read at container creation). Revoke the old key at the provider. No GitHub change is needed.
