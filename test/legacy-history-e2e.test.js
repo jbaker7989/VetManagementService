@@ -1,3 +1,4 @@
+import { waitForReady } from "./helpers/readiness.js";
 import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 // #21 end-to-end through the normal entry points: the admin migration CLI as a real process
 // (`node scripts/legacy-history-import.js dry-run|apply`), then a real OIDC staff sign-in and the
@@ -190,6 +191,6 @@ test("#21 e2e (R-3): node server.js fails readiness on a non-token legacy ID whi
 
   // The documented repair (fix the pre-cutover source, no mapping applied by software) restores readiness.
   await writeFile(patientsPath, JSON.stringify([valid, { id: "legacy-patient-7", name: "Space Pet", owner }]));
-  assert.equal((await probe("/readyz")).status, 200);
+  assert.equal((await waitForReady(signal => probe("/readyz", { signal }))).status, 200);
   assert.equal((await cli(["check-ids", "--data-dir", dir])).code, 0);
 });

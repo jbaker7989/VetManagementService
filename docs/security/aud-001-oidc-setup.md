@@ -16,4 +16,14 @@ The HTTP service retains one clinic per instance and store volume. Do not mount 
 
 For a clinic-scoped stdio MCP process, configure a stable, host-controlled `VET_MCP_INTEGRATION_ID` and the same clinic ID and data directory. MCP audit lines are written to stderr to preserve protocol stdout. The MCP process binds the same durable clinic marker before serving tools. Request bodies and MCP tool arguments do not set actor or clinic identity.
 
+For scoped HTTP proposals, set `VET_MCP_API_URL` to the running web API origin (for example `https://clinic.example.test`, without a path, query or embedded credentials) and `VET_MCP_API_TOKEN` to a dedicated machine bearer credential held in the secret store. On the web service, add its SHA-256 digest to `VET_API_CLIENTS` with explicit `propose` permission:
+
+```json
+[{"id":"mcp-clinic","sha256":"<64 lowercase hex characters for the token digest>","permissions":["propose"]}]
+```
+
+Set the MCP host's `VET_MCP_INTEGRATION_ID=mcp-clinic` to that same client ID. The MCP process uses authenticated `GET /api/me` to verify the bearer-backed ID and clinic before starting its workflow when HTTP settings are supplied and MCP has `propose` permission. A mismatch, missing credential, rejected credential, unavailable API or older API without identity metadata refuses startup with a value-free diagnostic. Start the web service first, then MCP; restart MCP after changing the credential or either configured ID. The MCP host does not need a copy of `VET_API_CLIENTS`. Propose-scoped clients receive only their own stable integration/clinic IDs on `/api/me`, with no staff capability granted.
+
+`VET_MCP_PERMISSIONS` controls local tool access (`read,upload,propose` by default). These permissions are independent of the web bearer client's scopes. Scoped upserts always enter the web service's existing staff approval queue and never fall back to direct writes; grant `propose` on both sides. Scoped MCP without HTTP settings can still serve reads and intake; upserts fail until HTTP proposal settings are configured. API availability is checked again for each proposal.
+
 Local development without `VET_CLINIC_ID` remains anonymous. The test-only loopback OIDC option is injected in tests and is not an environment setting. Do not enable clinic data until the identity provider, staff subject map, isolated persistent volume, HTTPS ingress, and operational secret store have been configured and verified for the deployment.

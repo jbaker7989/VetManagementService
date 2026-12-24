@@ -186,7 +186,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 | Compose: `env file .../.env not found` | `.env` not created on the VM |
 | Smoke test gets 403 | `APP_URL` origin missing from `ALLOWED_ORIGINS` in the VM's `.env` |
 | Prescription smoke test fails | The step log prints one JSON line plus a `FAIL <check>` line per failed check. `clinic location configured`: set `VET_CLINIC_LOCATION` on the GitHub environment. `veterinarian roster readable`: fix `agent-home/veterinarians.json`. `store ready` or `smoke write`: `docker compose ... logs app` and `npm run restore -- verify` |
-| Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; a corrupt `patients.json` or `visits.json` fails `/health` |
+| Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; malformed records fail `/health` and `/readyz`. After cutover, repair rows in the SQLite `records` table; `patients.json` and `visits.json` are compatibility copies only. Before cutover, repair the legacy JSON source |
 | Container restarts at start | Startup check failed (public bind needs `ALLOW_PUBLIC_BIND`, set by the compose file) or invalid `.env`; read the logs |
 | Chat replies fail with auth errors | `OPENROUTER_API_KEY` missing or revoked in `.env` |
 | Rollback step says nothing to roll back | First deploy, or `.previous-tag` was deleted; deploy a known-good tag |

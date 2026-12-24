@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Local stdio MCP server exposing the clinic's patient/visit data to any
-// MCP-speaking client (e.g. Claude Desktop). Reads/writes the same JSON files
+// MCP-speaking client (e.g. Claude Desktop). Reads/writes the same SQLite authority
 // as the Express app. Scoped upserts go over HTTP to its staff approval gate.
 // See SKILL.md in this folder for setup and tool docs.
 //
@@ -35,7 +35,7 @@ import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
 import { boundedScope } from "../../lib/auditEvents.js";
 import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
 import { DEFAULT_RUN_LEASE_MS, leaseMsFrom } from "../../lib/leases.js";
-import { awaitIntegrationProposal, mcpPermissions, safeIntakeRows, TOOL_PERMISSIONS } from "../../lib/integrationProposals.js";
+import { awaitIntegrationProposal, verifyMcpIdentity, mcpPermissions, safeIntakeRows, TOOL_PERMISSIONS } from "../../lib/integrationProposals.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AGENT_DIR = path.resolve(__dirname, "..");
@@ -50,6 +50,15 @@ if (identity.clinicId && !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(process.env.VET_MCP
 const permissions = mcpPermissions(process.env.VET_MCP_PERMISSIONS);
 const directWrites = !identity.clinicId && process.env.VET_MCP_DIRECT_WRITES === "true";
 if (directWrites) console.error("vet-clinic-mcp: development-only direct writes enabled; no staff approval");
+if (identity.clinicId && permissions.has("propose") && (process.env.VET_MCP_API_URL || process.env.VET_MCP_API_TOKEN)) {
+  try {
+    await verifyMcpIdentity({ url: process.env.VET_MCP_API_URL, token: process.env.VET_MCP_API_TOKEN,
+      integrationId: process.env.VET_MCP_INTEGRATION_ID, clinicId: identity.clinicId });
+  } catch (error) {
+    console.error(`vet-clinic-mcp: refusing to start: ${error.message}`);
+    process.exit(1);
+  }
+}
 const actor = identity.clinicId
   ? identity.machine({ id: process.env.VET_MCP_INTEGRATION_ID, permissions })
   : identity.anonymous();

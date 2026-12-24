@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 
-export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false } = {}) {
+export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {} } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key", use: "sig", alg: "RS256" };
   const pendingCodes = new Map();
@@ -39,7 +39,7 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
       }
       const now = Math.floor(Date.now() / 1000);
       const header = Buffer.from(JSON.stringify({ alg: "RS256", kid: "fixture-key", typ: "JWT" })).toString("base64url");
-      const claims = Buffer.from(JSON.stringify({ iss: issuer, aud: body.get("client_id"), sub: subject, exp: now + 300, iat: now, nonce: params.nonce })).toString("base64url");
+      const claims = Buffer.from(JSON.stringify({ iss: issuer, aud: body.get("client_id"), sub: subject, exp: now + 300, iat: now, nonce: params.nonce, ...claimOverrides })).toString("base64url");
       const payload = `${header}.${claims}`;
       const signer = createSign("RSA-SHA256");
       signer.update(payload); signer.end();

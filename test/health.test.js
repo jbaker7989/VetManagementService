@@ -1,3 +1,4 @@
+import { waitForReady } from "./helpers/readiness.js";
 import { assertCatalogEnvelope } from "./helpers/catalog-contract.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -65,7 +66,7 @@ test("readiness accepts fresh storage and rejects incorrect collection shapes an
   const temp = await createTempStore();
   const running = await serve(createApp({ dataStore: temp.store }));
   t.after(async () => { await running.close(); await temp.close(); });
-  const ready = () => fetch(`${running.url}/readyz`);
+  const ready = (signal) => fetch(`${running.url}/readyz`, { signal });
   await unlink(temp.patientsPath);
   await unlink(temp.visitsPath);
   assert.equal((await ready()).status, 200);
@@ -74,7 +75,7 @@ test("readiness accepts fresh storage and rejects incorrect collection shapes an
   assert.equal((await ready()).status, 503, "a stored row with the wrong shape fails readiness");
   db.prepare("DELETE FROM records WHERE id = 'p-bad'").run();
   db.close();
-  assert.equal((await ready()).status, 200);
+  assert.equal((await waitForReady(ready)).status, 200);
   await writeFile(path.join(path.dirname(temp.patientsPath), "backups"), "not a directory");
   assert.equal((await ready()).status, 503);
   assert.equal((await fetch(`${running.url}/livez`)).status, 200);
@@ -87,34 +88,52 @@ test("readiness accepts fresh storage and rejects incorrect collection shapes an
   t.after(() => legacyApp.close());
   assert.equal((await fetch(`${legacyApp.url}/readyz`)).status, 503);
   await writeFile(legacy.patientsPath, "[]");
-  assert.equal((await fetch(`${legacyApp.url}/readyz`)).status, 200);
+  assert.equal((await waitForReady(signal => fetch(`${legacyApp.url}/readyz`, { signal }))).status, 200);
 });
 
-test("SEC-002 malformed patient and visit rows fail both readiness aliases and recover after repair", async (t) => {
-  const temp = await createTempStore({ patients: [{ id: "p-1", name: "Milo", species: "cat" }], visits: [{ id: "v-1", patientId: "p-1" }] });
-  const running = await serve(createApp({ dataStore: temp.store }));
-  t.after(async () => { await running.close(); await temp.close(); });
-  const probe = async (route) => {
-    const response = await fetch(`${running.url}${route}`);
-    return { status: response.status, body: await response.text(), cache: response.headers.get("cache-control") };
-  };
-  assert.equal((await probe("/readyz")).status, 200);
-  const db = authorityRows(temp);
-  t.after(() => db.close());
-  for (const collection of ["patients", "visits"]) {
-    db.prepare("INSERT INTO records (collection, id, position, data) VALUES (?, 'bad-row', 99, 'null')").run(collection);
-    for (const route of ["/readyz", "/health"]) {
-      const failed = await probe(route);
-      assert.equal(failed.status, 503);
-      assertCatalogEnvelope(JSON.parse(failed.body), { status: "unavailable" }, true);
-      assert.equal(failed.cache, "no-store");
-      const head = await fetch(`${running.url}${route}`, { method: "HEAD" });
-      assert.equal(head.status, 503);
-      assert.equal(await head.text(), "");
-    }
-    assert.equal((await probe("/livez")).status, 200);
-    db.prepare("DELETE FROM records WHERE collection = ? AND id = 'bad-row'").run(collection);
-    assert.equal((await probe("/readyz")).status, 200);
-    assert.equal((await probe("/health")).status, 200);
+
+const malformedRows = [["null", null], ["missing id", { name: "Synthetic private name" }], ["array", []], ["string", "Synthetic private value"], ["number", 42]];
+
+async function assertReadiness(url, status, { recover = false } = {}) {
+  for (const route of ["/readyz", "/health"]) for (const method of ["GET", "HEAD"]) {
+    const probe = async signal => {
+      const response = await fetch(`${url}${route}`, { method, signal });
+      return { status: response.status, body: await response.text(), cache: response.headers.get("cache-control") };
+    };
+    const response = recover ? await waitForReady(probe) : await probe();
+    assert.equal(response.status, status, `${method} ${route}`);
+    assert.equal(response.cache, "no-store");
+    if (method === "HEAD") assert.equal(response.body, "");
+    else assertCatalogEnvelope(JSON.parse(response.body), { status: status === 200 ? "ok" : "unavailable" }, true);
+    assert.doesNotMatch(response.body, /Synthetic private|bad-row|records|sqlite/i);
   }
-});
+  assert.equal((await fetch(`${url}/livez`)).status, 200);
+}
+
+for (const collection of ["patients", "visits"]) for (const [label, row] of malformedRows) {
+  test(`#127 HTTP readiness: SQLite ${collection} ${label} row and in-place UPDATE repair`, async t => {
+    const temp = await createTempStore({ patients: [{ id: "p-1", name: "Milo", species: "cat" }], visits: [{ id: "v-1", patientId: "p-1" }] });
+    const running = await serve(createApp({ dataStore: temp.store }));
+    t.after(async () => { await running.close(); await temp.close(); });
+    await assertReadiness(running.url, 200);
+    const db = authorityRows(temp);
+    t.after(() => db.close());
+    db.prepare("INSERT INTO records (collection, id, position, data) VALUES (?, 'bad-row', 99, ?)").run(collection, JSON.stringify(row));
+    await assertReadiness(running.url, 503);
+    // Keep the SQL row/key/position in place: operators repair the authoritative JSON data column.
+    db.prepare("UPDATE records SET data = ? WHERE collection = ? AND id = 'bad-row'").run(JSON.stringify({ id: "bad-row", ...(collection === "visits" ? { patientId: "p-1" } : {}) }), collection);
+    await assertReadiness(running.url, 200, { recover: true });
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM records WHERE collection = ? AND id = 'bad-row'").get(collection).n, 1);
+  });
+
+  test(`#127 HTTP readiness: pre-cutover legacy ${collection} ${label} row and repair`, async t => {
+    const temp = await createTempStore();
+    const file = collection === "patients" ? temp.patientsPath : temp.visitsPath;
+    await writeFile(file, JSON.stringify([row]));
+    const running = await serve(createApp({ dataStore: temp.store }));
+    t.after(async () => { await running.close(); await temp.close(); });
+    await assertReadiness(running.url, 503);
+    await writeFile(file, "[]");
+    await assertReadiness(running.url, 200, { recover: true });
+  });
+}
