@@ -51,6 +51,28 @@ rules. Entries already on the visit are not rewritten (append-only history).
 `test/extra-label-review.test.js` and `test/extra-label-integration.test.js` (`evidence/red-review.log`). With the
 fix, 15 of 15 pass. Final suites: `npm test` 822/822, eval replay 36/36, Rx replay 24/24, browser 28/28.
 
+## Re-test fixes (Claude re-test, d6e099b)
+
+1. **Medium: moving a visit that holds an extra-label entry.** A change with no new medications that moved a visit
+   holding a companion-animal extra-label entry onto a food-animal patient skipped the withdrawal-time rule.
+   `extraLabelEntries` in `lib/store.js` now checks the new entries plus, when the effective patient changes, the
+   visit's existing `extraLabel: true` entries, against the post-update patient. This runs in `applyVisit` and in the
+   `prescriptionProblem` preflight. The `upsert_visit` tool guard in `lib/tools.js` now also runs the preflight when
+   the change sets `patientId`. A failing move is refused with nothing saved and is never queued. Existing entries
+   are never rewritten. Only existing *extra-label* entries are re-checked on a move, so legacy entries without
+   extra-label fields cannot block a correction.
+2. **Low, predates #52: integration proposals had no preflight.** `POST /api/integrations/proposals` in `server.js`
+   now runs the same `prescriptionProblem` preflight as the tool path for `upsert_visit` changes that add medications
+   or set `patientId`. A refused change returns 400 with the reason and is never queued; a failing preflight returns
+   503. This scope (`server.js`, `lib/tools.js`) was approved in the re-test task.
+   - The tester's MCP e2e test in `test/extra-label-retest.test.js` expected 202 followed by a failed approval. I
+     updated it to expect the new 400 with nothing queued, plus a 202 for the complete entry.
+
+**Evidence.** Without the fix, 4 of 13 tests failed in `test/extra-label-retest.test.js` and
+`test/extra-label-e2e.test.js`: the two marked re-test tests, the updated MCP test and the new integration-preflight
+e2e test (`evidence/red-retest.log`). With the fix, all 37 `test/extra-label-*` tests pass. Final suites:
+`npm test` 830/830, eval replay 36/36, Rx replay 24/24, browser 28/28.
+
 ## Failing-first evidence
 
 See `tasks.md` and `evidence/red-*.log`. Summary: unit 0/1 (module missing); integration 2/8; e2e 0/5 (4 failed,

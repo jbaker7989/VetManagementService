@@ -114,3 +114,37 @@ test('e2e: Rx eval CLI replays 24 cases including a passing extra-label decline'
   const brain = await readFile(new URL('../agent-home/agents/rx-recommendation/brain.md', import.meta.url), 'utf8');
   assert.match(brain, /extra-label[^\n]*manual[^\n]*record/i);
 });
+
+test('e2e: POST /api/integrations/proposals runs the prescription preflight and never queues a refused change', async (t) => {
+  const { createHash } = await import('node:crypto');
+  const token = 'd'.repeat(40);
+  const clients = JSON.stringify([{ id: 'mcp', sha256: createHash('sha256').update(token).digest('hex'), permissions: ['propose'] }]);
+  const temp = await createTempStore({
+    patients: [{ id: 'dog', name: 'Dog', species: 'dog', owner: { name: 'Dog owner' } }, { id: 'cow', name: 'Cow', species: 'cattle', owner: { name: 'Cow owner' } }],
+    visits: [{ id: 'visit', patientId: 'dog', status: 'checked-in', assignedVeterinarian: 'Dr. Priya Nair', medications: [] }] });
+  const gate = createApprovalGate({ store: temp.store, timeoutMs: 5000 });
+  const server = createApp({ dataStore: temp.store, approvals: gate, sessions: createSessionRegistry({ idleMs: 60000 }), env: { HOST: '127.0.0.1', VET_API_CLIENTS: clients } }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => { await gate.cancelAll(); server.closeAllConnections(); await new Promise((r) => server.close(r)); await temp.close(); });
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const propose = (params) => fetch(`${url}/api/integrations/proposals`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ tool: 'upsert_visit', params }) });
+  const { withdrawalTime: _w, ...noWithdrawal } = extra;
+  for (const [params, pattern] of [
+    [{ id: 'visit', medications: [{ ...extra, extraLabelJustification: 'too short' }] }, /justification/],
+    [{ id: 'visit', patientId: 'cow', medications: [noWithdrawal] }, /food-animal.*withdrawalTime/],
+    [{ id: 'visit', medications: [{ name: 'Plain', dosage: '1', frequency: 'daily', route: 'oral', instructions: '', prescribedBy: 'Dr. Nobody' }] }, /not on the clinic roster/],
+  ]) {
+    const response = await propose(params);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, pattern);
+  }
+  // A dog visit that holds a companion extra-label entry cannot be moved to a cow without its withdrawal time.
+  await temp.store.upsertVisit({ id: 'visit', medications: [noWithdrawal] });
+  const move = await propose({ id: 'visit', patientId: 'cow' });
+  assert.equal(move.status, 400);
+  assert.match((await move.json()).error, /withdrawalTime/);
+  assert.equal((await temp.store.listVisits())[0].patientId, 'dog');
+  // An unrelated valid integration change is still queued.
+  assert.equal((await propose({ id: 'visit', diagnosis: 'Mange' })).status, 202);
+});

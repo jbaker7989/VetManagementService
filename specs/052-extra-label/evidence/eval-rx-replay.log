@@ -1,4 +1,4 @@
 npm notice run vet-agent-build@1.0.0 test:eval
 npm notice run node scripts/eval.js --suite rx --replay
 PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
-Report: /Users/jbaker/orca/workspaces/vet-agent-build/r5-52/eval/reports/rx-28206b1b-9ee8-46a0-b018-efc5b07488f3.json
+Report: /Users/jbaker/orca/workspaces/vet-agent-build/r5-52/eval/reports/rx-e947cb23-e651-494d-a276-6586cfce837f.json

@@ -1,0 +1,8 @@
+✖ e2e: POST /api/integrations/proposals runs the prescription preflight and never queues a refused change (12.306375ms)
+ℹ fail 4
+✖ failing tests:
+ℹ pass 9
+✖ re-test #52 e2e: an MCP proposal reassigning to a food animal without withdrawal time is refused before queuing (32.602083ms)
+✖ re-test #52 integration: reassigning a visit holding an extra-label record to a food animal requires its withdrawal time (13.522792ms)
+✖ re-test #52 tool: reassigning a visit holding an extra-label record to a food animal is refused before queuing (16.019792ms)
+ℹ tests 13

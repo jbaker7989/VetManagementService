@@ -113,7 +113,9 @@ async function waitFor(fn) {
   throw new Error('Timed out');
 }
 
-test('re-test #52 e2e: an approved MCP proposal reassigning to a food animal without withdrawal time saves nothing', async (t) => {
+// Updated with the #52 integration preflight fix: the proposal that the approval could never save is now
+// refused with 400 at submission and never reaches the staff queue (originally it was queued, approved and failed).
+test('re-test #52 e2e: an MCP proposal reassigning to a food animal without withdrawal time is refused before queuing', async (t) => {
   const temp = await fixture(t);
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 5000 });
   const sessions = createSessionRegistry({ idleMs: 60000 });
@@ -130,12 +132,15 @@ test('re-test #52 e2e: an approved MCP proposal reassigning to a food animal wit
   const before = await snapshot(temp.store);
 
   const response = await machine('/api/integrations/proposals', { tool: 'upsert_visit', params: { id: 'visit', patientId: 'cow', medications: [extra] } });
-  assert.equal(response.status, 202);
-  const { id } = await response.json();
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /food-animal.*withdrawalTime/);
+  assert.deepEqual(await (await browser(`/api/actions?sessionId=${sessionId}`)).json(), []);
+  assert.deepEqual(await snapshot(temp.store), before);
+
+  // A complete entry is still queued and needs prescriber sign-off.
+  const queued = await machine('/api/integrations/proposals', { tool: 'upsert_visit', params: { id: 'visit', patientId: 'cow', medications: [withWithdrawal] } });
+  assert.equal(queued.status, 202);
+  const { id } = await queued.json();
   const action = await waitFor(async () => (await (await browser(`/api/actions?sessionId=${sessionId}`)).json()).find((a) => a.id === id));
   assert.equal(action.prescriberOnly, true, 'an extra-label entry always needs prescriber sign-off');
-  await browser(`/api/actions/${id}/approve`, { sessionId });
-  const outcome = await waitFor(async () => { const r = await (await machine(`/api/integrations/proposals/${id}`)).json(); return r.status !== 'pending' && r; });
-  assert.notEqual(outcome.status, 'approved');
-  assert.deepEqual((await temp.store.listVisits()), before.visits);
 });

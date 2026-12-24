@@ -43,3 +43,10 @@ regression guards: the store already kept unknown entry fields, so they protect 
 - [x] Integration: a reassigning change completes prescriptions with the new patient's owner and food-animal rules (new test).
 - [x] Confirm red without the fix: 3 failing of 15 (`evidence/red-review.log`).
 - [x] Fix: `effectivePatientId` in `lib/store.js` for `applyVisit` and `prescriptionProblem`; rerun all four suites.
+
+## Re-test follow-up
+
+- [x] Keep the re-tester's tests (d6e099b); update its MCP e2e test to the approved 400-before-queue behaviour.
+- [x] E2E: `POST /api/integrations/proposals` refuses invalid prescription changes with 400 and never queues them (new test).
+- [x] Confirm red without the fix: 4 failing of 13 (`evidence/red-retest.log`).
+- [x] Fix: `extraLabelEntries` in `lib/store.js`; tool guard on `patientId` in `lib/tools.js`; integration preflight in `server.js`; rerun all four suites.

@@ -705,6 +705,13 @@ export function createApp({
     let body;
     try { body = parseIntegrationProposal(req.body); }
     catch { return rejectRequest(res, 400, { error: "Invalid proposal tool or parameters" }, "invalid_request"); }
+    // Same prescription preflight as the clinic agent's upsert_visit tool: never queue a change the save refuses.
+    if (body.tool === "upsert_visit" && (body.params.medications?.length || body.params.patientId != null)) {
+      let problem;
+      try { problem = await dataStore.prescriptionProblem?.(body.params); }
+      catch { return unavailable(res); }
+      if (problem) return rejectRequest(res, 400, { error: problem }, "invalid");
+    }
     try {
       const queued = await integrationProposals.propose({ ...body, clientId: res.locals.machineClient.id, actor: actorFor(res) });
       return res.status(202).json(queued);

@@ -1,12 +1,12 @@
-✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (239.130125ms)
-✔ 70: CI audit job runs Node 24 production gate (0.167625ms)
-✔ 70: weekly audit reports failures with least privilege and serialized issue updates (1.03075ms)
-✔ 70: Dependabot weekly npm and Actions security update groups (2.923ms)
-ℹ tests 822
+✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (296.332333ms)
+✔ 70: CI audit job runs Node 24 production gate (0.163792ms)
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (1.449083ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (1.869917ms)
+ℹ tests 830
 ℹ suites 1
-ℹ pass 822
+ℹ pass 830
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 46944.025417
+ℹ duration_ms 48675.517458
