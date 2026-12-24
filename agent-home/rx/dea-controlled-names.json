@@ -9,10 +9,6 @@
       "reason": "Not federally scheduled (scheduled by some states only)."
     },
     {
-      "name": "codeine",
-      "reason": "Its federal schedule depends on concentration and combination (1308.12(b)(1)(i), 1308.13(e)(1), 1308.15(c)(1)); a name alone cannot give the schedule."
-    },
-    {
       "name": "xylazine",
       "reason": "Not listed in the 21 CFR part 1308 snapshot."
     },
@@ -22,6 +18,13 @@
     }
   ],
   "names": [
+    {
+      "name": "codeine",
+      "kind": "generic",
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(i)",
+      "note": "Conservative: codeine itself is C-II; limited preparations are C-III (1308.13(e)(1)) or C-V (1308.15(c)(1)), but a name alone cannot show the concentration, so every codeine entry, including combination products, is treated as C-II."
+    },
     {
       "name": "morphine",
       "kind": "generic",
@@ -540,6 +543,38 @@
       ],
       "schedule": "III",
       "citation": "21 CFR 1308.13(f)(81)"
+    },
+    {
+      "name": "Zorbium",
+      "kind": "brand",
+      "ingredients": [
+        "buprenorphine"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(e)(2)(i)",
+      "note": "Buprenorphine transdermal solution for cats (NADA 141-547)."
+    },
+    {
+      "name": "Tussigon",
+      "kind": "brand",
+      "ingredients": [
+        "hydrocodone",
+        "homatropine"
+      ],
+      "schedule": "II",
+      "citation": "21 CFR 1308.12(b)(1)(vi)",
+      "note": "Hydrocodone bitartrate and homatropine methylbromide tablets."
+    },
+    {
+      "name": "Somnasol",
+      "kind": "brand",
+      "ingredients": [
+        "pentobarbital",
+        "phenytoin"
+      ],
+      "schedule": "III",
+      "citation": "21 CFR 1308.13(c)(1)(iii)",
+      "note": "Pentobarbital sodium and phenytoin sodium euthanasia solution, the same combination as Euthasol."
     }
   ]
 }

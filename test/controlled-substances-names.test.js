@@ -7,7 +7,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { CONTROLLED_NAMES_PATH, loadControlledNames, normalizeMedicationName, parseDeaSchedules, scheduleFor, scheduleForEntry } from '../lib/rx/dea.js';
+import { CONTROLLED_NAMES_PATH, hasNonLatinLetter, loadControlledNames, normalizeMedicationName, parseDeaSchedules, scheduleFor, scheduleForEntry } from '../lib/rx/dea.js';
 import { createTempStore } from './helpers/app.js';
 import { createVeterinarianRoster } from '../lib/veterinarians.js';
 import { AUTHORITY_FILE } from '../lib/store.js';
@@ -33,7 +33,7 @@ test('unit: every brand names listed ingredients, and its schedule is cited from
   const generic = new Map(names.filter((entry) => entry.kind === 'generic').map((entry) => [entry.name, entry]));
   for (const brand of names.filter((entry) => entry.kind === 'brand')) {
     assert.ok(brand.ingredients.some((ingredient) => generic.has(ingredient)), brand.name);
-    for (const ingredient of brand.ingredients) assert.ok(generic.has(ingredient) || ingredient === 'phenytoin', `${brand.name}: ${ingredient}`);
+    for (const ingredient of brand.ingredients) assert.ok(generic.has(ingredient) || ['phenytoin', 'homatropine'].includes(ingredient), `${brand.name}: ${ingredient}`);
     const section = { II: '1308.12', III: '1308.13', IV: '1308.14', V: '1308.15' }[brand.schedule];
     assert.ok(brand.citation.startsWith(`21 CFR ${section}(`), `${brand.name} cites ${brand.citation}`);
   }
@@ -59,6 +59,29 @@ test('unit: medication names are normalised (NFKC, format characters removed, wh
   assert.equal(normalizeMedicationName(' Bupre​nor­phine ⁠ 0.3\tmg '), 'Buprenorphine 0.3 mg');
   assert.equal(normalizeMedicationName('​‍﻿'), '');
   assert.equal(normalizeMedicationName('ﬁnal'), 'final');
+  assert.equal(normalizeMedicationName('Mórphine Morphıne Ke\u0301tamine'), 'Morphine Morphine Ketamine');
+});
+
+test('unit: non-Latin letters fail closed to C-II, letter-digit joins still match, codeine and new brands are listed', () => {
+  assert.equal(hasNonLatinLetter('M\u043erphine'), true, 'Cyrillic o');
+  assert.equal(hasNonLatinLetter('\u039corphine'), true, 'Greek capital mu');
+  assert.equal(hasNonLatinLetter('Morphine 10 mg/mL'), false);
+  assert.equal(scheduleForEntry({ name: 'Ket\u0430mine' }), 'II');
+  assert.equal(scheduleForEntry({ name: 'Carpr\u043efen' }), 'II', 'any non-Latin name fails closed, not only look-alikes of listed names');
+  assert.equal(scheduleForEntry({ name: 'Ketamine100mg/mL' }), 'III');
+  assert.equal(scheduleForEntry({ name: '0.5Butorphanol' }), 'IV');
+  assert.equal(scheduleForEntry({ name: 'Notbuprenorphine' }), null, 'letters still block a match');
+  assert.equal(scheduleForEntry({ name: 'Codeine phosphate' }), 'II');
+  assert.equal(scheduleForEntry({ name: 'Acetaminophen and codeine' }), 'II', 'conservative: combinations are C-II');
+  assert.deepEqual(['Zorbium', 'Tussigon', 'Somnasol'].map((name) => scheduleForEntry({ name })), ['III', 'II', 'III']);
+});
+
+test('unit: the shared schema refuses a medication name with non-Latin letters', async () => {
+  const { visitFields } = await import('../lib/schema.js');
+  const { z } = await import('zod');
+  const base = { dosage: '1 mg', frequency: 'daily', route: 'oral', instructions: 'x' };
+  assert.equal(z.object(visitFields).safeParse({ medications: [{ ...base, name: 'Mórphine' }] }).success, true, 'accents are folded, not refused');
+  assert.equal(z.object(visitFields).safeParse({ medications: [{ ...base, name: 'M\u043erphine' }] }).success, false);
 });
 
 test('unit: the list loader refuses an unsourced or invalid entry', async (t) => {
@@ -93,6 +116,10 @@ test('integration: a direct write normalises the name, an empty name is refused,
   await assert.rejects(f.store.upsertVisit({ id: 'visit', medications: [{ ...base, name: 'Carprofen', quantityDispensed: 10 }] }, { source: 'ui', reviewer }), /quantityDispensed and quantityUnits together/);
   await assert.rejects(f.store.upsertVisit({ id: 'visit', medications: [{ ...base, name: 'Carprofen', quantityUnits: 'tablets' }] }, { source: 'ui', reviewer }), /quantityDispensed and quantityUnits together/);
   await assert.rejects(f.store.upsertVisit({ id: 'visit', medications: [{ ...base, name: 'Mor​phine' }] }, { source: 'ui', reviewer }), /"Morphine" \(C-II\) needs prescriber-only approval/);
+  const approved = { source: 'ui', reviewer, controlledApproval: { prescriberOnly: true, prescribedBy: 'Dr. Priya Nair', approvedBy: 'vet' } };
+  await assert.rejects(f.store.upsertVisit({ id: 'visit', medications: [{ ...base, name: 'M\u043erphine', quantityDispensed: 1, quantityUnits: 'mL' }] }, approved),
+    /contains letters outside the Latin script.*Nothing was saved/, 'refused even with full prescriber approval');
+  assert.match(await f.store.prescriptionProblem({ id: 'visit', medications: [{ ...base, name: 'Carpr\u043efen' }] }), /outside the Latin script/);
   assert.deepEqual((await f.store.listVisits())[0].medications, []);
   await f.store.upsertVisit({ id: 'visit', medications: [{ ...base, name: 'Meth​adone 10 mg', quantityDispensed: 5, quantityUnits: 'tablets' }] },
     { source: 'ui', reviewer, controlledApproval: { prescriberOnly: true, prescribedBy: 'Dr. Priya Nair', approvedBy: 'vet' } });

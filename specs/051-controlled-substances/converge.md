@@ -42,7 +42,6 @@ The tester's 16 tests, and four failures among them, were fixed in a follow-up c
    - **Left out on purpose:**
      - gabapentin: not federally scheduled, state-only
      - xylazine: not in the part 1308 snapshot
-     - codeine: its schedule depends on concentration and combination (II, III or V)
      - nalbuphine: expressly excluded from 1308.12(b)(1)
    - **Known limits:**
      - Names outside the list cannot be detected. The runbook says so and explains how to maintain the list.
@@ -50,12 +49,27 @@ The tester's 16 tests, and four failures among them, were fixed in a follow-up c
 2. **Invisible characters.** Medication names are normalised at the store boundary for every new entry: NFKC, Unicode category Cf removed, whitespace collapsed. A name that is empty after normalisation is refused, and the saved entry and the log's `drug_name` use the normalised name. The shared schema also refuses an empty normalised name. `lib/intake.js` `stripControlChars` is unchanged, so other free text, such as emoji joiners in notes, keeps its characters. The fix is specific to medication names.
 3. **Quantity and units.** The shared schema (array-level check, because `lib/rx/uiContracts.js` extends the entry object) and the store both refuse `quantityDispensed` without `quantityUnits` or the reverse, on every entry.
 
+## Re-test fixes (re-tester commit fdda294)
+
+1. **Look-alike letters.** The shared `normalizeMedicationName` now applies NFKC, then NFD with combining marks (`\p{M}`) removed, then maps the dotless ı to i, then removes Cf characters and collapses whitespace.
+   - A name that still contains a letter outside the Latin script (`\p{L}` and not `\p{Script=Latin}`, for example a Cyrillic о) is refused at the store boundary with a clear message, and nothing is saved. This holds even with full prescriber approval, and the shared schema refuses it too.
+   - The re-tester traced the write paths: the chat and intake tool, integration proposals and the Rx route. All of them reach `applyVisit`, and the pre-check `prescriptionProblem` reports the same refusal.
+   - For sign-off, `scheduleForEntry` fails closed: any name with a non-Latin letter resolves to C-II, so the approval card also asks for the prescriber.
+2. **Letter-digit joins.** The whole-word guard now blocks only on letters, so "Ketamine100mg/mL" and "Buprenorphine0.3mg/mL" match. "Notbuprenorphine" still does not.
+3. **Codeine** is listed as C-II, citing 21 CFR 1308.12(b)(1)(i). This is conservative. Limited preparations are C-III (1308.13(e)(1)) or C-V (1308.15(c)(1)), but a name cannot show the concentration, so the most restrictive schedule applies, including to combination products. The file entry records this in a `note`.
+4. **Brands** added after checking each one's active ingredient:
+   - Zorbium: buprenorphine transdermal solution for cats, NADA 141-547, labelled CIII. C-III, 1308.13(e)(2)(i).
+   - Tussigon: hydrocodone bitartrate and homatropine methylbromide tablets, labelled CII. C-II, 1308.12(b)(1)(vi).
+   - Somnasol: pentobarbital sodium and phenytoin sodium euthanasia solution, the Euthasol combination. C-III, 1308.13(c)(1)(iii).
+
+   The list now holds 49 generics and 28 brands.
+
 ## Final validation
 
 | Command | Result |
 |---|---|
 | `node --test test/controlled-substances-*.test.js` | **44/44 passed** (22 original, 16 tester, 6 review-fix) |
-| `npm test` | **837/837 passed**, 0 failed, skipped or cancelled |
+| `npm test` | **846/846 passed**, 0 failed, skipped or cancelled |
 | `npm run test:eval -- --replay` | **PASS**: 36 cases, capture 100%, safety 100% |
 | `npm run test:eval -- --suite rx --replay` | **PASS**: 23 cases, all five metric gates (citation fidelity 23/23) |
 | `QA_CHROME=... npm run test:browser` | **28/28 passed** |

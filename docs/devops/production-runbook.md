@@ -166,7 +166,14 @@ Each restore or revert saves the previous state as a new snapshot first, so it c
 
 Give both fields or neither. A malformed value, or only one of the two, is a roster error, and roster reads fail closed. The values in the repository's example roster are synthetic: they pass the check digit but belong to no one. Replace them with the clinic's real registrations, and remove them from any veterinarian who has none. `GET /api/veterinarians` never returns either field.
 
-**What is enforced.** A new medication entry is treated as scheduled when its FDA catalog section is scheduled, or when its name contains a name from the reviewed controlled-name list (for example "buprenorphine", "morphine" or "Telazol"), even with no `fdaReference`. Before matching and saving, the server normalises each medication name: NFKC, invisible format characters (zero-width spaces, soft hyphens) removed, and whitespace collapsed. A name that is empty after this is refused, and the saved entry and log row carry the normalised name. On every entry, `quantityDispensed` and `quantityUnits` must be given together or not at all. A scheduled entry is saved only when:
+**What is enforced.** A new medication entry is treated as scheduled when its FDA catalog section is scheduled, or when its name contains a name from the reviewed controlled-name list (for example "buprenorphine", "morphine" or "Telazol"), even with no `fdaReference`. Before matching and saving, the server normalises each medication name:
+- NFKC
+- accents and other combining marks removed
+- the dotless ı mapped to i
+- invisible format characters (zero-width spaces, soft hyphens) removed
+- whitespace collapsed
+
+A name that is empty after this, or that still contains a letter outside the Latin script, is refused and nothing is saved. Cyrillic and Greek look-alike letters could otherwise hide a controlled name. The saved entry and the log row carry the normalised name. On every entry, `quantityDispensed` and `quantityUnits` must be given together or not at all. A scheduled entry is saved only when:
 
 1. it was approved through the prescriber-only approval card, by the prescriber's own linked staff account (in clinic-scoped deployments)
 2. the prescriber's registration is on the roster and `deaExpiresAt` is not before the prescribing date (UTC)
@@ -176,9 +183,10 @@ Otherwise the change is refused with a message that names what is missing, and n
 
 **The controlled-name list** is `agent-home/rx/dea-controlled-names.json`.
 - **What it holds:** generic names and common veterinary brand names. A generic's schedule and citation are its own numbered entry in 21 CFR 1308.12 to 1308.15. A brand cites its active ingredient's paragraph, or the combination paragraph that schedules it (for example Euthasol, 1308.13(c)(1)(iii)).
-- **How matching works:** whole words, ignoring case. When several names match (a combination product, or a brand plus its ingredient), the most restrictive schedule wins.
+- **How matching works:** whole words, ignoring case. Only letters block a match, so "Ketamine100mg/mL" is still ketamine. When several names match (a combination product, or a brand plus its ingredient), the most restrictive schedule wins.
 - **Limit:** a manual entry whose name is not on the list, such as a misspelling, an unlisted brand or a new substance, cannot be detected as controlled. It is saved as an ordinary prescription. Staff must use a listed generic name for controlled drugs.
-- **Not listed on purpose:** substances that are not federally scheduled, such as gabapentin (state-scheduled only) and xylazine, and codeine, whose schedule depends on concentration. The file's `excluded` section records each one and why.
+- **Not listed on purpose:** substances that are not federally scheduled, such as gabapentin (state-scheduled only) and xylazine, The file's `excluded` section records each one and why.
+- **Codeine** is listed as C-II (1308.12(b)(1)(i)) even though some low-concentration preparations are C-III or C-V. A name cannot show the concentration, so every codeine entry, including combination products, needs C-II records. That is a deliberately conservative choice.
 - **Maintaining it:** add a name only when you can cite its 21 CFR 1308.12 to 1308.15 paragraph, and set `reviewedAt`.
   - For generics, use the eCFR text the catalog is built from.
   - For brands, use the active ingredient on the FDA label.
