@@ -67,6 +67,16 @@
 - [x] T14 GREEN: `public/roster.js` reset listener only leaves edit mode; it no longer calls `form.reset()` again
   (`evidence/roster-reset-green.log`).
 
+## Follow-up: roster page loads every page (Codex integration QA)
+
+- [x] T15 RED: `test/browser/roster.browser.test.js` with the API's paging (100 rows, `X-Next-Offset`, `X-Total-Count`):
+  105 rows must all render and vet-104 must be editable and deactivatable. A failing second page, a non-array page, a
+  bad offset or a short total must show no rows and a failure message (`evidence/roster-paging-red.log`: 100 rows
+  rendered in every case).
+- [x] T16 GREEN: `public/roster.js` loads the list with `collectPages` (`public/paging.js`). A refused first page keeps the
+  server's message (403 test). Any incomplete pagination clears the table and the editable rows
+  (`evidence/roster-paging-green.log`).
+
 ## Test map
 
 | Level | Test | Acceptance |

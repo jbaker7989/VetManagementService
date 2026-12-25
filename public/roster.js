@@ -1,6 +1,12 @@
 // #138 DB-05 admin roster page. Talks only to /api/admin/veterinarians (admin-only, audited by the server). The DEA
 // number is never shown back: rows show the server's masked value, and a blank DEA field on edit keeps the stored one.
 // The pure helpers are exported for the UI contract test (test/roster-ui.test.js); the page wires itself when loaded.
+// The list is paged by the server (100 rows, X-Next-Offset); every page is loaded, and a roster that cannot be loaded
+// completely is not shown at all (never a shortened list presented as the whole roster).
+import { collectPages, withOffset } from "./paging.js";
+
+const LIST = "/api/admin/veterinarians";
+export const INCOMPLETE_ROSTER = "The roster could not be loaded completely; reload to try again.";
 const FIELDS = ["name", "specialty", "staffId", "deaRegistration", "deaExpiresAt"];
 const OPTIONAL = new Set(["specialty", "staffId", "deaRegistration", "deaExpiresAt"]);
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -30,6 +36,18 @@ export function rosterRowHtml(vet) {
     <td><button type="button" data-action="edit" data-id="${escapeHtml(vet.id)}" data-revision="${escapeHtml(vet.revision)}">Edit</button> ${toggle}</td></tr>`;
 }
 
+// Every page of the admin list. A refused first page (for example 403) keeps the server's own message.
+async function loadRoster() {
+  const get = (url) => fetch(url, { headers: { "X-Requested-With": "vet-agent" } });
+  const first = await get(LIST);
+  if (!first.ok) {
+    const data = await first.json().catch(() => ({}));
+    throw Object.assign(new Error(data.error || `Request failed (${first.status})`), { refused: true });
+  }
+  try { return await collectPages(first, (offset) => get(withOffset(LIST, offset))); }
+  catch { throw new Error(INCOMPLETE_ROSTER); }
+}
+
 async function api(path, { method = "GET", body } = {}) {
   const response = await fetch(path, {
     method, headers: { "X-Requested-With": "vet-agent", ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -50,9 +68,13 @@ function wire() {
   const say = (message) => { status.textContent = message; };
   async function load() {
     try {
-      rows = await api("/api/admin/veterinarians");
+      rows = await loadRoster();
       table.innerHTML = rows.map(rosterRowHtml).join("");
-    } catch (error) { say(error.message); }
+    } catch (error) {
+      rows = []; // fail closed: no partial roster, and no stale rows to edit
+      table.innerHTML = "";
+      say(error.message);
+    }
   }
   // The native reset (Clear, or reset() after a save) empties the visible fields; its listener only leaves edit mode.
   // It must never reset again: that re-queued resets forever and erased whatever the admin typed next.
@@ -71,7 +93,7 @@ function wire() {
       return;
     }
     try {
-      await api(`/api/admin/veterinarians/${encodeURIComponent(vet.id)}`, { method: "POST", body: editPayload({ active: button.dataset.action === "reactivate" }, vet.revision) });
+      await api(`${LIST}/${encodeURIComponent(vet.id)}`, { method: "POST", body: editPayload({ active: button.dataset.action === "reactivate" }, vet.revision) });
       say(`${vet.name} ${button.dataset.action === "reactivate" ? "reactivated" : "deactivated"}.`);
     } catch (error) { say(error.message); }
     await load();
@@ -87,10 +109,10 @@ function wire() {
         const vet = rows.find((row) => row.id === id);
         const changes = Object.fromEntries(Object.entries(values).filter(([field, value]) => field !== "deaRegistration" && (vet?.[field] ?? "") !== value));
         if (values.deaRegistration) changes.deaRegistration = values.deaRegistration; // blank keeps the stored DEA number
-        await api(`/api/admin/veterinarians/${encodeURIComponent(id)}`, { method: "POST", body: editPayload(changes, Number(input("vet-revision").value)) });
+        await api(`${LIST}/${encodeURIComponent(id)}`, { method: "POST", body: editPayload(changes, Number(input("vet-revision").value)) });
         say("Saved.");
       } else {
-        await api("/api/admin/veterinarians", { method: "POST", body: createPayload(values) });
+        await api(LIST, { method: "POST", body: createPayload(values) });
         say("Added.");
       }
       reset();

@@ -14,9 +14,10 @@ const run = promisify(execFile);
 
 async function rosterPage(t, harness) {
   assert.ok(process.env.QA_CHROME, 'Set QA_CHROME to Chromium or Chrome');
-  const [html, js] = await Promise.all(['roster.html', 'roster.js'].map((name) => readFile(new URL(`../../public/${name}`, import.meta.url), 'utf8')));
+  const [html, js, paging] = await Promise.all(['roster.html', 'roster.js', 'paging.js'].map((name) => readFile(new URL(`../../public/${name}`, import.meta.url), 'utf8')));
   const server = createServer((req, res) => {
     if (req.url === '/roster.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end(js); }
+    if (req.url === '/paging.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end(paging); }
     if (req.url === '/styles.css') { res.setHeader('Content-Type', 'text/css'); return res.end(''); }
     res.setHeader('Content-Type', 'text/html');
     res.end(html.replace('<script type="module" src="/roster.js"></script>', `<script>${harness}</script><script type="module" src="/roster.js"></script>`));
@@ -32,13 +33,27 @@ async function rosterPage(t, harness) {
 }
 
 // Synthetic API, a reset-event counter, and a step runner that reports into <body data-result>.
-const harness = (steps) => `
- const reply=(body,status=200)=>new Response(JSON.stringify(body),{status});
- const rows=[{id:'vet-1',name:'Dr. Synthetic',specialty:null,staffId:null,deaRegistrationMasked:null,deaExpiresAt:null,active:true,revision:1}];
- const posts=[];
+const harness = (steps, { count = 1, mode = 'ok' } = {}) => `
+ const reply=(body,status=200,headers={})=>new Response(JSON.stringify(body),{status,headers});
+ const synthetic=(n)=>({id:'vet-'+n,name:n===1?'Dr. Synthetic':'Dr. Synthetic '+String(n).padStart(3,'0'),specialty:null,staffId:null,deaRegistrationMasked:null,deaExpiresAt:null,active:true,revision:1});
+ const rows=Array.from({length:${count}},(_,i)=>synthetic(i+1));
+ const posts=[];const pageRequests=[];const updates=[];
+ // Like the server's sendPage: 100 rows per response, X-Total-Count and X-Next-Offset.
+ const page=(offset)=>{
+  const items=rows.slice(offset,offset+100);const next=offset+items.length<rows.length?offset+items.length:null;
+  const headers={'X-Total-Count':String(rows.length),...(next===null?{}:{'X-Next-Offset':String(next)})};
+  if('${mode}'==='forbidden')return reply({error:'Administrator role required'},403);
+  if(offset>0&&'${mode}'==='page-error')return reply({error:'Service temporarily unavailable'},503);
+  if(offset>0&&'${mode}'==='page-malformed')return reply({rows:items},200,headers);
+  if('${mode}'==='bad-offset'&&next!==null)headers['X-Next-Offset']='abc';
+  if('${mode}'==='short-total'){headers['X-Total-Count']=String(rows.length+1);}
+  return reply(items,200,headers);
+ };
  window.fetch=async(url,options={})=>{
-  if(url==='/api/admin/veterinarians'&&options.method==='POST'){const body=JSON.parse(options.body);posts.push(body);const row={id:'vet-'+(rows.length+1),specialty:null,staffId:null,deaRegistrationMasked:null,deaExpiresAt:null,active:true,revision:1,...body};rows.push(row);return reply(row,201);}
-  if(url==='/api/admin/veterinarians')return reply(rows);
+  if(url==='/api/admin/veterinarians'&&options.method==='POST'){const body=JSON.parse(options.body);posts.push(body);const row={...synthetic(rows.length+1),...body};rows.push(row);return reply(row,201);}
+  const base='/api/admin/veterinarians/';const tail=url.startsWith(base)?url.slice(base.length):'';const match=tail&&!tail.includes('/')&&!tail.includes('?')?[url,tail]:null;
+  if(match&&options.method==='POST'){const body=JSON.parse(options.body);updates.push({id:decodeURIComponent(match[1]),...body});const row=rows.find((r)=>r.id===decodeURIComponent(match[1]));Object.assign(row,{active:body.active??row.active,revision:row.revision+1});return reply(row);}
+  if(url.startsWith('/api/admin/veterinarians')&&(options.method??'GET')==='GET'){const offset=Number(new URL(url,location.href).searchParams.get('offset')??0);pageRequests.push(offset);return page(offset);}
   return reply({error:'unexpected'},404);
  };
  let resets=0;
@@ -103,4 +118,61 @@ test('#138 browser: a successful save resets the form once and keeps text typed 
   assert.equal(report.nameAfter, 'Dr. Next Vet', 'typing after a save survives 500 ms');
   assert.equal(report.resets, 1, 'exactly one reset');
   assert.equal(report.rows, 2);
+});
+
+test('#138 browser: a roster of 105 loads every advertised page, and vet-104 can be edited and deactivated', { timeout: 30000 }, async (t) => {
+  const report = await rosterPage(t, harness(`
+   for(let i=0;i<100&&!document.querySelector('tr[data-id="vet-105"]');i++)await wait(10);
+   report.rows=document.querySelectorAll('#roster-table tbody tr').length;
+   report.pageRequests=[...pageRequests];
+   report.lastId=[...document.querySelectorAll('#roster-table tbody tr')].at(-1)?.dataset.id;
+   document.querySelector('button[data-action="edit"][data-id="vet-104"]').click();
+   report.title=document.getElementById('roster-form-title').textContent;
+   report.editId=document.getElementById('vet-id').value;
+   document.querySelector('button[data-action="deactivate"][data-id="vet-104"]').click();
+   for(let i=0;i<100&&!document.querySelector('tr[data-id="vet-104"] button[data-action="reactivate"]');i++)await wait(10);
+   report.updates=updates;
+   report.rowsAfter=document.querySelectorAll('#roster-table tbody tr').length;
+   report.reactivatable=Boolean(document.querySelector('tr[data-id="vet-104"] button[data-action="reactivate"]'));
+   report.status=document.getElementById('roster-status').textContent;
+  `, { count: 105 }));
+  assert.equal(report.error, undefined);
+  assert.equal(report.rows, 105, 'every row across both pages is shown');
+  assert.deepEqual(report.pageRequests.slice(0, 2), [0, 100], 'the advertised second page was requested');
+  assert.equal(report.lastId, 'vet-105', 'server order is kept');
+  assert.equal(report.title, 'Edit Dr. Synthetic 104');
+  assert.equal(report.editId, 'vet-104');
+  assert.deepEqual(report.updates, [{ id: 'vet-104', active: false, expectedRevision: 1 }]);
+  assert.equal(report.rowsAfter, 105, 'the reload after the change loads every page again');
+  assert.equal(report.reactivatable, true);
+  assert.equal(report.status, 'Dr. Synthetic 104 deactivated.');
+});
+
+for (const mode of ['page-error', 'page-malformed', 'bad-offset', 'short-total']) {
+  test(`#138 browser: a roster whose pages cannot all be loaded (${mode}) fails closed with no partial list`, { timeout: 30000 }, async (t) => {
+    const report = await rosterPage(t, harness(`
+     for(let i=0;i<100&&!document.getElementById('roster-status').textContent;i++)await wait(10);
+     await wait(50);
+     report.rows=document.querySelectorAll('#roster-table tbody tr').length;
+     report.status=document.getElementById('roster-status').textContent;
+     report.editButtons=document.querySelectorAll('button[data-action]').length;
+    `, { count: 105, mode }));
+    assert.equal(report.error, undefined);
+    assert.equal(report.rows, 0, 'no partial roster is shown as if complete');
+    assert.equal(report.editButtons, 0);
+    assert.match(report.status, /roster could not be loaded completely/i);
+  });
+}
+
+test('#138 browser: a refused roster (non-admin, 403) shows the server message and no rows', { timeout: 30000 }, async (t) => {
+  const report = await rosterPage(t, harness(`
+   for(let i=0;i<100&&!document.getElementById('roster-status').textContent;i++)await wait(10);
+   report.rows=document.querySelectorAll('#roster-table tbody tr').length;
+   report.status=document.getElementById('roster-status').textContent;
+   report.pageRequests=[...pageRequests];
+  `, { count: 105, mode: 'forbidden' }));
+  assert.equal(report.error, undefined);
+  assert.equal(report.rows, 0);
+  assert.equal(report.status, 'Administrator role required');
+  assert.deepEqual(report.pageRequests, [0], 'no further pages are requested after a refusal');
 });
