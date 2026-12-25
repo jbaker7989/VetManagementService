@@ -15,12 +15,14 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "restore": "node scripts/restore.js",
+    "export": "node scripts/export.js",
     "test:browser": "node --test test/browser/*.browser.test.js",
     "docker:build": "docker build -t vet-agent-build .",
     "docker:up": "docker compose up --build",
     "test:docker": "node --test --test-concurrency=1 --test-timeout=300000 test/docker/*.docker.test.js",
     "test:archive": "node scripts/test-archive.js",
-    "archive": "node scripts/archive.js"
+    "archive": "node scripts/archive.js",
+    "db:migrate": "node scripts/db-migrate.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",
@@ -29,6 +31,7 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "openid-client": "6.9.1",
+    "pg": "8.23.1",
     "typebox": "^1.4.10",
     "zod": "^4.6.7"
   },

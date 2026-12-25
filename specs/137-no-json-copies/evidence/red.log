@@ -1,0 +1,129 @@
+✖ #137 unit: export validates explicit JSON format and rejects unknown options (0.475708ms)
+✖ #137 integration: collection JSON is never created or repaired after writes or restart (15.355417ms)
+✖ #137 integration: legacy clinic marker migrates once by rename and mismatches fail readiness (4.745875ms)
+✖ #137 e2e: npm export reads authority without changing rows and audits counts (147.403333ms)
+✖ SQLite contract: meta clinic_id is write-once (8.380167ms)
+✔ SQLite contract: every transaction operation returns a promise (7.042125ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (3.130166ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (8.474042ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (2.993541ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (2.81725ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (2.416458ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (3.205ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (2.991ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (2.448833ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (2.256542ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (4.530917ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (3.332458ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (2.975417ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (4.146458ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (2.426875ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (2.956375ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 16
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 250.532666
+
+✖ failing tests:
+
+test at test/no-json-copies.test.js:20:1
+✖ #137 unit: export validates explicit JSON format and rejects unknown options (0.475708ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/scripts/export.js' imported from <repo>/test/no-json-copies.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://<repo>/scripts/export.js'
+  }
+
+test at test/no-json-copies.test.js:28:1
+✖ #137 integration: collection JSON is never created or repaired after writes or restart (15.355417ms)
+  AssertionError [ERR_ASSERTION]: patients.json
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file://<repo>/test/no-json-copies.test.js:32:63)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/no-json-copies.test.js:40:1
+✖ #137 integration: legacy clinic marker migrates once by rename and mismatches fail readiness (4.745875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   authorityClinicId: null,
+  -   authorityClinicId: 'north',
+      bound: true,
+  +   markerClinicId: 'north'
+  -   markerClinicId: null
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/test/no-json-copies.test.js:44:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { markerClinicId: 'north', authorityClinicId: null, bound: true },
+    expected: { markerClinicId: null, authorityClinicId: 'north', bound: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/no-json-copies.test.js:57:1
+✖ #137 e2e: npm export reads authority without changing rows and audits counts (147.403333ms)
+  Error: Command failed: npm run export -- --format json --data-dir <tmp>/db04-hp957T --out <tmp>/db04-hp957T/export
+  npm error Missing script: "export"
+  npm error
+  npm error Did you mean this?
+  npm error   npm explore # Browse an installed package
+  npm error
+  npm error To see a list of scripts, run:
+  npm error   npm run
+  npm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-25T00_28_46_841Z-debug-0.log
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:417:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1141:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:306:5) {
+    code: 1,
+    killed: false,
+    signal: null,
+    cmd: 'npm run export -- --format json --data-dir <tmp>/db04-hp957T --out <tmp>/db04-hp957T/export',
+    stdout: '',
+    stderr: 'npm error Missing script: "export"\nnpm error\nnpm error Did you mean this?\nnpm error   npm explore # Browse an installed package\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: ~/.npm/_logs/2026-12-25T00_28_46_841Z-debug-0.log\n'
+  }
+
+test at test/storage-contract/authority.test.js:19:37
+✖ SQLite contract: meta clinic_id is write-once (8.380167ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async file://<repo>/test/storage-contract/authority.test.js:24:5
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

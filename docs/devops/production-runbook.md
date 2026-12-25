@@ -88,6 +88,33 @@ forwarded headers. Limit buckets remain process-local.
 
 The first pipeline run copies `docker-compose.deploy.yml` into `~/vet-agent` and starts the stack as compose project `vet-agent`; the data volume is `vet-agent_vet-memory`.
 
+## PostgreSQL storage (optional, #136)
+
+The stack runs on SQLite unless you opt in. To use the bundled `postgres:16` service:
+
+1. Copy `deploy/postgres-init.sh` into `~/vet-agent/deploy/` next to the compose file. On first start it creates the
+   `vetscribe` schema and the unprivileged `vetscribe_app` login role.
+2. Choose two long random passwords. Export the owner values in the deploy shell rather than `.env`, because every
+   `.env` variable reaches the app container:
+   `VET_PG_OWNER_PASSWORD`, `VET_PG_MIGRATE_URL=postgres://vetscribe:<owner-password>@postgres:5432/vetscribe`.
+   Put the app values in `.env`: `VET_STORAGE=postgres`, `VET_PG_APP_PASSWORD`,
+   `DATABASE_URL=postgres://vetscribe_app:<app-password>@postgres:5432/vetscribe` and `VET_PG_SSL=require`
+   (`require` or `verify-full` is mandatory with `VET_CLINIC_ID`).
+3. Start with the profile: `COMPOSE_PROFILES=postgres docker compose -f docker-compose.deploy.yml up -d --wait`.
+   Compose waits for `pg_isready`, then runs the one-shot `migrate` service (`npm run db:migrate`), then the app.
+   Data lives in the named volume `vet-agent_vet-postgres`. The database port is never published.
+
+If `migrate` fails, `up --wait` fails. Compose still starts the app, because the dependency is optional
+outside the profile. The app stays unready (503) until the migrations match. Read `docker compose logs migrate`:
+failures show only a code, never the URL.
+
+The bundled server enables TLS with the image's self-signed certificate. That is enough for `require` on the Compose
+network. For `verify-full`, or a managed database, use a CA-issued certificate (add a private CA with
+`NODE_EXTRA_CA_CERTS`) and point `DATABASE_URL` at it. With `VET_PG_SSL` set, the URL must not carry `ssl*` options.
+
+`curl /health` then includes `"database":{"status":"ok","migrationVersion":...}`. To rotate the app password,
+`ALTER ROLE vetscribe_app PASSWORD ...` as the owner, update `.env`, then recreate the app container.
+
 ## Deploy to production
 
 1. Pick the image: a `sha-<short>` tag already running on staging, or a release tag's semver image. Release `v1.2.3` is published as `1.2.3` (and `1.2`); the `v` is dropped.
@@ -130,7 +157,7 @@ If the image was pruned, log in with `docker login ghcr.io` (a PAT with `read:pa
 
 ## Backup and restore of `agent-home/memory`
 
-Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are compatibility projections, and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
+Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are legacy inputs; current copies require `npm run export -- --format json --out <dir>` (audited as `data.exported` with counts), and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
 
 The app snapshots the data hourly if anything changed (`BACKUP_INTERVAL_MS`), before every restore or revert, and on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
 
@@ -333,7 +360,7 @@ Legal holds use the existing archive hold procedure. Disposition after five year
 
 ## Shutdown behaviour
 
-On SIGTERM the app stops accepting connections, lets in-flight requests finish, takes a final snapshot and exits. `SHUTDOWN_TIMEOUT_MS` (10 s) forces exit if that stalls; Compose waits `stop_grace_period` (15 s) before SIGKILL, so the app's own limit always fires first. Expected logs: `shutdown: received SIGTERM, closing server` then `shutdown: complete`.
+On SIGTERM the app stops accepting connections, lets in-flight requests finish, takes a final snapshot and exits. `SHUTDOWN_TIMEOUT_MS` (10 s) forces exit if that stalls; Compose waits `stop_grace_period` (15 s) before SIGKILL, so the app's own limit always fires first. With PostgreSQL, the store then closes, which drains the connection pool. Expected logs: `shutdown: received SIGTERM, closing server` then `shutdown: complete`.
 
 ## Constraints
 
@@ -353,7 +380,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 | Compose: `env file .../.env not found` | `.env` not created on the VM |
 | Smoke test gets 403 | `APP_URL` origin missing from `ALLOWED_ORIGINS` in the VM's `.env` |
 | Prescription smoke test fails | The step log prints one JSON line plus a `FAIL <check>` line per failed check. `clinic location configured`: set `VET_CLINIC_LOCATION` on the GitHub environment. `veterinarian roster readable`: fix `agent-home/veterinarians.json`. `store ready` or `smoke write`: `docker compose ... logs app` and `npm run restore -- verify` |
-| Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; malformed records fail `/health` and `/readyz`. After cutover, repair rows in the SQLite `records` table; `patients.json` and `visits.json` are compatibility copies only. Before cutover, repair the legacy JSON source |
+| Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; malformed records fail `/health` and `/readyz`. After cutover, repair rows in the SQLite `records` table; `patients.json` and `visits.json` are legacy import inputs only; export current records with `npm run export -- --format json --out <dir>`. Before cutover, repair the legacy JSON source |
 | Container restarts at start | Startup check failed (public bind needs `ALLOW_PUBLIC_BIND`, set by the compose file) or invalid `.env`; read the logs |
 | Chat replies fail with auth errors | `OPENROUTER_API_KEY` missing or revoked in `.env` |
 | Rollback step says nothing to roll back | First deploy, or `.previous-tag` was deleted; deploy a known-good tag |

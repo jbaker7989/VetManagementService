@@ -71,6 +71,7 @@ const BASELINE_RANGES = {
     dotenv: "^18.0.10",
     express: "^5.3.0",
     "openid-client": "6.9.1",
+    pg: "8.23.1", // #135 DB-02 PostgreSQL adapter: exact pin, approved by the round 8 coordinator
     typebox: "^1.4.10",
     zod: "^4.6.7",
   },

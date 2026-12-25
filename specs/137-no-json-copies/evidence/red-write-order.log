@@ -1,0 +1,30 @@
+✖ #137 integration: an unwritable --out leaves no files, audits a failed export with a closed reason and exits non-zero (407.839792ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 538.635041
+
+✖ failing tests:
+
+test at test/no-json-copies.test.js:130:1
+✖ #137 integration: an unwritable --out leaves no files, audits a failed export with a closed reason and exits non-zero (407.839792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'success'
+  - 'failure'
+  
+      at TestContext.<anonymous> (file://<repo>/test/no-json-copies.test.js:144:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'success',
+    expected: 'failure',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

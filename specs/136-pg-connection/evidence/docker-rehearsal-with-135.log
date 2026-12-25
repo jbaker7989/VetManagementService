@@ -1,0 +1,13 @@
+✔ AC6: docker-compose.yml stays on SQLite without the postgres profile (70.411125ms)
+✔ AC6: docker-compose.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (48.751166ms)
+✔ AC6: docker-compose.deploy.yml stays on SQLite without the postgres profile (50.526625ms)
+✔ AC6: docker-compose.deploy.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (55.439542ms)
+✔ AC6/AC4/AC7: Compose rehearsal on PostgreSQL: migrate, ready, idempotent restart, graceful stop (20643.882791ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21387.782667

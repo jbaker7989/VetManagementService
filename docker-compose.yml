@@ -12,6 +12,16 @@ services:
       ALLOW_PUBLIC_BIND: "true"
       PORT: "3000"
       ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-http://127.0.0.1:${VET_HOST_PORT:-3000},http://localhost:${VET_HOST_PORT:-3000}}"
+      # #136: SQLite unless the operator opts in. PostgreSQL: COMPOSE_PROFILES=postgres VET_STORAGE=postgres,
+      # with DATABASE_URL (the vetscribe_app role) and the passwords below set in the shell or .env.
+      VET_STORAGE: "${VET_STORAGE:-sqlite}"
+      DATABASE_URL: "${DATABASE_URL:-}"
+      VET_PG_SSL: "${VET_PG_SSL:-}"
+    depends_on:
+      # Only with the postgres profile: the app starts after the one-shot migration has succeeded.
+      migrate:
+        condition: service_completed_successfully
+        required: false
     ports:
       # Loopback only: the app has no login, so never publish it on 0.0.0.0.
       # To serve a LAN, front it with an authenticating proxy and add its hostname to ALLOWED_HOSTS.
@@ -28,5 +38,48 @@ services:
     # Above the app's 10s SHUTDOWN_TIMEOUT_MS so it can finish before SIGKILL.
     stop_grace_period: 15s
 
+  # #136 PostgreSQL (profile `postgres`). The default stack stays on SQLite and starts neither service.
+  postgres:
+    image: postgres:16
+    profiles: [postgres]
+    environment:
+      POSTGRES_USER: vetscribe
+      POSTGRES_DB: vetscribe
+      # No password is committed. An empty value makes the server refuse to initialise.
+      POSTGRES_PASSWORD: "${VET_PG_OWNER_PASSWORD:-}"
+      VET_PG_APP_PASSWORD: "${VET_PG_APP_PASSWORD:-}"
+    # TLS on with the image's self-signed certificate, so VET_PG_SSL=require works on the Compose network.
+    # For verify-full, mount a CA-issued certificate and point ssl_cert_file/ssl_key_file at it.
+    command: ["postgres", "-c", "ssl=on", "-c", "ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem", "-c", "ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key"]
+    volumes:
+      - vet-postgres:/var/lib/postgresql/data
+      # Creates the vetscribe schema and the vetscribe_app login role on first initialisation.
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/10-vetscribe.sh:ro
+    # Never published on the host: only the app and migrate reach it over the Compose network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vetscribe -d vetscribe -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+  # One-shot migration job (npm run db:migrate) as the schema owner; the app waits for it to succeed.
+  migrate:
+    build: .
+    profiles: [postgres]
+    init: true
+    command: ["node", "scripts/db-migrate.js"]
+    environment:
+      VET_STORAGE: postgres
+      DATABASE_URL: "${VET_PG_MIGRATE_URL:-}"
+      VET_PG_SSL: "${VET_PG_SSL:-}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
 volumes:
   vet-memory:
+  vet-postgres:

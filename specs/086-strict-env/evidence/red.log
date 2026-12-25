@@ -1,0 +1,167 @@
+✖ #86 unit: positiveIntEnv returns the fallback for unset or blank and the integer otherwise (0.375083ms)
+✖ #86 unit: positiveIntEnv throws '<name> must be an integer from <min> to <max>' for anything else (0.413125ms)
+✖ #86 unit: every timing and retention setting rejects -1, 0, abc and 1e999 and accepts unset, blank and its default (0.428791ms)
+✖ #86 unit: the timer settings never exceed the largest setTimeout/setInterval delay (0.051041ms)
+✖ #86 unit: the #80 backup settings use the helper's range and keep their 'must be a positive integer' message (0.132083ms)
+✖ #86 unit: .env.example and the README env table document each setting's range (13.429ms)
+✖ #86 integration: createStore refuses an invalid BACKUP_MAX_CHANGES and rotates the change log at a valid one (0.788666ms)
+✖ #86 integration: loading the agent session refuses an invalid APPROVAL_TIMEOUT_MS (1450.022459ms)
+✖ #86 end-to-end: node server.js refuses to start on -1, 0, abc or 1e999 for every timing and retention setting (7291.955209ms)
+✔ #86 end-to-end: node server.js starts with every setting blank and with every setting at its documented default (1193.984125ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 1
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10763.665083
+
+✖ failing tests:
+
+test at test/strict-env.test.js:47:1
+✖ #86 unit: positiveIntEnv returns the fallback for unset or blank and the integer otherwise (0.375083ms)
+  TypeError: envConfig.positiveIntEnv is not a function
+      at positiveIntEnv (file://<repo>/test/strict-env.test.js:20:47)
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:48:83)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/strict-env.test.js:57:1
+✖ #86 unit: positiveIntEnv throws '<name> must be an integer from <min> to <max>' for anything else (0.413125ms)
+  AssertionError [ERR_ASSERTION]: "-1"
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:59:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: envConfig.positiveIntEnv is not a function
+        at positiveIntEnv (file://<repo>/test/strict-env.test.js:20:47)
+        at assert.throws.message (file://<repo>/test/strict-env.test.js:59:25)
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:59:12)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19)
+        at Test.run (node:internal/test_runner/test:1462:12),
+    expected: { message: 'X must be an integer from 1 to 9007199254740991' },
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test/strict-env.test.js:66:1
+✖ #86 unit: every timing and retention setting rejects -1, 0, abc and 1e999 and accepts unset, blank and its default (0.428791ms)
+  AssertionError [ERR_ASSERTION]: ENV_LIMITS covers exactly the #86 settings
+  + actual - expected
+
+  + []
+  - [
+  -   'APPROVAL_TIMEOUT_MS',
+  -   'BACKUP_INTERVAL_MS',
+  -   'BACKUP_MAX_CHANGES',
+  -   'BACKUP_MAX_SAFETY_SNAPSHOTS',
+  -   'BACKUP_MAX_SNAPSHOTS',
+  -   'BACKUP_RETENTION_DAYS',
+  -   'SHUTDOWN_TIMEOUT_MS',
+  -   'VET_RECOVERY_INTERVAL_MS'
+  - ]
+
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:67:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'APPROVAL_TIMEOUT_MS', 'BACKUP_INTERVAL_MS', 'BACKUP_MAX_CHANGES', 'BACKUP_MAX_SAFETY_SNAPSHOTS', 'BACKUP_MAX_SNAPSHOTS', 'BACKUP_RETENTION_DAYS', 'SHUTDOWN_TIMEOUT_MS', 'VET_RECOVERY_INTERVAL_MS' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/strict-env.test.js:83:1
+✖ #86 unit: the timer settings never exceed the largest setTimeout/setInterval delay (0.051041ms)
+  TypeError: Cannot read properties of undefined (reading 'max')
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:86:29)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/strict-env.test.js:91:1
+✖ #86 unit: the #80 backup settings use the helper's range and keep their 'must be a positive integer' message (0.132083ms)
+  TypeError: Cannot destructure property 'max' of 'limits(...)[name]' as it is undefined.
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:95:13)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/strict-env.test.js:103:1
+✖ #86 unit: .env.example and the README env table document each setting's range (13.429ms)
+  TypeError: Cannot destructure property 'min' of 'limits(...)[name]' as it is undefined.
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:107:13)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/strict-env.test.js:120:1
+✖ #86 integration: createStore refuses an invalid BACKUP_MAX_CHANGES and rotates the change log at a valid one (0.788666ms)
+  TypeError: Cannot destructure property 'min' of 'limits(...)[name]' as it is undefined.
+      at rangeMessage (file://<repo>/test/strict-env.test.js:41:11)
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:125:112)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/strict-env.test.js:161:1
+✖ #86 integration: loading the agent session refuses an invalid APPROVAL_TIMEOUT_MS (1450.022459ms)
+  AssertionError [ERR_ASSERTION]: APPROVAL_TIMEOUT_MS=-1 must fail
+      at file://<repo>/test/strict-env.test.js:167:12
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:166:11)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 0,
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/strict-env.test.js:177:1
+✖ #86 end-to-end: node server.js refuses to start on -1, 0, abc or 1e999 for every timing and retention setting (7291.955209ms)
+  AssertionError [ERR_ASSERTION]: BACKUP_INTERVAL_MS=-1 exited on its own
+
+  'SIGTERM' !== null
+
+      at file://<repo>/test/strict-env.test.js:187:12
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (file://<repo>/test/strict-env.test.js:184:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'SIGTERM',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

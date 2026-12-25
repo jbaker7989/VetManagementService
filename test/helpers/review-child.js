@@ -2,8 +2,10 @@
 // Usage: node review-child.js <dataDir> <command> <json-args>
 //   open                     open the clinic store (first open migrates legacy JSON) and report events
 //   append {requestId,...}   one appendAuditEvent with a fixed request ID after a shared start time
-//   hold-new {ms}            like another process mid-way through creating the database: holds a write
-//                            lock on a brand-new, not-yet-WAL vetscribe.sqlite for ms, prints "held"
+//   hold-new                 like another process mid-way through creating the database: takes a write
+//                            lock on a brand-new, not-yet-WAL vetscribe.sqlite, prints "held", and keeps
+//                            the lock until it reads "release" on stdin (or stdin closes). #36: the parent
+//                            decides when the lock is released, so no timing is assumed.
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createStore } from "../../lib/store.js";
@@ -15,7 +17,13 @@ if (command === "hold-new") {
   db.exec("BEGIN IMMEDIATE");
   db.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
   process.stdout.write("held\n");
-  await new Promise((resolve) => setTimeout(resolve, args.ms));
+  await new Promise((resolve) => {
+    let input = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => { input += chunk; if (input.split("\n").includes("release")) resolve(); });
+    process.stdin.once("end", resolve);
+    process.stdin.once("close", resolve);
+  });
   db.exec("COMMIT");
   db.close();
   process.exit(0);

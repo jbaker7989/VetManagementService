@@ -170,6 +170,8 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     safeConfig.services.app.ports = [{ target: 3000, published: "0", host_ip: "127.0.0.1" }];
     safeConfig.services.app.image = image;
     delete safeConfig.services.app.build;
+    // #136: the optional migrate dependency (postgres profile) is not rendered, so a flattened file drops it.
+    delete safeConfig.services.app.depends_on?.migrate;
     safeConfig.services.app.labels = { ...safeConfig.services.app.labels, "vet-agent-test": runId };
     safeConfig.volumes["vet-memory"].labels = {
       ...safeConfig.volumes["vet-memory"].labels,
@@ -229,6 +231,29 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     const app = inspect(name);
     assert.equal(app.State.ExitCode, 0);
     assert.match(docker(["logs", name]), /shutdown: complete/);
+  });
+
+  it("#137: volume uses database binding and explicit JSON exports", async () => {
+    const name = `${runId}-db04`;
+    await startApp(name);
+    const seed = `import { createStore } from './lib/store.js';
+      import { readdir } from 'node:fs/promises';
+      const dir = '/app/agent-home/memory';
+      const store = createStore({ patientsPath: dir + '/patients.json', visitsPath: dir + '/visits.json' });
+      await store.bindClinic('synthetic');
+      const patient = await store.upsertPatient({ name: 'Synthetic', species: 'cat' });
+      await store.upsertVisit({ patientId: patient.id });
+      console.log(JSON.stringify({ files: await readdir(dir), binding: await store.getClinicBinding() }));
+      await store.close();`;
+    const result = JSON.parse(docker(['exec', name, 'node', '--input-type=module', '-e', seed]).trim());
+    assert.equal(result.binding.authorityClinicId, 'synthetic');
+    for (const file of ['patients.json', 'visits.json', '.clinic-id']) assert.equal(result.files.includes(file), false, file);
+    docker(['exec', name, 'npm', 'run', 'export', '--', '--format', 'json', '--out', '/tmp/db04-export']);
+    const verify = `import { readFile } from 'node:fs/promises';
+      const counts = [];
+      for (const name of ['patients', 'visits']) counts.push(JSON.parse(await readFile('/tmp/db04-export/' + name + '.json', 'utf8')).length);
+      console.log(JSON.stringify(counts));`;
+    assert.deepEqual(JSON.parse(docker(['exec', name, 'node', '--input-type=module', '-e', verify]).trim()), [1, 1]);
   });
 
   it("Story 3: SIGINT exits cleanly", async () => {
@@ -401,13 +426,13 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     const directory = await mkdtemp(path.join(tempDir, "fixture-permissions-"));
     const fixture = await createSharedGroupDir(path.join(directory, "memory"));
     t.after(() => removeSharedGroupFixture(fixture, directory));
-    await writeSharedGroupFile(fixture, "patients.json", "[]");
-    const probeScript = "set -e; id -un; cat /mnt/memory/patients.json; echo; touch /mnt/memory/created-by-container; " +
-      "printf repaired > /mnt/memory/patients.json; ls -ld /mnt/memory | cut -c1-10";
+    await writeSharedGroupFile(fixture, "permission-probe.txt", "[]");
+    const probeScript = "set -e; id -un; cat /mnt/memory/permission-probe.txt; echo; touch /mnt/memory/created-by-container; " +
+      "printf repaired > /mnt/memory/permission-probe.txt; ls -ld /mnt/memory | cut -c1-10";
     const output = docker(["run", "--rm", "--label", `vet-agent-test=${runId}`, ...fixture.runArgs,
       "-v", `${fixture.dir}:/mnt/memory`, "--entrypoint", "sh", image, "-c", probeScript]).trim().split("\n");
     assert.deepEqual(output, ["node", "[]", "drwxrws---"], "container must run as node and reach storage via the shared group");
-    assert.equal(await readFile(path.join(fixture.dir, "patients.json"), "utf8"), "repaired");
+    assert.equal(await readFile(path.join(fixture.dir, "permission-probe.txt"), "utf8"), "repaired");
     // The host repair/cleanup identity can still remove files the container created.
     await rm(path.join(fixture.dir, "created-by-container"));
     if (process.platform === "linux") {

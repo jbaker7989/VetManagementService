@@ -1,6 +1,6 @@
 # DB-001: PostgreSQL storage, with every piece of data in a database
 
-**Status:** Proposed · **Feature issue:** #133 · **Owner:** Product + Engineering · **Total:** 63 points (P0 29, P1 29, P2 5) · about 5 sprints at 10 to 16 points
+**Status:** Prioritised: NOW, top priority from 2026-12-25 (round 8 onward is DB-first) · **Feature issue:** #133 · **Owner:** Product + Engineering · **Total:** 63 points (P0 29, P1 29, P2 5) · about 5 sprints at 10 to 16 points
 **Related:** #81 (performance: whole-table rewrites), multi-tenant epic MT-001 (draft), #53 (retention), #80 (backups)
 
 ## Problem and goal

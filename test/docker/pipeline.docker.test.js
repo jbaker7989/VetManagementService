@@ -64,7 +64,10 @@ test("Story 6/9: deploy Compose requires image inputs and resolves locked-down r
   assert.equal(service.environment.ALLOW_PUBLIC_BIND, "true");
   assert.equal(service.stop_grace_period, "15s");
   const server = await readFile(path.join(root, "server.js"), "utf8");
-  assert.match(server, /shutdownTimeoutMs\s*=\s*Number\(process\.env\.SHUTDOWN_TIMEOUT_MS\)\s*\|\|\s*10\s*\*\s*1000/);
+  assert.match(server, /shutdownTimeoutMs\s*=\s*intSetting\(process\.env,\s*"SHUTDOWN_TIMEOUT_MS"\)/);
+  // #86: the app's default shutdown limit (lib/envConfig.js) stays below Compose's 15s grace period.
+  const { ENV_LIMITS } = await import("../../lib/envConfig.js");
+  assert.equal(ENV_LIMITS.SHUTDOWN_TIMEOUT_MS.fallback, 10 * 1000);
 });
 
 test("Story 6: deployed Compose project starts, serves health, and records the old image tag", { skip: !hasDaemon, timeout: 300000 }, async (t) => {

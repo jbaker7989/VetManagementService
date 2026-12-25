@@ -11,8 +11,8 @@ audit events.
 |---|---|
 | `vetscribe.sqlite` (+ `-wal`, `-shm`) | Authority. Back up and restore all three together, with the app stopped. |
 | `.storage-authority` | Cutover marker. If the database is missing while this exists, the store refuses to start rather than re-import stale JSON. |
-| `.clinic-id` | Clinic binding (one clinic per volume). The database also records the clinic and must match. |
-| `patients.json`, `visits.json` | Compatibility projections, rewritten after each commit and on every start. Editing them changes nothing. |
+| `.clinic-id.migrated` | Retained legacy binding marker, renamed after copying into database meta key `clinic_id`. New bindings create no marker. The meta value is write-once, enforced by triggers; mismatches fail readiness. |
+| `patients.json`, `visits.json` | One-time legacy import inputs or explicit exports. Never rewritten/repaired by mutations or startup. Editing them changes nothing after cutover. |
 | `backups/changes.jsonl` (`changes.1.jsonl`) | Compatibility export of protected revisions. Rotation trims only this file, never the authority. |
 | `backups/snapshot-*.json` | Point-in-time snapshots of the authority (backups only). They now include `clinicId`. |
 | `backups/legacy-import-<time>/` | Exact copies of the legacy JSON/change-log files taken by the one-time import. |
@@ -38,10 +38,19 @@ back and nothing is acknowledged.
   `unknown`, and local mode stays `anonymous`.
 
 Crash consistency: if the process dies before `COMMIT`, there is no change. If it dies after `COMMIT` but before
-projection, the change and its event are durable, `patients.json`/`visits.json`/`changes.jsonl` lag, and the next
-write or start repairs them from the authority. A retry with the same `requestId` replays rather than duplicating.
+revision projection, the change and its event are durable; only `backups/changes.jsonl` may lag, and the next
+write or start repairs that revision export. Collection JSON is never repaired. A retry with the same `requestId` replays rather than duplicating.
 Projection failures after commit are logged as `storage: compatibility projection deferred (<code>)` and never
 reported as a failed mutation.
+
+Without `--out`, the export goes to a new `backups/exports/<time>/` folder in the data directory. The source defaults
+to `VET_DATA_DIR` or `agent-home/memory`, and `--data-dir` overrides it. The export refuses a data directory with no
+database (it never creates one or runs the legacy import) and an `--out` equal to the data directory. Both collections come from one read transaction.
+The CLI writes both files first, then commits `data.exported` (outcome `success`) with patient/visit counts and JSON
+format. If a write fails (for example a full disk or an unwritable `--out`), it removes any partial file, commits
+`data.exported` with outcome `failure` and a closed `reason` code (`permission_denied` or `storage_unavailable`, never
+a path or value) and exits non-zero. If the success event cannot commit, the written files are removed.
+It never changes clinical rows. Exported files contain clinical data and need the same protection as backups.
 
 ## Legacy migration (automatic, once)
 
@@ -65,6 +74,7 @@ paths or error text.
 Stop the app before `restore` or `revert`. Listing, export and verify are safe while it runs.
 
 ```bash
+npm run export -- --format json --out <dir> [--data-dir <dir>] # explicit consistent JSON export, data.exported counts
 npm run restore -- verify                    # integrity, clinic binding, audit health
 npm run restore -- list-snapshots
 npm run restore -- list-changes              # each change shows event=<eventId>
@@ -81,7 +91,7 @@ Prior audit events are never removed.
 ## Rollback to a pre-#15 build
 
 Stop the service. Keep `vetscribe.sqlite*`, `.storage-authority` and `backups/`. Export the current records
-(`patients.json`/`visits.json` are already current projections after a clean stop) and the events
+(`npm run export -- --format json --out <dir>`, then place the exported files in the old build volume) and the events
 (`export-events > events.ndjson`). An older binary would read only the JSON and would not see or extend the
 durable audit history. Document that coverage gap before pointing an old build at the volume. Never delete the
 database to "go back".
@@ -92,6 +102,25 @@ database to "go back".
 `close`, plus transaction operations). A managed SQL adapter can be passed as `createStore({ ..., authority })`
 without changing callers. It must provide the same single-transaction, serializable-write and append-only event
 guarantees.
+
+## PostgreSQL (DB-001, #136)
+
+`VET_STORAGE=postgres` selects the PostgreSQL adapter (`lib/storage/postgresAuthority.js`, #135) in place of the
+SQLite file. `lib/storage/config.js` validates the settings at startup (`DATABASE_URL`, `VET_PG_POOL_MAX`,
+`VET_PG_STATEMENT_TIMEOUT_MS`, `VET_PG_IDLE_TIMEOUT_MS`, `VET_PG_SSL`; see `.env.example`). An invalid value stops
+startup, and TLS (`require` or `verify-full`) is mandatory when `VET_CLINIC_ID` is set. `lib/storage/select.js`
+builds one pool per process and hands it to `createPostgresAuthority`. The web app and the MCP server use the same
+selection. Unset or `sqlite` leaves the SQLite authority exactly as described above.
+
+- **Migrations** never run inside the app. `npm run db:migrate` (`scripts/db-migrate.js`) applies them as the
+  schema owner, under an advisory lock, and is idempotent. In Compose it is the one-shot `migrate` service.
+  The app connects as `vetscribe_app` and refuses to serve (`STORAGE_UNAVAILABLE`, 503) until the recorded
+  migrations match its own.
+- **Readiness.** `/readyz` and `/health` add `database: { status, migrationVersion }`, from `postgresHealth`. They
+  return 503 when the database is unreachable or unmigrated, with no host, user or error text. `/livez` never touches
+  the database. SQLite responses are unchanged.
+- **Shutdown** closes the store after in-flight requests and the final snapshot, which drains the pool.
+- Backups, snapshots and the restore CLI still act on the SQLite-era files; PostgreSQL snapshots and cutover are #140 and #141.
 
 ## Known limits (cycle 1)
 
