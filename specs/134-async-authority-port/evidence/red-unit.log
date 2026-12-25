@@ -1,0 +1,25 @@
+file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/test/async-authority-unit.test.js:3
+import { AUTHORITY_TX_METHODS, assertTransactionPort } from '../lib/storage/authorityPort.js';
+         ^^^^^^^^^^^^^^^^^^^^
+SyntaxError: The requested module '../lib/storage/authorityPort.js' does not provide an export named 'AUTHORITY_TX_METHODS'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.20.0
+✖ test/async-authority-unit.test.js (761.588042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 846.985167
+
+✖ failing tests:
+
+test at test/async-authority-unit.test.js:1:1
+✖ test/async-authority-unit.test.js (761.588042ms)
+  'test failed'

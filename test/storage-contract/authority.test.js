@@ -1,0 +1,245 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AUTHORITY_TX_METHODS } from '../../lib/storage/authorityPort.js';
+import { setImmediate as tick } from 'node:timers/promises';
+
+const stamp = '2026-12-24T12:00:00.000Z';
+const event = (n) => ({ eventId: `e${n}`, requestId: `r${n}`, action: n % 2 ? 'odd' : 'even', timestamp: stamp });
+const agent = (n, prevHash = 'genesis') => ({ messageId: `m${n}`, conversationId: 'c1', runId: 'run', fromAgent: 'a', toAgent: 'b', kind: 'request', content: 'synthetic', initiator: { type: 'system', id: 'test' }, createdAt: stamp, eventId: `e${n}`, prevHash, hash: `agent-${n}` });
+const controlled = (n, prev_hash = 'genesis') => ({ entry_id: `cs${n}`, visit_id: 'v1', patient_id: 'p1', drug_name: 'synthetic', fda_reference: null, schedule: 'III', quantity: 2, units: 'mL', prescribed_by: 'Test Vet', dea_registration: 'AN1234563', prescribed_at: stamp, approved_by: 'vet', event_id: `e${n}`, prev_hash, hash: `controlled-${n}` });
+const flag = { id: 'f1', catalogVersion: 'v1', patientId: 'p1', visitId: 'v1', medicationIndex: 0, cfr: '1', change: 'changed', confidence: 'high', prescribedBy: 'Test Vet', createdAt: stamp };
+
+// Add an adapter by invoking this once with its factory; assertions never depend on SQLite.
+// factory(t) provides authority, make() (reopen the same durable data), makeStore()
+// (normal domain entry point over that authority), and rejectMutation(table, verb)
+// (privileged adapter-specific UPDATE/DELETE probe asserting append-only rejection).
+// The factory registers fixture cleanup with t.after().
+export function authorityContract(name, factory) {
+  const contract = (title, work) => test(`${name} contract: ${title}`, { timeout: 5000 }, async t => work((await factory(t)), t));
+
+  contract('every transaction operation returns a promise', async ({ authority }) => {
+    await authority.write(async tx => {
+      const calls = {
+        listRecords: ['patients'], getRecord: ['patients', 'p'], putRecord: ['patients', { id: 'p' }], deleteRecord: ['patients', 'absent'], replaceCollection: ['visits', []],
+        insertRevision: [{ revisionId: 'rev', kind: 'change', entry: {} }], findRevision: ['rev'], listRevisions: [], maxRevisionSeq: [],
+        insertEvent: [event(1), 'fp'], findEventByRequest: ['r1', 'odd'], getEvent: ['e1'], listEvents: [], eventStats: [],
+        getRequest: ['r1'], putRequest: [{ requestId: 'r1', fingerprint: 'fp', result: {}, eventId: 'e1', createdAt: stamp }],
+        getLease: ['run', 'key'], putLease: [{ kind: 'run', key: 'key', owner: 'a', fence: 1, expiresAt: 1, state: 'held' }], listLeases: [{ kind: 'run', state: 'held', expiresAtOrBefore: 2 }],
+        getImportRow: ['row'], putImportRow: [{ rowKey: 'row', payloadHash: 'fp', eventId: 'e1', batchId: 'batch', sourceRef: 'synthetic', importedAt: stamp }], importRowCount: [],
+        insertAgentMessage: [agent(1)], lastAgentMessageHash: [], listAgentMessages: [],
+        insertControlledSubstance: [controlled(1)], lastControlledSubstanceHash: [], listControlledSubstances: [],
+        insertCatalogFlag: [flag], listCatalogFlags: [], hasCatalogFlagAck: ['f1', 'vet'], insertCatalogFlagAck: [{ flagId: 'f1', actorId: 'vet', createdAt: stamp }],
+        getMeta: ['key'], setMeta: ['key', 'value'], quickCheck: [],
+      };
+      assert.deepEqual([...AUTHORITY_TX_METHODS].sort(), Object.keys(calls).sort(), 'declared port inventory must be covered');
+      assert.deepEqual(Object.keys(tx).sort(), Object.keys(calls).sort(), 'add contract coverage for each new port operation');
+      for (const [op, args] of Object.entries(calls)) {
+        const result = tx[op](...args);
+        assert.equal(typeof result?.then, 'function', `${op} must return a promise`);
+        await result;
+      }
+    });
+  });
+
+  contract('rollback on synchronous throw and throw after await, with atomic success', async ({ authority }) => {
+    await assert.rejects(authority.write(() => { throw new Error('abort work'); }), /abort work/);
+    for (const delayed of [false, true]) {
+      await assert.rejects(authority.write(async tx => {
+        await tx.putRecord('patients', { id: 'p1' });
+        await tx.insertEvent(event(1), 'fp');
+        await tx.putRequest({ requestId: 'r1', fingerprint: 'fp', result: {}, eventId: 'e1', createdAt: stamp });
+        if (delayed) await tick();
+        throw new Error('abort work');
+      }), /abort work/);
+      await authority.read(async tx => {
+        assert.equal(await tx.getRecord('patients', 'p1'), null);
+        assert.equal(await tx.getEvent('e1'), undefined);
+        assert.equal(await tx.getRequest('r1'), null);
+      });
+    }
+    await authority.write(async tx => { await tx.putRecord('patients', { id: 'p1' }); await tick(); await tx.insertEvent(event(1), 'fp'); });
+    assert.equal((await authority.read(async tx => await tx.getRecord('patients', 'p1'))).id, 'p1');
+  });
+
+  contract('concurrent writes and a read cannot interleave across awaits', async ({ authority }) => {
+    const order = [];
+    let release, started;
+    const gate = new Promise(resolve => { release = resolve; });
+    const entered = new Promise(resolve => { started = resolve; });
+    const first = authority.write(async tx => { order.push('first-start'); await tx.setMeta('counter', 1); started(); await gate; order.push('first-end'); });
+    await entered;
+    const second = authority.write(async tx => { order.push('second'); assert.equal(await tx.getMeta('counter'), '1'); await tx.setMeta('counter', 2); });
+    const read = authority.read(async tx => { order.push('read'); return await tx.getMeta('counter'); });
+    await tick();
+    assert.deepEqual(order, ['first-start']);
+    release();
+    await Promise.all([first, second]);
+    assert.equal(await read, '2');
+    assert.deepEqual(order, ['first-start', 'first-end', 'second', 'read']);
+  });
+
+  contract('nested authority writes fail promptly rather than deadlock', async ({ authority }) => {
+    for (const nested of [() => authority.write(async () => {}), () => authority.read(async () => {}), () => authority.probeWrite(), () => authority.close()]) {
+      await assert.rejects(authority.write(async tx => { await tx.setMeta('nested', 'no'); await nested(); }), /nested.*authority|nested.*transaction/i);
+    }
+    assert.equal(await authority.read(async tx => await tx.getMeta('nested')), null);
+  });
+
+  contract('transaction handles cannot execute after callback completion', async ({ authority }) => {
+    let leaked;
+    await authority.write(async tx => { leaked = tx; });
+    await assert.rejects(leaked.setMeta('escaped', 'no'), /transaction.*(closed|active|finished)/i);
+    assert.equal(await authority.read(async tx => await tx.getMeta('escaped')), null);
+  });
+
+  contract('records, revisions, metadata, import ledger and write probe', async ({ authority }) => {
+    await authority.write(async tx => {
+      await tx.replaceCollection('patients', [{ id: 'b' }, { id: 'a' }]);
+      await tx.putRecord('patients', { id: 'b', name: 'updated' });
+      await tx.putRecord('patients', { id: 'c' });
+      await tx.deleteRecord('patients', 'a');
+      assert.deepEqual(await tx.listRecords('patients'), [{ id: 'b', name: 'updated' }, { id: 'c' }]);
+      assert.equal(await tx.insertRevision({ revisionId: 'rev', kind: 'change', entry: { id: 'entry' } }), 1);
+      await tx.insertRevision({ revisionId: 'other', kind: 'legacy', entry: {} });
+      assert.equal((await tx.findRevision('rev', ['change'])).entry.id, 'entry');
+      assert.equal(await tx.findRevision('rev', ['legacy']), null);
+      assert.equal((await tx.listRevisions({ afterSeq: 1 })).length, 1);
+      assert.equal(await tx.maxRevisionSeq(), 2);
+      await tx.setMeta('custom', 'one'); await tx.setMeta('custom', 'two');
+      assert.equal(await tx.getMeta('custom'), 'two');
+      await tx.putImportRow({ rowKey: 'row', payloadHash: 'fp', eventId: 'e1', batchId: 'batch', sourceRef: 'synthetic', importedAt: stamp });
+      assert.deepEqual(await tx.getImportRow('row'), { payloadHash: 'fp', eventId: 'e1' });
+      assert.equal(await tx.importRowCount(), 1);
+      await tx.quickCheck();
+    });
+    await authority.probeWrite();
+    assert.equal(await authority.read(async tx => await tx.getMeta('write_probe')), null);
+  });
+
+  contract('request uniqueness and idempotency lookup; event order, filters and both paging directions', async ({ authority }) => {
+    await authority.write(async tx => {
+      for (let n = 1; n <= 5; n++) assert.equal((await tx.insertEvent(event(n), `fp${n}`)).sequence, n);
+      await tx.putRequest({ requestId: 'r1', fingerprint: 'fp1', result: { id: 'p1' }, eventId: 'e1', createdAt: stamp });
+      assert.deepEqual(await tx.getRequest('r1'), { fingerprint: 'fp1', result: { id: 'p1' }, eventId: 'e1' });
+      assert.deepEqual(await tx.findEventByRequest('r1', 'odd'), { fingerprint: 'fp1', event: { ...event(1), sequence: 1 } });
+      assert.equal(await tx.findEventByRequest('r1', 'even'), null);
+      assert.deepEqual(await tx.getEvent('e1'), { ...event(1), sequence: 1 });
+      assert.deepEqual(await tx.eventStats(), { eventCount: 5, lastSequence: 5 });
+      assert.deepEqual((await tx.listEvents({ limit: 2 })).map(e => e.sequence), [1, 2]);
+      assert.deepEqual((await tx.listEvents({ afterSequence: 2, limit: 2 })).map(e => e.sequence), [3, 4]);
+      assert.deepEqual((await tx.listEvents({ order: 'desc', throughSequence: 5, limit: 2 })).map(e => e.sequence), [5, 4]);
+      assert.deepEqual((await tx.listEvents({ order: 'desc', throughSequence: 3, afterSequence: 1, limit: 2 })).map(e => e.sequence), [3, 2]);
+      assert.deepEqual((await tx.listEvents({ action: 'odd' })).map(e => e.sequence), [1, 3, 5]);
+      assert.equal((await tx.listEvents({ requestId: 'r2' })).length, 1);
+    });
+    await assert.rejects(authority.write(async tx => await tx.putRequest({ requestId: 'r1', fingerprint: 'changed', result: {}, eventId: 'e1', createdAt: stamp })));
+    assert.equal((await authority.read(async tx => await tx.getRequest('r1'))).fingerprint, 'fp1');
+  });
+
+  contract('concurrent idempotent requests recheck under the write lock and replay one result', async ({ authority }) => {
+    const retry = () => authority.write(async tx => {
+      const prior = await tx.getRequest('retry');
+      if (prior) return prior.result;
+      await tick();
+      const committed = await tx.insertEvent({ ...event(1), requestId: 'retry' }, 'same-input');
+      const result = { recordId: 'p1', sequence: committed.sequence };
+      await tx.putRequest({ requestId: 'retry', fingerprint: 'same-input', result, eventId: committed.eventId, createdAt: stamp });
+      return result;
+    });
+    const results = await Promise.all([retry(), retry(), retry()]);
+    assert.deepEqual(results, Array(3).fill({ recordId: 'p1', sequence: 1 }));
+    assert.deepEqual(await authority.read(async tx => await tx.eventStats()), { eventCount: 1, lastSequence: 1 });
+  });
+
+  contract('leases preserve owner, fencing token, expiry, state and bounded ordering', async ({ authority }) => {
+    await authority.write(async tx => {
+      assert.equal(await tx.getLease('run', 'a'), null);
+      const lease = { kind: 'run', key: 'a', owner: 'old', fence: 1, expiresAt: 10, state: 'held' };
+      await tx.putLease(lease);
+      assert.deepEqual(await tx.getLease('run', 'a'), lease);
+      await tx.putLease({ ...lease, key: 'b', expiresAt: 20 });
+      assert.deepEqual(await tx.listLeases({ kind: 'run', state: 'held', expiresAtOrBefore: 20, limit: 1 }), ['a']);
+      await tx.putLease({ ...lease, owner: 'new', fence: 2, state: 'recovered' });
+      assert.equal((await tx.getLease('run', 'a')).fence, 2);
+      assert.deepEqual(await tx.listLeases({ kind: 'run', state: 'held', expiresAtOrBefore: 20 }), ['b']);
+    });
+  });
+
+  contract('a recovered lease fences the old owner out of protected writes', async ({ authority, makeStore }) => {
+    const store = makeStore();
+    const lease = await store.leaseTransaction(async h => await h.acquire('run', 'fenced-run', 60000));
+    await authority.write(async tx => { const row = await tx.getLease('run', 'fenced-run'); await tx.putLease({ ...row, expiresAt: 0 }); });
+    assert.equal(await store.leaseTransaction(async h => await h.recover('run', 'fenced-run')), true);
+    await assert.rejects(store.appendAuditEvent({ action: 'test.fenced', outcome: 'success' }, { lease }), error => error.code === 'LEASE_FENCED');
+    await assert.rejects(store.mutatePatient({ name: 'Refused', species: 'cat' }, { requestId: 'stale-write', lease }), error => error.code === 'LEASE_FENCED');
+    assert.deepEqual(await store.listPatients(), []);
+    assert.deepEqual(await store.listAuditEvents(), []);
+  });
+
+  contract('both hash-chain heads advance atomically and logs page in sequence', async ({ authority }) => {
+    await authority.write(async tx => {
+      assert.equal(await tx.lastAgentMessageHash(), null);
+      assert.equal(await tx.lastControlledSubstanceHash(), null);
+      for (let n = 1; n <= 2; n++) {
+        assert.equal(await tx.insertAgentMessage(agent(n, n === 1 ? 'genesis' : 'agent-1')), n);
+        assert.equal(await tx.insertControlledSubstance(controlled(n, n === 1 ? 'genesis' : 'controlled-1')), n);
+      }
+      assert.equal(await tx.lastAgentMessageHash(), 'agent-2');
+      assert.equal(await tx.lastControlledSubstanceHash(), 'controlled-2');
+      assert.deepEqual((await tx.listAgentMessages({ conversationId: 'c1', afterSeq: 1, limit: 1 }))[0], { ...agent(2, 'agent-1'), seq: 2 });
+      assert.deepEqual(await tx.listAgentMessages({ conversationId: 'absent' }), []);
+      assert.deepEqual((await tx.listControlledSubstances({ afterSeq: 1, limit: 1 }))[0], { ...controlled(2, 'controlled-1'), seq: 2 });
+      assert.deepEqual(await tx.listControlledSubstances({ prescribedBefore: stamp }), []);
+      assert.equal((await tx.listControlledSubstances({ prescribedFrom: stamp })).length, 2);
+    });
+    await assert.rejects(authority.write(async tx => { await tx.insertAgentMessage(agent(3)); await tx.insertControlledSubstance(controlled(3)); await tick(); throw new Error('rollback heads'); }), /rollback heads/);
+    await authority.read(async tx => { assert.equal(await tx.lastAgentMessageHash(), 'agent-2'); assert.equal(await tx.lastControlledSubstanceHash(), 'controlled-2'); });
+  });
+
+  contract('catalog flags and per-actor acknowledgements persist and reject duplicates', async ({ authority }) => {
+    await authority.write(async tx => {
+      await tx.insertCatalogFlag(flag);
+      assert.deepEqual(await tx.listCatalogFlags(), [flag]);
+      assert.equal(await tx.hasCatalogFlagAck('f1', 'vet'), false);
+      await tx.insertCatalogFlagAck({ flagId: 'f1', actorId: 'vet', createdAt: stamp });
+      assert.equal(await tx.hasCatalogFlagAck('f1', 'vet'), true);
+      assert.equal(await tx.hasCatalogFlagAck('f1', 'other'), false);
+    });
+    await assert.rejects(authority.write(async tx => await tx.insertCatalogFlag(flag)));
+    await assert.rejects(authority.write(async tx => await tx.insertCatalogFlagAck({ flagId: 'f1', actorId: 'vet', createdAt: stamp })));
+  });
+
+  contract('every append-only table rejects UPDATE and DELETE', async fixture => {
+    const { authority } = fixture;
+    await authority.write(async tx => {
+      await tx.insertEvent(event(1), 'fp'); await tx.insertAgentMessage(agent(1)); await tx.insertControlledSubstance(controlled(1));
+      await tx.insertCatalogFlag(flag); await tx.insertCatalogFlagAck({ flagId: 'f1', actorId: 'vet', createdAt: stamp });
+    });
+    for (const table of ['audit_events', 'agent_messages', 'controlled_substance_log', 'catalog_flags', 'catalog_flag_acks']) {
+      for (const verb of ['UPDATE', 'DELETE']) await fixture.rejectMutation(table, verb);
+    }
+  });
+
+  contract('async commit hooks retain the mutex until their work completes', async ({ authority }) => {
+    const order = [];
+    const write = authority.write(async tx => { await tx.setMeta('async-hook', 'yes'); order.push('work'); }, {
+      async beforeCommit() { await tick(); order.push('before'); },
+      async afterCommit() { await tick(); order.push('after'); },
+    });
+    const read = authority.read(async tx => { order.push('read'); return await tx.getMeta('async-hook'); });
+    await write;
+    assert.equal(await read, 'yes');
+    assert.deepEqual(order, ['work', 'before', 'after', 'read']);
+  });
+
+  contract('beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work', async ({ authority, make }) => {
+    const order = [];
+    await assert.rejects(authority.write(async tx => { await tick(); await tx.setMeta('hook', 'before'); order.push('work'); }, { beforeCommit() { order.push('before'); throw new Error('crash before'); }, afterCommit() { order.push('after'); } }), /crash before/);
+    assert.deepEqual(order, ['work', 'before']);
+    assert.equal(await authority.read(async tx => await tx.getMeta('hook')), null);
+    await assert.rejects(authority.write(async tx => { await tick(); await tx.setMeta('hook', 'after'); }, { afterCommit() { throw new Error('crash after'); } }), /crash after/);
+    await authority.close();
+    const reopened = make();
+    try { assert.equal(await reopened.read(async tx => await tx.getMeta('hook')), 'after'); } finally { await reopened.close(); }
+  });
+}

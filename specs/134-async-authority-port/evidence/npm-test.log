@@ -1,0 +1,10 @@
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (1.798334ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (0.791125ms)
+ℹ tests 976
+ℹ suites 1
+ℹ pass 975
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 73191.734375

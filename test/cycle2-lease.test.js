@@ -215,8 +215,8 @@ test("C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is 
   const sStart = (await waitFor(async () => (await runStarts()).length === 3 && runStarts(), "S run start"))[2];
 
   // One read transaction returns the store clock and all three run lease rows.
-  const leases = () => temp.store.leaseTransaction((h) => ({
-    now: h.now, a: h.lease("run", aStart.runId), b: h.lease("run", bStart.runId), s: h.lease("run", sStart.runId),
+  const leases = () => temp.store.leaseTransaction(async (h) => ({
+    now: h.now, a: await h.lease("run", aStart.runId), b: await h.lease("run", bStart.runId), s: await h.lease("run", sStart.runId),
   }));
   process.kill(b.pid, "SIGKILL"); // crash: no run end
   process.kill(s.pid, "SIGSTOP"); // stall past its lease
