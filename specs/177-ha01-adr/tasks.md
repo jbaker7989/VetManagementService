@@ -1,0 +1,12 @@
+# Tasks: HA-01 ADR (#177)
+
+- [x] T1 Read the constitution, plan (§ #177, K1–K3), issue #177 and the gap analysis finding 1.
+- [x] T2 Branch `r10/177-ha01-adr` from `origin/main` (650b194).
+- [x] T3 Write `test/docs-ha-adr.test.js` first: unit (helpers, AC1–AC4), integration (AC5, AC6), e2e (AC7).
+- [x] T4 Apply the product owner's 2026-12-25 target change (coordinator message) to the test before implementing.
+- [x] T5 Run it: 1 pass (helpers), 8 fail for the expected reasons; saved to `evidence/red.log`.
+- [x] T6 Write the ADR (AC1–AC4, AC7).
+- [x] T7 Replace the runbook constraint (AC5).
+- [x] T8 Update the gap analysis HA-01 row and hygiene list, checked against the issues on 2026-12-25 (AC6).
+- [x] T9 Green: the new test, `npm test` with PostgreSQL 16, both eval replays; `evidence/green.log`.
+- [x] T10 Converge: `converge.md`.

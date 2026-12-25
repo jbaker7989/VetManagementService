@@ -1,0 +1,32 @@
+# GREEN for #177 on r10/177-ha01-adr (base 650b194). Node v24.20.0. Synthetic data only.
+
+## node --test test/docs-ha-adr.test.js
+✔ unit: Markdown helpers parse headings, tables, links and anchors (4.724458ms)
+✔ unit: the ADR exists with status, context, decision, consequences and alternatives considered (0.852041ms)
+✔ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.266666ms)
+✔ unit: the per-dependency table has one complete row for each dependency (0.731708ms)
+✔ unit: targets: 99.99% monthly with no maintenance exclusion, RPO/RTO for the database and archive, error budget policy (0.521916ms)
+✔ unit: the story mapping gives the property each of HA-02 to HA-09 delivers (0.211541ms)
+✔ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.454209ms)
+✔ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.629583ms)
+✔ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (1.932958ms)
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+ℹ skipped 0
+
+## npm test (node --test --test-concurrency=2 test/*.test.js) with VET_PG_TEST_URL on a throwaway postgres:16 container vet-pg-r10-177 (127.0.0.1, random port, generated password, removed afterwards)
+ℹ tests 1343
+ℹ suites 1
+ℹ pass 1343
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152977.11525
+
+## npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+
+## npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":2
