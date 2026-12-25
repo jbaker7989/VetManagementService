@@ -1,0 +1,59 @@
+# #138 roster reset regression GREEN, 2026-12-25T12:25:48Z, Google Chrome headless
+$ QA_CHROME=… node --test test/browser/roster.browser.test.js
+✔ #138 browser: Clear (from edit mode) resets the roster form once and keeps text typed afterwards (409.249375ms)
+✔ #138 browser: a successful save resets the form once and keeps text typed afterwards (358.263375ms)
+ℹ tests 2
+ℹ pass 2
+ℹ fail 0
+$ QA_CHROME=… npm run test:browser
+✔ Ask Rx browser: controlled option remains visible with badge and blocked prescription (1409.6775ms)
+✔ Ask Rx browser: card injection is literal text, questions come first and options cap at five (1120.681292ms)
+✔ Ask Rx browser: corrections await approval and prescriptions require confirmed fields (1803.792042ms)
+✔ Ask Rx browser: loading, timeout, model/log failures, unverifiable, off and no-option have distinct visible states (802.226416ms)
+✔ Ask Rx browser: stale catalog banner appears on recommendation card (1803.158291ms)
+✔ Ask Rx browser: blocked catalog disables button and explains why (1229.456917ms)
+✔ Ask Rx browser #75: cards show delivered mg, signed differences and closed reasons (942.920291ms)
+✔ Ask Rx browser review #75: labeled maximum is shown as its own closed reason (903.807167ms)
+✔ Chromium History opens newest first, offers an accessible oldest-first toggle and resets paging on order or filter changes (2157.657459ms)
+✔ Chromium History ignores stale completions, errors and loading updates from a previous order and cancels their fetches (1554.944875ms)
+✔ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (2074.546625ms)
+✔ Chromium unauthorized staff have no History entry and direct history denial is audited (1438.246583ms)
+✔ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (1482.250125ms)
+✔ Catalog flags browser: panel, clinic toggle, prescription badge and acknowledgement (1611.125125ms)
+✔ Catalog flags browser: removed name-only drug remains possible and can be acknowledged (936.842167ms)
+✔ Controlled substances browser: schedule chip with quantity on prescriptions and the approval card (1683.110041ms)
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (2332.355208ms)
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (1609.588875ms)
+✔ Chromium veterinarian cannot open the admin conversation tab (1470.306333ms)
+✔ extra-label badge: visit medication list and approval card (1567.634083ms)
+✔ Chromium approval card shows escaped bill line items, office charge and calculated total (1808.992ms)
+✔ Chromium highlights discounts with escaped reasons and gross bill summary (905.709584ms)
+✔ Chromium loads same-origin clinic data and protects it from another local origin (2471.326875ms)
+✔ Chromium lets staff manually retry a failed integration approval (455.3625ms)
+✔ Chromium recovers an expired review session discovered by poll (460.307041ms)
+✔ Chromium recovers an expired review session discovered by decision (448.378459ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (453.503333ms)
+✔ a completed decision invalidates an older pending-list response (465.957ms)
+✔ a late upload preview cannot restore an expired session or expose confirmation (449.1045ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (446.722791ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (463.27025ms)
+✔ Chromium loads more than 100 real clinic patients through the paged API (557.397708ms)
+✔ prescriber card: other staff cannot approve but can reject (1648.929917ms)
+✔ prescriber card: unlinked cannot approve but can reject (1385.456291ms)
+✔ prescriber card: multiple prescribers cannot approve but can reject (1596.315334ms)
+✔ #76 browser: missing date can be confirmed without retyping or approval (1414.353375ms)
+✔ #76 browser: stale date can be confirmed without retyping or approval (1768.834125ms)
+✔ #76 browser: fresh weight hides confirmation and approval card explains unchanged weight (1789.931708ms)
+✔ #138 browser: Clear (from edit mode) resets the roster form once and keeps text typed afterwards (1251.738125ms)
+✔ #138 browser: a successful save resets the form once and keeps text typed afterwards (1925.57275ms)
+✔ stale proposal card: a conflicted approval shows the review-the-current-record message (1803.797375ms)
+ℹ tests 41
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+$ node --test test/roster-ui.test.js test/roster-catalog-e2e.test.js test/roster-domain-unit.test.js
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+# against the pre-fix public/roster.js, the extended file fails 2 of 2 (same failures as roster-reset-red.log)

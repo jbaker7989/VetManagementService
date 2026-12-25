@@ -1,0 +1,87 @@
+✔ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (34.209583ms)
+✔ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (14.094625ms)
+✔ #131 integration (SQLite): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (8.76425ms)
+✔ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (12.2225ms)
+✖ #131 integration (SQLite): a race refused inside the transaction commits no safety snapshot (revert and restore) (7.229667ms)
+✔ #131 integration (SQLite): a malformed or corrupt snapshot is refused before the species guard and changes nothing (6.501125ms)
+✔ #131 integration (PostgreSQL): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (221.532417ms)
+✔ #131 integration (PostgreSQL): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (234.074334ms)
+✔ #131 integration (PostgreSQL): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (181.1365ms)
+✔ #131 integration (PostgreSQL): a conflicting write between the precheck and the transaction is refused inside it (206.294875ms)
+✖ #131 integration (PostgreSQL): a race refused inside the transaction commits no safety snapshot (revert and restore) (175.524625ms)
+✔ #131 integration (PostgreSQL): a malformed or corrupt snapshot is refused before the species guard and changes nothing (158.015417ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 10
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1726.869583
+
+✖ failing tests:
+
+test at test/recovery-species-integration.test.js:209:3
+✖ #131 integration (SQLite): a race refused inside the transaction commits no safety snapshot (revert and restore) (7.229667ms)
+  AssertionError [ERR_ASSERTION]: revert: no safety snapshot, record, event or revision beyond the concurrent write
+  + actual - expected
+  ... Skipped lines
+
+    {
+      events: [
+        'ce4b62df-6fca-4fcf-a298-abb6f753a980',
+        'ce2eca11-4b2d-4dd7-bda9-6684779ec32d',
+        '056bfdb4-562c-4a4c-a3f7-e1f769185554',
+  ...
+      revisions: 4,
+  +   snapshots: 1,
+  -   snapshots: 0,
+      visits: [
+        {
+          assignedVeterinarian: 'Dr. Synthetic Vet',
+          checkedInAt: '2026-12-25T06:12:45.035Z',
+          costs: [],
+
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:222:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { patients: [ [Object], [Object] ], visits: [ [Object] ], events: [ 'ce4b62df-6fca-4fcf-a298-abb6f753a980', 'ce2eca11-4b2d-4dd7-bda9-6684779ec32d', '056bfdb4-562c-4a4c-a3f7-e1f769185554', 'b30c56fd-4b07-4657-ac26-01e63df94d2e', '624b8f94-89c3-480c-bdcf-c612147aa7c1' ], revisions: 4, snapshots: 1 },
+    expected: { patients: [ [Object], [Object] ], visits: [ [Object] ], events: [ 'ce4b62df-6fca-4fcf-a298-abb6f753a980', 'ce2eca11-4b2d-4dd7-bda9-6684779ec32d', '056bfdb4-562c-4a4c-a3f7-e1f769185554', 'b30c56fd-4b07-4657-ac26-01e63df94d2e', '624b8f94-89c3-480c-bdcf-c612147aa7c1' ], revisions: 4, snapshots: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-integration.test.js:209:3
+✖ #131 integration (PostgreSQL): a race refused inside the transaction commits no safety snapshot (revert and restore) (175.524625ms)
+  AssertionError [ERR_ASSERTION]: revert: no safety snapshot, record, event or revision beyond the concurrent write
+  + actual - expected
+  ... Skipped lines
+
+    {
+      events: [
+        'ef3d4b2e-af07-4eb8-9532-45f29c60d900',
+        'b4384b7f-0b84-4038-850f-8038c93142d0',
+        '8499dd44-a1e7-4a60-b4ec-a6fb3c65e113',
+  ...
+      revisions: 4,
+  +   snapshots: 1,
+  -   snapshots: 0,
+      visits: [
+        {
+          assignedVeterinarian: 'Dr. Synthetic Vet',
+          checkedInAt: '2026-12-25T06:12:46.008Z',
+          costs: [],
+
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:222:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { patients: [ [Object] ], visits: [ [Object] ], events: [ 'ef3d4b2e-af07-4eb8-9532-45f29c60d900', 'b4384b7f-0b84-4038-850f-8038c93142d0', '8499dd44-a1e7-4a60-b4ec-a6fb3c65e113', 'e7b76aab-51c4-49f7-ac6f-6d4c6d2ac519' ], revisions: 4, snapshots: 1 },
+    expected: { patients: [ [Object] ], visits: [ [Object] ], events: [ 'ef3d4b2e-af07-4eb8-9532-45f29c60d900', 'b4384b7f-0b84-4038-850f-8038c93142d0', '8499dd44-a1e7-4a60-b4ec-a6fb3c65e113', 'e7b76aab-51c4-49f7-ac6f-6d4c6d2ac519' ], revisions: 4, snapshots: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

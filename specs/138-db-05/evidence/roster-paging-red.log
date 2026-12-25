@@ -1,0 +1,91 @@
+# #138 roster paging RED, 2026-12-25T13:07:27Z, HEAD fbeb66f + new tests only, Google Chrome headless
+$ QA_CHROME=… node --test test/browser/roster.browser.test.js
+✔ #138 browser: Clear (from edit mode) resets the roster form once and keeps text typed afterwards (398.675583ms)
+✔ #138 browser: a successful save resets the form once and keeps text typed afterwards (362.5025ms)
+✖ #138 browser: a roster of 105 loads every advertised page, and vet-104 can be edited and deactivated (350.324083ms)
+✖ #138 browser: a roster whose pages cannot all be loaded (page-error) fails closed with no partial list (365.972667ms)
+✖ #138 browser: a roster whose pages cannot all be loaded (page-malformed) fails closed with no partial list (329.217875ms)
+✖ #138 browser: a roster whose pages cannot all be loaded (bad-offset) fails closed with no partial list (337.530709ms)
+✖ #138 browser: a roster whose pages cannot all be loaded (short-total) fails closed with no partial list (332.880375ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 2
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2517.219916
+
+✖ failing tests:
+
+test at test/browser/roster.browser.test.js:122:1
+✖ #138 browser: a roster of 105 loads every advertised page, and vet-104 can be edited and deactivated (350.324083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + "TypeError: Cannot read properties of null (reading 'click')"
+  - undefined
+
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "TypeError: Cannot read properties of null (reading 'click')",
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/browser/roster.browser.test.js:151:3
+✖ #138 browser: a roster whose pages cannot all be loaded (page-error) fails closed with no partial list (365.972667ms)
+  AssertionError [ERR_ASSERTION]: no partial roster is shown as if complete
+
+  100 !== 0
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 100,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/browser/roster.browser.test.js:151:3
+✖ #138 browser: a roster whose pages cannot all be loaded (page-malformed) fails closed with no partial list (329.217875ms)
+  AssertionError [ERR_ASSERTION]: no partial roster is shown as if complete
+
+  100 !== 0
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 100,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/browser/roster.browser.test.js:151:3
+✖ #138 browser: a roster whose pages cannot all be loaded (bad-offset) fails closed with no partial list (337.530709ms)
+  AssertionError [ERR_ASSERTION]: no partial roster is shown as if complete
+
+  100 !== 0
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 100,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/browser/roster.browser.test.js:151:3
+✖ #138 browser: a roster whose pages cannot all be loaded (short-total) fails closed with no partial list (332.880375ms)
+  AssertionError [ERR_ASSERTION]: no partial roster is shown as if complete
+
+  100 !== 0
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 100,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

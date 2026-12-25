@@ -1,0 +1,30 @@
+# #138 roster paging GREEN, 2026-12-25T13:07:59Z, Google Chrome headless
+$ QA_CHROME=… node --test test/browser/roster.browser.test.js
+✔ #138 browser: Clear (from edit mode) resets the roster form once and keeps text typed afterwards (825.208084ms)
+✔ #138 browser: a successful save resets the form once and keeps text typed afterwards (358.035583ms)
+✔ #138 browser: a roster of 105 loads every advertised page, and vet-104 can be edited and deactivated (366.018166ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (page-error) fails closed with no partial list (339.98525ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (page-malformed) fails closed with no partial list (333.3325ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (bad-offset) fails closed with no partial list (337.619875ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (short-total) fails closed with no partial list (354.587417ms)
+✔ #138 browser: a refused roster (non-admin, 403) shows the server message and no rows (334.648291ms)
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+$ QA_CHROME=… npm run test:browser
+ℹ tests 47
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+$ node --test test/roster-ui.test.js test/roster-domain-unit.test.js test/roster-catalog-e2e.test.js test/roster-catalog-integration.test.js test/catalog-artifacts-unit.test.js test/http-audit-unit.test.js (SQLite; PostgreSQL legs skipped without VET_PG_TEST_URL)
+ℹ tests 29
+ℹ pass 26
+ℹ fail 0
+ℹ skipped 3
+$ VET_PG_TEST_URL=… node --test test/roster-catalog-integration.test.js test/roster-catalog-e2e.test.js test/storage-contract.test.js
+ℹ tests 42
+ℹ pass 42
+ℹ fail 0
+ℹ skipped 0
+# against the pre-fix public/roster.js the 105-row test and all four broken-pagination tests fail (roster-paging-red.log)

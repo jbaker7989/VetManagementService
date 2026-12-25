@@ -22,6 +22,12 @@ const USAGE = `Usage: npm run restore -- <command> [--data-dir <dir>]
                                 (5-year retention). --force-prescription with a 10 to 500 character --reason
                                 overrides that; it is audited as prescription.force_removed and the entries
                                 stay in the protected revision history.
+                                Restore and revert also refuse to leave an extra-label record that the
+                                patient's species would no longer allow (a food-animal or unrecorded
+                                species needs a withdrawal time); the refusal names the visit. The same
+                                --force-prescription --reason overrides it (never --force); it is audited
+                                as prescription.force_species and the entries stay in the protected
+                                revision history.
                                 Revert never deletes a patient that visits still reference (not even with
                                 --force): revert or reassign the visits first. Deleting a visit that has
                                 medication entries needs --remove-prescriptions with a 10 to 500 character
@@ -73,9 +79,15 @@ function prescriptionOverride({ allowRemove = false } = {}) {
 
 let removed = 0;
 let removedEntries = 0;
-const onCommitted = (result) => { removed = result?.removedPrescriptions ?? 0; removedEntries = result?.removedMedications ?? 0; };
+let forcedSpecies = 0;
+const onCommitted = (result) => {
+  removed = result?.removedPrescriptions ?? 0;
+  removedEntries = result?.removedMedications ?? 0;
+  forcedSpecies = result?.forcedSpeciesVisits ?? 0;
+};
 const removedNote = () => (removed ? `; removed ${removed} saved prescription record${removed === 1 ? "" : "s"} (audited as prescription.force_removed, kept in revision history)` : "") +
-  (removedEntries ? `; removed ${removedEntries} medication entr${removedEntries === 1 ? "y" : "ies"} with the visit (audited as visit.revert_prescription_removed, kept in revision history)` : "");
+  (removedEntries ? `; removed ${removedEntries} medication entr${removedEntries === 1 ? "y" : "ies"} with the visit (audited as visit.revert_prescription_removed, kept in revision history)` : "") +
+  (forcedSpecies ? `; overrode the species check for ${forcedSpecies} visit${forcedSpecies === 1 ? "" : "s"} (audited as prescription.force_species, kept in revision history)` : "");
 
 try {
   if (command === "list-snapshots") {

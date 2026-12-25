@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 
-import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, rxAgent as defaultRxAgent, workflow as agentWorkflow } from "./lib/agentSession.js";
+import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, rxAgent as defaultRxAgent, workflow as agentWorkflow, veterinarians as processRoster } from "./lib/agentSession.js";
 import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
@@ -27,14 +27,16 @@ import { installShutdown } from "./lib/shutdown.js";
 import { intSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
 import { assertPrescriberLinks, assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
-import { createVeterinarianRoster } from "./lib/veterinarians.js";
+import { ROSTER_ADMIN_ACTION, createDatabaseRoster } from "./lib/rosterStore.js";
+import { prepareReferenceData, refreshActiveCatalog } from "./lib/referenceData.js";
+import { activeCatalog, isDatabaseCatalogRequired, requireDatabaseCatalog } from "./lib/rx/activeCatalog.js";
 import { createClinicIdentity } from "./lib/clinicIdentity.js";
 import { assertClinicConfiguration } from "./lib/clinicBindingGuard.js";
 import { createStaffOidc } from "./lib/staffOidc.js";
 import { agentExecutor, createWorkflowAudit, reasonFor, recoverExpiredRuns, recoverInterruptedWorkflows } from "./lib/workflowAudit.js";
 import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
 import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.js";
-import { createDrugCatalog } from "./lib/rx/drugCatalog.js";
+import { currentDrugCatalog } from "./lib/rx/drugCatalog.js";
 import { RX_WEIGHT_MAX_AGE_DAYS } from "./lib/rx/dose.js";
 import { attachDoses, clinicalContext, rxProposalSchema } from "./lib/rx/uiContracts.js";
 import { createIntegrationProposals, parseIntegrationProposal } from "./lib/integrationProposals.js";
@@ -67,7 +69,8 @@ export function createApp({
   rxEnablement,
   rxStatus,
   rxCatalog,
-  catalogManifest = readCatalogManifest(),
+  // #138: when not injected, the manifest is read live: the active database catalog version in a running service.
+  catalogManifest,
   catalogDiff,
   catalogFlagsCatalog,
   now = () => Date.now(),
@@ -80,7 +83,11 @@ export function createApp({
   sessions = createSessionRegistry({ idleMs: IDLE_TTL_MS, state }),
   audit = createAudit(),
   limits = DEFAULT_LIMITS,
-  veterinarians = createVeterinarianRoster(),
+  // #138: the process roster (the database roster once start() has prepared it).
+  veterinarians = processRoster,
+  // #138: start()'s reference-data step (database roster import, catalog deploy load, active version installed).
+  // Until it succeeds the API and readiness fail closed (503); null for apps that bring their own reference data.
+  referenceData = null,
   allowLoopbackOIDCForTests = false,
   workflow,
   // #136: PostgreSQL readiness ({ status, migrationVersion }, or null for SQLite). Defaults to the configured
@@ -90,14 +97,19 @@ export function createApp({
   const trustProxy = resolveTrustProxy(env);
   const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
-  const currentCatalog = () => catalogAge({ manifest: catalogManifest, now, ...ageConfig });
-  const startupCatalog = currentCatalog();
-  if (startupCatalog.stale) logError(catalogWarning(startupCatalog));
+  const manifestNow = () => catalogManifest ?? readCatalogManifest();
+  const currentCatalog = () => catalogAge({ manifest: manifestNow(), now, ...ageConfig });
+  const currentCatalogAge = currentCatalog;
+  // In database catalog mode the active version is installed before start() listens (lib/referenceData.js).
+  if (!isDatabaseCatalogRequired() || activeCatalog()) {
+    const startupCatalog = currentCatalog();
+    if (startupCatalog.stale) logError(catalogWarning(startupCatalog));
+  }
   const gate = rxEnablement ?? createRxEnablement({ store: dataStore, env });
   // The Ask Rx button follows the same gate as the route: deployment switch on AND clinic flag on (#49).
   const rxUiStatus = rxStatus ?? (async () => ({ enabled: rxAgent !== null && (await gate.status()).enabled === true }));
   // Loaded on first use so app construction (and tests that never ask Rx) do not read the catalog.
-  const rxCatalogFor = () => (rxCatalog ??= createDrugCatalog());
+  const rxCatalogFor = () => rxCatalog ?? currentDrugCatalog();
   const app = express();
   app.set("trust proxy", trustProxy);
   const api = express.Router();
@@ -125,15 +137,16 @@ export function createApp({
     flagsStartup ??= (async () => {
       await ensureClinicBinding();
       await dataStore.checkReady();
-      if (await dataStore.getCatalogFlagsVersion() === catalogManifest.catalogVersion) return;
+      const { catalogVersion } = manifestNow();
+      if (await dataStore.getCatalogFlagsVersion() === catalogVersion) return;
       const diff = flagsDiff === undefined ? readCatalogFlagsDiff() : flagsDiff;
       flagsDiff = diff;
-      if (!matchingCatalogDiff(diff, catalogManifest.catalogVersion)) {
+      if (!matchingCatalogDiff(diff, catalogVersion)) {
         if (!flagsDiagnosticLogged) logError("catalog flags: missing or mismatched catalog diff; no version recorded");
         flagsDiagnosticLogged = true;
         return;
       }
-      await dataStore.processCatalogFlags({ catalogVersion: catalogManifest.catalogVersion, diff,
+      await dataStore.processCatalogFlags({ catalogVersion, diff,
         catalog: catalogFlagsCatalog ?? readFlagsCatalog(), activeDays, now });
     })().catch(error => { flagsStartup = undefined; throw error; });
     return flagsStartup;
@@ -330,6 +343,7 @@ export function createApp({
   };
   const checkStoreAndAudit = async () => {
     await ensureClinicBinding();
+    await referenceData?.();
     await ensureCatalogFlags();
     if (dataStore.checkReady) await dataStore.checkReady();
     else await Promise.all([dataStore.listPatients(), dataStore.listVisits()]);
@@ -344,6 +358,8 @@ export function createApp({
     res.set("Cache-Control", "no-store");
     // Only { status, migrationVersion } is ever added, and only for PostgreSQL; never details or error text.
     const withDatabase = (body, database) => (database ? { ...body, database } : body);
+    // #138: before the active database catalog is installed there is no catalog to report (and the probe is 503).
+    const currentCatalog = () => { try { return currentCatalogAge(); } catch { return null; } };
     if (isDraining()) return res.status(503).json(withDatabase({ status: "unavailable", catalog: currentCatalog() }, unavailableDatabase()));
     checkingStorage ??= Promise.resolve().then(checkStorage)
       .then((database) => ({ ready: true, database }), (error) => ({ ready: false, database: error?.database ?? unavailableDatabase() }))
@@ -373,6 +389,7 @@ export function createApp({
   api.use(async (_req, res, next) => {
     try {
       await ensureClinicBinding();
+      await referenceData?.();
       await ensureCatalogFlags();
       res.locals.actor = res.locals.machineClient ? identity.machine(res.locals.machineClient) : identity.anonymous();
       if (staffOidc) return staffOidc.authenticate(_req, res, next);
@@ -501,6 +518,53 @@ export function createApp({
     // DEA registrations (#51) are prescribing credentials, not directory data: never sent to clients.
     return sendPage(req, res, roster, { action: "veterinarian_list_read", target: { type: "veterinarian" },
       project: ({ deaRegistration: _dea, deaExpiresAt: _expires, ...vet }) => vet });
+  });
+
+  // --- #138 DB-05: roster administration. Clinic administrators only (trusted OIDC role, never a machine client).
+  // Every change is audited by the roster store in the same transaction (field names only; DEA masked). No deletes. ---
+  const rosterTarget = { type: "veterinarian" };
+  const rosterDenied = (res, status, reason) => recordDenial(eventFor(res, { action: ROSTER_ADMIN_ACTION, outcome: "denied", target: rosterTarget,
+    metadata: { reason, status } }));
+  const rosterAdmin = async (_req, res, next) => {
+    const actor = actorFor(res);
+    if (!res.locals.machineClient && actor?.type === "staff" && actor.role === "admin") return next();
+    await rosterDenied(res, 403, "permission_denied");
+    return res.set("Cache-Control", "no-store").status(403).json({ error: "Administrator role required" });
+  };
+  // Only the store's own exposed messages (which never carry submitted values) reach the client.
+  const rosterFailure = async (res, error) => {
+    res.set("Cache-Control", "no-store");
+    const status = error?.expose && Number.isInteger(error.status) ? error.status : null;
+    if (status === 400) return rejectRequest(res, 400, { error: error.message }, "invalid");
+    if (status === 403 || status === 404 || status === 409) {
+      const reason = { 403: "permission_denied", 404: "not_found", 409: "conflict" }[status];
+      if (!(await recordFailure(res, { action: ROSTER_ADMIN_ACTION, target: rosterTarget, metadata: { reason, status } }))) return unavailable(res);
+      return res.status(status).json({ error: error.message });
+    }
+    logError(`roster: request failed (${reasonFor(error)})`);
+    await recordFailure(res, { action: ROSTER_ADMIN_ACTION, target: rosterTarget, metadata: { reason: "error", status: 503 } });
+    return unavailable(res);
+  };
+  const rosterContext = (res) => ({ actor: actorFor(res), requestId: res.locals.requestId });
+  get("/admin/veterinarians", [], rosterAdmin, async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    let rows;
+    try { rows = await veterinarians.listAll(); } catch (error) { return rosterFailure(res, error); }
+    return sendPage(req, res, rows, { action: "clinic.veterinarian.list_read", target: rosterTarget });
+  });
+  post("/admin/veterinarians", [], rosterAdmin, async (req, res) => {
+    try { return res.set("Cache-Control", "no-store").status(201).json(await veterinarians.create(req.body, rosterContext(res))); }
+    catch (error) { return rosterFailure(res, error); }
+  });
+  post("/admin/veterinarians/:id", [], rosterAdmin, async (req, res) => {
+    const { expectedRevision, ...patch } = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : { invalid: true };
+    try { return res.set("Cache-Control", "no-store").json(await veterinarians.update(req.params.id, patch, { ...rosterContext(res), expectedRevision })); }
+    catch (error) { return rosterFailure(res, error); }
+  });
+  // Hard deletes are never allowed (deactivate instead); the refusal is durable evidence like any other denial.
+  api.delete("/admin/veterinarians/:id", allowMachine(), async (_req, res) => {
+    await rosterDenied(res, 405, "invalid_request");
+    return res.set("Cache-Control", "no-store").set("Allow", "GET, POST").status(405).json({ error: "Veterinarians cannot be deleted; deactivate instead" });
   });
 
   // --- Staff action: picking a vet in the UI is human-initiated, so it skips the agent and the approval gate ---
@@ -1061,6 +1125,20 @@ export function createApp({
     Boolean((runId && turnWorkflow.isActiveRun(runId)) || (proposalId && approvals.isLocal?.(proposalId)));
   // #139: the expiry sweep in start() uses the same durable state.
   app.locals.durableState = state;
+  // #138: follow the database's active catalog version (an activation by another replica or the operator CLI). On a
+  // change, catalog flags (#103) are processed for the new version; age (#102) and the readers follow automatically.
+  app.locals.refreshCatalog = async () => {
+    if (!isDatabaseCatalogRequired() || !dataStore?.authority) return activeCatalog();
+    const before = activeCatalog();
+    const after = await refreshActiveCatalog({ authority: dataStore.authority });
+    if (after && after !== before) {
+      flagsStartup = undefined;
+      flagsDiff = catalogDiff;
+      flagsDiagnosticLogged = false;
+      await ensureCatalogFlags().catch(() => logError("catalog flags: processing for the new catalog version unavailable"));
+    }
+    return after;
+  };
   return app;
 }
 
@@ -1077,8 +1155,23 @@ export function start({
   const audit = createAudit();
   const identity = createClinicIdentity(process.env);
   const systemActor = identity.system("backup");
-  const app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining });
-  app.locals.ensureCatalogFlags().catch(() => logError("catalog flags: startup processing unavailable"));
+  // #138 deploy step: the database roster (one-time import of the legacy file) and the reviewed catalog artefacts
+  // loaded into the database, with the active database version installed. Catalog readers never fall back to files;
+  // until this succeeds the API and /readyz answer 503, and it is retried on the recovery interval.
+  requireDatabaseCatalog();
+  const roster = createDatabaseRoster({ authority: () => store.authority, env: process.env });
+  processRoster.use(roster);
+  let app;
+  let preparing;
+  const ensureReferenceData = () => (preparing ??= (async () => {
+    await app.locals.ensureClinicBinding();
+    const reference = await prepareReferenceData({ store, roster, env: process.env, actor: identity.system("catalog") });
+    log(`reference data: catalog ${reference.bundle.catalogVersion} active (load ${reference.load.status}, activation ${reference.activation.status}); roster ${reference.roster.status}`);
+    app.locals.ensureCatalogFlags().catch(() => logError("catalog flags: startup processing unavailable"));
+    return reference;
+  })().catch((error) => { preparing = undefined; throw error; }));
+  app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining, referenceData: ensureReferenceData });
+  ensureReferenceData().catch((error) => logError(`reference data: not ready (${error?.code && /^[A-Za-z0-9_]{1,40}$/.test(error.code) ? error.code : reasonFor(error)}${error?.artifact ? ` ${error.artifact}` : ""}): ${error?.expose || error?.name === "CatalogArtifactError" ? error.message : "see the runbook"}`));
   // #17: background work is durable evidence under configured system principals (never stdout-only).
   const recordSystem = async (input) => {
     try {
@@ -1116,6 +1209,9 @@ export function start({
     await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
     await durableState.sweep();
     await approvalGate.sweepExpired();
+    // #138: retried until ready, then the database's active catalog version is followed.
+    try { await ensureReferenceData(); await app.locals.refreshCatalog(); }
+    catch (error) { logError(`reference data: not ready (${reasonFor(error)})`); }
   };
   const recovered = (async () => {
     await app.locals.ensureClinicBinding();

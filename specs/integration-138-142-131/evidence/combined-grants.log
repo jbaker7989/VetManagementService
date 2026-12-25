@@ -1,0 +1,10 @@
+✔ batch #138/#142: replay preserves all catalog/roster protections and excludes every unrelated registry table from the reader (598.487125ms)
+✔ batch #138/#142: invalid reader rolls back migration 004, its registry tables and all app grants on a fresh schema (231.146042ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 948.060834

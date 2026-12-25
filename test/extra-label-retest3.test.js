@@ -71,10 +71,27 @@ test('re-test 3 #52 integration: a queued species change is refused at approval 
   assert.deepEqual(await snapshot(store), before);
 });
 
-// Low (recovery CLI): revertChange writes the earlier record directly, so reverting a cattle -> dog species
-// correction could put the patient back to cattle without re-checking an extra-label record saved meanwhile.
-// Deferred by the coordinator to a follow-up issue on #53's operator-only revert path (server stopped, audited).
-test.todo('follow-up #131: revert of a species change re-checks extra-label records');
+// #131 (was a test.todo): revertChange wrote the earlier record directly, so reverting a cattle -> dog species
+// correction put the patient back to cattle without re-checking an extra-label record saved meanwhile. It now
+// runs #52's species-change check against the post-revert visits and needs #53's --force-prescription --reason.
+test('follow-up #131: revert of a species change re-checks extra-label records', async (t) => {
+  const temp = await createTempStore({
+    patients: [{ id: 'herd', name: 'Synthetic herd', species: 'cattle', owner: { name: 'Synthetic herd owner' } }],
+    visits: [{ id: 'herd-visit', patientId: 'herd', status: 'checked-in', assignedVeterinarian: 'Dr. Priya Nair', medications: [] }],
+  });
+  t.after(() => temp.close());
+  const { store } = temp;
+  await store.upsertPatient({ id: 'herd', species: 'dog' });
+  await store.upsertVisit({ id: 'herd-visit', medications: [extra] });
+  const change = (await store.listChanges()).find((c) => c.type === 'patient' && c.recordId === 'herd' && c.before?.species === 'cattle');
+  const before = await snapshot(store);
+  await assert.rejects(store.revertChange(change.id), (error) => error.code === 'PRESCRIPTION_SPECIES' && /visit herd-visit /.test(error.message));
+  await assert.rejects(store.revertChange(change.id, { force: true }), { code: 'PRESCRIPTION_SPECIES' });
+  assert.deepEqual(await snapshot(store), before, 'refused: still dog, nothing changed');
+  await store.revertChange(change.id, { forcePrescription: { reason: 'Herd species confirmed by the attending vet' } });
+  assert.equal((await store.listPatients())[0].species, 'cattle');
+  assert.equal((await store.listAuditEvents({ limit: 1000 })).filter((e) => e.action === 'prescription.force_species').length, 1);
+});
 
 test('re-test 3 #52 e2e: an Rx patient correction to a food animal is refused with 400 and never queued', async (t) => {
   const temp = await createTempStore({

@@ -252,7 +252,9 @@ marks the container unhealthy after 3 consecutive failures.
 | `/api/patients` | GET | List all patients (pet name, species, owner first name only) | Each patient includes a `flagged` boolean |
 | `/api/patients/:id/contact` | GET | Full owner contact details for one patient | Never shown to agent; logged |
 | `/api/visits` | GET | List visits; optionally filter by `?patientId=` | Each visit includes a `flagged` boolean |
-| `/api/veterinarians` | GET | List the clinic's veterinarians | Read from `agent-home/veterinarians.json` on every request |
+| `/api/veterinarians` | GET | List the clinic's active veterinarians | From the clinic database (#138); never the DEA fields |
+| `/api/admin/veterinarians` | GET, POST | List all, or add a veterinarian | Clinic admins only; audited; DEA shown masked |
+| `/api/admin/veterinarians/:id` | POST | Edit, deactivate or reactivate (`expectedRevision` required) | Clinic admins only; audited; no deletes (DELETE is 405) |
 | `/api/patients/:id/assign-veterinarian` | POST | Assign, reassign or clear (`null`) a veterinarian for a pet | Staff action from the UI: no LLM, no approval gate; updates the pet's open visit or checks the pet in (needs `reasonForVisit`); serialized so double submits create one visit |
 | `/api/visits/:id/rx-consultations` | POST | Ask Rx for a visit | `{ sessionId, question }` (1–4000 characters); trusted veterinarian only (local development allowed), no machine clients; per-vet hourly limit; returns `{ conversationId, recommendation, answer }` (recommendation may be null); 400 invalid question, 403 role/session, 404 unknown visit/patient, 409 switched off, 429 limit, 422 unverifiable output (nothing shown), 503 log/audit unavailable, 502 agent failure |
 | `/api/chat` | POST | Stream agent response to a chat message | Session required; rate limited |
@@ -567,8 +569,9 @@ snapshot files if it is missing or out of date. Environment variables (see above
   snapshot if anything changed
 
 To recover, **stop the server first**, then use the admin script (not available
-over HTTP). Each restore or revert saves a safety snapshot of the current state
-first, so it can itself be undone, and is recorded as an audit event:
+over HTTP). Each successful restore or revert saves a safety snapshot of the previous
+state in the same transaction, so it can itself be undone (a refused one leaves none),
+and is recorded as an audit event:
 
 ```bash
 npm run restore -- list-snapshots          # id, time, trigger, record counts
@@ -576,6 +579,10 @@ npm run restore -- list-changes            # id, time, source, session, audit ev
 npm run restore -- restore <snapshot-id>   # replace both collections from a snapshot
 npm run restore -- revert <change-id>      # undo one change; refuses if the record
                                            # changed since, unless --force is added
+                                           # restore and revert refuse to remove a saved prescription
+                                           # or to leave an extra-label record the species no longer
+                                           # allows (#53, #131); only --force-prescription --reason
+                                           # "<text>" overrides, audited (see the production runbook)
 npm run restore -- export-events           # audit events as NDJSON (dedupe by eventId)
 npm run restore -- verify                  # integrity, clinic binding and audit health
 ```

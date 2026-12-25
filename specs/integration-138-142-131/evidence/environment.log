@@ -1,0 +1,17 @@
+$ node -v
+v24.20.0
+$ npm -v
+12.1.0
+$ uname -sm
+Darwin arm64
+$ /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --version
+Google Chrome 159.0.8154.113
+$ docker version --format {{.Client.Version}} / {{.Server.Version}}
+29.10.2 / 29.10.2
+$ docker compose version
+Docker Compose version v5.8.1
+$ gh --version
+gh version 2.106.1 (2026-12-03)
+https://github.com/cli/cli/releases/tag/v2.106.1
+$ docker exec vetscribe-integration-138-142-131 psql -U postgres -Atc SELECT version()
+PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit

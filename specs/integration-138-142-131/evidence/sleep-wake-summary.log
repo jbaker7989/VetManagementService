@@ -1,0 +1,3 @@
+2026-12-25 07:00:57 -0500 Sleep               	Entering Sleep state due to 'Dark Wake Thermal Emergency':TCPKeepAlive=active Using AC (Charge:80%) 906 secs
+2026-12-25 07:16:03 -0500 DarkWake            	DarkWake from Deep Idle [CDNPB] : due to NUB.SPMI0.SW3 nub-spmi0.0x02 nub-spmi-a0.0x25 rtc/Maintenance Using AC (Charge:80%) 356 secs
+2026-12-25 07:21:59 -0500 Wake                	DarkWake to FullWake from Deep Idle [CDNVA] : due to HID Activity Using AC (Charge:80%)

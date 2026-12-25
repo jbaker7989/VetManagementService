@@ -1,0 +1,29 @@
+# VET_PG_TEST_URL=<local postgres:16-alpine> npm test -- --test-concurrency=2 --test-timeout=120000   (node v24.20.0, review round)
+✔ follow-up #131: revert of a species change re-checks extra-label records (16.439417ms)
+✔ #131 e2e: the recovery CLI refuses an unsafe species revert/restore and only a reasoned override proceeds, audited (1522.146667ms)
+✔ #131 e2e: restoring a valid snapshot that orphans an extra-label visit is refused and changes nothing (205.011458ms)
+✔ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (77.040875ms)
+✔ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (40.7645ms)
+✔ #131 integration (SQLite): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (20.357667ms)
+✔ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (22.763666ms)
+✔ #131 integration (SQLite): a race refused inside the transaction commits no safety snapshot (revert and restore) (41.647833ms)
+✔ #131 integration (SQLite): a malformed or corrupt snapshot is refused before the species guard and changes nothing (17.210333ms)
+✔ #131 integration (PostgreSQL): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (495.958583ms)
+✔ #131 integration (PostgreSQL): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (635.625125ms)
+✔ #131 integration (PostgreSQL): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (553.978167ms)
+✔ #131 integration (PostgreSQL): a conflicting write between the precheck and the transaction is refused inside it (701.435209ms)
+✔ #131 integration (PostgreSQL): a race refused inside the transaction commits no safety snapshot (revert and restore) (954.889667ms)
+✔ #131 integration (PostgreSQL): a malformed or corrupt snapshot is refused before the species guard and changes nothing (509.239875ms)
+✔ #131 unit: a species change that the post-operation visits cannot satisfy is reported per visit (1.396167ms)
+✔ #131 unit: valid outcomes are not reported (non-food, valid withdrawal, unchanged, labeled only) (0.168792ms)
+✔ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.296292ms)
+✔ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.548791ms)
+ℹ tests 1224
+ℹ suites 1
+ℹ pass 1224
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55767.337583
+exit=0
