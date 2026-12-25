@@ -5,16 +5,21 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile, rename, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rename, rm, rmdir } from 'node:fs/promises';
 import { createStore } from '../lib/store.js';
 
-async function writeExport(file, rows) {
+// Writes beside the target and renames into place, so a reader never sees a partial file.
+async function writeExport(file, rows, written) {
   const temporary = `${file}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, JSON.stringify(rows, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
     await rename(temporary, file);
+    written.push(file);
   } finally { await rm(temporary, { force: true }); }
 }
+
+// Closed vocabulary only: never a path, message or value in the audit trail.
+const failureReason = (error) => ['EACCES', 'EPERM', 'EROFS'].includes(error?.code) ? 'permission_denied' : 'storage_unavailable';
 
 export function exportOptions(args, env = process.env) {
   const { values } = parseArgs({ args, options: {
@@ -40,13 +45,31 @@ export async function exportCollections({ dataDir, out }) {
     const { authorityClinicId } = await store.getClinicBinding();
     const state = await store.readState();
     const counts = { patientCount: state.patients.length, visitCount: state.visits.length };
-    // Commit count-only evidence before emitting any clinical bytes; records are read-only.
-    await store.appendAuditEvent({ action: 'data.exported', outcome: 'success',
-      actor: { type: 'system', id: 'export-cli', role: 'service', clinicId: authorityClinicId },
-      metadata: { ...counts, format: 'json' } });
-    await mkdir(out, { recursive: true, mode: 0o700 });
-    await writeExport(path.join(out, 'patients.json'), state.patients);
-    await writeExport(path.join(out, 'visits.json'), state.visits);
+    const actor = { type: 'system', id: 'export-cli', role: 'service', clinicId: authorityClinicId };
+    const createdOut = !existsSync(out);
+    const written = [];
+    const discard = async () => {
+      for (const file of written) await rm(file, { force: true });
+      if (createdOut) await rmdir(out).catch(() => {});
+    };
+    try {
+      await mkdir(out, { recursive: true, mode: 0o700 });
+      await writeExport(path.join(out, 'patients.json'), state.patients, written);
+      await writeExport(path.join(out, 'visits.json'), state.visits, written);
+    } catch (error) {
+      await discard();
+      await store.appendAuditEvent({ action: 'data.exported', outcome: 'failure', actor,
+        metadata: { format: 'json', reason: failureReason(error) } });
+      throw error;
+    }
+    // Success is recorded only once both files exist. If that evidence cannot commit, no unaudited
+    // clinical bytes are left behind.
+    try {
+      await store.appendAuditEvent({ action: 'data.exported', outcome: 'success', actor, metadata: { ...counts, format: 'json' } });
+    } catch (error) {
+      await discard();
+      throw error;
+    }
     return counts;
   } finally { await store.close(); }
 }

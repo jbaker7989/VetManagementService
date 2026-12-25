@@ -46,7 +46,10 @@ reported as a failed mutation.
 Without `--out`, the export goes to a new `backups/exports/<time>/` folder in the data directory. The source defaults
 to `VET_DATA_DIR` or `agent-home/memory`, and `--data-dir` overrides it. The export refuses a data directory with no
 database (it never creates one or runs the legacy import) and an `--out` equal to the data directory. Both collections come from one read transaction.
-The CLI commits `data.exported` evidence with patient/visit counts and JSON format before writing files.
+The CLI writes both files first, then commits `data.exported` (outcome `success`) with patient/visit counts and JSON
+format. If a write fails (for example a full disk or an unwritable `--out`), it removes any partial file, commits
+`data.exported` with outcome `failure` and a closed `reason` code (`permission_denied` or `storage_unavailable`, never
+a path or value) and exits non-zero. If the success event cannot commit, the written files are removed.
 It never changes clinical rows. Exported files contain clinical data and need the same protection as backups.
 
 ## Legacy migration (automatic, once)

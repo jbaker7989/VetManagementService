@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -125,4 +125,24 @@ test('#137 integration: export refuses a data directory with no clinic database 
     assert.equal(existsSync(path.join(dir, 'vetscribe.sqlite')), false);
     assert.equal(existsSync(out), false);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('#137 integration: an unwritable --out leaves no files, audits a failed export with a closed reason and exits non-zero',
+  { skip: process.getuid?.() === 0 && 'root ignores directory permissions' }, async t => {
+  const { exportCollections } = await import('../scripts/export.js');
+  const { dir, store } = await fixture(t);
+  await store.upsertPatient({ name: 'Synthetic', species: 'cat' });
+  const out = path.join(dir, 'locked');
+  await mkdir(out, { mode: 0o500 });
+  t.after(() => chmod(out, 0o700).catch(() => {}));
+  await assert.rejects(exportCollections({ dataDir: dir, out }));
+  await assert.rejects(run('npm', ['run', 'export', '--', '--format', 'json', '--data-dir', dir, '--out', out]), (error) => error.code === 1);
+  assert.deepEqual(await readdir(out), []);
+  const events = await store.listAuditEvents({ action: 'data.exported' });
+  assert.equal(events.length, 2);
+  for (const event of events) {
+    assert.equal(event.outcome, 'failure');
+    assert.deepEqual(event.metadata, { format: 'json', reason: 'permission_denied' });
+    assert.doesNotMatch(JSON.stringify(event), /locked|Synthetic|db04-/);
+  }
 });
