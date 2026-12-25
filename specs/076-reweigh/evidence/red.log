@@ -1,0 +1,156 @@
+✖ #76 integration: legacy same-value re-weigh timestamps the save and permits a dose (16.926667ms)
+✔ #76 integration: changed weight write follows K1 (5.031792ms)
+✖ #76 integration: unchanged weight write follows K1 (6.209459ms)
+✔ #76 integration: null weight write follows K1 (4.08175ms)
+✔ #76 integration: omitted weight write follows K1 (4.080709ms)
+✖ #76 unit: diff keeps an unchanged positive weight marker only (0.337625ms)
+✖ #76 unit: confirmation button follows configured weight age and positive-weight policy (0.591708ms)
+2026-12-25T00:29:49.840Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:49.848Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✖ #76 integration: local confirmation is fresh, audited once and returns no owner data (25.14025ms)
+2026-12-25T00:29:49.859Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:49.861Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✖ #76 integration: confirmation rejects changed, invalid and missing weights without writes (11.547083ms)
+✖ #76 integration: store confirmation rechecks the current weight and retries idempotently (7.176417ms)
+✖ #76 integration: failed confirmation audit rolls back its timestamp and revision (3.507917ms)
+{"ts":"2026-12-25T00:29:49.912Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T00:29:49.912Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:49.913Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"staff"},"source":"http"}
+✖ #76 integration: authenticated staff can confirm; machine clients cannot (40.714083ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 3
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 731.173708
+
+✖ failing tests:
+
+test at test/reweigh.test.js:14:1
+✖ #76 integration: legacy same-value re-weigh timestamps the save and permits a dose (16.926667ms)
+  AssertionError [ERR_ASSERTION]: legacy same-value save needs a fresh server timestamp
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:18:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/reweigh.test.js:30:4
+✖ #76 integration: unchanged weight write follows K1 (6.209459ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(Date.parse(saved.weightRecordedAt) >= before)
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:35:34)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/reweigh.test.js:39:1
+✖ #76 unit: diff keeps an unchanged positive weight marker only (0.337625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:41:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/reweigh.test.js:47:1
+✖ #76 unit: confirmation button follows configured weight age and positive-weight policy (0.591708ms)
+  TypeError: needsWeightConfirmation is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:51:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/reweigh.test.js:64:1
+✖ #76 integration: local confirmation is fresh, audited once and returns no owner data (25.14025ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:66:57)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/reweigh.test.js:77:1
+✖ #76 integration: confirmation rejects changed, invalid and missing weights without writes (11.547083ms)
+  AssertionError [ERR_ASSERTION]: {"weightKg":31}
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:80:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/reweigh.test.js:87:1
+✖ #76 integration: store confirmation rechecks the current weight and retries idempotently (7.176417ms)
+  TypeError: f.store.confirmPatientWeight is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:90:32)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/reweigh.test.js:98:1
+✖ #76 integration: failed confirmation audit rolls back its timestamp and revision (3.507917ms)
+  TypeError: f.store.confirmPatientWeight is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:102:32)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/reweigh.test.js:107:1
+✖ #76 integration: authenticated staff can confirm; machine clients cannot (40.714083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  404 !== 200
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-76/test/reweigh.test.js:114:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

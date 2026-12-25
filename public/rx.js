@@ -34,6 +34,12 @@ export function contextCorrections(original, edited) {
   return fields;
 }
 
+export function needsWeightConfirmation(context, now = Date.now()) {
+  if (typeof context.weightKg !== 'number' || !Number.isFinite(context.weightKg) || context.weightKg <= 0) return false;
+  const recorded = Date.parse(context.weightRecordedAt);
+  return !Number.isFinite(recorded) || recorded > now || now - recorded > (context.weightMaxAgeDays ?? 30) * 86400000;
+}
+
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = String(text);
@@ -114,7 +120,33 @@ async function openConsultation({ visit, getSession, onProposed }) {
     field(form, 'species', 'Species', context.species, { required: true, maxLength: 100 });
     field(form, 'breed', 'Breed', context.breed, { maxLength: 200 });
     field(form, 'weightKg', 'Weight (kg)', context.weightKg, { type: 'number' });
-    field(form, 'weightRecordedAt', 'Weight recorded at (UTC)', context.weightRecordedAt, { maxLength: 100 });
+    const weightDate = field(form, 'weightRecordedAt', 'Weight recorded at (UTC)', context.weightRecordedAt, { maxLength: 100 });
+    if (needsWeightConfirmation(context)) {
+      const confirm = button('Confirm current weight', 'ghost-btn rx-confirm-weight');
+      confirm.addEventListener('click', async () => {
+        if (confirm.disabled) return;
+        confirm.disabled = true;
+        try {
+          const response = await fetch(`/api/patients/${encodeURIComponent(visit.patientId)}/confirm-weight`, {
+            method: 'POST', headers: { 'X-Requested-With': 'vet-agent', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ weightKg: context.weightKg }), signal: AbortSignal.timeout(10000),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Could not confirm the weight. Try again.');
+          if (current !== generation) return;
+          context.weightKg = result.weightKg;
+          context.weightRecordedAt = result.weightRecordedAt;
+          weightDate.value = result.weightRecordedAt;
+          confirm.hidden = true;
+          status.textContent = 'Current weight re-confirmed. Confirm the clinical record and ask Rx.';
+        } catch (error) {
+          if (current !== generation) return;
+          status.textContent = failureMessage(error);
+          confirm.disabled = false;
+        }
+      });
+      form.append(confirm);
+    }
     form.append(element('p', 'A date correction is proposed as a clinical note. The original server timestamp remains the basis for dose calculation; verify an incorrect or stale weight manually.', 'rx-help'));
     if (context.weightDateCorrection) form.append(element('p', `Recorded date correction: ${context.weightDateCorrection}`, 'rx-help'));
     field(form, 'currentMedications', 'Current medications', context.currentMedications, { multiline: true });

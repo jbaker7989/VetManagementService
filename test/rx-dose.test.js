@@ -176,7 +176,7 @@ test("unit: model patient schema never accepts a recorded date", () => {
   assert.equal(Object.hasOwn(patientFields, "weightRecordedAt"), false);
 });
 
-test("integration: store timestamps only new/changed weights and strips forged dates before idempotency", async (t) => {
+test("integration: store timestamps every explicit weight and strips forged dates before idempotency", async (t) => {
   const temp = await createTempStore(); t.after(() => temp.close());
   const p = await temp.store.upsertPatient({ name: "Synthetic Dose", species: "dog", weightKg: 10, weightRecordedAt: "1900-01-01" }, { requestId: "new-weight" });
   assert.equal(p.weightRecordedAt, p.createdAt);
@@ -185,23 +185,24 @@ test("integration: store timestamps only new/changed weights and strips forged d
   const changed = await temp.store.upsertPatient({ id: p.id, weightKg: 12, weightRecordedAt: "1900-01-01" });
   assert.equal(changed.weightRecordedAt, changed.updatedAt);
   const same = await temp.store.upsertPatient({ id: p.id, weightKg: 12, weightRecordedAt: "2099-01-01" });
-  assert.equal(same.weightRecordedAt, changed.weightRecordedAt);
+  assert.equal(same.weightRecordedAt, same.updatedAt);
+  assert.ok(Date.parse(same.weightRecordedAt) >= Date.parse(changed.weightRecordedAt));
   const unrelated = await temp.store.upsertPatient({ id: p.id, breed: "synthetic", weightRecordedAt: null });
-  assert.equal(unrelated.weightRecordedAt, changed.weightRecordedAt);
+  assert.equal(unrelated.weightRecordedAt, same.weightRecordedAt);
   const cleared = await temp.store.upsertPatient({ id: p.id, weightKg: null });
   assert.equal(cleared.weightRecordedAt, null);
   const noWeight = await temp.store.upsertPatient({ name: "Synthetic No Weight", species: "cat", weightRecordedAt: "2099-01-01" });
   assert.equal(noWeight.weightRecordedAt, null);
 });
 
-test("integration: legacy records are never backfilled until weight changes", async (t) => {
+test("integration: legacy records receive a server timestamp on same-value re-weigh", async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-0001", name: "Synthetic Legacy", species: "cat", weightKg: 4 }] });
   t.after(() => temp.close());
   const original = await temp.store.findPatient({ id: "p-0001" });
   assert.equal(original.weightRecordedAt ?? null, null);
   const same = await temp.store.upsertPatient({ id: original.id, weightKg: 4, weightRecordedAt: now.toISOString() });
-  assert.equal(same.weightRecordedAt ?? null, null);
-  assert.equal(dose("1 mg/kg", { patient: same }).kind, "unparseable");
+  assert.equal(same.weightRecordedAt, same.updatedAt);
+  assert.equal(dose("1 mg/kg", { patient: same, now: same.updatedAt }).kind, "calculated");
   const changed = await temp.store.upsertPatient({ id: original.id, weightKg: 4.1 });
   assert.equal(changed.weightRecordedAt, changed.updatedAt);
 });
