@@ -1,0 +1,26 @@
+{
+  "id": "owner-reminder",
+  "displayName": "Owner reminder assistant",
+  "instructionFiles": [
+    "agents/owner-reminder/brain.md"
+  ],
+  "allowedTools": [],
+  "toolContexts": {},
+  "roles": [
+    "admin",
+    "veterinarian",
+    "staff"
+  ],
+  "callees": [],
+  "triggers": [
+    "followup.scheduled"
+  ],
+  "outputSchema": "owner-reminder",
+  "evalSuite": "none",
+  "timeoutMs": 120000,
+  "budget": {
+    "maxToolCalls": 1,
+    "maxTokens": 30000,
+    "maxCostUsd": null
+  }
+}

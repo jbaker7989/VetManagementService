@@ -1,0 +1,309 @@
+TAP version 13
+# {"ts":"2026-12-25T17:53:22.531Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+# {"ts":"2026-12-25T17:53:22.549Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+# 2026-12-25T17:53:23.414Z catalog flags: missing or mismatched catalog diff; no version recorded
+# 2026-12-25T17:53:23.424Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:23.429Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# {"ts":"2026-12-25T17:53:23.468Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+# Subtest: MA-22/24/31 end-to-end: an enabled clinic gets a verified answer, a truthful log and a minimal disclosure
+ok 1 - MA-22/24/31 end-to-end: an enabled clinic gets a verified answer, a truthful log and a minimal disclosure
+  ---
+  duration_ms: 1131.167257
+  type: 'test'
+  ...
+# {"ts":"2026-12-25T17:53:23.601Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+# {"ts":"2026-12-25T17:53:23.610Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+# 2026-12-25T17:53:23.802Z catalog flags: missing or mismatched catalog diff; no version recorded
+# 2026-12-25T17:53:23.805Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:23.808Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+# Subtest: MA-25 end-to-end: a clinic enabled on older behaviour gets 409 and no model call
+ok 2 - MA-25 end-to-end: a clinic enabled on older behaviour gets 409 and no model call
+  ---
+  duration_ms: 335.346745
+  type: 'test'
+  ...
+# {"ts":"2026-12-25T17:53:23.878Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+# {"ts":"2026-12-25T17:53:23.886Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+# 2026-12-25T17:53:24.076Z catalog flags: missing or mismatched catalog diff; no version recorded
+# 2026-12-25T17:53:24.079Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:24.082Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# Subtest: MA-26 end-to-end: the vet sees the MDR1 alert although the model gave no caution
+ok 3 - MA-26 end-to-end: the vet sees the MDR1 alert although the model gave no caution
+  ---
+  duration_ms: 292.777557
+  type: 'test'
+  ...
+# {"ts":"2026-12-25T17:53:24.220Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+# {"ts":"2026-12-25T17:53:24.227Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+# 2026-12-25T17:53:24.412Z catalog flags: missing or mismatched catalog diff; no version recorded
+# 2026-12-25T17:53:24.415Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:24.418Z","level":"info","event":"api_activity","action":"rx_context_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# {"ts":"2026-12-25T17:53:24.421Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# {"ts":"2026-12-25T17:53:24.426Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+# {"ts":"2026-12-25T17:53:24.427Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"e30c61fe-4269-4698-8396-fe503c9188d2"}
+# {"ts":"2026-12-25T17:53:24.433Z","level":"info","event":"api_activity","action":"rx_context_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# {"ts":"2026-12-25T17:53:24.435Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# Subtest: MA-27 end-to-end: an allergy recorded through the approval gate alerts on the next consultation
+ok 4 - MA-27 end-to-end: an allergy recorded through the approval gate alerts on the next consultation
+  ---
+  duration_ms: 346.260324
+  type: 'test'
+  ...
+# {"ts":"2026-12-25T17:53:24.544Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+# {"ts":"2026-12-25T17:53:24.552Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+# 2026-12-25T17:53:24.734Z catalog flags: missing or mismatched catalog diff; no version recorded
+# 2026-12-25T17:53:24.737Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:24.740Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# {"ts":"2026-12-25T17:53:24.745Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# Subtest: MA-17a end-to-end: a consultation over budget returns 502 and no recommendation
+ok 5 - MA-17a end-to-end: a consultation over budget returns 502 and no recommendation
+  ---
+  duration_ms: 296.957295
+  type: 'test'
+  ...
+# {"ts":"2026-12-25T17:53:24.823Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+# {"ts":"2026-12-25T17:53:24.830Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+# 2026-12-25T17:53:25.023Z catalog flags: missing or mismatched catalog diff; no version recorded
+# 2026-12-25T17:53:25.031Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:25.035Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# {"ts":"2026-12-25T17:53:25.059Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+# Subtest: \#84 end-to-end: a consultation that times out returns 502 and shows nothing
+ok 6 - \#84 end-to-end: a consultation that times out returns 502 and shows nothing
+  ---
+  duration_ms: 315.379349
+  type: 'test'
+  ...
+# Subtest: MA-22 unit: the lazy catalog exposes everything the full catalog does
+ok 7 - MA-22 unit: the lazy catalog exposes everything the full catalog does
+  ---
+  duration_ms: 7.204597
+  type: 'test'
+  ...
+# Subtest: MA-22 integration: a consultation through the server's own catalog returns a verified option
+ok 8 - MA-22 integration: a consultation through the server's own catalog returns a verified option
+  ---
+  duration_ms: 445.290082
+  type: 'test'
+  ...
+# Subtest: MA-22 integration: a validator defect is an agent failure, never blamed on the model or paid for twice
+ok 9 - MA-22 integration: a validator defect is an agent failure, never blamed on the model or paid for twice
+  ---
+  duration_ms: 20.524907
+  type: 'test'
+  ...
+# Subtest: MA-23 unit: a medication without a citation still needs its prescriber
+ok 10 - MA-23 unit: a medication without a citation still needs its prescriber
+  ---
+  duration_ms: 0.988388
+  type: 'test'
+  ...
+# Subtest: MA-24 integration: Ask Rx messages name the route that sent them, not the clinic agent
+ok 11 - MA-24 integration: Ask Rx messages name the route that sent them, not the clinic agent
+  ---
+  duration_ms: 277.579059
+  type: 'test'
+  ...
+# Subtest: MA-24 unit: summaries read both the new and the already stored request envelope
+ok 12 - MA-24 unit: summaries read both the new and the already stored request envelope
+  ---
+  duration_ms: 0.609962
+  type: 'test'
+  ...
+# Subtest: MA-25 unit: the behaviour digest covers the prompt, catalog and validator and changes with any of them
+ok 13 - MA-25 unit: the behaviour digest covers the prompt, catalog and validator and changes with any of them
+  ---
+  duration_ms: 13.647187
+  type: 'test'
+  ...
+# Subtest: MA-25 integration: changed behaviour switches an enabled clinic off until it is evaluated again
+ok 14 - MA-25 integration: changed behaviour switches an enabled clinic off until it is evaluated again
+  ---
+  duration_ms: 223.616093
+  type: 'test'
+  ...
+# Subtest: MA-26 unit: known dangers raise alerts without any help from the model
+ok 15 - MA-26 unit: known dangers raise alerts without any help from the model
+  ---
+  duration_ms: 14.66706
+  type: 'test'
+  ...
+# Subtest: MA-27 unit: a recorded allergy to the drug raises an alert; 'none known' does not
+ok 16 - MA-27 unit: a recorded allergy to the drug raises an alert; 'none known' does not
+  ---
+  duration_ms: 5.130321
+  type: 'test'
+  ...
+# Subtest: MA-26 integration: a model answer with every caution removed still reaches the vet with the alert, and it is logged
+ok 17 - MA-26 integration: a model answer with every caution removed still reaches the vet with the alert, and it is logged
+  ---
+  duration_ms: 23.146688
+  type: 'test'
+  ...
+# 2026-12-25T17:53:26.794Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:26.810Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+# Subtest: MA-28 end-to-end: a failed model request is shown as an error and audited as a failure
+ok 18 - MA-28 end-to-end: a failed model request is shown as an error and audited as a failure
+  ---
+  duration_ms: 52.368228
+  type: 'test'
+  ...
+# 2026-12-25T17:53:26.829Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:26.834Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+# Subtest: MA-28 integration: a provider error the runtime recovers from is not reported as a failure
+ok 19 - MA-28 integration: a provider error the runtime recovers from is not reported as a failure
+  ---
+  duration_ms: 20.057144
+  type: 'test'
+  ...
+# 2026-12-25T17:53:26.848Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:26.852Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+# {"ts":"2026-12-25T17:53:26.855Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+# {"ts":"2026-12-25T17:53:26.860Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+# Subtest: MA-29 end-to-end: a second message during a turn is refused, the first finishes, and the session then works
+ok 20 - MA-29 end-to-end: a second message during a turn is refused, the first finishes, and the session then works
+  ---
+  duration_ms: 25.588995
+  type: 'test'
+  ...
+# Subtest: MA-29 unit: turn locks are per session and context and release once
+ok 21 - MA-29 unit: turn locks are per session and context and release once
+  ---
+  duration_ms: 1.160584
+  type: 'test'
+  ...
+# Subtest: MA-30 integration: closing the idle upload context leaves the chat proposal waiting
+ok 22 - MA-30 integration: closing the idle upload context leaves the chat proposal waiting
+  ---
+  duration_ms: 16.551662
+  type: 'test'
+  ...
+# Subtest: MA-31 integration: the Rx agent's reads carry clinical data only
+ok 23 - MA-31 integration: the Rx agent's reads carry clinical data only
+  ---
+  duration_ms: 16.753753
+  type: 'test'
+  ...
+# Subtest: MA-17a unit: the budget meter stops on tool calls, tokens and cost
+ok 24 - MA-17a unit: the budget meter stops on tool calls, tokens and cost
+  ---
+  duration_ms: 0.551835
+  type: 'test'
+  ...
+# Subtest: MA-17a integration: an Rx run over its tool budget is aborted, returns nothing and is logged
+ok 25 - MA-17a integration: an Rx run over its tool budget is aborted, returns nothing and is logged
+  ---
+  duration_ms: 14.363073
+  type: 'test'
+  ...
+# Subtest: MA-27 integration: allergies are saved through the approval gate and read back in the Ask Rx context
+ok 26 - MA-27 integration: allergies are saved through the approval gate and read back in the Ask Rx context
+  ---
+  duration_ms: 19.024327
+  type: 'test'
+  ...
+# Subtest: MA-28 unit: only the last assistant message decides whether the model failed
+ok 27 - MA-28 unit: only the last assistant message decides whether the model failed
+  ---
+  duration_ms: 0.512025
+  type: 'test'
+  ...
+# 2026-12-25T17:53:26.945Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:26.949Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+# 2026-12-25T17:53:26.951Z agent turn failed: boom
+# {"ts":"2026-12-25T17:53:26.954Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+# {"ts":"2026-12-25T17:53:26.957Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+# Subtest: MA-29 integration: a chat turn does not block an upload in the same session, and a failed turn frees the session
+ok 28 - MA-29 integration: a chat turn does not block an upload in the same session, and a failed turn frees the session
+  ---
+  duration_ms: 28.06924
+  type: 'test'
+  ...
+# Subtest: MA-30 unit: cancelling by source ignores proposals from every other source
+ok 29 - MA-30 unit: cancelling by source ignores proposals from every other source
+  ---
+  duration_ms: 2.105516
+  type: 'test'
+  ...
+# 2026-12-25T17:53:26.974Z catalog flags: missing or mismatched catalog diff; no version recorded
+# {"ts":"2026-12-25T17:53:26.983Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"2a4119e6-6802-423e-b8f2-b29fe5246ed2"}
+# Subtest: MA-30 end-to-end: staff can still approve a chat proposal over HTTP after the upload context is cleaned up
+ok 30 - MA-30 end-to-end: staff can still approve a chat proposal over HTTP after the upload context is cleaned up
+  ---
+  duration_ms: 23.38137
+  type: 'test'
+  ...
+# Subtest: MA-31 unit: the clinical views drop identity and billing and keep the clinical facts
+ok 31 - MA-31 unit: the clinical views drop identity and billing and keep the clinical facts
+  ---
+  duration_ms: 0.416756
+  type: 'test'
+  ...
+# Subtest: MA-25 integration: the same catalog release counts as one behaviour on disk and in the database; another release does not
+ok 32 - MA-25 integration: the same catalog release counts as one behaviour on disk and in the database; another release does not
+  ---
+  duration_ms: 12.350561
+  type: 'test'
+  ...
+# Subtest: \#84 unit: the shipped Rx tool-call cap is 20 and a timeout is its own error type
+not ok 33 - \#84 unit: the shipped Rx tool-call cap is 20 and a timeout is its own error type
+  ---
+  duration_ms: 0.97836
+  type: 'test'
+  location: '/home/claude/vetmanagementservice/test/ma-agent-safety.test.js:342:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    25 !== 20
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 20
+  actual: 25
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/vetmanagementservice/test/ma-agent-safety.test.js:345:10)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: \#84 integration: a turn that never answers is aborted before the failure is logged
+not ok 34 - \#84 integration: a turn that never answers is aborted before the failure is logged
+  ---
+  duration_ms: 37.434598
+  type: 'test'
+  location: '/home/claude/vetmanagementservice/test/ma-agent-safety.test.js:348:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'request',
+    -   'aborted',
+        'error'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'request'
+    1: 'aborted'
+    2: 'error'
+  actual:
+    0: 'request'
+    1: 'error'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/claude/vetmanagementservice/test/ma-agent-safety.test.js:355:10)
+    async Test.run (node:internal/test_runner/test:1439:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 32
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5435.535957

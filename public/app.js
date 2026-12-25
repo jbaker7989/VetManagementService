@@ -1,3 +1,4 @@
+import { attachVisitDrafts, draftTitle, loadAgents, renderAgentSwitches } from "./agents.js";
 import { collectPages, withOffset } from "./paging.js";
 import { createRequestGate, historyQuery, historyRows } from "./history.js";
 
@@ -21,6 +22,8 @@ const retryReview = document.getElementById("retryReview");
 
 let capabilities = { auditRead: false, auditExport: false };
 let staffRole = null;
+let signedIn = false;
+let draftAgents = [];
 let rxUI = null;
 let catalogFlags = [];
 let catalogMine = true;
@@ -30,6 +33,7 @@ const capabilitiesReady = fetch("/api/me", { headers: { "X-Requested-With": "vet
   .then(async (res) => {
     if (!res.ok) return;
     const me = await res.json();
+    signedIn = true;
     staffRole = me.role;
     capabilities = { auditRead: me.capabilities?.auditRead === true, auditExport: me.capabilities?.auditExport === true };
     // #138: the roster page link is shown to clinic administrators only (the API enforces the same rule).
@@ -417,6 +421,9 @@ async function refreshPatients(notice) {
       catalogFlags = await fetchAll("/api/catalog-flags").catch(() => []);
       await refreshCatalogPanel();
     }
+    const drafts = await loadAgents();
+    draftAgents = drafts.agents;
+    renderAgentSwitches(document.getElementById("agentSwitches"), drafts, { canChange: signedIn && (staffRole === "admin" || staffRole === null), onChanged: () => refreshPatients() });
     renderPatients(patients, visits, roster, notice);
     if (location.hash.startsWith("#visit-")) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   } catch {
@@ -634,6 +641,8 @@ function renderPatients(patients, visits, roster, notice) {
         }
       }
       addPrescriptions(row.querySelector(".info"), p.id, visits);
+      const latest = visits?.findLast((v) => v.patientId === p.id);
+      if (latest) attachVisitDrafts(row.querySelector(".info"), { visit: latest, agents: draftAgents, onRequested: () => pollPendingActions({}, true) });
       const form = row.querySelector(".assign-form");
       if (form && notice?.patientId === p.id) {
         const status = form.querySelector(".assign-status");
@@ -839,11 +848,12 @@ function renderPendingActions(actions, cardSession, generation) {
       )
       .join("");
     card.innerHTML = `
-      <div class="pending-title">${action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
+      <div class="pending-title">${action.agent ? `Automatic · ${escapeHtml(draftTitle(action.agent))}` : action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
+      ${(action.notes ?? []).map((note) => `<div class="draft-note">${escapeHtml(note)}</div>`).join("")}
       ${(action.changes ?? []).filter((c) => c.field === "medications" && Array.isArray(c.after)).flatMap((c) => c.after)
         .filter((medication) => extraLabelBadge(medication))
         .map((medication) => `<div class="extra-label-medication">${extraLabelBadge(medication)} ${escapeHtml(medication.name)}</div>`).join("")}
-      ${action.prescriberOnly ? `<div class="prescriber-requirement">${escapeHtml(action.approvalMessage ?? `Needs approval by ${action.prescribedBy}`)}</div>` : ""}
+      ${action.prescriberOnly || action.approvalMessage ? `<div class="prescriber-requirement">${escapeHtml(action.approvalMessage ?? `Needs approval by ${action.prescribedBy}`)}</div>` : ""}
       <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="upload-actions">
         <button class="ghost-btn" data-decision="approve" type="button">Approve</button>

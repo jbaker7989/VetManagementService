@@ -27,7 +27,7 @@ async function fixture(t, { harness, rows = 130 }) {
   // Identical timestamps: only the audit sequence can order these.
   const now = new Date("2026-05-01T00:00:00.000Z");
   await seedAuditRows(temp, Array.from({ length: rows }, () => ({ input: { actor: systemActor(), action: "patient.update", outcome: "success", target: { type: "patient", id: "p-order" } }, now })));
-  const assets = Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "history.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")])));
+  const assets = Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "agents.js", "history.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")])));
   const relay = createServer(async (req, res) => {
     if (req.url.startsWith("/api/")) {
       const response = await call(running.base, req.url, { headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) });

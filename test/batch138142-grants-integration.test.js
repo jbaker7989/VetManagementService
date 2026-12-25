@@ -14,7 +14,7 @@ test("batch #138/#142: replay preserves all catalog/roster protections and exclu
   for (let replay = 0; replay < 2; replay++) {
     await f.runMigrate();
     const migrations = (await app.query(`SELECT version FROM ${SCHEMA}.schema_migrations ORDER BY version`)).rows.map(({ version }) => version);
-    assert.equal(migrations.at(-1), "004-roster-catalog.sql");
+    assert.equal(migrations.at(-1), "005-agent-jobs.sql");
     assert.equal(new Set(migrations.map((name) => name.slice(0, 3))).size, migrations.length);
     for (const { name } of AUTHORITY_TABLES) {
       if (allowed.has(name)) await reader.query(`SELECT 1 FROM ${SCHEMA}.${name} LIMIT 0`);

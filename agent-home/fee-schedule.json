@@ -1,0 +1,8 @@
+[
+  { "code": "EXAM", "description": "Exam fee", "type": "vet-fee", "price": 65.00 },
+  { "code": "RECHECK", "description": "Recheck exam fee", "type": "vet-fee", "price": 40.00 },
+  { "code": "VACC-RABIES", "description": "Rabies vaccine", "type": "medication", "price": 28.00 },
+  { "code": "EAR-CLEAN", "description": "Ear cleaning", "type": "procedure", "price": 32.00 },
+  { "code": "WOUND-CARE", "description": "Wound cleaning and dressing", "type": "procedure", "price": 55.00 },
+  { "code": "NAIL-TRIM", "description": "Nail trim", "type": "procedure", "price": 18.00 }
+]

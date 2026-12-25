@@ -1,0 +1,26 @@
+{
+  "id": "bill-draft",
+  "displayName": "Bill drafting assistant",
+  "instructionFiles": [
+    "agents/bill-draft/brain.md"
+  ],
+  "allowedTools": [],
+  "toolContexts": {},
+  "roles": [
+    "admin",
+    "veterinarian",
+    "staff"
+  ],
+  "callees": [],
+  "triggers": [
+    "visit.closed"
+  ],
+  "outputSchema": "bill-draft",
+  "evalSuite": "none",
+  "timeoutMs": 120000,
+  "budget": {
+    "maxToolCalls": 1,
+    "maxTokens": 30000,
+    "maxCostUsd": null
+  }
+}

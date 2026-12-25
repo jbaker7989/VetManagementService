@@ -78,17 +78,17 @@ test('unit: extraLabelProblem refuses each invalid rule with a clear message', (
   assert.match(extraLabelProblem([extra, { ...extra, extraLabelJustification: '' }], { species: 'dog' }), /justification/);
 });
 
-test('unit: K2 needsPrescriberSignOff covers FDA, extra-label and scheduled entries', () => {
+test('unit: K2 needsPrescriberSignOff covers every entry (MA-23), including FDA, extra-label and scheduled ones', () => {
   const none = { scheduleOf: () => null };
-  assert.equal(needsPrescriberSignOff({ name: 'Ordinary' }, none), false);
+  assert.equal(needsPrescriberSignOff({ name: 'Ordinary' }, none), true);
   assert.equal(needsPrescriberSignOff({ name: 'Rx', fdaReference: '21 CFR 520.304' }, none), true);
   assert.equal(needsPrescriberSignOff(extra, none), true);
-  assert.equal(needsPrescriberSignOff({ ...extra, extraLabel: 'true' }, none), false);
+  assert.equal(needsPrescriberSignOff({ ...extra, extraLabel: 'true' }, none), true);
   assert.equal(needsPrescriberSignOff({ name: 'Buprenorphine' }, { scheduleOf: () => 'III' }), true);
   const rows = [{ name: 'Dr. Priya Nair', staffId: 'vet' }];
   assert.deepEqual(prescriberRequirement({ medications: [extra], assignedVeterinarian: 'Dr. Priya Nair' }, { roster: rows }),
     { required: true, prescribedBy: 'Dr. Priya Nair', staffId: 'vet', reason: null });
-  assert.equal(prescriberRequirement({ medications: [{ name: 'Ordinary' }] }, { roster: rows }).required, false);
+  assert.equal(prescriberRequirement({ medications: [{ name: 'Ordinary' }] }, { roster: rows }).required, true);
   assert.equal(prescriberRequirement({ medications: [{ name: 'Ordinary' }], assignedVeterinarian: 'Dr. Priya Nair' },
     { roster: rows, scheduleOf: () => 'II' }).required, true);
 });

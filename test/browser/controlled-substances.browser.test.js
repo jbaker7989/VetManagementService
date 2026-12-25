@@ -13,7 +13,7 @@ const run = promisify(execFile);
 
 async function browserFixture(t, harness) {
   assert.ok(process.env.QA_CHROME, 'Set QA_CHROME to Chromium or Chrome');
-  const assets = Object.fromEntries(await Promise.all(['index.html', 'app.js', 'paging.js', 'history.js', 'rx.js'].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), 'utf8')])));
+  const assets = Object.fromEntries(await Promise.all(['index.html', 'app.js', 'paging.js', 'agents.js', 'history.js', 'rx.js'].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), 'utf8')])));
   const server = createServer((req, res) => {
     const name = req.url.slice(1);
     if (name.endsWith('.js')) { res.setHeader('Content-Type', 'text/javascript'); return res.end(assets[name]); }

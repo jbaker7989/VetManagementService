@@ -51,7 +51,7 @@ test('unit: K1 resolves explicit normalized prescriber, assigned fallback, missi
   const {prescriberRequirement}=await import('../lib/prescriberGate.js');
   assert.deepEqual(prescriberRequirement({medications:[medication],assignedVeterinarian:' dr.  PRIYA nair '},{roster:rows}),{required:true,prescribedBy:rows[0].name,staffId:'vet',reason:null});
   assert.equal(prescriberRequirement({medications:[{...medication,prescribedBy:rows[1].name}],assignedVeterinarian:rows[0].name},{roster:rows}).staffId,'other');
-  assert.equal(prescriberRequirement({medications:[{name:'ordinary'}]},{roster:rows}).required,false);
+  assert.equal(prescriberRequirement({medications:[{name:'ordinary'}],assignedVeterinarian:rows[0].name},{roster:rows}).staffId,'vet');
   assert.equal(prescriberRequirement({medications:[medication],assignedVeterinarian:rows[0].name},{roster:[{...rows[0],staffId:undefined}]}).staffId,null);
   assert.equal(prescriberRequirement({medications:[medication,{...medication,prescribedBy:rows[1].name}],assignedVeterinarian:rows[0].name},{roster:rows}).staffId,null);
 });
@@ -80,8 +80,19 @@ test('integration: roster reload invalidates a previously approvable prescriptio
   const f=await fixture(t);const {id}=await f.propose();await writeFile(f.rosterPath,JSON.stringify([{...rows[0],staffId:'absent'}]));
   assert.equal((await f.decide(id)).status,403);assert.equal(((await f.store.listVisits())[0].medications ?? []).length,0);assert.equal((await f.decide(id,'reject')).status,200);
 });
-test('HTTP: ordinary medication retains any-staff approval',async(t)=>{
-  const f=await fixture(t,{subject:'desk'});const {fdaReference,...ordinary}=medication;const {id,done}=await f.propose(ordinary);assert.equal((await f.decide(id)).status,200);assert.equal((await done).approved,true);
+for(const subject of ['desk','other','vet'])test(`MA-23 HTTP/OIDC: a medication with no citation is approved only by its prescriber (${subject})`,async(t)=>{
+  const f=await fixture(t,{subject});const {fdaReference,...ordinary}=medication;const {id,done}=await f.propose(ordinary);
+  assert.equal(JSON.parse((await f.queue()).body)[0].prescriberOnly,true);
+  assert.equal((await f.decide(id)).status,subject==='vet'?200:403);
+  if(subject!=='vet'){assert.equal(((await f.store.listVisits())[0].medications??[]).length,0);assert.equal((await f.decide(id,'reject')).status,200);}
+  assert.equal((await done).approved,subject==='vet');
+});
+test('MA-23 integration: staff can still approve visit changes that add no medication',async(t)=>{
+  const f=await fixture(t,{subject:'desk',existingMedications:[medication]});
+  const done=f.gate.propose(f.sessionId,'upsert_visit',{id:'visit',diagnosis:'Otitis'},'chat');
+  while(!(await f.gate.list(f.sessionId)).length)await new Promise(setImmediate);
+  const id=(await f.gate.list(f.sessionId))[0].id;await f.gate.whenRecorded(id);
+  assert.equal((await f.decide(id)).status,200);assert.equal((await done).approved,true);
 });
 test('HTTP: local mode retains Rx approval without staff links',async(t)=>{
   const f=await fixture(t,{local:true,rosterRows:rows.map(({staffId,...row})=>row)});const {id,done}=await f.propose();assert.equal((await f.decide(id)).status,200);assert.equal((await done).approved,true);

@@ -114,11 +114,12 @@ async function runReviewFixture(t, harness, budget = 5000) {
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
   const profile = await mkdtemp(path.join(os.tmpdir(), "vet-review-browser-"));
   t.after(() => rm(profile, { recursive: true, force: true }));
-  const [html, script, paging, history] = await Promise.all([
+  const [html, script, paging, history, agents] = await Promise.all([
     readFile(new URL("../../public/index.html", import.meta.url), "utf8"),
     readFile(new URL("../../public/app.js", import.meta.url), "utf8"),
     readFile(new URL("../../public/paging.js", import.meta.url), "utf8").catch(() => ""),
     readFile(new URL("../../public/history.js", import.meta.url), "utf8"),
+    readFile(new URL("../../public/agents.js", import.meta.url), "utf8"),
   ]);
   const app = createServer((req, res) => {
     if (req.url === "/app.js") {
@@ -128,6 +129,10 @@ async function runReviewFixture(t, harness, budget = 5000) {
     if (req.url === "/history.js") {
       res.setHeader("Content-Type", "text/javascript");
       return res.end(history);
+    }
+    if (req.url === "/agents.js") {
+      res.setHeader("Content-Type", "text/javascript");
+      return res.end(agents);
     }
     if (req.url === "/paging.js") {
       res.setHeader("Content-Type", "text/javascript");

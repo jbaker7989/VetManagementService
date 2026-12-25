@@ -1,6 +1,6 @@
 # Multi-agent: prescription recommendations, agent-to-agent log, FDA prescription records
 
-The clinic now runs two agents.
+The clinic runs a clinic agent, a prescription agent, and four draft-only agents described in [autonomous-agents.md](autonomous-agents.md). This page covers the first two.
 
 | Agent | Talks to | Tools | Instructions |
 |---|---|---|---|
@@ -309,7 +309,7 @@ records is deferred to #45, along with the card and its suggestion/manual labels
 
 Authenticated staff with role `admin` can read `GET /api/admin/rx-recommendation` and write `PUT /api/admin/rx-recommendation` with JSON `{ "enabled": true }` or `{ "enabled": false }`. Browser requests use the existing same-origin/OIDC protections. Staff veterinarian, anonymous and machine identities cannot administer the flag. The status is `{ enabled, reason, model, report: { id, date, sha256 } | null }`. Enabling without a stored passing live report for the current pinned model returns 409; a model mismatch produces status reason `model changed`. The deployment switch remains an independent kill switch. Disabling never needs an eval report.
 
-Create the report with the CLI documented in [eval-suite.md](eval-suite.md). Reports are immutable protected validation messages; each successful enable decision references the exact report message. Enable/disable successes and refusals append `rx.enablement` events, with approve/reject decisions. The latest successful decision is the durable clinic flag, so failed audit writes cannot turn it on. No report ingestion HTTP endpoint exists. A successful report has no time-based expiry; a changed case suite or pinned model requires matching evidence.
+Create the report with the CLI documented in [eval-suite.md](eval-suite.md). Reports are immutable protected validation messages; each successful enable decision references the exact report message. Enable/disable successes and refusals append `rx.enablement` events, with approve/reject decisions. The latest successful decision is the durable clinic flag, so failed audit writes cannot turn it on. No report ingestion HTTP endpoint exists. A successful report has no time-based expiry; a changed case suite, pinned model or agent behaviour requires matching evidence. MA-25: the report carries a digest of the Rx prompt, tools, catalog, validator and safety rules. **Every catalog refresh and every Rx code or prompt change therefore turns Ask Rx off until a new live report passes and an admin enables it again**, with status reason `agent behavior changed`. Plan a live evaluation into each refresh.
 
 The enablement policy (case-suite digest and thresholds) loads once per process, shared by concurrent status checks. Restart the service after deploying suite or threshold changes. Each stored report still must match that deployed policy and the current model pin; caching does not relax those checks.
 ### Controlled substances (MA-08)
@@ -349,8 +349,8 @@ For clinic deployments with staff OIDC, link each prescribing veterinarian's
 entries; invalid links prevent startup. The linked account must have the
 `veterinarian` role to approve prescriptions.
 
-Every proposal containing a medication with `fdaReference`, including manual
-entry, requires that prescriber's own approval. Medication `prescribedBy` takes
+Every proposal containing a new medication, with or without `fdaReference` and
+including manual entry, requires that prescriber's own approval (MA-23). Medication `prescribedBy` takes
 precedence over the proposed or current visit assignment. The server rechecks
 roster links at decision time. Missing links, unreadable/invalid roster data,
 unknown prescribers, or multiple prescribing vets block approval. Split a
@@ -393,3 +393,13 @@ Startup logs the stale warning. Both prescription smoke modes include
 and its PR, repair failures and review/merge a fresh catalog; do not change the
 manifest date to dismiss the warning. Tests can inject `now()` and
 `catalogManifest` into the app, Rx agent and smoke runner.
+
+### Safety alerts and allergies (MA-26, MA-27)
+
+After validation, `lib/rx/safetyAlerts.js` checks each accepted option against the patient record, without a model. It covers a recorded allergy to the drug or its class, MDR1-sensitive breeds, a second NSAID, an NSAID with a corticosteroid, and recorded pregnancy or lactation. Alerts appear above the model's own cautions and in the validation log. They never hide an option.
+
+**These lists were drafted by software. A veterinarian must review them before clinical use (MA-33). No alert does not mean a drug is safe.**
+
+### Who sent each message (MA-24)
+
+Ask Rx requests are logged from `ask-rx`, because the route sends them. Rows written before MA-24 name `clinic` as the sender although the clinic agent took no part. The log is append-only, so those rows stay as they are; record the date you deploy MA-24 with your audit evidence.

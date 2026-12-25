@@ -1,0 +1,90 @@
+// MA-15/16: automatic drafts in the staff UI. All record and agent text enters the DOM as text, never as HTML.
+const HEADERS = { "X-Requested-With": "vet-agent" };
+const STATUS = { queued: "waiting to start", running: "being written", drafted: "ready in the review queue", failed: "failed", skipped: "not run" };
+const NAMES = { "bill-draft": "Bill", "visit-summary": "Visit summary", "owner-reminder": "Owner reminder", triage: "Triage" };
+const WHEN = { "visit.closed": "when a visit closes", "visit.checked_in": "at check-in", "followup.scheduled": "when a follow-up is booked" };
+
+export const draftTitle = (agent) => `${NAMES[agent] ?? "Agent"} draft`;
+export const runText = (run) => `${NAMES[run.agentId] ?? run.agentId}: ${STATUS[run.status] ?? run.status}`;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = String(text);
+  if (className) node.className = className;
+  return node;
+}
+async function request(url, options = {}) {
+  const response = await fetch(url, { ...options, headers: { ...HEADERS, ...(options.body ? { "Content-Type": "application/json" } : {}) }, signal: AbortSignal.timeout(10000) });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || "The request failed. Try again.");
+  return body;
+}
+// Drafts are an addition to the page: any failure or unexpected reply hides them and nothing else.
+const NONE = Object.freeze({ deployed: false, agents: [] });
+export const loadAgents = () => request("/api/agents").then((body) => (body?.deployed === true && Array.isArray(body.agents) ? body : NONE), () => NONE);
+
+// Switches: everyone sees what is on; the server lets only an administrator change it.
+export function renderAgentSwitches(container, { deployed, agents }, { canChange, onChanged }) {
+  container.replaceChildren();
+  container.hidden = !deployed;
+  if (!deployed) return;
+  container.append(element("h2", "Automatic drafts"), element("p", "Agents write these on their own. Nothing is saved or sent until staff approve it.", "empty-hint"));
+  const status = element("p", "", "assign-status");
+  status.setAttribute("role", "status");
+  for (const agent of agents) {
+    const label = element("label", undefined, "agent-switch");
+    const box = element("input");
+    box.type = "checkbox";
+    box.checked = agent.enabled;
+    box.disabled = !canChange;
+    box.addEventListener("change", async () => {
+      box.disabled = true;
+      try {
+        await request(`/api/agents/${encodeURIComponent(agent.id)}`, { method: "PUT", body: JSON.stringify({ enabled: box.checked }) });
+        status.textContent = `${NAMES[agent.id] ?? agent.displayName} drafts are ${box.checked ? "on" : "off"}.`;
+        onChanged();
+      } catch (error) { box.checked = !box.checked; status.textContent = error.message; }
+      box.disabled = !canChange;
+    });
+    label.append(box, document.createTextNode(` ${NAMES[agent.id] ?? agent.displayName}, ${agent.triggers.map((trigger) => WHEN[trigger] ?? trigger).join(" and ")}`));
+    container.append(label);
+  }
+  container.append(status);
+}
+
+// The approved results on the visit, and a way to run any enabled agent again.
+export function attachVisitDrafts(container, { visit, agents, onRequested }) {
+  const { visitSummary: summary, ownerReminder: reminder, triage } = visit;
+  const enabled = agents.filter((agent) => agent.enabled);
+  if (!summary && !reminder && !triage && !enabled.length) return;
+  const details = element("details", undefined, "visit-drafts");
+  details.append(element("summary", `Drafts and summary · ${visit.id}`));
+  if (triage) details.append(element("p", `Triage: ${triage.level}${triage.specialty ? `, ${triage.specialty}` : ""}. ${triage.reasons}`));
+  if (summary) for (const [title, text] of [["Reason", summary.reason], ["Findings", summary.findings], ["Treatment", summary.treatment], ["Medications", (summary.medications ?? []).join("\n") || "None"], ["When to call", summary.whenToCall]]) {
+    details.append(element("strong", title), element("p", text, "visit-draft-text"));
+  }
+  if (reminder) details.append(element("strong", "Reminder message (not sent)"), element("p", reminder.message, "visit-draft-text"));
+  const status = element("div", "", "assign-status");
+  status.setAttribute("role", "status");
+  const refresh = async () => {
+    try { status.textContent = (await request(`/api/visits/${encodeURIComponent(visit.id)}/agent-runs`)).slice(-5).map(runText).join(" · "); }
+    catch (error) { status.textContent = error.message; }
+  };
+  for (const agent of enabled) {
+    const button = element("button", `Draft ${(NAMES[agent.id] ?? agent.displayName).toLowerCase()} again`, "ghost-btn");
+    button.type = "button";
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await request(`/api/visits/${encodeURIComponent(visit.id)}/agent-runs`, { method: "POST", body: JSON.stringify({ agentId: agent.id }) });
+        await refresh();
+        onRequested();
+      } catch (error) { status.textContent = error.message; }
+      button.disabled = false;
+    });
+    details.append(button);
+  }
+  details.append(status);
+  details.addEventListener("toggle", () => { if (details.open && enabled.length) refresh(); });
+  container.append(details);
+}

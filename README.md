@@ -3,9 +3,10 @@
 A multi-agent veterinary clinic management system built as a demonstration of
 agent harnessing (Pi) and Claude Code workflows — a working intake, treatment,
 billing and prescribing assistant for a vet clinic, driven by natural language.
-Two cooperating agents work through a typed tool layer that keeps them from ever
-touching the filesystem or shell, and every change they propose waits for a
-staff member's approval.
+A clinic agent and a prescription agent work through a typed tool layer that keeps
+them from ever touching the filesystem or shell. Four more agents can draft bills,
+visit summaries, reminders and triage on their own. Every change an agent proposes
+waits for a staff member's approval.
 
 ## What it does
 
@@ -44,6 +45,10 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   prescribing veterinarian, the owner's name, the date and time, and the clinic
   location. The server fills these in from trusted sources and refuses an
   incomplete prescription.
+- **Automatic drafts** *(off by default)*. When a visit closes, a pet checks in or a
+  follow-up is booked, small agents with no tools draft the bill, owner summary,
+  reminder or triage suggestion. Code sets prices, dates, medication lines and
+  emergency red flags. See [`docs/devops/autonomous-agents.md`](docs/devops/autonomous-agents.md).
 - **Staff approval for every agent change**, shown as a readable before/after
   diff. Bills show their line items, office charge and recalculated total
   before approval.
@@ -291,6 +296,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `VET_MCP_INTEGRATION_ID` | — | Host-controlled stable integration ID for a clinic-scoped stdio MCP process |
 | `OFFICE_CHARGE_RATE` | `0.1` | Office charge as a fraction of the veterinarian fee (non-taxable); an invalid value stops startup |
 | `VET_RX_AGENT_ENABLED` | `false` | Turns on the prescription recommendation agent (`true` only; any other value except `false` stops startup). Keep off until its evaluation gate passes |
+| `VET_AUTONOMOUS_AGENTS` | `false` | Turns on the event-triggered, draft-only agents; needs a pinned model, and each agent stays off until an admin enables it. See [`docs/devops/autonomous-agents.md`](docs/devops/autonomous-agents.md) |
 | `RX_CONSULT_PER_HOUR` | `10` | Ask Rx consultations per veterinarian per hour (local mode uses IP); positive integer, excess returns 429 with Retry-After |
 | `RX_WEIGHT_MAX_AGE_DAYS` | `30` | How recent a pet's recorded weight must be for a dose calculation (inclusive, in days); an invalid value stops startup |
 | `RX_TABLET_TOLERANCE_PCT` | `10` | Inclusive ± tolerance for nearest whole/scored half tablet on single-value labels; finite positive number at most 25, otherwise startup stops. Range labels retain their bounds; parsed total-mg maxima cap delivery, with labeled-maximum when they prevent a suggestion |
