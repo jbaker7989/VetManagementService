@@ -52,6 +52,74 @@ const extraLabel = { name: "Drug X", dosage: "1 mg/kg", frequency: "daily", rout
   extraLabel: true, extraLabelJustification: justification, extraLabelDeparture: ["species", "dose"] };
 const routine = { name: "Routine medication", dosage: "1 tablet", frequency: "daily", route: "oral", quantity: "5 tablets", instructions: "With food" };
 
+// The conflict audit must carry no field values. Structure-aware: a whole-JSON regex for "200"/"300" also matched
+// random digits inside UUIDs (a flaky false failure). Instead every identifier and timestamp must have its exact
+// identifier shape (so no value can hide there), the envelope and metadata keys are allowlisted, no key anywhere names
+// a cost field, and no other leaf carries a confidential cost amount or the cost item text.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const ENVELOPE = ["schemaVersion", "eventId", "timestamp", "clinicId", "actor", "action", "target", "outcome", "requestId", "causationId", "metadata", "sequence"];
+const CONFLICT_METADATA = ["collection", "reason", "source"];
+const COST_KEYS = /^(costs|totalCost|amount|item|before|after|changes|fields|params)$/;
+const CONFIDENTIAL_AMOUNTS = [100, 200, 300, totalFor(100), totalFor(200), totalFor(300)];
+const CONFIDENTIAL_TEXT = ["Veterinarian", "vet-fee"];
+function assertNoFieldValues(event) {
+  assert.deepEqual(Object.keys(event).filter((key) => !ENVELOPE.includes(key)), [], "only the audit envelope");
+  assert.match(event.eventId, UUID);
+  assert.match(event.causationId, UUID);
+  assert.match(event.target.id, UUID);
+  assert.equal(event.requestId, `${event.target.id}.conflict`);
+  assert.match(event.timestamp, ISO);
+  assert.deepEqual(Object.keys(event.target).sort(), ["id", "type"]);
+  assert.deepEqual(Object.keys(event.metadata).sort(), CONFLICT_METADATA, "metadata keys are the closed conflict set");
+  assert.deepEqual(event.metadata, { collection: "visits", reason: "conflict", source: event.metadata.source });
+  // Every remaining leaf (identifier-shaped values excluded above) is free of cost amounts and item text.
+  const identifiers = new Set([event.eventId, event.causationId, event.target.id, event.requestId, event.timestamp]);
+  const walk = (value, at) => {
+    if (Array.isArray(value)) return value.forEach((item, index) => walk(item, `${at}[${index}]`));
+    if (value && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) {
+        assert.doesNotMatch(key, COST_KEYS, `${at}.${key} is a cost field`);
+        walk(child, `${at}.${key}`);
+      }
+      return;
+    }
+    if (typeof value === "number" && at !== "event.sequence" && at !== "event.schemaVersion") {
+      assert.ok(!CONFIDENTIAL_AMOUNTS.includes(value), `${at} carries a cost amount`);
+    }
+    if (typeof value === "string" && !identifiers.has(value)) {
+      for (const text of CONFIDENTIAL_TEXT) assert.ok(!value.includes(text), `${at} carries cost item text`);
+      for (const amount of CONFIDENTIAL_AMOUNTS) assert.ok(!value.includes(String(amount)), `${at} carries a cost amount`);
+    }
+  };
+  walk(event, "event");
+}
+
+const benignConflict = () => ({
+  schemaVersion: 1, eventId: "6da1221c-2003-433f-a300-3d26a5c1905a", timestamp: "2026-12-25T06:30:10.553Z", clinicId: null,
+  actor: { type: "system", id: "agent", clinicId: null, role: "service" }, action: "approval.conflict",
+  target: { type: "approval_action", id: "a066af47-e016-44d9-9b73-54b94620a8ec" }, outcome: "denied",
+  requestId: "a066af47-e016-44d9-9b73-54b94620a8ec.conflict", causationId: "4191de33-9713-45e3-8177-649843258c0c",
+  metadata: { collection: "visits", reason: "conflict", source: "chat" }, sequence: 6,
+});
+
+test("unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text", () => {
+  assertNoFieldValues(benignConflict());
+  const leaks = [
+    (e) => { e.metadata.amount = 300; },
+    (e) => { e.metadata.note = "Veterinarian fee"; },
+    (e) => { e.costs = [{ item: "Veterinarian", amount: 200 }]; },
+    (e) => { e.requestId = "total-300"; },
+    (e) => { e.target.id = "Veterinarian"; },
+    (e) => { e.metadata.fields = ["costs"]; e.metadata.after = 200; },
+  ];
+  for (const leak of leaks) {
+    const event = benignConflict();
+    leak(event);
+    assert.throws(() => assertNoFieldValues(event), assert.AssertionError, JSON.stringify(event));
+  }
+});
+
 const visitOf = async (store, id) => (await store.listVisits()).find((visit) => visit.id === id);
 
 for (const [adapter, makeStore] of Object.entries(ADAPTERS)) {
@@ -81,7 +149,7 @@ for (const [adapter, makeStore] of Object.entries(ADAPTERS)) {
     assert.equal(conflict.length, 1);
     assert.equal(conflict[0].target.id, proposal.id);
     assert.equal(conflict[0].outcome, "denied");
-    assert.doesNotMatch(JSON.stringify(conflict[0]), /200|300|Veterinarian/, "the conflict audit carries no field values");
+    assertNoFieldValues(conflict[0]);
     const terminal = events.find((event) => event.action === "workflow.proposal_terminal" && event.target?.id === proposal.id);
     assert.equal(terminal.metadata.terminal, "failed");
     assert.equal(terminal.metadata.reason, "conflict");

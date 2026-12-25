@@ -273,13 +273,74 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
 
 - The same recovery transaction records `visit.revert_prescription_removed` (the change ID, the visit ID and the entry count; never the reason) next to the `visit.revert` event.
 - The reason and every removed entry, exactly as saved, go into a protected revision (kind `visit_revert_prescription`) that the event references. Revision history is append-only.
-- Every refusal happens before the safety snapshot, so a refused revert changes nothing and takes no snapshot.
+- A refused revert changes nothing and leaves no safety snapshot. Each guard runs before the recovery transaction and again inside it, and the safety snapshot is written in that same transaction (#131), so a refusal at either point commits nothing.
 
-Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
+**Revert and restore re-check extra-label records against the species they leave (#131).**
+- Before anything is written, `revert <change-id>` and `restore <snapshot-id>` build the patients and visits exactly as they would be afterwards and apply #52's extra-label rule to every visit whose species context or extra-label entries the operation changes. A food-animal or unrecorded species needs a withdrawal time on each extra-label entry. A visit whose patient would be missing afterwards (for example a snapshot that has the visit but not its patient) is always refused, even if its entries carry a withdrawal time. Visits the operation does not change are not re-judged.
+- If any visit would break the rule, the command exits 1 with `error: Reverting change <id> would leave visit <visit-id> with an extra-label record that does not meet the rules ...` (or `Restoring snapshot <id> ...`). The message names only the visit IDs, up to five, then `and N more`. It never shows drug names, species, patient details or the reason. Nothing changes: no record, no audit event, no revision and no safety snapshot. The check runs again inside the write transaction, so a change that lands in between is also refused, and that refusal also leaves no safety snapshot.
+- `--force` does not override it. Prefer fixing the cause (for example, record the withdrawal time on the visit through the normal app, or choose another snapshot). If the restored species is correct and the entry must stay as is, only a reasoned override proceeds, with the same `--reason` rule as #53 (10 to 500 characters after trimming):
+
+```bash
+docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
+  node scripts/restore.js revert <change-id> --force-prescription --reason "Herd confirmed as cattle by the attending vet"
+docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
+  node scripts/restore.js restore <snapshot-id> --force-prescription --reason "Herd confirmed as cattle by the attending vet"
+```
+
+- The CLI then prints `; overrode the species check for N visit(s) (audited as prescription.force_species, kept in revision history)`.
+- **Verify the evidence.** The same recovery transaction records one `prescription.force_species` event next to the `<type>.revert` or `storage.restore` event that caused it (`causationId`). The event has the change or snapshot ID as `target`, the visit IDs in `scope.recordIds`, and `metadata` `{ count, source: "recovery" }` only, never the reason. Its `protectedRevisionRef` names a protected revision (kind `prescription_force_species`) that keeps the trimmed reason and the affected extra-label entries. Check with `node scripts/restore.js export-events | grep prescription.force_species`.
+- If the same operation also drops a saved prescription, the one `--force-prescription --reason` covers both, and `prescription.force_removed` is recorded as well. Repeating a forced restore that changes no species context writes no second `prescription.force_species`.
+
+Each successful restore or revert saves the previous state as a new safety snapshot (`before-restore` or `before-revert`), so it can itself be undone. The snapshot is written in the same transaction as the recovery from the state that transaction read (#131), so it exists only if the recovery commits. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
+
+## Roster and reference data in the database (DB-05, #138)
+
+**Veterinarian roster.** The running service keeps the roster in the clinic database (`veterinarians` table), not in
+`agent-home/veterinarians.json`. On the first start after this release the service imports that file once, in one
+transaction, and records `clinic.veterinarian.imported`. A malformed file (bad JSON, a duplicate id or `staffId`, a
+bad DEA check digit, only one of the DEA pair) stops start-up with a message that names the row and the rule, never the
+value, and imports nothing: fix the file and start again. After a completed import the file is ignored, even if it
+changes; there is no second import. A clinic with no file starts with an empty roster.
+
+From then on clinic administrators manage the roster on the **Veterinarian roster** page (`/roster.html`, linked from
+the top bar for admins) or through `GET|POST /api/admin/veterinarians` and `POST /api/admin/veterinarians/:id`
+(send `expectedRevision`; a stale edit gets 409). Only staff with the OIDC role `admin` may use them; everyone else,
+and every machine client, gets 403 and a `clinic.veterinarian.admin` denial event. Veterinarians are never deleted:
+`DELETE` is refused (405), and the database rejects deletes and id changes. Deactivate instead (`active: false`); a
+deactivated vet cannot be assigned or sign prescriptions, and an admin can reactivate them.
+
+Every change records `clinic.veterinarian.created|updated|deactivated|reactivated` with the changed field names in
+`metadata.fields`. The before and after values are in a protected revision (`roster_change`) with the DEA number masked
+to its last two digits. The DEA number is never in audit events, revisions, errors, logs or the admin API.
+
+**Catalog artefacts.** The reviewed files in `agent-home/rx/` stay in git. Their manifest
+(`catalog-manifest.json`) lists the SHA-256 and size of every loaded file under `artifacts`; `scripts/build-catalog.js`
+writes that section. On start the service verifies every listed file against the manifest, loads that version into
+`catalog_versions` and its child tables (`catalog_drugs`, `dea_controlled_names`, `extra_label_drugs`,
+`name_exclusions`) in one transaction, activates it if this version has never been active, and then serves only the
+database's active version. A repeated load of the same version and manifest hash does nothing; the same version with
+different files is refused, and a file that does not match the manifest is refused before anything is written. In both
+cases start-up stops and the previously active version stays in the database.
+
+Operator commands (`node scripts/catalog.js`, with the app's `VET_STORAGE`, `DATABASE_URL` and `VET_CLINIC_ID`):
+
+| Command | What it does |
+|---|---|
+| `status` | Active version, loaded versions and every activation |
+| `load [--dir agent-home/rx]` | Verify and load a reviewed artefact directory (idempotent) |
+| `activate --version YYYY-MM` | Activate a loaded version in one audited transaction (`clinic.catalog.activated`) |
+| `rollback --version YYYY-MM` | Activate an earlier version; restarts do not undo it |
+
+Activation runs the database-relative gates of #101 against the active version: `large-removal` (more than 5% of
+sections removed or withdrawn) and `count-floor` (fewer than 500 sections). A tripped gate refuses the activation
+(exit 2) and changes nothing; after review, `--accept-gates` activates anyway and the event records
+`metadata.reason: "approved"`. Exit codes: `0` done, `1` usage or failure, `2` refused. Running services pick up an
+activation on their next recovery interval (`VET_RECOVERY_INTERVAL_MS`), and catalog age (#102), prescription flags
+(#103) and the detection lists follow that version. Catalog versions are never deleted.
 
 ## DEA registrations and the controlled-substance log (MA-09, #51)
 
-**Roster fields.** Each veterinarian in `agent-home/veterinarians.json` who prescribes controlled (DEA-scheduled) drugs needs both:
+**Roster fields.** Each veterinarian on the roster (the database roster since #138; `agent-home/veterinarians.json` is its one-time import source) who prescribes controlled (DEA-scheduled) drugs needs both:
 
 - `deaRegistration`: two capital letters then seven digits, for example `AN1234563`. The last digit is the DEA check digit and is validated.
 - `deaExpiresAt`: the registration's expiry date as `YYYY-MM-DD`.
@@ -341,7 +402,7 @@ GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<option
 |---|---|---|
 | Agent-to-agent messages, full text | `agent_messages` (hash-chained) | `agent-messages`, one record per row |
 | Controlled-substance log, one row per approved scheduled entry (#51) | `controlled_substance_log` (hash-chained) | `controlled-substances`, one record per row |
-| `agent.message`, `controlled_substance.export`, `prescription.force_removed` and every other audit event | `audit_events` | The audit class the policy's `classification` gives the action |
+| `agent.message`, `controlled_substance.export`, `prescription.force_removed`, `prescription.force_species` and every other audit event | `audit_events` | The audit class the policy's `classification` gives the action |
 | Medication entries (FDA prescription records) on visits | `records` and protected `revisions` | Covered through their `visit.*` audit events |
 
 **No early deletion.**
@@ -350,8 +411,53 @@ GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<option
 - No purge job exists. Snapshot pruning only removes snapshot files in `backups/`.
 - The archive copies rows. It never moves them.
 
+**On PostgreSQL the database enforces it twice (#135, #142).** The `append_only` triggers abort `UPDATE`, `DELETE` and
+`TRUNCATE` on the retained tables, `audit_events`, `revisions`, `catalog_flags` and `catalog_flag_acks`, even for the
+schema owner. The app role has no `UPDATE`, `DELETE` or `TRUNCATE` grant on them, and the archive reader has only
+`SELECT`. `RETENTION_INVENTORY` in `lib/storage/retainedTables.js` classifies every append-only table, none with a purge
+rule, and a unit test fails if a new append-only table is not classified. The grep guard also scans the SQL migrations
+(`lib/storage/migrations/**/*.sql`).
+
+### Archive reader role on PostgreSQL (#142)
+
+The archive reads the five-year retained tables as its own read-only role. It has `USAGE` on the clinic schema and
+`SELECT` on `agent_messages`, `controlled_substance_log`, `audit_events`, `meta` (clinic binding) and
+`schema_migrations` (checksum check) only (`ARCHIVE_READER_TABLES`). It has no access to patients, visits, sessions,
+snapshots, archive state or alerts, and it cannot write anything. The audit lane, checkpoint, lock and alert outbox
+still use the app identity (`DATABASE_URL`).
+
+1. **Create the role once per cluster** (as an administrator; the migration job never creates roles or passwords):
+   ```sql
+   CREATE ROLE vetscribe_archive_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '<long random value>';
+   ```
+   Never grant it membership in `vetscribe_app` or the owner role.
+2. **Grant.** Run `npm run db:migrate`. After every migration the runner revokes everything the role holds in the schema
+   and grants exactly the allowlist, so a replay also removes drift. If the role does not exist yet, the runner skips it.
+3. **Configure the archiver host** with `VET_ARCHIVE_READER_DATABASE_URL=postgres://vetscribe_archive_reader:<password>@<host>/<db>`.
+   It is a secret, like `DATABASE_URL`, and the same `VET_PG_SSL` rules apply. `run`, `health` and `reconcile` need it
+   when `VET_STORAGE=postgres`.
+4. **Verify.** `npm run archive -- health --config archive.config.json` exits 0 and lists `retained.<class>.sourceLastSequence`.
+   Before reading a row the reader checks its own role and stops with exit 2 and one code on stderr:
+
+   | Code | Meaning | Fix |
+   |---|---|---|
+   | `ARCHIVE_READER_NOT_CONFIGURED` | `VET_ARCHIVE_READER_DATABASE_URL` is not set | Set it (step 3) |
+   | `ARCHIVE_READER_PRIVILEGED` | The role can write, create, owns the schema, is a superuser, or inherits such a role (for example the app URL was used) | Use the reader role; remove the extra grant or membership; rerun `db:migrate` |
+   | `ARCHIVE_READER_GRANT_MISSING` | No `USAGE` or no `SELECT` on an allowlisted table (revoked, or migrate never ran with the role present) | Rerun `npm run db:migrate` |
+   | `ARCHIVE_READER_GRANT_DRIFT` | The role can read a table outside the allowlist | Rerun `npm run db:migrate` (it revokes everything first) |
+   | `ARCHIVE_READER_SCHEMA_DRIFT` | Wrong schema, or a retained table or column is missing | Check the database and the migration state |
+   | `ARCHIVE_CLINIC_MISMATCH` | The URL points at another clinic's database or an unbound one | Fix the URL |
+
+   A login or query failure is `ARCHIVE_SOURCE_UNAVAILABLE` (exit 4). No output contains the URL, the password or record values.
+5. **Rotate** with `ALTER ROLE vetscribe_archive_reader PASSWORD '<new value>'`, then update the secret. **Revoke** with
+   `ALTER ROLE vetscribe_archive_reader NOLOGIN` (the archive stops with `ARCHIVE_SOURCE_UNAVAILABLE`), or
+   `REVOKE ALL ON ALL TABLES IN SCHEMA vetscribe FROM vetscribe_archive_reader` (which the next `db:migrate` restores).
+
+This is an application-side read-only capability. It does not configure provider-side Object Lock or complete the
+wider #18 archive activation, which stays blocked on its approval record.
+
 **Revert and restore cannot silently remove a prescription.**
-- `restore <snapshot-id>` and `revert <change-id>` are refused, and nothing changes and no snapshot is taken, if the result would remove or rewrite a saved medication entry (one with `prescribedAt`). `--force` does not override this.
+- `restore <snapshot-id>` and `revert <change-id>` are refused, and nothing changes and no safety snapshot is committed, if the result would remove or rewrite a saved medication entry (one with `prescribedAt`). `--force` does not override this.
 - Only a reasoned override proceeds:
 
 ```bash
@@ -379,7 +485,7 @@ npm run archive -- verify --config archive.config.json         # signatures, has
 npm run archive -- reconcile --config archive.config.json      # operator identity; also rebuilds a lost retained checkpoint
 ```
 
-- **Read-only source.** On SQLite, retained tables are read through a read-only connection to the authority file. On PostgreSQL they are read in read-only transactions through the app's connection. Each class has its own checkpoint (scope `retained/<class>` in `archive_checkpoints`), and its sequence is the table's `seq`.
+- **Read-only source.** On SQLite, retained tables are read through a read-only connection to the authority file. On PostgreSQL (#142) they are read in read-only transactions as the separate `vetscribe_archive_reader` role (`VET_ARCHIVE_READER_DATABASE_URL`), never the app's connection; see [Archive reader role on PostgreSQL](#archive-reader-role-on-postgresql-142). Each class has its own checkpoint (scope `retained/<class>` in `archive_checkpoints`), and its sequence is the table's `seq`.
 - **Archive state in the database (#140).** `npm run archive` uses the app's storage settings. It keeps the archiver's state in the clinic database instead of files: the checkpoint and the exact bytes of a pending batch in `archive_checkpoints` (one row per lane), and the lock as `authority.acquireLock`.
   - **The lock.** On SQLite it is a fenced lease row in `leases` (kind `exclusive-lock`), renewed every 20 s and taken over only after 60 s without renewal. On PostgreSQL it is a session advisory lock, which drops when the archiver exits.
   - **A second archiver** exits 4 with `ARCHIVE_LOCKED`. No stale lock file needs removing.

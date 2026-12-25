@@ -1,0 +1,25 @@
+✖ #138 browser: cancelling a roster edit resets once and leaves the form usable (2740.162791ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2867.525125
+
+✖ failing tests:
+
+test at test/browser/roster.browser.test.js:12:1
+✖ #138 browser: cancelling a roster edit resets once and leaves the form usable (2740.162791ms)
+  AssertionError [ERR_ASSERTION]: one cancel must dispatch exactly one reset
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/codex-integrate-138-142-131/test/browser/roster.browser.test.js:45:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Veterinarian roster</title>\n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body data-resets="125" data-name-after-cancel="">\n    <div class="app">\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Veterinarian roster</span>\n            <span class="brand-sub">Clinic administrators: add, edit, deactivate or reactivate veterinarians. Every change is audited.</span>\n          </div>\n        </div>\n        <div class="topbar-meta"><a href="/">Back to the front desk</a></div>\n      </header>\n      <main class="layout">\n        <section class="panel">\n          <p id="roster-status" role="status" aria-live="polite"></p>\n          <table id="roster-table">\n            <thead>\n              <tr><th>Name</th><th>Specialty</th><th>Staff ID</th><th>DEA (masked)</th><th>DEA expires</th><th>Status</th><th></th></tr>\n            </thead>\n            <tbody></tbody>\n          </table>\n        </section>\n        <section class="panel">\n          <h2 id="roster-form-title">Add a veterinarian</h2>\n          <form id="roster-form" autocomplete="off">\n            <input type="hidden" id="vet-id" value="">\n            <input type="hidden" id="vet-revision" value="">\n            <label>Name <input id="vet-name" name="name" required="" maxlength="200"></label>\n            <label>Specialty <input id="vet-specialty" name="specialty" maxlength="200"></label>\n            <label>Staff ID <input id="vet-staff-id" name="staffId" maxlength="64"></label>\n            <label>DEA registration <input id="vet-dea" name="deaRegistration" maxlength="9" placeholder="Leave blank to keep the current one"></label>\n            <label>DEA expiry <input id="vet-dea-expires" name="deaExpiresAt" type="date"></label>\n            <button type="submit" id="roster-save">Save</button>\n            <button type="reset" id="roster-cancel">Clear</button>\n          </form>\n        </section>\n      </main>\n    </div>\n    <script>\n    window.fetch = async () => new Response("[]", { headers: { "Content-Type": "application/json" } });\n    window.addEventListener("DOMContentLoaded", () => {\n      const form = document.getElementById("roster-form");\n      const name = document.getElementById("vet-name");\n      let resets = 0;\n      form.addEventListener("reset", () => resets++);\n      form.querySelector('[type="reset"]').click();\n      setTimeout(() => { name.value = "Dr. Next Entry"; }, 100);\n      setTimeout(() => {\n        document.body.dataset.resets = String(resets);\n        document.body.dataset.nameAfterCancel = name.value;\n      }, 500);\n    });\n  </script><script type="module" src="/roster.js"></script>\n  \n\n</body></html>\n`,
+    expected: /data-resets="1"/,
+    operator: 'match',
+    diff: 'simple'
+  }

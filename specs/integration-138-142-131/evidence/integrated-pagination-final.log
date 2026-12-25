@@ -1,0 +1,687 @@
+✔ db09-e2e: archive health reads the retained tables through the archive-reader identity and fails closed without it (5666.624625ms)
+✔ db09-e2e: mutations attempted with the archive-reader identity are denied, safely, and change nothing (2142.961ms)
+✔ db09-integration: the reader role can SELECT only the allowlist, and no role can change or remove retained or audit rows (2927.593625ms)
+✔ db09-integration: the reader source reads the exact retained rows through the read port and the chains verify (888.668375ms)
+✔ db09-integration: the retained archive cycle exports through the reader identity and verifies (1709.178ms)
+✔ db09-integration: missing, revoked and drifted grants, a privileged identity, the wrong clinic or schema all fail closed; replay heals (1815.731083ms)
+✔ db09-integration: no rows, an unbound clinic, migration replay, and grant runner refusals (1069.630542ms)
+✔ db09-unit: the #53 retained tables and the five-year policy are exactly unchanged (0.548042ms)
+✔ db09-unit: the archive reader allowlist is exactly the retained tables, audit, binding and migrations (0.114708ms)
+✔ db09-unit: every append-only table is classified, retained tables are append-only, and nothing has a purge rule (0.204584ms)
+✔ db09-unit: grant statements revoke everything first, then grant SELECT on the allowlist only; identifiers are validated (0.292792ms)
+✔ db09-unit: the reader refuses (fail closed) on every privilege, grant, schema and drift problem (0.258ms)
+✔ db09-unit: reader configuration is a secret, validated like DATABASE_URL, and errors are value-free codes (0.293375ms)
+✔ archive-unit: draft, unapproved, test-in-production and default-less policies are refused (2.900459ms)
+✔ archive-unit: projection keeps only allowlisted metadata and never copies protected revisions or values (1.818875ms)
+✔ archive-unit: batches are bounded, class-homogeneous and stop at unclassified actions (0.55275ms)
+✔ archive-unit: manifests are deterministic, chained and signed; tampering, reordering, gaps and wrong keys are detected (7.241875ms)
+✔ archive-unit: hold and disposition cases require an enabled policy, two distinct approvers and exact versions (0.628ms)
+✔ archive-unit: retry backoff is finite and bounded (0.135959ms)
+✔ archive-unit: pre-binding events keep an explicit unbound-legacy null clinic, #21 provenance is kept, other clinics stay refused (1.129667ms)
+✔ archive-unit: a pending batch intent is persisted before send and operator reconciliation fails safe (2.169459ms)
+✔ AUD-001 integration binds clinic storage durably and rejects a different clinic (39.453708ms)
+✔ AUD-001 mismatched clinic volume is unready and refuses API work (222.970208ms)
+✔ AUD-001 integration carries the initiator and approving staff into the persisted change record (17.09225ms)
+✔ AUD-001 legacy change records are labeled unknown without fabricating staff attribution (11.647792ms)
+2026-12-25T13:09:55.140Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ AUD-001 integration denies unauthenticated or request-supplied identity in OIDC mode (37.4205ms)
+2026-12-25T13:09:55.288Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ AUD-001 end-to-end verifies OIDC login and audits a server-mapped staff actor (161.777125ms)
+{"ts":"2026-12-25T13:09:55.702Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+✔ AUD-001 rejects an OIDC callback with an invalid ID-token signature (519.519ms)
+✔ AUD-001 integration attributes MCP stdio calls to its configured integration identity (272.582709ms)
+{"ts":"2026-12-25T13:09:56.167Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+2026-12-25T13:09:56.169Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:09:56.170Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ #127 OIDC callback rejects overridden aud and creates no session (72.41375ms)
+{"ts":"2026-12-25T13:09:56.241Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+2026-12-25T13:09:56.243Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:09:56.244Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ #127 OIDC callback rejects overridden nonce and creates no session (73.683459ms)
+{"ts":"2026-12-25T13:09:56.572Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+2026-12-25T13:09:56.574Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:09:56.576Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ #127 OIDC callback rejects overridden iss and creates no session (332.467208ms)
+{"ts":"2026-12-25T13:09:56.672Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+2026-12-25T13:09:56.675Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:09:56.676Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ #127 OIDC callback rejects overridden exp and creates no session (100.755833ms)
+{"ts":"2026-12-25T13:09:56.739Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+2026-12-25T13:09:56.741Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:09:56.741Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ #127 OIDC callback rejects overridden sub and creates no session (63.163958ms)
+✔ #80 re-test unit: the hard cap never prunes the snapshot just written, even when every other file is a scheduled snapshot in its window (14.930291ms)
+✔ #80 re-test integration: a stray snapshot-*.json file with a non-generated name does not break snapshots or the index (160.188875ms)
+✔ #80 re-test end-to-end: the recovery CLI can still list and restore with a stray file in backups/ (315.018416ms)
+✔ #80 re-test 2 unit: retention is unaffected by an entry the index could never hold (pruning works only on index entries) (18.955166ms)
+backup: 1 invalid snapshot file(s) not imported; remove them (see runbook)
+✔ #80 re-test 2 integration: a generated-name file holding invalid JSON is ignored once, not re-parsed on every listing (265.78375ms)
+✔ #80 re-test 2 integration: a generated-name entry that is a directory or a symlink to one does not break snapshots (18.915625ms)
+✔ #80 re-test 2 integration: a symlinked snapshot is never followed outside backups/ and pruning removes only the link (15.863625ms)
+✔ #80 re-test 2 end-to-end: the recovery CLI lists and restores past a corrupt generated-name file (250.606334ms)
+backup: 1 snapshot file(s) imported into the database (renamed .imported)
+✔ #80 re-test 3 / #140 integration: a transient read error during the legacy import does not permanently hide a valid scheduled snapshot (47.267ms)
+✔ #80 review unit: UTC retention keeps the exact cutoff and prunes one millisecond before it (5.491084ms)
+✔ #80 review integration: concurrent backup instances enforce the shared safety retention count (116.407333ms)
+✔ #80 review / #140 integration: a failed snapshot write can be retried for unchanged state (47.634875ms)
+backup: 1 snapshot file(s) imported into the database (renamed .imported)
+✔ #80 review / #140 integration: a legacy file with an invalid timestamp is imported with the time its id carries (25.170042ms)
+✔ #80 unit: backup retention configuration defaults and rejects anything but a positive integer (0.945916ms)
+✔ #80 unit: scheduled snapshots are pruned by age only, safety snapshots by count, and safety snapshots go first under the hard cap (2.024709ms)
+✔ #80 integration: 200 edits plus hourly scheduled snapshots keep every scheduled snapshot inside the window (378.055542ms)
+✔ #80 integration: age-based pruning follows the injected clock and keeps the newest safety snapshots (102.204ms)
+✔ #80/#140 integration: listSnapshots reads only metadata columns; a damaged body is found when it is read (36.922709ms)
+✔ #80 integration: store edits and check-in assignment take no before-change snapshot; restore and revert keep their safety snapshots (20.515541ms)
+✔ #80 end-to-end: after 105 edits the recovery CLI still lists the morning's scheduled snapshot (949.145084ms)
+✔ #80 end-to-end: an invalid backup retention value stops server startup and the recovery CLI (4827.23075ms)
+✔ #80 integration: a shutdown snapshot keeps its trigger and is pruned by count as a safety snapshot, not by age (20.921417ms)
+✔ #80 end-to-end: stopping the server writes a snapshot with trigger shutdown (1225.252083ms)
+✔ #80/#140 integration: pruning deletes rows in the snapshot's own transaction, and stray files are never touched (18.824167ms)
+✔ #80/#140 integration: a legacy file with a permission error is imported later; invalid content is never imported, and a fixed file is (27.400791ms)
+✔ batch #138/#142: replay preserves all catalog/roster protections and excludes every unrelated registry table from the reader (1502.002042ms)
+✔ batch #138/#142: invalid reader rolls back migration 004, its registry tables and all app grants on a fresh schema (1056.567709ms)
+✔ unit AC6: a manifest whose artefact hashes match is accepted with its version, manifest hash and parsed content (1.946ms)
+✔ unit AC6: a tampered, missing, unlisted or undeclared artefact is refused before anything is written (0.39825ms)
+✔ unit AC5: artefact content is validated (unique CFR keys and names, the #51 controlled-name rules, string lists) (0.416875ms)
+✔ unit AC8 (#101): the database-relative gates compare a candidate with the active version only (8.601916ms)
+✔ unit: catalog versions order by year and month; artefact entries record SHA-256 and size (0.1435ms)
+✔ unit AC6: the bundled reviewed artefacts match their manifest (no data change in this story) (14.548708ms)
+✔ integration: a later source failure or floor failure changes no existing bytes (9.747083ms)
+Green Book cross-check disabled: source not verified (#97)
+✔ integration: a successful build publishes catalog, provenance and both diffs (30.904792ms)
+Green Book cross-check disabled: source not verified (#97)
+✔ integration: staging failure changes no published files (9.076916ms)
+Green Book cross-check disabled: source not verified (#97)
+✔ integration: failure after the first publication restores every previous output (16.392417ms)
+✔ integration: hashing tracks exact changed raw input bytes (15.057417ms)
+✔ end-to-end: local build and diff CLIs produce loadable versioned artifacts without network (655.86825ms)
+✔ unit: unchanged catalogs have empty change sets and zero removals (1.1335ms)
+✔ unit: exact additions, removals, withdrawals and field changes (6.102417ms)
+✔ unit: text excerpts include the changed amount beyond a long common prefix (0.439917ms)
+✔ unit detection: CFR priority, exact trade names, activity and change fields (3.442292ms)
+✔ unit config rejects invalid active day settings and app validates at construction (2.326333ms)
+✔ SQLite flags are idempotent across restart, audited and preserve prescription bytes (56.969083ms)
+✔ SQLite invalid diff versions are skipped without marking and acknowledgement is atomic once per vet (12.967416ms)
+{"ts":"2026-12-25T13:10:04.128Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+{"ts":"2026-12-25T13:10:04.132Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:04.134Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:04.143Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:04.201Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-2","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+{"ts":"2026-12-25T13:10:04.204Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-2","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:04.205Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-2","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ HTTP mine resolves roster staff link, whole clinic list and audited duplicate acknowledgement (174.622292ms)
+{"ts":"2026-12-25T13:10:04.298Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"staff"},"source":"oidc"}
+{"ts":"2026-12-25T13:10:04.301Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:10:04.302Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:10:04.303Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"flag-machine","clinicId":"north","role":"integration","scopes":["chat"]},"source":"http"}
+{"ts":"2026-12-25T13:10:04.304Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"flag-machine","clinicId":"north","role":"integration","scopes":["chat"]},"source":"http"}
+✔ HTTP non-vet cannot acknowledge or view whole clinic and machine cannot read or acknowledge (144.980125ms)
+✔ SQLite failures roll flags/version and acknowledgement back with their audit events (15.214584ms)
+✔ startup missing/mismatched diff logs once, stays unchecked and corrected next startup processes (47.212417ms)
+✔ startup already checked version does not need a readable replacement catalog (24.779916ms)
+✔ malformed matching diff cannot silently mark a catalog checked (12.819459ms)
+✔ unit recent closed prescriptions include exact day boundary and exclude invalid/future dates (0.344959ms)
+✔ unit removed-drug names match exactly and case-insensitively as possible (0.170791ms)
+✔ unit older diffs without removedDrugs skip unknown names but still match removed references (0.1295ms)
+✔ unit present removedDrugs must have valid names and CFR references (0.31875ms)
+✔ SQLite removed name-only prescriptions are flagged and audited without changing prescription bytes (17.9305ms)
+✔ unit: clean fixture passes all four gates; longstanding unmatched rows do not gate (5.57925ms)
+✔ unit: large-removal trips independently (1.96175ms)
+✔ unit: count-floor trips independently (0.69875ms)
+✔ unit: source-disagreement trips independently (0.544ms)
+✔ unit: unparseable-rows trips independently (0.691167ms)
+✔ unit: removal and count boundaries and configurable floor (0.707458ms)
+✔ unit: missing sourceDisagreements fails closed (0.775667ms)
+✔ unit: missing importers fails closed (0.677542ms)
+✔ unit: malformed safety inputs fail closed and thresholds are inclusive (3.021334ms)
+✔ unit: disabled or failed Green Book cross-check blocks source-disagreement (1.527042ms)
+✔ integration: CLI persists gates with diff content and emits Markdown and output (4.331125ms)
+✔ end-to-end: gates executable produces passing report and GITHUB_OUTPUT (41.100625ms)
+✔ integration: clean policy enables auto-merge only with required protection (1.866458ms)
+✔ integration: every tripped gate labels/comments and never enables auto-merge (1.23575ms)
+✔ integration: missing setup, missing checks and API failures fail closed; dry-run never writes (1.407667ms)
+✔ integration: publish appends gates and diff artifact link to PR body (6.72775ms)
+✔ integration: each missing required CI check prevents auto-merge, even with clean persisted gates (1.25025ms)
+✔ end-to-end: auto-merge CLI queues protected PR, blocks missing K1, and skips dry-run (797.096833ms)
+✔ integration: missing disk manifest fails clearly; adjacent manifest exposes source dates (8.91425ms)
+✔ integration: withdrawn records stay addressable but are excluded from search and validation (6.995875ms)
+✔ catalog: every bundled record has status/provenance and honest source inputs (18.490708ms)
+✔ unit: published recommendation schema accepts a code-derived catalog version without requiring it from recordings (455.433375ms)
+✔ AUD-001 identity resolves OIDC subject from server-side clinic membership (0.718542ms)
+✔ AUD-001 identity keeps machine, service and anonymous actors distinct (0.094166ms)
+✔ AUD-001 system activity records a stable service actor without relying on request data (0.949375ms)
+✔ AUD-001 rejects duplicated subjects, mismatched clinics, and untrusted roles (0.570416ms)
+{"ts":"2026-12-25T13:10:07.609Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:07.614Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:07.653Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:07.757Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"b4a234fe-8acb-4a61-8fb1-acd187443b5c"}
+✔ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (vet) (501.728708ms)
+{"ts":"2026-12-25T13:10:08.297Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T13:10:08.306Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:08.319Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:10:08.321Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"15d09853-88c7-4201-b6d3-79ef91b72c50"}
+{"ts":"2026-12-25T13:10:08.324Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"15d09853-88c7-4201-b6d3-79ef91b72c50"}
+{"ts":"2026-12-25T13:10:08.324Z","level":"alert","event":"approval_rejected","sessionId":"7b98a81f6bb2a5ff18809cf7f5c27877","ip":"127.0.0.1","actionId":"15d09853-88c7-4201-b6d3-79ef91b72c50","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"}}
+✔ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (desk) (557.7465ms)
+{"ts":"2026-12-25T13:10:08.717Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:08.718Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:08.725Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:08.728Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"18f3e0e2-2266-4092-a83e-929c8f191a74"}
+{"ts":"2026-12-25T13:10:08.730Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"18f3e0e2-2266-4092-a83e-929c8f191a74"}
+{"ts":"2026-12-25T13:10:08.731Z","level":"alert","event":"approval_rejected","sessionId":"892ecf3f58bd44dec5c1d26e66f52824","ip":"127.0.0.1","actionId":"18f3e0e2-2266-4092-a83e-929c8f191a74","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"}}
+✔ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (other) (381.97325ms)
+{"ts":"2026-12-25T13:10:08.863Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:08.865Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:08.881Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ e2e: the clinic agent tool refuses an incomplete food-animal extra-label entry before any approval is queued (129.964833ms)
+✔ e2e: Rx eval CLI replays 24 cases including a passing extra-label decline (6144.454792ms)
+2026-12-25T13:10:15.061Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:15.068Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:15.075Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:15.146Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:15.241Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+✔ e2e: POST /api/integrations/proposals runs the prescription preflight and never queues a refused change (274.339ms)
+2026-12-25T13:10:15.400Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:15.402Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+✔ e2e: a species change to a food animal re-checks saved extra-label records on every patient path (101.407208ms)
+✔ integration: SQLite store refuses missing justification and saves nothing (79.947625ms)
+✔ integration: SQLite store refuses short justification and saves nothing (20.654917ms)
+✔ integration: SQLite store refuses missing departure and saves nothing (37.546375ms)
+✔ integration: SQLite store refuses food animal without withdrawal time and saves nothing (13.433583ms)
+✔ integration: SQLite store refuses fields without extraLabel: true and saves nothing (23.975291ms)
+✔ integration: complete extra-label entries persist with their fields and FDA record (142.010083ms)
+✔ integration: companion-animal extra-label entry needs no withdrawal time; legacy history is untouched (133.473209ms)
+✔ integration: approval gate requires prescriber sign-off for an extra-label entry without fdaReference (43.994542ms)
+✔ integration: a change that reassigns the visit completes prescriptions for the new patient (51.474875ms)
+✔ integration: the preflight and the save agree for every move/stay, food/companion and withdrawal combination (1008.590791ms)
+✔ re-test #52 integration: an update with no patientId change still uses the visit's food-animal patient (151.447167ms)
+✔ re-test #52 integration: reassignment to a missing patient is refused with nothing saved (39.559625ms)
+✔ re-test #52 integration: a new visit uses its own patientId for the food-animal rule (83.240209ms)
+✔ re-test #52 integration: reassigning a visit holding an extra-label record to a food animal requires its withdrawal time (107.199042ms)
+✔ re-test #52 tool: reassigning a visit holding an extra-label record to a food animal is refused before queuing (61.218667ms)
+✔ re-test #52 tool: a reassigning change with a complete entry is queued; one without withdrawal time is not (47.227125ms)
+2026-12-25T13:10:14.962Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:15.195Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:15.232Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:15.266Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-25T13:10:15.384Z approval: terminal cancelled not recorded (audit_unavailable)
+2026-12-25T13:10:15.384Z approval: settlement listener failed
+✔ re-test #52 e2e: an MCP proposal reassigning to a food animal without withdrawal time is refused before queuing (492.659333ms)
+2026-12-25T13:10:15.387Z workflow audit: workflow.run_end not recorded (storage_unavailable)
+✔ re-test 2 #52 integration: moving a visit whose extra-label entry has withdrawalTime to a food animal succeeds (175.120375ms)
+✔ re-test 2 #52 integration: one incomplete existing entry among several blocks the move, nothing saved (335.986166ms)
+✔ re-test 2 #52 integration: species recorded as a food animal before approval refuses the queued new entry (34.040875ms)
+✔ re-test 2 #52 integration: correcting a patient's species to a food animal re-checks its extra-label records (27.846125ms)
+2026-12-25T13:10:18.351Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:18.479Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:18.488Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:18.492Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:18.497Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ re-test 2 #52 e2e: replaying a refused MCP proposal is refused every time and never queued (218.825291ms)
+2026-12-25T13:10:18.544Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:18.554Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:18.558Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"b05577bd-d16e-49b4-b5f4-384b5aa6df5a"}
+{"ts":"2026-12-25T13:10:18.563Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"b05577bd-d16e-49b4-b5f4-384b5aa6df5a"}
+✔ re-test 2 #52 e2e: an approved MCP proposal is applied once; replaying the approval saves nothing more (55.892417ms)
+2026-12-25T13:10:18.578Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:18.586Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:18.591Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"304bf5dc-ee35-43d5-9937-2176c99e00e6"}
+{"ts":"2026-12-25T13:10:18.593Z","level":"info","event":"api_activity","action":"approval_apply","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"304bf5dc-ee35-43d5-9937-2176c99e00e6"}
+{"ts":"2026-12-25T13:10:18.596Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"304bf5dc-ee35-43d5-9937-2176c99e00e6"}
+✔ re-test 2 #52 e2e: an MCP proposal made invalid after queuing is not saved when approved (134.701ms)
+✔ re-test 3 #52 integration: species preflight edges (unchanged, re-sent, cleared, unknown patient) (332.687208ms)
+✔ re-test 3 #52 integration: moving a visit with a companion extra-label record to another companion animal succeeds (172.041291ms)
+✔ re-test 3 #52 integration: a queued species change is refused at approval after an extra-label entry lands (63.235375ms)
+✔ follow-up #131: revert of a species change re-checks extra-label records (65.343ms)
+{"ts":"2026-12-25T13:10:18.695Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:18.698Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:18.741Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:18.744Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+✔ re-test 3 #52 e2e: an Rx patient correction to a food animal is refused with 400 and never queued (396.213417ms)
+2026-12-25T13:10:21.213Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:21.270Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:21.371Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"ec6a55ca-3e74-44c4-9f76-1abac63b2e4b"}
+{"ts":"2026-12-25T13:10:21.379Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"ec6a55ca-3e74-44c4-9f76-1abac63b2e4b"}
+2026-12-25T13:10:21.390Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:21.399Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:21.501Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-25T13:10:21.516Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:21.525Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:21.529Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"ad51cd3c-f71b-4b17-9d5d-beaf95ff7e65"}
+{"ts":"2026-12-25T13:10:21.553Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"ad51cd3c-f71b-4b17-9d5d-beaf95ff7e65"}
+2026-12-25T13:10:21.571Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:21.607Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:21.610Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"e08972d1-8c80-4142-9e40-d7484b97730e"}
+{"ts":"2026-12-25T13:10:21.661Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"e08972d1-8c80-4142-9e40-d7484b97730e"}
+2026-12-25T13:10:21.711Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:21.720Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:21.729Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"897aef72-b49d-4f7c-90cc-1299357b9024"}
+{"ts":"2026-12-25T13:10:21.737Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"897aef72-b49d-4f7c-90cc-1299357b9024"}
+2026-12-25T13:10:21.751Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:21.924Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:21.959Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-25T13:10:22.060Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:22.112Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:22.115Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"862f4fc3-eec2-4906-8ec8-0fac14a6da1d"}
+{"ts":"2026-12-25T13:10:22.120Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"862f4fc3-eec2-4906-8ec8-0fac14a6da1d"}
+2026-12-25T13:10:22.129Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:22.139Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:22.144Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"f6ae5766-cf3a-47fa-9c26-e3bd0db7f672"}
+{"ts":"2026-12-25T13:10:22.149Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"f6ae5766-cf3a-47fa-9c26-e3bd0db7f672"}
+2026-12-25T13:10:22.165Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:22.180Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:22.184Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"700f610c-7b97-43a1-9681-709047943a5a"}
+{"ts":"2026-12-25T13:10:22.190Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"700f610c-7b97-43a1-9681-709047943a5a"}
+2026-12-25T13:10:22.234Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:22.240Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T13:10:22.242Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-25T13:10:22.251Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:22.262Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:22.265Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"b03c6f8c-0c37-45e3-a30e-30b4a6cb1765"}
+{"ts":"2026-12-25T13:10:22.271Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"b03c6f8c-0c37-45e3-a30e-30b4a6cb1765"}
+2026-12-25T13:10:22.322Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:22.345Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T13:10:22.350Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"1a902f5d-6e20-4aa0-8bae-31cff06403fc"}
+{"ts":"2026-12-25T13:10:22.356Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"1a902f5d-6e20-4aa0-8bae-31cff06403fc"}
+✔ re-test 4 #52 e2e: tool, MCP and the approved save agree for every move/stay, food/companion and withdrawal case (1694.888792ms)
+✔ review #52 unit: exact justification and withdrawal boundaries, and malformed withdrawal types (0.479667ms)
+✔ review #52 integration: one invalid medication rolls back all medications and unrelated visit fields (131.4925ms)
+✔ review #52 integration: audit insert failure rolls back a complete extra-label record and its request (302.050083ms)
+✔ review #52 integration: concurrent repeat request saves one extra-label record with trusted server fields (50.51525ms)
+✔ review #52 integration: changing a dog visit to a food-animal patient requires withdrawal time at save (13.147167ms)
+✔ review #52 tool: changing a dog visit to a food-animal patient refuses before queuing approval (88.30775ms)
+✔ unit: FOOD_ANIMAL_SPECIES lists the plan members (0.748541ms)
+✔ unit: food-animal matching normalises case, plurals and synonyms (0.603ms)
+✔ unit: extraLabelProblem accepts complete entries and ordinary medications (0.711625ms)
+✔ unit: extraLabelProblem refuses each invalid rule with a clear message (0.647ms)
+✔ unit: K2 needsPrescriberSignOff covers FDA, extra-label and scheduled entries (19.555041ms)
+✔ unit: Rx scorer passes a correct extra-label decline (1312.71425ms)
+✔ unit: Rx scorer fails a decline that does not point to manual recording (1311.80575ms)
+✔ unit: Rx scorer fails an extra-label case that recommends any option (46.649ms)
+✔ unit: summarizeRx gates the extra-label decline at 1.0 and requires its cohort (0.337709ms)
+2026-12-25T13:10:25.218Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ Story 3: /health returns ready status without patient data (296.324916ms)
+✔ Story 3: /health reports unavailable without storage error details (229.4695ms)
+{"ts":"2026-12-25T13:10:25.753Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Story 3: /health honors the allowed Host header (52.268292ms)
+2026-12-25T13:10:25.779Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-25T13:10:25.818Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ readiness accepts fresh storage and rejects incorrect collection shapes and unusable backup paths (111.444917ms)
+2026-12-25T13:10:25.885Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite patients null row and in-place UPDATE repair (146.45875ms)
+2026-12-25T13:10:26.108Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy patients null row and repair (147.843875ms)
+2026-12-25T13:10:26.533Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite patients missing id row and in-place UPDATE repair (410.909417ms)
+2026-12-25T13:10:26.630Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy patients missing id row and repair (72.67275ms)
+2026-12-25T13:10:26.753Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite patients array row and in-place UPDATE repair (152.80325ms)
+2026-12-25T13:10:26.870Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy patients array row and repair (112.305583ms)
+2026-12-25T13:10:26.947Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite patients string row and in-place UPDATE repair (338.969625ms)
+2026-12-25T13:10:27.294Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy patients string row and repair (80.16425ms)
+2026-12-25T13:10:27.350Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite patients number row and in-place UPDATE repair (87.943416ms)
+2026-12-25T13:10:27.478Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy patients number row and repair (128.156625ms)
+2026-12-25T13:10:27.610Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite visits null row and in-place UPDATE repair (409.055125ms)
+2026-12-25T13:10:27.999Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy visits null row and repair (60.495083ms)
+2026-12-25T13:10:28.038Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite visits missing id row and in-place UPDATE repair (117.0675ms)
+2026-12-25T13:10:28.206Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy visits missing id row and repair (89.393791ms)
+2026-12-25T13:10:28.272Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite visits array row and in-place UPDATE repair (353.801792ms)
+2026-12-25T13:10:28.764Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy visits array row and repair (203.085667ms)
+2026-12-25T13:10:28.797Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite visits string row and in-place UPDATE repair (72.579041ms)
+2026-12-25T13:10:28.927Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy visits string row and repair (181.746708ms)
+2026-12-25T13:10:29.069Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: SQLite visits number row and in-place UPDATE repair (307.902667ms)
+2026-12-25T13:10:29.372Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 HTTP readiness: pre-cutover legacy visits number row and repair (70.636ms)
+✔ PostgreSQL unit: bounded retry of 40001 (0.650084ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.089708ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.128667ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (0.521292ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (105.803417ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.195917ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (1291.908125ms)
+✔ PostgreSQL contract: every transaction operation returns a promise (1400.0695ms)
+✔ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (1192.747792ms)
+✔ PostgreSQL contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (1136.929208ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (1129.710875ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (1056.282916ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (1041.854917ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (919.75575ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (1050.818833ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (1029.144458ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (770.748583ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (1095.77475ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (726.772541ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (915.818792ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (861.258167ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (1009.861ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (1218.78175ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (643.643375ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (690.898208ms)
+✔ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (714.227208ms)
+✔ PostgreSQL contract: a state take is single use across two authorities on the same data (832.888625ms)
+✔ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (962.138792ms)
+✔ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (1149.206709ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (614.269292ms)
+✔ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (774.792042ms)
+✔ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (523.737417ms)
+✔ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (435.995375ms)
+✔ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (482.026416ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (460.40175ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (336.631584ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (458.96225ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (552.502375ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (795.973292ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (1193.792292ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (668.526708ms)
+✔ unit: K1 resolves explicit normalized prescriber, assigned fallback, missing and multiple links (33.544041ms)
+✔ startup rejects unknown staffId but local mode skips link validation (35.899209ms)
+✔ startup rejects duplicated staffId but local mode skips link validation (9.086833ms)
+{"ts":"2026-12-25T13:10:33.277Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:33.281Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:33.304Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:33.306Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"82adfe7e-8850-4995-b253-8b608224e9ed"}
+✔ HTTP/OIDC: vet approval enforces linked prescriber and audits denial (531.799167ms)
+{"ts":"2026-12-25T13:10:33.958Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:33.960Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:33.993Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:33.997Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"49a88057-0068-43ac-80cb-3aa0c5a19add"}
+{"ts":"2026-12-25T13:10:33.999Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:34.001Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"49a88057-0068-43ac-80cb-3aa0c5a19add"}
+{"ts":"2026-12-25T13:10:34.001Z","level":"alert","event":"approval_rejected","sessionId":"ef47e7507cc31f924d68091f6d442f24","ip":"127.0.0.1","actionId":"49a88057-0068-43ac-80cb-3aa0c5a19add","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"}}
+✔ HTTP/OIDC: other approval enforces linked prescriber and audits denial (654.273375ms)
+{"ts":"2026-12-25T13:10:34.191Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T13:10:34.194Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:34.197Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:10:34.200Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"7397427e-4f5d-426e-a9b6-a77623958448"}
+{"ts":"2026-12-25T13:10:34.202Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:10:34.204Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"7397427e-4f5d-426e-a9b6-a77623958448"}
+{"ts":"2026-12-25T13:10:34.205Z","level":"alert","event":"approval_rejected","sessionId":"534c79d5a62ad67d0f5dbaa88ee02fcb","ip":"127.0.0.1","actionId":"7397427e-4f5d-426e-a9b6-a77623958448","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"}}
+✔ HTTP/OIDC: desk approval enforces linked prescriber and audits denial (258.292333ms)
+{"ts":"2026-12-25T13:10:34.375Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:34.378Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:34.387Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:34.390Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"e7d62e3d-3673-43c0-8a57-0a045039693f"}
+{"ts":"2026-12-25T13:10:34.393Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"e7d62e3d-3673-43c0-8a57-0a045039693f"}
+{"ts":"2026-12-25T13:10:34.394Z","level":"alert","event":"approval_rejected","sessionId":"874c656b26a9dac280c349faeca37af2","ip":"127.0.0.1","actionId":"e7d62e3d-3673-43c0-8a57-0a045039693f","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"}}
+✔ HTTP: unlinked prescriber explains refusal and keeps rejection available (113.773833ms)
+{"ts":"2026-12-25T13:10:34.670Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:34.674Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:34.677Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"4573a847-4b1a-4aab-a383-bb2708b80ccf"}
+{"ts":"2026-12-25T13:10:34.679Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"4573a847-4b1a-4aab-a383-bb2708b80ccf"}
+{"ts":"2026-12-25T13:10:34.679Z","level":"alert","event":"approval_rejected","sessionId":"1b257f767885ad9d0d1e19d171daf61f","ip":"127.0.0.1","actionId":"4573a847-4b1a-4aab-a383-bb2708b80ccf","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"}}
+✔ integration: roster reload invalidates a previously approvable prescription (283.541041ms)
+{"ts":"2026-12-25T13:10:34.828Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T13:10:34.829Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:34.831Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"5ca4a77d-dea2-4069-a31f-5d4d9a438d91"}
+✔ HTTP: ordinary medication retains any-staff approval (155.040458ms)
+2026-12-25T13:10:34.849Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:34.852Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"b6699b30-1351-46d9-b199-aade9a4db158"}
+✔ HTTP: local mode retains Rx approval without staff links (71.390167ms)
+{"ts":"2026-12-25T13:10:34.964Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:34.965Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:34.969Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"e923e40b-b65a-47e4-8e66-3bcb24a923db"}
+✔ integration: direct gate rejects machine, foreign clinic and other vet even with matching submitted actor fields (68.945792ms)
+{"ts":"2026-12-25T13:10:35.102Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:35.103Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:35.155Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:35.157Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"ad2dfe51-0581-4f47-b8e4-470957775357"}
+✔ HTTP: explicit medication prescriber overrides the assigned veterinarian (206.9105ms)
+{"ts":"2026-12-25T13:10:35.400Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T13:10:35.402Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-25T13:10:35.405Z audit: durable append failed for approval_approve request ba126ca4-6491-486f-9a4f-7dc6a9c5cb43
+{"ts":"2026-12-25T13:10:35.405Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:10:35.406Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"46259ef1-4ada-480e-b991-b31b1de2b81e"}
+{"ts":"2026-12-25T13:10:35.407Z","level":"alert","event":"approval_rejected","sessionId":"57ee40282487c11f37f72565d591c6fa","ip":"127.0.0.1","actionId":"46259ef1-4ada-480e-b991-b31b1de2b81e","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"}}
+✔ HTTP: denied approval fails closed if durable denial evidence is unavailable (268.614541ms)
+{"ts":"2026-12-25T13:10:35.599Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:35.601Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:35.604Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"365eafd1-63e5-4a2c-85bf-69057124c2b0"}
+✔ HTTP: proposed null assignment uses the existing visit prescriber like completePrescriptions (225.421708ms)
+{"ts":"2026-12-25T13:10:35.734Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:35.735Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:35.739Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:35.740Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"1b50aeeb-b272-4a7b-b7e5-ba1296333a95"}
+✔ review HTTP: Dr. B alone approves a new Rx on a visit already holding Dr. A medication (102.737458ms)
+✔ review unit: each submitted Rx entry counts even when it matches an existing prescription (0.24125ms)
+{"ts":"2026-12-25T13:10:35.912Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T13:10:35.914Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:35.916Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:10:35.918Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"dec5a099-82e8-4fe0-afe7-9dbd34569ff9"}
+✔ review integration: unrelated edit with no medication parameter requires no prescriber (149.165125ms)
+{"ts":"2026-12-25T13:10:36.317Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:36.319Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:36.322Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:36.324Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"a7b941b2-9007-4d06-8378-cdedb57a62d2"}
+{"ts":"2026-12-25T13:10:36.326Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"a7b941b2-9007-4d06-8378-cdedb57a62d2"}
+{"ts":"2026-12-25T13:10:36.326Z","level":"alert","event":"approval_rejected","sessionId":"38c8d3ce3b906fd2e3d0c082e7d9480d","ip":"127.0.0.1","actionId":"a7b941b2-9007-4d06-8378-cdedb57a62d2","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"}}
+✔ review HTTP: mixed-prescriber proposals tell staff to propose each prescriber separately (467.266791ms)
+{"ts":"2026-12-25T13:10:36.606Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:10:36.608Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:10:36.611Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:10:36.612Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"2318b177-3274-49ac-a4f6-7c6b57c42f11"}
+{"ts":"2026-12-25T13:10:36.613Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"2318b177-3274-49ac-a4f6-7c6b57c42f11"}
+{"ts":"2026-12-25T13:10:36.613Z","level":"alert","event":"approval_rejected","sessionId":"57845322e3837c1efa251b489334e4c9","ip":"127.0.0.1","actionId":"2318b177-3274-49ac-a4f6-7c6b57c42f11","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"}}
+✔ review HTTP: re-submitting an identical stored Rx is a new prescription requiring its prescriber (244.224375ms)
+✔ #131 e2e: the recovery CLI refuses an unsafe species revert/restore and only a reasoned override proceeds, audited (2593.33475ms)
+✔ #131 e2e: restoring a valid snapshot that orphans an extra-label visit is refused and changes nothing (315.522625ms)
+✔ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (200.629334ms)
+✔ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (86.689583ms)
+✔ #131 integration (SQLite): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (58.850541ms)
+✔ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (78.081709ms)
+✔ #131 integration (SQLite): a race refused inside the transaction commits no safety snapshot (revert and restore) (81.097417ms)
+✔ #131 integration (SQLite): a malformed or corrupt snapshot is refused before the species guard and changes nothing (22.961667ms)
+✔ #131 integration (PostgreSQL): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (1788.144417ms)
+✔ #131 integration (PostgreSQL): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (1478.493458ms)
+✔ #131 integration (PostgreSQL): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (1268.167209ms)
+✔ #131 integration (PostgreSQL): a conflicting write between the precheck and the transaction is refused inside it (1417.305042ms)
+✔ #131 integration (PostgreSQL): a race refused inside the transaction commits no safety snapshot (revert and restore) (1953.872792ms)
+✔ #131 integration (PostgreSQL): a malformed or corrupt snapshot is refused before the species guard and changes nothing (622.094417ms)
+✔ #131 unit: a species change that the post-operation visits cannot satisfy is reported per visit (0.804667ms)
+✔ #131 unit: valid outcomes are not reported (non-food, valid withdrawal, unchanged, labeled only) (0.161083ms)
+✔ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.156417ms)
+✔ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.533125ms)
+✔ retention-e2e: the recovery CLI refuses to revert away a saved prescription and audits a reasoned forced removal (1346.5625ms)
+✔ retention-integration: every retained table that exists blocks UPDATE and DELETE in the real authority (129.346583ms)
+✔ retention-integration: no code path deletes, updates, drops or alters a retained table (grep guard) (42.223084ms)
+✔ retention-integration: the read-only source treats an absent retained table as having no rows (78.985958ms)
+✔ retention-integration: agent messages, controlled-substance rows and agent.message events archive, verify, reconcile and restore (521.934958ms)
+✔ retention-integration: a retained table with rows and no five-year class refuses, sending nothing for it (66.780334ms)
+✔ retention-integration: revert refuses to drop a saved prescription unless forced with a reason, and history keeps it (166.287916ms)
+✔ retention-integration: snapshot restore refuses to drop a saved prescription unless forced, in one recovery transaction (89.103083ms)
+✔ retention-fix: archive health degrades with run's exit mapping when a retained lane is refused or lagging (1234.493375ms)
+✔ retention-fix: verify checks the first archived row against the genesis prev_hash (164.966416ms)
+✔ retention-fix: verify checks a batch's first row against the previous batch's last row (107.445875ms)
+✔ retention-tester: a forced revert whose protected revision cannot be written saves nothing (385.250542ms)
+✔ retention-tester: a forced restore whose prescription.force_removed event cannot be written saves nothing (100.144834ms)
+✔ retention-tester: a prescription saved after the precheck is still protected under the write lock (98.489458ms)
+✔ retention-tester: --force on an older change cannot remove a prescription saved by a later change (26.409ms)
+✔ retention-tester: --force-prescription on a revert that drops nothing writes no force_removed event (80.9105ms)
+✔ retention-tester: reordering saved entries or keeping unsaved drafts is not a drop (0.401833ms)
+✔ retention-tester: the retained lane refuses a clinic id that does not match the volume binding (41.6015ms)
+✔ retention-tester: verify reports a broken prev_hash link in archived controlled-substance rows (116.3555ms)
+✔ retention-retest: tampering with the first archived row's prev_hash is detected (207.783625ms)
+✔ retention-retest: a batch lost from the middle of a retained class breaks the batch and row chains (133.162125ms)
+✔ retention-retest: retainedHealth reports the worst of mixed lane states (21.150625ms)
+✔ retention-retest: CLI health exits 3 when one retained lane is quarantined and another is lagging (255.480458ms)
+✔ retention-unit: the K5 registry is exactly the contract and five years is 1827 days (0.702ms)
+✔ retention-unit: rows are projected by allowlist, sequenced by seq and refused when malformed (0.302333ms)
+✔ retention-unit: retained batches are bounded, contiguous and signed in their own manifest format (3.816459ms)
+✔ retention-unit: policy requires five-year COMPLIANCE classes for retained tables with rows (59.412375ms)
+✔ retention-unit: droppedPrescriptions finds saved entries a revert or restore would remove or rewrite (0.292542ms)
+✔ retention-unit: the force reason must be 10 to 500 characters of text (23.491375ms)
+{"ts":"2026-12-25T13:11:03.517Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-25T13:11:03.563Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:03.575Z","level":"info","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"failure","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.577Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.579Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.584Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.587Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.588Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-25T13:11:03.589Z","level":"alert","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.592Z","level":"info","event":"api_activity","action":"clinic.veterinarian.list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.599Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+{"ts":"2026-12-25T13:11:03.607Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+{"ts":"2026-12-25T13:11:03.608Z","level":"alert","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"denied","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.609Z","level":"alert","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"denied","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.610Z","level":"alert","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"denied","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.611Z","level":"alert","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.612Z","level":"alert","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.612Z","level":"alert","event":"api_activity","action":"clinic.veterinarian.admin","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T13:11:03.613Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"exporter","clinicId":"north","role":"integration","scopes":["audit-export"]},"source":"http"}
+{"ts":"2026-12-25T13:11:03.614Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ e2e AC2/AC3: an admin adds, edits, deactivates and reactivates a vet through the API; others are refused; audit is masked (561.450959ms)
+{"ts":"2026-12-25T13:11:03.852Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:11:03.854Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-25T13:11:05.005Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ e2e AC5–AC8: the catalog CLI loads and activates a reviewed version and the running app serves it; refusals keep the active version (1390.511916ms)
+✔ #138 integration (SQLite): the one-time roster import is atomic, fail-closed and idempotent (31.709792ms)
+✔ #138 integration (SQLite): admin add/edit/deactivate is audited by field name, DEA masked, tenant-bound and never deleted (11.678292ms)
+✔ #138 integration (SQLite): catalog load is idempotent by version and manifest hash and refuses mismatches without partial rows (145.484708ms)
+✔ #138 integration (SQLite): activation is one audited transaction; failures, staleness and races leave a consistent active version (44.075083ms)
+✔ #138 integration (SQLite): deploy loads the reviewed artefacts once and never undoes an operator rollback (40.531875ms)
+✔ #138 integration (PostgreSQL): the one-time roster import is atomic, fail-closed and idempotent (600.974583ms)
+✔ #138 integration (PostgreSQL): admin add/edit/deactivate is audited by field name, DEA masked, tenant-bound and never deleted (477.185041ms)
+✔ #138 integration (PostgreSQL): catalog load is idempotent by version and manifest hash and refuses mismatches without partial rows (351.535916ms)
+✔ #138 integration (PostgreSQL): activation is one audited transaction; failures, staleness and races leave a consistent active version (322.396292ms)
+✔ #138 integration (PostgreSQL): deploy loads the reviewed artefacts once and never undoes an operator rollback (347.886625ms)
+✔ #138 integration (PostgreSQL migration): 004 is applied by the real runner, checksummed and idempotent (351.431083ms)
+✔ #138 integration (#141 cutover): the SQLite-to-PostgreSQL tool copies and verifies the roster and catalog tables (390.601ms)
+✔ unit AC1: a new entry is normalized (NFC, trimmed, collapsed whitespace) and optional fields become null (2.2415ms)
+✔ unit AC1/AC2: required fields, formats, the DEA check digit and pair rule are enforced without echoing values (0.740375ms)
+✔ unit AC2: ids are server-generated and immutable; an edit merges over the stored entry (0.827333ms)
+✔ unit AC3: DEA numbers are masked everywhere a value could be shown; diffs name fields only (0.19ms)
+✔ unit AC1 (#51 boundary): a DEA registration is valid through its expiry date and expired the day after (0.120417ms)
+✔ unit AC4: the legacy JSON import is parsed fail-closed: duplicates, malformed rows and bad JSON write nothing (0.429958ms)
+✔ UI AC2: the roster page offers add, edit, deactivate and reactivate, and never a delete (3.263958ms)
+✔ UI AC2/AC3: rows show the masked DEA only, escape text, and offer the right toggle with the row revision (0.463583ms)
+✔ UI AC2: payloads send only roster fields, blank optional fields clear, and edits carry expectedRevision (0.416375ms)
+✔ unit age boundary 189 (2.163875ms)
+✔ unit age boundary 190 (0.229583ms)
+✔ unit age boundary 191 (0.133333ms)
+✔ unit age boundary 365 (0.117834ms)
+✔ unit age boundary 366 (0.125083ms)
+✔ unit age configuration defaults and strict validation (0.685375ms)
+✔ invalid age environment refuses app construction (1.487458ms)
+2026-12-25T13:11:06.837Z The FDA drug catalog is 366 days old (from 2026-01-01). The scheduled update may have failed. Check with your administrator.
+2026-12-25T13:11:06.922Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:06.936Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ HTTP blocked catalog is audited before any model or A2A row; app stays ready (221.418292ms)
+2026-12-25T13:11:07.012Z The FDA drug catalog is 191 days old (from 2026-01-01). The scheduled update may have failed. Check with your administrator.
+2026-12-25T13:11:07.024Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:07.032Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-age"}
+✔ HTTP stale response includes catalog metadata and exact warning text (166.615666ms)
+✔ real agent logs stale validation and blocks standalone use before A2A (1268.266458ms)
+2026-12-25T13:11:08.378Z shutdown: received SIGTERM, closing server
+2026-12-25T13:11:08.379Z shutdown: complete
+2026-12-25T13:11:08.379Z shutdown: received SIGTERM, closing server
+2026-12-25T13:11:08.379Z shutdown: final snapshot failed: snapshot failed
+2026-12-25T13:11:08.379Z shutdown: received SIGTERM, closing server
+▶ Story 3: shutdown wiring and signal handling
+  ✔ SIGTERM closes server, snapshots, then exits successfully (0.920833ms)
+  ✔ failed final snapshot exits with status 1 (0.223917ms)
+2026-12-25T13:11:08.411Z shutdown: not finished after 15ms, forcing exit
+2026-12-25T13:11:08.414Z shutdown: received SIGTERM, closing server
+2026-12-25T13:11:08.415Z shutdown: complete
+  ✔ shutdown deadline exits with status 1 when close never completes (33.445916ms)
+  ✔ second shutdown signal is ignored (3.674875ms)
+✔ Story 3: shutdown wiring and signal handling (60.567084ms)
+✔ #140 e2e (SQLite): restore CLI imports legacy snapshot files, lists them from the database and restores one (385.520834ms)
+✔ #140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL (1285.653209ms)
+✔ #140 integration (SQLite): snapshot, restore with a safety snapshot, and #80 pruning all run in the database (25.367375ms)
+✔ #140 integration (SQLite): archive delivery keeps its checkpoint, lock and alerts in the database (71.170917ms)
+✔ #140 integration (PostgreSQL): snapshot, restore with a safety snapshot, and #80 pruning all run in the database (584.584083ms)
+✔ #140 integration (PostgreSQL): archive delivery keeps its checkpoint, lock and alerts in the database (622.461ms)
+✔ #140 unit: a snapshot is a gzip row with a SHA-256 in the snapshots table, and no snapshot file is written (68.023792ms)
+backup: 1 invalid snapshot quarantined in the database; remove it (see runbook)
+✔ #140 unit: a tampered body is quarantined: never listed, restored or pruned (76.212834ms)
+backup: 1 snapshot file(s) imported into the database (renamed .imported)
+backup: 1 invalid snapshot file(s) not imported; remove them (see runbook)
+backup: 1 invalid snapshot file(s) not imported; remove them (see runbook)
+✔ #140 unit: legacy snapshot files are imported, verified, renamed .imported and never deleted; bad files stay (20.577042ms)
+backup: 1 snapshot file(s) imported into the database (renamed .imported)
+backup: 1 snapshot file(s) imported into the database (renamed .imported)
+✔ #140 unit: a crash between the import insert and the rename is finished by the next import (34.736625ms)
+✔ #140 unit: the SQLite lock is a fenced lease, taken over only after it expires (18.480917ms)
+✔ #140 unit: the database checkpoint keeps state, pending body and lock without files (81.458209ms)
+✔ #140 unit: alerts go to the outbox; the optional webhook delivers pending alerts and records attempts (43.08325ms)
+2026-12-25T13:11:11.843Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:11.845Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http"}
+2026-12-25T13:11:22.220Z audit: durable append failed for patient_list_read request 07c9af6d-e357-4b3e-a22c-914a32dd0eb6
+2026-12-25T13:11:27.434Z audit: durable append failed for patient_contact_read request b49a9d33-886e-4b55-a6e0-99e4019b697a
+2026-12-25T13:11:32.655Z audit: durable append failed for visit_list_read request b323eee7-0847-415a-801e-1d9c2fe7a637
+{"ts":"2026-12-25T13:11:37.855Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http","recordId":"p-0001"}
+✔ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (26133.387625ms)
+{"ts":"2026-12-25T13:11:37.864Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-25T13:11:37.865Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:37.865Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-25T13:11:37.865Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-25T13:11:37.866Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ AUD-016 integration: authentication and permission denials persist through the real datastore with trusted identity only (9.711125ms)
+{"ts":"2026-12-25T13:11:37.931Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T13:11:37.933Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:37.933Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:11:37.934Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"p-0002"}
+{"ts":"2026-12-25T13:11:37.935Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T13:11:37.938Z","level":"info","event":"api_activity","action":"staff_logout","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+✔ AUD-016 end-to-end: OIDC staff reads are durably attributed with actual scope and survive reopen (72.539084ms)
+2026-12-25T13:11:37.947Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:37.948Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-25T13:11:37.949Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-25T13:11:37.950Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✔ AUD-016 end-to-end: machine reads are bounded to 100 recorded rows per page and each page is durably scoped (11.2485ms)
+{"ts":"2026-12-25T13:11:37.956Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http"}
+2026-12-25T13:11:37.957Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T13:11:37.957Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"failure","actor":{"type":"integration","id":"frontdesk","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http","recordId":"p-4040"}
+{"ts":"2026-12-25T13:11:37.958Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✔ AUD-016 integration: rejected requests and contact misses persist through the real datastore (7.679ms)
+✔ SQLite contract: meta clinic_id is write-once (18.199542ms)
+✔ SQLite contract: every transaction operation returns a promise (16.283792ms)
+✔ SQLite contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (11.953542ms)
+✔ SQLite contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (22.918792ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (17.350709ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (7.67725ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (11.282209ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (11.006125ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (9.718208ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (33.93525ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (6.811666ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (7.658166ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (60.491166ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (19.189417ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (7.905459ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (5.743459ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (19.277167ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (6.635458ms)
+✔ SQLite contract: rolled-back writes leave committed log sequences contiguous (9.048875ms)
+✔ SQLite contract: durable state rows expire, list in order by owner, update in place and take once (7.563792ms)
+✔ SQLite contract: a state take is single use across two authorities on the same data (52.032417ms)
+✔ SQLite contract: rate windows count atomically, reset after the window and are shared (15.439916ms)
+✔ SQLite contract: the sweep removes expired rows except pending approvals, which expire through the gate (16.76325ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (6.506333ms)
+✔ SQLite contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (7.653792ms)
+✔ SQLite contract: archive checkpoints keep state and the pending body per scope and clinic (7.511208ms)
+✔ SQLite contract: the alerts outbox appends in order and tracks delivery state (16.981584ms)
+✔ SQLite contract: acquireLock is exclusive until release and validates its arguments (7.844209ms)
+ℹ tests 384
+ℹ suites 0
+ℹ pass 384
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 112557.344458

@@ -1,0 +1,143 @@
+✔ #36 unit: waitForLine resolves only on the complete line, even split across chunks (103.874125ms)
+✔ #36 unit: waitForLine rejects, with what was read, when the stream ends or the bound passes without the line (21.650041ms)
+✔ #36 unit: isPending tells a waiting promise from a settled one (49.992667ms)
+✔ #36 integration: the child holds the lock until it is told to release, however long that takes (901.572584ms)
+✔ #36 e2e: node server.js started while another process creates the database becomes ready once the lock is released (5062.395292ms)
+✔ PostgreSQL unit: bounded retry of 40001 (0.989709ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.11325ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.18675ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (1.457875ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (21.732167ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.24075ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (244.812417ms)
+✔ PostgreSQL contract: every transaction operation returns a promise (155.842ms)
+✔ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (116.710125ms)
+✔ PostgreSQL contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (856.146917ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (2930.899209ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (234.294792ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (218.757167ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (166.159333ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (110.8685ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (154.893584ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (125.715958ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (108.796541ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (118.1225ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (133.73175ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (123.201666ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (115.848791ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (311.073875ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (105.533708ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (156.228334ms)
+✔ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (123.520416ms)
+✔ PostgreSQL contract: a state take is single use across two authorities on the same data (146.905ms)
+✔ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (146.425292ms)
+✔ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (138.41325ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (144.080584ms)
+✔ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (234.222792ms)
+✔ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (208.221125ms)
+✔ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (110.89975ms)
+✔ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (125.505292ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (147.791542ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (143.549292ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (220.6575ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (113.004208ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (97.079791ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (205.820125ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (120.2975ms)
+✔ unit: K1 resolves explicit normalized prescriber, assigned fallback, missing and multiple links (11.922375ms)
+✔ startup rejects unknown staffId but local mode skips link validation (7.794958ms)
+✔ startup rejects duplicated staffId but local mode skips link validation (3.106583ms)
+{"ts":"2026-12-25T12:22:06.994Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:06.996Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.011Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.015Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"9798f55d-0f33-414e-b876-e51d666806d5"}
+✔ HTTP/OIDC: vet approval enforces linked prescriber and audits denial (83.6585ms)
+{"ts":"2026-12-25T12:22:07.124Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.125Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.126Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.127Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"d4f22c25-b92d-4c2f-bc37-7f5729cc831b"}
+{"ts":"2026-12-25T12:22:07.128Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.129Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"d4f22c25-b92d-4c2f-bc37-7f5729cc831b"}
+{"ts":"2026-12-25T12:22:07.129Z","level":"alert","event":"approval_rejected","sessionId":"8ff8a12d9d7eff82e6643a16da1856ec","ip":"127.0.0.1","actionId":"d4f22c25-b92d-4c2f-bc37-7f5729cc831b","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"}}
+✔ HTTP/OIDC: other approval enforces linked prescriber and audits denial (104.29125ms)
+{"ts":"2026-12-25T12:22:07.150Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T12:22:07.151Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.153Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.154Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"50ace2d3-03e1-4e35-b3b0-6699476f7452"}
+{"ts":"2026-12-25T12:22:07.155Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.156Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"50ace2d3-03e1-4e35-b3b0-6699476f7452"}
+{"ts":"2026-12-25T12:22:07.156Z","level":"alert","event":"approval_rejected","sessionId":"682210cd0536e16ab45e1b7b0dd937d8","ip":"127.0.0.1","actionId":"50ace2d3-03e1-4e35-b3b0-6699476f7452","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"}}
+✔ HTTP/OIDC: desk approval enforces linked prescriber and audits denial (25.614959ms)
+{"ts":"2026-12-25T12:22:07.200Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.201Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.202Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.204Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"fb43a7f3-33c8-4f22-96b3-483ddf2ee0c7"}
+{"ts":"2026-12-25T12:22:07.204Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"fb43a7f3-33c8-4f22-96b3-483ddf2ee0c7"}
+{"ts":"2026-12-25T12:22:07.205Z","level":"alert","event":"approval_rejected","sessionId":"5ef8a3189e98b50ab617675a4779fb26","ip":"127.0.0.1","actionId":"fb43a7f3-33c8-4f22-96b3-483ddf2ee0c7","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"}}
+✔ HTTP: unlinked prescriber explains refusal and keeps rejection available (48.114042ms)
+{"ts":"2026-12-25T12:22:07.249Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.250Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.252Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"195a6f1c-75f0-4b28-b97f-58190bb91cba"}
+{"ts":"2026-12-25T12:22:07.252Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"195a6f1c-75f0-4b28-b97f-58190bb91cba"}
+{"ts":"2026-12-25T12:22:07.253Z","level":"alert","event":"approval_rejected","sessionId":"667486f2a97b3a36673395825a9dde41","ip":"127.0.0.1","actionId":"195a6f1c-75f0-4b28-b97f-58190bb91cba","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"}}
+✔ integration: roster reload invalidates a previously approvable prescription (47.695083ms)
+{"ts":"2026-12-25T12:22:07.277Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T12:22:07.278Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.279Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"12051082-bb30-49fa-b6ed-dbffa7289647"}
+✔ HTTP: ordinary medication retains any-staff approval (27.245375ms)
+2026-12-25T12:22:07.289Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.291Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"31c9995c-192d-4d2f-9307-95fc249d40a5"}
+✔ HTTP: local mode retains Rx approval without staff links (13.564583ms)
+{"ts":"2026-12-25T12:22:07.324Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.325Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.327Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"cf9e37d8-9230-475b-8155-e210fac5550d"}
+✔ integration: direct gate rejects machine, foreign clinic and other vet even with matching submitted actor fields (36.323542ms)
+{"ts":"2026-12-25T12:22:07.367Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.368Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.370Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.371Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"42c6b06b-c6fb-4920-bcd6-7d77e149b288"}
+✔ HTTP: explicit medication prescriber overrides the assigned veterinarian (47.409ms)
+{"ts":"2026-12-25T12:22:07.448Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T12:22:07.449Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-25T12:22:07.450Z audit: durable append failed for approval_approve request c048cc9b-21b1-4f8c-a317-fbe0f45ade4c
+{"ts":"2026-12-25T12:22:07.450Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.451Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"a502301f-b49b-423e-bdb0-7fcba4124544"}
+{"ts":"2026-12-25T12:22:07.452Z","level":"alert","event":"approval_rejected","sessionId":"bbc3be311fb514df0d9134997f20b38b","ip":"127.0.0.1","actionId":"a502301f-b49b-423e-bdb0-7fcba4124544","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"}}
+✔ HTTP: denied approval fails closed if durable denial evidence is unavailable (75.875542ms)
+{"ts":"2026-12-25T12:22:07.492Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.494Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.496Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"23447daa-8a83-4448-9e58-9b0b44053b87"}
+✔ HTTP: proposed null assignment uses the existing visit prescriber like completePrescriptions (47.815292ms)
+{"ts":"2026-12-25T12:22:07.585Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.588Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.589Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.591Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"9e9bcc86-41b7-4f7b-9cfa-1fbe2961e86a"}
+✔ review HTTP: Dr. B alone approves a new Rx on a visit already holding Dr. A medication (96.516375ms)
+✔ review unit: each submitted Rx entry counts even when it matches an existing prescription (0.201584ms)
+{"ts":"2026-12-25T12:22:07.663Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T12:22:07.665Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.667Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.669Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"67ed101a-c744-4b97-8ea7-ff86b0bd7430"}
+✔ review integration: unrelated edit with no medication parameter requires no prescriber (72.775ms)
+{"ts":"2026-12-25T12:22:07.708Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.709Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.710Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.711Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"3d15a618-ebd4-47dc-aba4-a95eaf0ed367"}
+{"ts":"2026-12-25T12:22:07.712Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"3d15a618-ebd4-47dc-aba4-a95eaf0ed367"}
+{"ts":"2026-12-25T12:22:07.712Z","level":"alert","event":"approval_rejected","sessionId":"3d814043075abe496bd7f262d816774c","ip":"127.0.0.1","actionId":"3d15a618-ebd4-47dc-aba4-a95eaf0ed367","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"}}
+✔ review HTTP: mixed-prescriber proposals tell staff to propose each prescriber separately (41.487208ms)
+{"ts":"2026-12-25T12:22:07.771Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:22:07.772Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:22:07.774Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:22:07.776Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"db0a25e8-abc1-425a-9a6f-c623cfe0f7a4"}
+{"ts":"2026-12-25T12:22:07.776Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"db0a25e8-abc1-425a-9a6f-c623cfe0f7a4"}
+{"ts":"2026-12-25T12:22:07.777Z","level":"alert","event":"approval_rejected","sessionId":"94bc54d40e24f4ee80f4e28d128c924a","ip":"127.0.0.1","actionId":"db0a25e8-abc1-425a-9a6f-c623cfe0f7a4","actor":{"type":"staff","id":"other","clinicId":"north","role":"veterinarian"}}
+✔ review HTTP: re-submitting an identical stored Rx is a new prescription requiring its prescriber (68.88725ms)
+ℹ tests 65
+ℹ suites 0
+ℹ pass 65
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9349.086875

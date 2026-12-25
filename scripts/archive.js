@@ -7,6 +7,9 @@
 // #140 DB-07: the clinic store uses the configured authority (VET_STORAGE: SQLite or PostgreSQL). The checkpoint, the
 // pending batch body and the archiver lock live in that authority (archive_checkpoints, acquireLock), and alerts go to
 // its `alerts` outbox (webhook delivery optional). config.checkpointDir is no longer used and may be omitted.
+// #142 DB-09: on PostgreSQL the five-year retained tables are read as the read-only archive-reader identity
+// (VET_ARCHIVE_READER_DATABASE_URL, role vetscribe_archive_reader), never the app role; a missing, over-privileged or
+// drifted reader is refused (exit 2) before any retained row is read.
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -15,7 +18,7 @@ import { z } from "zod";
 import { createStore } from "../lib/store.js";
 import { configuredAuthority } from "../lib/storage/select.js";
 import { databaseCheckpoints } from "../lib/archive/checkpoint.js";
-import { createAuthorityRetainedSource } from "../lib/archive/authorityRetainedSource.js";
+import { openArchiveReaderSource, readArchiveReaderConfig } from "../lib/archive/archiveReader.js";
 import { AUTHORITY_FILE } from "../lib/storage/sqliteAuthority.js";
 import { validatePolicy, assertActivatable } from "../lib/archive/policy.js";
 import { ArchiveError, archiveError } from "../lib/archive/errors.js";
@@ -92,9 +95,13 @@ function credentialsFor(config, role) {
 }
 
 // #53 read-only reader of the retained tables: on SQLite the same authority file (never creates or writes it); on
-// PostgreSQL (#140) read transactions through the store's authority.
-const openRetained = (config, store) => (configuredAuthority() ? createAuthorityRetainedSource({ authority: store.backups.authority })
-  : openRetainedSource({ file: path.join(config.dataDir, AUTHORITY_FILE) }));
+// PostgreSQL (#142) read transactions as the archive-reader identity, checked (grants, schema, clinic) before use.
+async function openRetained(config) {
+  if (!configuredAuthority()) return openRetainedSource({ file: path.join(config.dataDir, AUTHORITY_FILE) });
+  const source = openArchiveReaderSource({ config: readArchiveReaderConfig(process.env), clinicId: config.clinicId });
+  try { await source.preflight(); } catch (error) { await source.close(); throw error; }
+  return source;
+}
 const retainedClassNames = (policy) => RETAINED_TABLES.map(({ archiveClass }) => archiveClass).filter((name) => policy.classes[name]);
 const retainedSummary = (report) => Object.fromEntries(Object.entries(report.retained ?? {}).map(([archiveClass, lane]) => [archiveClass,
   { table: lane.table, rowCount: lane.rowCount, firstSequence: lane.firstSequence, lastSequence: lane.lastSequence, batchCount: lane.batches.length, gaps: lane.gaps }]));
@@ -162,7 +169,7 @@ async function main() {
     try {
       const result = await runArchiveCycle({ store, policy, clinicId: config.clinicId, writer, checkpointDir, signer, alerts, nodeEnv });
       // #53 the retained tables are independent lanes: they run even when the audit lane stops.
-      retainedSource = openRetained(config, store);
+      retainedSource = await openRetained(config);
       const retained = await runRetainedArchiveCycle({ store, source: retainedSource, policy, clinicId: config.clinicId, writer, checkpointDir, signer, alerts, nodeEnv });
       out({ status: result.status, code: result.code ?? null, archivedBatches: result.archivedBatches, archivedEvents: result.archivedEvents,
         resentIntents: result.resentIntents, lastSequence: result.lastSequence, attempts: result.attempts, backlog: result.backlog ?? null,
@@ -176,7 +183,7 @@ async function main() {
       return;
     } finally {
       writer.close();
-      retainedSource?.close();
+      await retainedSource?.close();
       await store.close();
     }
   }
@@ -188,10 +195,10 @@ async function main() {
     try {
       const checkpointDir = checkpointsOf(store);
       health = await archiveHealth({ store, checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs });
-      const retainedSource = openRetained(config, store);
+      const retainedSource = await openRetained(config);
       try {
         retained = await retainedHealth({ source: retainedSource, policy, checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs });
-      } finally { retainedSource.close(); }
+      } finally { await retainedSource.close(); }
     } finally { await store.close(); }
     // #53: a refused, failing, lagging or reconcile_required retained lane degrades health, with run's exit mapping.
     const auditStatus = health.status;
@@ -215,7 +222,7 @@ async function main() {
         const result = await reconcileArchive({ operator, store, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
         let retained = { status: "ok", classes: {} };
         if (result.status !== "refused") {
-          retainedSource = openRetained(config, store);
+          retainedSource = await openRetained(config);
           retained = await reconcileRetained({ operator, store, source: retainedSource, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
         }
         out({ ...result, retained: retained.classes });
@@ -225,7 +232,7 @@ async function main() {
         if (retained.status === "quarantined") return fail(retained.code, EXIT.integrity, "retained quarantined");
         return;
       } finally {
-        retainedSource?.close();
+        await retainedSource?.close();
         await store.close();
       }
     } finally {
@@ -289,7 +296,7 @@ try {
   await main();
 } catch (error) {
   if (error instanceof ArchiveError) {
-    const refused = /^(POLICY_|HOLD|HOLDS_|DISPOSITION|RESTORE_DESTINATION|ARCHIVE_CLINIC)/.test(error.code);
+    const refused = /^(POLICY_|HOLD|HOLDS_|DISPOSITION|RESTORE_DESTINATION|ARCHIVE_CLINIC|ARCHIVE_READER_)/.test(error.code);
     const unavailable = ["ARCHIVE_UNAVAILABLE", "ARCHIVE_SOURCE_UNAVAILABLE", "ARCHIVE_LOCKED"].includes(error.code);
     fail(error.code, refused ? EXIT.refused : unavailable ? EXIT.unavailable : EXIT.usage);
   } else {

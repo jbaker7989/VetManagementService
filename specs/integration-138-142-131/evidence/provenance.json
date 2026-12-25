@@ -1,0 +1,20 @@
+{
+  "main": "1b0ab46172749e5531d11494568a12c7f2cf922d",
+  "mergeBases": {
+    "origin/jbaker7989/vetscribe-db05-138": "1b0ab46172749e5531d11494568a12c7f2cf922d",
+    "origin/jbaker7989/vetscribe-db09-142": "1b0ab46172749e5531d11494568a12c7f2cf922d",
+    "origin/jbaker7989/vetscribe-bug-131": "1b0ab46172749e5531d11494568a12c7f2cf922d"
+  },
+  "sourceHeads": {
+    "origin/jbaker7989/vetscribe-db05-138": "7028446b199c17daae0c71b05ce8993758a8b8b2",
+    "origin/jbaker7989/vetscribe-db09-142": "5c2de971b43fe1fdf6bc39b32f50c41b612e2574",
+    "origin/jbaker7989/vetscribe-bug-131": "2abe94e57a4f0840003e667afd51a72b7cb027b8"
+  },
+  "inputPlanBlobs": {
+    "origin/jbaker7989/vetscribe-db05-138": "fc4c207d8b99681b937fcb4288a8f959419f8697",
+    "origin/jbaker7989/vetscribe-db09-142": "fc4c207d8b99681b937fcb4288a8f959419f8697",
+    "origin/jbaker7989/vetscribe-bug-131": "fc4c207d8b99681b937fcb4288a8f959419f8697"
+  },
+  "productionIntegrationCommit": "8d5a7361597020f202bc6546137be5ece1b5f189",
+  "branch": "jbaker7989/codex-integrate-138-142-131"
+}

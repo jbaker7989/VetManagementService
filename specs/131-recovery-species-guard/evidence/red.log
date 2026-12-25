@@ -1,0 +1,164 @@
+✔ re-test 3 #52 integration: species preflight edges (unchanged, re-sent, cleared, unknown patient) (38.812709ms)
+✔ re-test 3 #52 integration: moving a visit with a companion extra-label record to another companion animal succeeds (14.381125ms)
+✔ re-test 3 #52 integration: a queued species change is refused at approval after an extra-label entry lands (17.31725ms)
+✖ follow-up #131: revert of a species change re-checks extra-label records (9.01375ms)
+{"ts":"2026-12-25T05:57:42.677Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T05:57:42.679Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T05:57:42.685Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T05:57:42.686Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+✔ re-test 3 #52 e2e: an Rx patient correction to a food animal is refused with 400 and never queued (75.385ms)
+✖ #131 e2e: the recovery CLI refuses an unsafe species revert/restore and only a reasoned override proceeds, audited (113.140167ms)
+✖ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (48.230708ms)
+✖ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (22.694209ms)
+✔ #131 integration (SQLite): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (15.01125ms)
+✖ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (7.894083ms)
+✔ #131 integration (SQLite): a malformed or corrupt snapshot is refused before the species guard and changes nothing (10.52775ms)
+﹣ #131 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.073ms) # SKIP
+✖ #131 unit: a species change that the post-operation visits cannot satisfy is reported per visit (0.326584ms)
+✖ #131 unit: valid outcomes are not reported (non-food, valid withdrawal, unchanged, labeled only) (0.082542ms)
+✖ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.060167ms)
+✖ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.08675ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 6
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 833.741666
+
+✖ failing tests:
+
+test at test/extra-label-retest3.test.js:77:1
+✖ follow-up #131: revert of a species change re-checks extra-label records (9.01375ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file://<repo>/test/extra-label-retest3.test.js:88:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-e2e.test.js:34:1
+✖ #131 e2e: the recovery CLI refuses an unsafe species revert/restore and only a reasoned override proceeds, audited (113.140167ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /prescription\.force_species/. Input:
+
+  'Usage: npm run restore -- <command> [--data-dir <dir>]\n' +
+    '  list-snapshots                list point-in-time snapshots\n' +
+    '  list-changes                  list recorded record changes with their audit event ids\n' +
+    '  restore <snapshot-id> [--force-prescription --reason "<text>"]\n' +
+    '                                restore both collections from a snapshot (one recovery transaction)\n' +
+    '  revert <change-id> [--force] [--force-prescription --reason "<text>"] [--remove-prescriptions --reason "<text>"]\n' +
+    '                                undo one change (refuses if the record changed since; --force overrides that)\n' +
+    '                                Restore and revert refuse to remove or rewrite a saved prescription record\n' +
+    '                                (5-year retention). --force-prescription with a 10 to 500 character --reason\n' +
+    '                                overrides that; it is audited as prescription.force_removed and the entries\n' +
+    '                                stay in the protected revision history.\n' +
+    '                                Revert never deletes a patient that visits still reference (not even with\n' +
+    '                                --force): revert or reassign the visits first. Deleting a visit that has\n' +
+    '                                medication entries needs --remove-prescriptions with a 10 to 500 character\n' +
+    '                                --reason; it is audited as visit.revert_prescription_removed and the entries\n' +
+    '                                stay in the protected revision history.\n' +
+    '  export-events [--after <n>]   print committed audit events as NDJSON, ordered by sequence (dedupe by eventId)\n' +
+    '  verify                        check datastore integrity, clinic binding and audit health\n'
+
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-e2e.test.js:51:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Usage: npm run restore -- <command> [--data-dir <dir>]\n  list-snapshots                list point-in-time snapshots\n  list-changes                  list recorded record changes with their audit event ids\n  restore <snapshot-id> [--force-prescription --reason "<text>"]\n                                restore both collections from a snapshot (one recovery transaction)\n  revert <change-id> [--force] [--force-prescription --reason "<text>"] [--remove-prescriptions --reason "<text>"]\n                                undo one change (refuses if the record changed since; --force overrides that)\n                                Restore and revert refuse to remove or rewrite a saved prescription record\n                                (5-year retention). --force-prescription with a 10 to 500 character --reason\n                                overrides that; it is audited as prescription.force_removed and the entries\n                                stay in the protected revision history.\n                                Revert never deletes a patient that visits still reference (not even with\n                                --force): revert or reassign the visits first. Deleting a visit that has\n                                medication entries needs --remove-prescriptions with a 10 to 500 character\n                                --reason; it is audited as visit.revert_prescription_removed and the entries\n                                stay in the protected revision history.\n  export-events [--after <n>]   print committed audit events as NDJSON, ordered by sequence (dedupe by eventId)\n  verify                        check datastore integrity, clinic binding and audit health\n',
+    expected: /prescription\.force_species/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-integration.test.js:86:3
+✖ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (48.230708ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:93:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-integration.test.js:126:3
+✖ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (22.694209ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:137:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-integration.test.js:176:3
+✖ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (7.894083ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:184:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { code: 'PRESCRIPTION_SPECIES' },
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-unit.test.js:23:1
+✖ #131 unit: a species change that the post-operation visits cannot satisfy is reported per visit (0.326584ms)
+  Error: not implemented
+      at notImplemented (file://<repo>/lib/speciesGuard.js:2:38)
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:27:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/recovery-species-unit.test.js:37:1
+✖ #131 unit: valid outcomes are not reported (non-food, valid withdrawal, unchanged, labeled only) (0.082542ms)
+  Error: not implemented
+      at notImplemented (file://<repo>/lib/speciesGuard.js:2:38)
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:39:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/recovery-species-unit.test.js:53:1
+✖ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.060167ms)
+  Error: not implemented
+      at notImplemented (file://<repo>/lib/speciesGuard.js:2:38)
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:56:24)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/recovery-species-unit.test.js:72:1
+✖ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.08675ms)
+  Error: not implemented
+      at notImplemented (file://<repo>/lib/speciesGuard.js:2:38)
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:74:15)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

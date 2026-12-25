@@ -1,0 +1,24 @@
+# #34 redaction check RED (whole-JSON regex), 2026-12-25T06:30:58Z
+$ node --test --test-name-pattern="redaction check" test/stale-proposal-integration.test.js
+✖ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (0.535542ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 633.172916
+
+✖ failing tests:
+
+test at test/stale-proposal-integration.test.js:68:1
+✖ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (0.535542ms)
+  AssertionError [ERR_ASSERTION]: the conflict audit carries no field values
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '{"schemaVersion":1,"eventId":"6da1221c-2003-433f-a300-3d26a5c1905a","timestamp":"2026-12-25T06:30:10.553Z","clinicId":null,"actor":{"type":"system","id":"agent","clinicId":null,"role":"service"},"action":"approval.conflict","target":{"type":"approval_action","id":"a066af47-e016-44d9-9b73-54b94620a8ec"},"outcome":"denied","requestId":"a066af47-e016-44d9-9b73-54b94620a8ec.conflict","causationId":"4191de33-9713-45e3-8177-649843258c0c","metadata":{"collection":"visits","reason":"conflict","source":"chat"},"sequence":6}',
+    expected: /200|300|Veterinarian/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }

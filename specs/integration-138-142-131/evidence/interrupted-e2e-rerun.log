@@ -1,0 +1,101 @@
+✔ 40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for failing cases (3653.321042ms)
+✔ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (22654.123833ms)
+✔ 40 end-to-end: reference, symlink and invalid record options are refused before any case runs (15790.467041ms)
+✔ 40 end-to-end: parallel default --record runs write distinct capture directories under eval/captures (4448.554166ms)
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (680.348084ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (72651.493459ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (367.6595ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (740.455541ms)
+✔ regression e2e: unscoped MCP refuses upserts without explicit development opt-in (216.654375ms)
+✔ unit: existing machine credential parser accepts explicit propose and rejects unknown scopes (0.780084ms)
+2026-12-25T12:23:12.154Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:23:12.194Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T12:23:12.198Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T12:23:12.202Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"d6d13759-9fc5-412b-bee7-1ff8a97ab3a2"}
+{"ts":"2026-12-25T12:23:12.207Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"d6d13759-9fc5-412b-bee7-1ff8a97ab3a2"}
+{"ts":"2026-12-25T12:23:12.221Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"d6d13759-9fc5-412b-bee7-1ff8a97ab3a2"}
+✔ integration: medication proposal stays pending until approve, isolated by creator (127.488625ms)
+2026-12-25T12:23:12.263Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:23:12.277Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T12:23:12.280Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T12:23:12.283Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"4621c394-054f-4053-9112-c63048d48716"}
+{"ts":"2026-12-25T12:23:12.289Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"4621c394-054f-4053-9112-c63048d48716"}
+{"ts":"2026-12-25T12:23:12.290Z","level":"alert","event":"approval_rejected","sessionId":"6d4fcb3c74a22a2956d6deaa76cacb8d","ip":"127.0.0.1","actionId":"4621c394-054f-4053-9112-c63048d48716","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-25T12:23:12.292Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"4621c394-054f-4053-9112-c63048d48716"}
+✔ integration: medication proposal stays pending until reject, isolated by creator (64.14025ms)
+2026-12-25T12:23:12.311Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:23:12.317Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T12:23:12.318Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T12:23:12.320Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"44d879c6-00a9-4a44-988d-3f6506dc9002"}
+{"ts":"2026-12-25T12:23:12.322Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"44d879c6-00a9-4a44-988d-3f6506dc9002"}
+{"ts":"2026-12-25T12:23:12.323Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T12:23:12.326Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"44d879c6-00a9-4a44-988d-3f6506dc9002"}
+{"ts":"2026-12-25T12:23:12.327Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ integration: medication proposal stays pending until expire, isolated by creator (33.260042ms)
+2026-12-25T12:23:12.363Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:23:12.366Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-25T12:23:12.369Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T12:23:12.373Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+{"ts":"2026-12-25T12:23:12.376Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"other","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+✔ integration: machine-only routes deny missing propose and reject invalid schemas (48.798833ms)
+✔ e2e: MCP permissions deny and durably audit without writes; scoped bulk skips deceased rows (205.754333ms)
+✔ e2e: scoped API unreachable refuses startup without writing (219.964958ms)
+✔ e2e: explicit local opt-in retains direct writes and startup warning (264.6035ms)
+✔ unit: permissions validate and intake retains original sensitive row numbers (0.312584ms)
+✔ unit: intake filtering normalizes sensitive roots and checks nested objects and arrays (0.142458ms)
+✔ integration: parsed JSON and CSV disguised sensitive rows cannot reach intake commits (16.165125ms)
+✔ e2e: scoped bulk json skips normalized sensitive key " isActive" (189.555458ms)
+✔ e2e: scoped bulk json skips normalized sensitive key "isActive " (179.060667ms)
+✔ e2e: scoped bulk json skips normalized sensitive key "deathDate\u0007" (181.118834ms)
+✔ e2e: scoped bulk json skips normalized sensitive key "medications\t" (172.816042ms)
+✔ e2e: scoped bulk json skips normalized sensitive key " costs.0" (168.070625ms)
+✔ e2e: scoped bulk csv skips normalized sensitive key " isActive" (187.877583ms)
+✔ e2e: scoped bulk csv skips normalized sensitive key "isActive " (152.010666ms)
+✔ e2e: scoped bulk csv skips normalized sensitive key "deathDate\u0007" (166.722708ms)
+✔ e2e: scoped bulk csv skips normalized sensitive key "medications\t" (162.390375ms)
+✔ e2e: scoped bulk csv skips normalized sensitive key " costs.0" (189.0945ms)
+✔ unit: polling has capped backoff, a deadline, and refuses redirects or failed responses (0.52225ms)
+✔ unit: MCP polling reports every final gate outcome, including expiry and save failure (0.170667ms)
+✔ unit: settled outcomes retain creator isolation then prune after retention (0.568667ms)
+{"ts":"2026-12-25T12:23:15.007Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:23:15.010Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:23:15.187Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:23:15.194Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"88fa6d51-a27f-4963-a9cc-c0b02d34e536"}
+{"ts":"2026-12-25T12:23:15.204Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:23:15.207Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"88fa6d51-a27f-4963-a9cc-c0b02d34e536"}
+{"ts":"2026-12-25T12:23:15.297Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"88fa6d51-a27f-4963-a9cc-c0b02d34e536"}
+✔ e2e: real scoped MCP prescription approve goes through OIDC staff queue (476.786417ms)
+{"ts":"2026-12-25T12:23:15.378Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:23:15.381Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:23:15.578Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:23:15.587Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"ec6e3f8f-d81c-4d22-96bc-561271623b02"}
+{"ts":"2026-12-25T12:23:15.592Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T12:23:15.596Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"ec6e3f8f-d81c-4d22-96bc-561271623b02"}
+{"ts":"2026-12-25T12:23:15.596Z","level":"alert","event":"approval_rejected","sessionId":"053b40c561c5b7a1d1c7ce57a352b2aa","ip":"127.0.0.1","actionId":"ec6e3f8f-d81c-4d22-96bc-561271623b02","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"}}
+{"ts":"2026-12-25T12:23:15.693Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"ec6e3f8f-d81c-4d22-96bc-561271623b02"}
+✔ e2e: real scoped MCP prescription reject goes through OIDC staff queue (390.37975ms)
+{"ts":"2026-12-25T12:23:15.839Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T12:23:15.856Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T12:23:16.103Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T12:23:16.115Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"2e8ce841-c4da-4c14-85c3-fb2c2642befd"}
+{"ts":"2026-12-25T12:23:16.117Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-25T12:23:16.121Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"2e8ce841-c4da-4c14-85c3-fb2c2642befd"}
+{"ts":"2026-12-25T12:23:16.125Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"http","recordId":"2e8ce841-c4da-4c14-85c3-fb2c2642befd"}
+{"ts":"2026-12-25T12:23:16.125Z","level":"alert","event":"approval_rejected","sessionId":"3209d07299aec7d9b2ac610b0b21e4cf","ip":"127.0.0.1","actionId":"2e8ce841-c4da-4c14-85c3-fb2c2642befd","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"}}
+{"ts":"2026-12-25T12:23:16.224Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"2e8ce841-c4da-4c14-85c3-fb2c2642befd"}
+✔ e2e: MCP prescription cannot be approved by non-prescribing staff (568.579417ms)
+✔ #127 unit: MCP startup identity comes from the authenticated API and failures are value-free (0.9595ms)
+2026-12-25T12:23:16.286Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 integration: existing me route reports token-backed integration identity only (17.0945ms)
+{"ts":"2026-12-25T12:23:16.565Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T12:23:16.568Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #127 e2e: scoped MCP refuses mismatched token identity before creating a workflow (699.424208ms)
+✔ discount MCP schema rejects negative charges and missing reasons and preserves valid reasons (251.070709ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 74526.481708

@@ -1,0 +1,18 @@
+✔ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (34.846583ms)
+✔ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (14.3385ms)
+✔ #131 integration (SQLite): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (9.040458ms)
+✔ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (9.4835ms)
+✔ #131 integration (SQLite): a malformed or corrupt snapshot is refused before the species guard and changes nothing (6.661917ms)
+✔ #131 integration (PostgreSQL): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (243.531167ms)
+✔ #131 integration (PostgreSQL): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (246.328417ms)
+✔ #131 integration (PostgreSQL): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (211.128042ms)
+✔ #131 integration (PostgreSQL): a conflicting write between the precheck and the transaction is refused inside it (224.139875ms)
+✔ #131 integration (PostgreSQL): a malformed or corrupt snapshot is refused before the species guard and changes nothing (167.422125ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1775.592875

@@ -36,6 +36,9 @@ const capabilitiesReady = fetch("/api/me", { headers: { "X-Requested-With": "vet
     signedIn = true;
     staffRole = me.role;
     capabilities = { auditRead: me.capabilities?.auditRead === true, auditExport: me.capabilities?.auditExport === true };
+    // #138: the roster page link is shown to clinic administrators only (the API enforces the same rule).
+    const rosterLink = document.getElementById("rosterLink");
+    if (rosterLink) rosterLink.hidden = me.role !== "admin";
   }).catch(() => {}); // Fail closed when identity cannot be established.
 
 const rxReady = capabilitiesReady.then(async () => {

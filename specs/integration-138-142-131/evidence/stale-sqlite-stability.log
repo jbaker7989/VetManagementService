@@ -1,0 +1,570 @@
+RUN 1
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (2.94025ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (84.454833ms)
+✔ integration (SQLite): approving with no edit in between saves as before (31.553958ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (17.990833ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (30.548792ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (32.547875ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (36.755375ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (31.418791ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (32.231209ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.218459ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1480.277
+RUN 2
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (5.833583ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (67.296416ms)
+✔ integration (SQLite): approving with no edit in between saves as before (32.378917ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (28.601375ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (43.362709ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (36.7975ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (45.547083ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (30.815334ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (30.879667ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.092792ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1651.446666
+RUN 3
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (3.490167ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (57.367583ms)
+✔ integration (SQLite): approving with no edit in between saves as before (34.908083ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (39.087375ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (59.154875ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (37.040084ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (49.591166ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (42.319417ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (33.284291ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.086542ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1258.23925
+RUN 4
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.74325ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (92.139917ms)
+✔ integration (SQLite): approving with no edit in between saves as before (46.626458ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (24.693291ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (32.986458ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (44.719667ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (42.86975ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (38.206916ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (34.0035ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.170166ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1328.666625
+RUN 5
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.823375ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (66.954708ms)
+✔ integration (SQLite): approving with no edit in between saves as before (34.172959ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (21.47825ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (42.591209ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (35.599833ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (54.217292ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (44.592875ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (36.1175ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.228541ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1333.146625
+RUN 6
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.782ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (51.243417ms)
+✔ integration (SQLite): approving with no edit in between saves as before (34.354333ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (38.744792ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (50.628042ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (87.28875ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (58.6455ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (29.196666ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (40.723208ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.1415ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1287.929
+RUN 7
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.811375ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (66.929125ms)
+✔ integration (SQLite): approving with no edit in between saves as before (33.818ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (32.341625ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (35.332959ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (69.06875ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (96.399958ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (53.51075ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (76.158042ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.143959ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1142.961333
+RUN 8
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (5.728584ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (44.077209ms)
+✔ integration (SQLite): approving with no edit in between saves as before (29.203ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (25.963625ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (36.899375ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (62.567833ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (40.693958ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (34.327833ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (31.455959ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.085709ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1325.832041
+RUN 9
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (3.362833ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (92.152375ms)
+✔ integration (SQLite): approving with no edit in between saves as before (39.338958ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (27.561834ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (32.599083ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (34.399542ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (42.80925ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (31.798292ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (32.534541ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.1785ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1284.444083
+RUN 10
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.89375ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (54.154625ms)
+✔ integration (SQLite): approving with no edit in between saves as before (29.746125ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (18.653042ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (29.570875ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (32.038125ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (40.358959ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (30.644209ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (38.196333ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.092375ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1085.454583
+RUN 11
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.73075ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (77.148084ms)
+✔ integration (SQLite): approving with no edit in between saves as before (32.129583ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (19.71975ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (28.679708ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (34.513292ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (41.569791ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (40.650584ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (36.206167ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.19825ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 943.368833
+RUN 12
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (4.73125ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (55.193667ms)
+✔ integration (SQLite): approving with no edit in between saves as before (30.019ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (20.765209ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (30.114791ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (31.570625ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (33.495125ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (30.25725ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (54.286292ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.143ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 953.763417
+RUN 13
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (2.2095ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (36.886083ms)
+✔ integration (SQLite): approving with no edit in between saves as before (30.965333ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (25.75775ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (33.293208ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (32.72325ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (31.523916ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (27.365333ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (27.354666ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.077834ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 716.07025
+RUN 14
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.67ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (39.002083ms)
+✔ integration (SQLite): approving with no edit in between saves as before (24.864292ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.584667ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.595167ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (27.664625ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (29.59475ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (26.617583ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (26.566834ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.089291ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 647.606667
+RUN 15
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.717208ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (40.053042ms)
+✔ integration (SQLite): approving with no edit in between saves as before (24.708583ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.367625ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (25.211833ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (27.343417ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (28.59675ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (24.630125ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (27.334125ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.081375ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 632.712166
+RUN 16
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.901792ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (47.825667ms)
+✔ integration (SQLite): approving with no edit in between saves as before (26.071ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (15.323958ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.971834ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.497084ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (28.009333ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (23.428292ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (26.241792ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.075542ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 650.614333
+RUN 17
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.77975ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (39.284041ms)
+✔ integration (SQLite): approving with no edit in between saves as before (28.109333ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (17.036125ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (23.879375ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.270166ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (27.777125ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (26.140084ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (28.528167ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.084167ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 631.650292
+RUN 18
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.663625ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (44.229ms)
+✔ integration (SQLite): approving with no edit in between saves as before (27.036292ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.912708ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (23.642542ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (27.072875ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (40.756708ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (28.988042ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (29.250916ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.087666ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 698.152458
+RUN 19
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.647875ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (46.367708ms)
+✔ integration (SQLite): approving with no edit in between saves as before (24.77925ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (16.687333ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (25.000583ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (30.605834ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (28.3025ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (26.350209ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (23.99125ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.081ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 650.408666
+RUN 20
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (2.222708ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (47.111167ms)
+✔ integration (SQLite): approving with no edit in between saves as before (23.168333ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (13.863084ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (23.473375ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.369833ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (27.12325ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (25.47225ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (27.256875ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.087834ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 637.724542
+RUN 21
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.591083ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (40.0655ms)
+✔ integration (SQLite): approving with no edit in between saves as before (24.069834ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (13.733083ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.54825ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (25.778ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (33.176666ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (23.861042ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (27.358625ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.0825ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 633.50975
+RUN 22
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.66875ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (43.996167ms)
+✔ integration (SQLite): approving with no edit in between saves as before (25.509666ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.235375ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (26.165167ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.267584ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (29.79275ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (23.554791ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (25.888209ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.091875ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 631.413375
+RUN 23
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.841625ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (43.875416ms)
+✔ integration (SQLite): approving with no edit in between saves as before (22.709959ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.80025ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (25.794625ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (25.13725ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (27.854459ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (25.613417ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (26.264709ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.082041ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 629.687
+RUN 24
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.703417ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (44.109833ms)
+✔ integration (SQLite): approving with no edit in between saves as before (22.964125ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.056084ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (25.53475ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.899542ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (29.519459ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (25.353375ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (27.392292ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.074167ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 639.936167
+RUN 25
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.762958ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (42.114167ms)
+✔ integration (SQLite): approving with no edit in between saves as before (24.323292ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (13.764375ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.725166ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.74025ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (30.404459ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (25.535208ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (31.428708ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.0845ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 652.570875
+RUN 26
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.749792ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (41.025ms)
+✔ integration (SQLite): approving with no edit in between saves as before (25.856834ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.285834ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.29275ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (27.537083ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (27.975541ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (29.257791ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (27.721791ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.082708ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 665.404542
+RUN 27
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.694333ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (42.907209ms)
+✔ integration (SQLite): approving with no edit in between saves as before (26.677791ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (16.513042ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.211166ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (29.888958ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (28.466541ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (23.333125ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (26.3945ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.077916ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 644.782083
+RUN 28
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.714042ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (40.37425ms)
+✔ integration (SQLite): approving with no edit in between saves as before (24.99425ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.665542ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.832167ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.661959ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (29.765958ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (26.191625ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (26.9955ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.075458ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 629.342458
+RUN 29
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.719125ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (39.318292ms)
+✔ integration (SQLite): approving with no edit in between saves as before (24.287875ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (14.587292ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (24.711375ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (26.89775ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (27.422708ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (23.831792ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (25.916333ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.081292ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 672.677709
+RUN 30
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.654625ms)
+✔ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (47.358125ms)
+✔ integration (SQLite): approving with no edit in between saves as before (25.880333ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (12.636209ms)
+✔ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (22.873166ms)
+✔ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (25.879708ms)
+✔ integration (SQLite): an append-only medication proposal still saves after an unrelated newer edit, keeping it (27.686792ms)
+✔ integration (SQLite): a mixed proposal (medications plus costs) still conflicts (25.502959ms)
+✔ integration (SQLite): an append-only proposal is still refused when the visit moved to a food animal after the proposal (26.78375ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.078166ms) # SKIP
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 662.0355

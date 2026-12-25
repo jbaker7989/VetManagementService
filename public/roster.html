@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Willow Creek Veterinary — Veterinarian roster</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">🐾</span>
+          <div class="brand-text">
+            <span class="brand-name">Veterinarian roster</span>
+            <span class="brand-sub">Clinic administrators: add, edit, deactivate or reactivate veterinarians. Every change is audited.</span>
+          </div>
+        </div>
+        <div class="topbar-meta"><a href="/">Back to the front desk</a></div>
+      </header>
+      <main class="layout">
+        <section class="panel">
+          <p id="roster-status" role="status" aria-live="polite"></p>
+          <table id="roster-table">
+            <thead>
+              <tr><th>Name</th><th>Specialty</th><th>Staff ID</th><th>DEA (masked)</th><th>DEA expires</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+        <section class="panel">
+          <h2 id="roster-form-title">Add a veterinarian</h2>
+          <form id="roster-form" autocomplete="off">
+            <input type="hidden" id="vet-id" />
+            <input type="hidden" id="vet-revision" />
+            <label>Name <input id="vet-name" name="name" required maxlength="200" /></label>
+            <label>Specialty <input id="vet-specialty" name="specialty" maxlength="200" /></label>
+            <label>Staff ID <input id="vet-staff-id" name="staffId" maxlength="64" /></label>
+            <label>DEA registration <input id="vet-dea" name="deaRegistration" maxlength="9" placeholder="Leave blank to keep the current one" /></label>
+            <label>DEA expiry <input id="vet-dea-expires" name="deaExpiresAt" type="date" /></label>
+            <button type="submit" id="roster-save">Save</button>
+            <button type="reset" id="roster-cancel">Clear</button>
+          </form>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/roster.js"></script>
+  </body>
+</html>

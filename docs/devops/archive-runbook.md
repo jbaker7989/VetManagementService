@@ -48,6 +48,11 @@ until the approval record in the proposal is complete. Issue #18 stays open.
 Only the runtime host gets the writer identity and the private signing key. Verifier/restore, hold and disposition
 identities belong to different people/hosts. Prefer short-lived credentials (session token) in production.
 
+On PostgreSQL (`VET_STORAGE=postgres`) the archiver also needs the app's `DATABASE_URL` (audit lane, checkpoint, lock and
+alert outbox) and `VET_ARCHIVE_READER_DATABASE_URL`, the read-only `vetscribe_archive_reader` role that reads the
+five-year retained tables (#142). Setup, verification and refusal codes:
+[production-runbook.md](production-runbook.md#archive-reader-role-on-postgresql-142).
+
 ## Required identity permissions (portable contract)
 
 | Identity | Allowed | Must be denied (tested against the real fixture) |

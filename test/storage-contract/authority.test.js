@@ -10,6 +10,12 @@ const controlled = (n, prev_hash = 'genesis') => ({ entry_id: `cs${n}`, visit_id
 const conversation = (seq, outcome = 'pending') => ({ conversationId: 'c1', runId: 'run', fromAgent: 'a', toAgent: 'b', patientId: 'p1', visitId: 'v1', initiator: { type: 'system', id: 'test' }, outcome, startedAt: stamp, lastSeq: seq });
 const snapshotRow = (id, createdAt = stamp, trigger = 'scheduled') => ({ id, createdAt, trigger, patients: 1, visits: 2, clinicId: 'north', sha256: 'a'.repeat(64), body: Buffer.from([0x1f, 0x8b, 0, 255, id.length]) });
 const alertRow = (alert = 'archive_backlog') => ({ alert, severity: 'warning', clinicId: 'north', at: stamp, details: { pendingEvents: 3 }, delivery: 'pending' });
+// #138 roster and versioned catalog rows.
+const vetRow = (revision = 1, extra = {}) => ({ id: 'vet-1', clinicId: 'north', name: 'Dr. Synthetic', specialty: null, staffId: null, deaRegistration: null, deaExpiresAt: null, active: true, revision, createdAt: stamp, updatedAt: stamp, ...extra });
+const catalogRow = (catalogVersion = '2027-01') => ({ catalogVersion, manifestHash: 'b'.repeat(64), manifest: { catalogVersion }, artifacts: { 'a.json': { sha256: 'c'.repeat(64), bytes: 1 } },
+  diff: null, contentMeta: { schemaVersion: 1 }, loadedAt: stamp,
+  drugs: [{ cfr: '21 CFR 520.1', name: 'Synthetic' }], controlledNames: [{ name: 'synthozine', schedule: 'III', citation: '21 CFR 1308.13(c)(1)', kind: 'generic' }],
+  extraLabel: ['gabapentin'], exclusions: ['glucose'] });
 const flag = { id: 'f1', catalogVersion: 'v1', patientId: 'p1', visitId: 'v1', medicationIndex: 0, cfr: '1', change: 'changed', confidence: 'high', prescribedBy: 'Test Vet', createdAt: stamp };
 
 // Add an adapter by invoking this once with its factory; assertions never depend on SQLite.
@@ -56,6 +62,11 @@ export function authorityContract(name, factory) {
         updateState: ['chat_sessions', 's', {}], takeState: ['chat_sessions', 's'], listState: ['chat_sessions'], countState: ['chat_sessions'],
         deleteState: ['chat_sessions', 's'], takeExpiredState: ['pending_approvals', { now: 1 }], sweepState: [{ now: 1 }],
         hitRateWindow: [{ key: 'k', windowMs: 10, now: 1 }],
+        // #138 roster and versioned catalog
+        listVeterinarians: [], getVeterinarian: ['vet-1'], insertVeterinarian: [vetRow()], updateVeterinarian: [vetRow(2), { expectedRevision: 1 }],
+        getCatalogVersion: ['2027-01'], listCatalogVersions: [], insertCatalogVersion: [catalogRow()], getCatalogContent: ['2027-01'],
+        getActiveCatalog: [], setActiveCatalog: [{ catalogVersion: '2027-01', activatedAt: stamp, activatedBy: 'system:catalog', previousVersion: null, eventId: 'e1' }],
+        listCatalogActivations: [],
       };
       assert.deepEqual([...AUTHORITY_TX_METHODS].sort(), Object.keys(calls).sort(), 'declared port inventory must be covered');
       assert.deepEqual(Object.keys(tx).sort(), Object.keys(calls).sort(), 'add contract coverage for each new port operation');
@@ -65,6 +76,39 @@ export function authorityContract(name, factory) {
         await result;
       }
     });
+  });
+
+  contract('#138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them', async ({ authority, make }) => {
+    await authority.write(async tx => { await tx.insertVeterinarian(vetRow()); await tx.insertVeterinarian(vetRow(1, { id: 'vet-2', staffId: 's2', active: false })); });
+    await assert.rejects(authority.write(async tx => { await tx.insertVeterinarian(vetRow(1, { id: 'vet-3', staffId: 's2' })); }), 'staffId is unique');
+    assert.equal(await authority.write(async tx => await tx.updateVeterinarian(vetRow(2, { name: 'Dr. Edited' }), { expectedRevision: 1 })), true);
+    assert.equal(await authority.write(async tx => await tx.updateVeterinarian(vetRow(3, { name: 'Dr. Stale' }), { expectedRevision: 1 })), false, 'stale revision');
+    const listed = await authority.read(async tx => await tx.listVeterinarians());
+    assert.deepEqual(listed.map(vet => [vet.id, vet.name, vet.active, vet.revision]), [['vet-1', 'Dr. Edited', true, 2], ['vet-2', 'Dr. Synthetic', false, 1]]);
+    assert.equal(await authority.read(async tx => await tx.getVeterinarian('absent')), null);
+    await authority.close();
+    const reopened = make();
+    try { assert.equal((await reopened.read(async tx => await tx.getVeterinarian('vet-1'))).name, 'Dr. Edited'); }
+    finally { await reopened.close(); }
+  });
+
+  contract('#138 catalog versions: children load with the version, the active pointer moves, activations append', async ({ authority }) => {
+    await authority.write(async tx => { await tx.insertCatalogVersion(catalogRow('2027-01')); await tx.insertCatalogVersion(catalogRow('2027-02')); });
+    await assert.rejects(authority.write(async tx => { await tx.insertCatalogVersion(catalogRow('2027-01')); }), 'a version loads once');
+    const meta = await authority.read(async tx => await tx.getCatalogVersion('2027-01'));
+    assert.deepEqual([meta.catalogVersion, meta.manifestHash, meta.drugCount, meta.manifest.catalogVersion], ['2027-01', 'b'.repeat(64), 1, '2027-01']);
+    assert.deepEqual(await authority.read(async tx => await tx.getCatalogContent('2027-01')), {
+      drugs: [{ cfr: '21 CFR 520.1', name: 'Synthetic' }], controlledNames: [{ name: 'synthozine', schedule: 'III', citation: '21 CFR 1308.13(c)(1)', kind: 'generic' }],
+      extraLabel: ['gabapentin'], exclusions: ['glucose'] });
+    assert.equal(await authority.read(async tx => await tx.getCatalogContent('2099-01')), null);
+    assert.equal(await authority.read(async tx => await tx.getActiveCatalog()), null);
+    const first = await authority.write(async tx => await tx.setActiveCatalog({ catalogVersion: '2027-01', activatedAt: stamp, activatedBy: 'system:catalog', previousVersion: null, eventId: 'e1' }));
+    const second = await authority.write(async tx => await tx.setActiveCatalog({ catalogVersion: '2027-02', activatedAt: stamp, activatedBy: 'system:catalog', previousVersion: '2027-01', eventId: 'e2' }));
+    assert.equal(second, first + 1);
+    await assert.rejects(authority.write(async tx => { await tx.setActiveCatalog({ catalogVersion: '2099-01', activatedAt: stamp, activatedBy: 'x', previousVersion: null, eventId: 'e3' }); }), 'unknown version');
+    assert.equal((await authority.read(async tx => await tx.getActiveCatalog())).catalogVersion, '2027-02');
+    assert.deepEqual((await authority.read(async tx => await tx.listCatalogActivations())).map(row => [row.catalogVersion, row.previousVersion]), [['2027-01', null], ['2027-02', '2027-01']]);
+    assert.deepEqual((await authority.read(async tx => await tx.listCatalogVersions())).map(row => row.catalogVersion), ['2027-01', '2027-02']);
   });
 
   contract('the agent conversation index upserts by conversation, filters and pages newest first', async ({ authority }) => {

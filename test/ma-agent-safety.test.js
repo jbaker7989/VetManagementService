@@ -106,7 +106,7 @@ test("MA-24 unit: summaries read both the new and the already stored request env
 test("MA-25 unit: the behaviour digest covers the prompt, catalog and validator and changes with any of them", async () => {
   const { rxBehaviorFiles, rxBehaviorDigest } = await import("../lib/rx/behavior.js");
   const files = rxBehaviorFiles();
-  for (const expected of ["agents/rx-recommendation/brain.md", "rx/fda-approved-drugs.json", "rx/recommendation.js", "lib/rxAgent.js"]) {
+  for (const expected of ["agents/rx-recommendation/brain.md", "rx/catalog-manifest.json", "rx/recommendation.js", "lib/rxAgent.js"]) {
     assert.ok(files.some((file) => file.split("\\").join("/").endsWith(expected)), expected);
   }
   const base = await rxBehaviorDigest();
@@ -318,4 +318,22 @@ test("MA-31 unit: the clinical views drop identity and billing and keep the clin
   assert.deepEqual(clinicalVisit({ id: "v", diagnosis: "d", assignedVeterinarian: "Dr", totalCost: 1, treatmentLog: [{ performedBy: "a", note: "n" }], medications: [{ name: "m", ownerName: "S" }] }),
     { id: "v", diagnosis: "d", treatmentLog: [{ note: "n" }], medications: [{ name: "m" }] });
   assert.equal(clinicalPatient(null), null);
+});
+
+test("MA-25 integration: the same catalog release counts as one behaviour on disk and in the database; another release does not", async () => {
+  const { createHash } = await import("node:crypto");
+  const { installActiveCatalog, resetActiveCatalog } = await import("../lib/rx/activeCatalog.js");
+  const { currentRxBehavior } = await import("../lib/rx/behavior.js");
+  const read = async (name) => readFile(new URL(`../agent-home/rx/${name}`, import.meta.url));
+  const manifestBytes = await read("catalog-manifest.json");
+  const manifest = JSON.parse(manifestBytes);
+  const bundle = { catalogVersion: manifest.catalogVersion, manifest, manifestHash: createHash("sha256").update(manifestBytes).digest("hex"),
+    catalog: JSON.parse(await read("fda-approved-drugs.json")), controlledNames: JSON.parse(await read("dea-controlled-names.json")), extraLabel: [], exclusions: [] };
+  const disk = await currentRxBehavior();
+  try {
+    installActiveCatalog(bundle);
+    assert.equal(await currentRxBehavior(), disk);
+    installActiveCatalog({ ...bundle, manifestHash: "0".repeat(64) });
+    assert.notEqual(await currentRxBehavior(), disk);
+  } finally { resetActiveCatalog(); }
 });
