@@ -128,3 +128,25 @@ validation attributes and API payloads are unchanged.
     title, the POST payload, and that text typed afterwards is kept after 500 ms.
   - `QA_CHROME=… npm run test:browser`: 41/41.
   - `node --test test/roster-ui.test.js test/roster-catalog-e2e.test.js test/roster-domain-unit.test.js`: 11/11.
+
+## Follow-up: roster page loads every page (UI bug found in Codex integration QA)
+
+**Defect:** `GET /api/admin/veterinarians` is paged by `sendPage` (100 rows, `X-Next-Offset`), but `public/roster.js`
+read only the first page. A roster of 105 rendered 100 rows, and vet-104 could not be opened.
+
+**Fix:** the page now loads the list with the shared `collectPages` helper and requests every advertised page. If the
+pages cannot all be loaded, the table and the editable rows are cleared and the page shows "The roster could not be
+loaded completely; reload to try again." That covers a failing page, a non-array page, an offset that is invalid or
+does not advance, and fewer rows than `X-Total-Count`. A refused first page (for example 403 for a non-admin) shows the
+server's message and requests nothing more. Server order, edit, deactivate and reactivate are unchanged.
+Authorization stays server-side.
+
+**Evidence:**
+
+- RED (`evidence/roster-paging-red.log`): against the pre-fix code, the 105-row test and the four broken-pagination
+  tests fail. 100 rows render in each case.
+- GREEN (`evidence/roster-paging-green.log`):
+  - `test/browser/roster.browser.test.js`: 8/8.
+  - `QA_CHROME=… npm run test:browser`: 47/47.
+  - Roster, catalog and route-inventory suites on SQLite: 26 pass, 3 PostgreSQL legs skipped.
+  - With `VET_PG_TEST_URL` (PostgreSQL 16): roster-catalog integration, roster-catalog e2e and the storage contract, 42/42.
