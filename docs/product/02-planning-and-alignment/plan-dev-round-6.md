@@ -179,4 +179,36 @@ Implement the issue exactly (`gh issue view 134`).
 - **#82's limiter key change** could let a stolen staff session evade the IP limit. That's acceptable, because sessions are already bound and audited, and the IP key still applies to anonymous traffic.
 
 ## Results
-*(filled in after integration)*
+All five stories were built in parallel by Codex workers, test-first, each with an SDD folder under `specs/`. Claude validated each branch by running the suites and reviewing the code, then sent confirmed bugs back to the same worker. The stories were merged onto `r6/integration` in the order #82, #35, #54, #134, #72. #72 merged last because it was waiting on its review fix; it does not touch storage, so the order was safe.
+
+| Check (merged branch) | Result |
+|---|---|
+| `npm test` (includes the new storage contract suite) | 1015/1015, plus 1 to-do (#131) |
+| Clinical eval replay | 36/36 (capture 100%, safety 100%) |
+| Rx eval replay | 24/24, every metric 1.0 |
+| Browser suite (serial) | 33/33 |
+| `npm run test:archive` | 16/16 |
+| `npm run test:docker` | 19/19 |
+| `actionlint` and audit gate | clean, pass |
+
+**Review findings fixed before merge**
+- **#72 (Medium, safety).** The catalog's livestock vocabulary mapped dog breeds to the wrong animal: "Pit bull" and "Bull Terrier" became cattle, and "Kids" became goat. Weak sex, age and production terms now count only when they are the entire value, so a breed name alone is refused and "Bull Terrier dog" is a dog.
+- **#82 (Medium, security).** `TRUST_PROXY` accepted `/0` subnets (trust everyone), which re-enabled `X-Forwarded-For` spoofing. These are now refused at startup.
+- **#82 (Low).** A blank `TRUST_PROXY` stopped startup. It now means no trust.
+
+**Approved deviations**
+- **#72.** The species refusal has its own 422 mapping, with the issue's message. The `unsupported-hedgehog` Rx eval now exercises the real pre-model refusal; recordings and thresholds are unchanged.
+- **#134.** `lib/workflowAudit.js` and `lib/deliveryOutbox.js` now await lease operations, with no logic changes.
+- **#35.** Browser runs inside the worker hit Chrome contention from five parallel workers. Claude reran the suite serially, and it is green.
+
+**Integration changes by Claude**
+- #54's five transaction operations were converted to the async port:
+  - `agentConversationContext` awaits its lookups.
+  - The rebuild and the startup hook await every operation.
+- They are registered in `AUTHORITY_TX_METHODS`, with promise and behaviour tests added to the contract suite.
+
+**Decisions recorded (#35)**
+- No credit balances; refunds need a later story.
+- No per-role discount limit yet.
+- The office charge is based on the gross vet fee.
+
