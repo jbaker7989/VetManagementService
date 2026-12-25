@@ -289,13 +289,14 @@ All routes validate the Host header. API calls require same-origin browser check
 | `RX_WEIGHT_MAX_AGE_DAYS` | `30` | How recent a pet's recorded weight must be for a dose calculation (inclusive, in days); an invalid value stops startup |
 | `VET_CLINIC_LOCATION` | — | Clinic location written on every prescription record (FDA record keeping). **Required to save any medication**; without it the change is refused |
 | `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` | — | Optional pin for both agents' model (set both or neither); unset, pi-coding-agent's default model applies |
-| `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |
-| `BACKUP_INTERVAL_MS` | `3600000` (1 hr) | Scheduled snapshot interval |
-| `BACKUP_RETENTION_DAYS` | `30` | Days scheduled snapshots are kept; positive integer, an invalid value stops startup |
-| `BACKUP_MAX_SAFETY_SNAPSHOTS` | `20` | Newest safety snapshots kept (taken before a restore or revert, and on shutdown); positive integer, an invalid value stops startup |
-| `BACKUP_MAX_SNAPSHOTS` | `1000` | Overall hard cap on snapshot files. Prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period; positive integer, an invalid value stops startup |
-| `BACKUP_MAX_CHANGES` | `5000` | Maximum entries in change log before rotation |
-| `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Grace period for in-flight requests after SIGTERM/SIGINT before forcing exit |
+| `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled; integer from 1000 to 86400000, an invalid value stops startup |
+| `BACKUP_INTERVAL_MS` | `3600000` (1 hr) | Scheduled snapshot interval; integer from 100 to 2147483647, an invalid value stops startup |
+| `BACKUP_RETENTION_DAYS` | `30` | Days scheduled snapshots are kept; positive integer from 1 to 3650, an invalid value stops startup |
+| `BACKUP_MAX_SAFETY_SNAPSHOTS` | `20` | Newest safety snapshots kept (taken before a restore or revert, and on shutdown); positive integer from 1 to 10000, an invalid value stops startup |
+| `BACKUP_MAX_SNAPSHOTS` | `1000` | Overall hard cap on snapshot files. Prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period; positive integer from 1 to 100000, an invalid value stops startup |
+| `BACKUP_MAX_CHANGES` | `5000` | Maximum entries in change log before rotation; integer from 1 to 1000000, an invalid value stops startup |
+| `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Grace period for in-flight requests after SIGTERM/SIGINT before forcing exit; integer from 100 to 600000, an invalid value stops startup |
+| `VET_RECOVERY_INTERVAL_MS` | `60000` (1 min) | How often the server sweeps expired MCP runs and delivery claims; integer from 100 to 2147483647, an invalid value stops startup |
 | `VET_EVAL_API_KEY`, `VET_EVAL_MODEL`, `EVAL_MAX_CASES` | — | Live clinical evaluation only (CI secret / pinned model / case cap); see [`docs/devops/eval-suite.md`](docs/devops/eval-suite.md) |
 
 Env vars are read via `dotenv/config` on startup. See `.env.example` for all variables.
