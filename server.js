@@ -20,6 +20,7 @@ import { BudgetExceeded, createBudgetMeter } from "./lib/agents/budget.js";
 import { readFeeSchedule } from "./lib/agents/feeSchedule.js";
 import { isAgentSession } from "./lib/agents/jobRecords.js";
 import { startAgentWorker } from "./lib/agents/jobs.js";
+import { createStopTracker } from "./lib/agents/stopReason.js";
 import { createTurnLocks } from "./lib/turnLocks.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
@@ -295,12 +296,12 @@ export function createApp({
     const scrubber = createStreamScrubber();
     const sendText = (delta) => delta && send({ type: "text", delta });
     let toolCalls = 0;
-    let lastStop; // the final assistant message decides: the runtime may recover from an earlier provider error
+    const stop = createStopTracker();
     const meter = createBudgetMeter(agentRegistry.get("clinic").budget);
 
     const unsubscribe = session.subscribe((event) => {
       if (!meter.exceeded && meter.observe(event)) session.abort();
-      if (event.type === "message_end" && event.message?.role === "assistant") lastStop = event.message.stopReason;
+      stop.observe(event);
       if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
         sendText(scrubber.push(event.assistantMessageEvent.delta));
       } else if (event.type === "tool_execution_start") {
@@ -326,8 +327,7 @@ export function createApp({
       throw Object.assign(new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`), { code: "TOOL_LIMIT", expose: true });
     }
     if (meter.exceeded) throw Object.assign(new BudgetExceeded(meter.exceeded), { message: "Stopped: the agent reached its budget for one turn", expose: true });
-    // MA-28: the runtime resolves normally when the provider fails, so the stop reason is the only signal.
-    if (lastStop === "error") throw Object.assign(new Error("The assistant's model request failed. Nothing more was done; try again."), { code: "MODEL_FAILED", expose: true });
+    if (stop.failed) throw Object.assign(new Error("The assistant's model request failed. Nothing more was done; try again."), { code: "MODEL_FAILED", expose: true });
   }
 
   app.use((_req, res, next) => { res.locals.requestId = randomUUID(); next(); });

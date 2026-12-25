@@ -261,3 +261,61 @@ test("MA-17a integration: an Rx run over its tool budget is aborted, returns not
   const error = (await s.store.listAgentMessages({})).find((r) => r.kind === "error");
   assert.match(error.content, /budget/);
 });
+
+// --- the remaining constitution levels -------------------------------------------------------------------------
+test("MA-27 integration: allergies are saved through the approval gate and read back in the Ask Rx context", async (t) => {
+  const { clinicalContext, rxProposalSchema } = await import("../lib/rx/uiContracts.js");
+  const s = await temp(t);
+  const { fields } = rxProposalSchema.parse({ sessionId: "s", kind: "patient", fields: { allergies: "Penicillin: hives" } });
+  const gate = createApprovalGate({ store: s.store });
+  const done = gate.propose("s", "upsert_patient", { id: "p-1", ...fields }, "ui");
+  while (!(await gate.list("s")).length) await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal((await s.store.findPatient({ id: "p-1" })).allergies, undefined, "not before approval");
+  await gate.approve("s", (await gate.list("s"))[0].id, VET);
+  assert.equal((await done).approved, true);
+  assert.equal(clinicalContext(await s.store.findPatient({ id: "p-1" }), VISIT).allergies, "Penicillin: hives");
+});
+test("MA-28 unit: only the last assistant message decides whether the model failed", async () => {
+  const { createStopTracker } = await import("../lib/agents/stopReason.js");
+  const after = (...reasons) => { const stop = createStopTracker(); reasons.forEach((stopReason) => stop.observe({ type: "message_end", message: { role: "assistant", stopReason } })); return stop.failed; };
+  assert.equal(after(), false);
+  assert.equal(after("error"), true);
+  assert.equal(after("error", "stop"), false);
+  assert.equal(after("toolUse", "error"), true);
+});
+test("MA-29 integration: a chat turn does not block an upload in the same session, and a failed turn frees the session", async (t) => {
+  let fail = true;
+  const app = await startTestApp({ onPrompt: async ({ context }) => {
+    if (context === "chat" && !fail) assert.equal((await post(app, "/api/upload", { filename: "a.txt", content: "free text about a pet" })).status, 200);
+    if (fail) { fail = false; throw new Error("boom"); }
+  } });
+  t.after(() => app.close());
+  assert.match(await (await post(app, "/api/chat", { message: "one" })).text(), /"type":"error"/);
+  assert.match(await (await post(app, "/api/chat", { message: "two" })).text(), /"type":"done"/);
+});
+test("MA-30 unit: cancelling by source ignores proposals from every other source", async () => {
+  const gate = createApprovalGate({ store: { findPatient: async () => ({ id: "p-1" }), appendAuditEvent: async () => ({ eventId: "e" }) } });
+  for (const source of ["chat", "ui", "intake"]) gate.propose("s", "upsert_patient", { id: "p-1", breed: source }, source).catch(() => {});
+  while ((await gate.list("s")).length < 3) await new Promise((resolve) => setTimeout(resolve, 1));
+  assert.equal(await gate.cancelSession("s", { source: "intake" }), 1);
+  assert.equal(await gate.cancelSession("s", { source: "intake" }), 0);
+  assert.equal((await gate.list("s")).length, 2);
+  await gate.cancelAll();
+});
+test("MA-30 end-to-end: staff can still approve a chat proposal over HTTP after the upload context is cleaned up", async (t) => {
+  const app = await startTestApp({ patients: [DOG] });
+  t.after(() => app.close());
+  const done = app.approvals.propose(app.sessionId, "upsert_patient", { id: "p-1", breed: "Beagle" }, "chat");
+  while (!(await app.approvals.list(app.sessionId)).length) await new Promise((resolve) => setTimeout(resolve, 5));
+  const [{ id }] = await app.approvals.list(app.sessionId);
+  await app.approvals.cancelSession(app.sessionId, { source: "intake" });
+  assert.equal((await post(app, `/api/actions/${id}/approve`, {})).status, 200);
+  assert.equal((await done).approved, true);
+});
+test("MA-31 unit: the clinical views drop identity and billing and keep the clinical facts", async () => {
+  const { clinicalPatient, clinicalVisit } = await import("../lib/modelViews.js");
+  assert.deepEqual(clinicalPatient({ id: "p", species: "dog", allergies: "x", owner: { name: "S" } }), { id: "p", species: "dog", allergies: "x" });
+  assert.deepEqual(clinicalVisit({ id: "v", diagnosis: "d", assignedVeterinarian: "Dr", totalCost: 1, treatmentLog: [{ performedBy: "a", note: "n" }], medications: [{ name: "m", ownerName: "S" }] }),
+    { id: "v", diagnosis: "d", treatmentLog: [{ note: "n" }], medications: [{ name: "m" }] });
+  assert.equal(clinicalPatient(null), null);
+});
