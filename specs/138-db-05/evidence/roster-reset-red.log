@@ -1,0 +1,44 @@
+# #138 roster reset regression RED, 2026-12-25T12:25:12Z, HEAD 0c8346b, Google Chrome headless
+$ QA_CHROME=… node --test test/browser/roster.browser.test.js
+✖ #138 browser: Clear resets the roster form once and keeps text typed afterwards (1221.522958ms)
+✖ #138 browser: a successful save resets the form once and keeps text typed afterwards (374.441583ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1641.029958
+
+✖ failing tests:
+
+test at test/browser/roster.browser.test.js:58:1
+✖ #138 browser: Clear resets the roster form once and keeps text typed afterwards (1221.522958ms)
+  AssertionError [ERR_ASSERTION]: typing after Clear survives 500 ms
+  + actual - expected
+
+  + ''
+  - 'Dr. Typed After Clear'
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: 'Dr. Typed After Clear',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/browser/roster.browser.test.js:78:1
+✖ #138 browser: a successful save resets the form once and keeps text typed afterwards (374.441583ms)
+  AssertionError [ERR_ASSERTION]: typing after a save survives 500 ms
+
+  '' !== 'Dr. Next Vet'
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: 'Dr. Next Vet',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

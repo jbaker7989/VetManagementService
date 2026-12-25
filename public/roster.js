@@ -54,7 +54,10 @@ function wire() {
       table.innerHTML = rows.map(rosterRowHtml).join("");
     } catch (error) { say(error.message); }
   }
-  const reset = () => { form.reset(); input("vet-id").value = ""; input("vet-revision").value = ""; title.textContent = "Add a veterinarian"; };
+  // The native reset (Clear, or reset() after a save) empties the visible fields; its listener only leaves edit mode.
+  // It must never reset again: that re-queued resets forever and erased whatever the admin typed next.
+  const leaveEditMode = () => { input("vet-id").value = ""; input("vet-revision").value = ""; title.textContent = "Add a veterinarian"; };
+  const reset = () => form.reset();
   table.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action]");
     if (!button) return;
@@ -73,7 +76,7 @@ function wire() {
     } catch (error) { say(error.message); }
     await load();
   });
-  form.addEventListener("reset", () => setTimeout(reset));
+  form.addEventListener("reset", leaveEditMode);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const values = { name: input("vet-name").value, specialty: input("vet-specialty").value, staffId: input("vet-staff-id").value,
