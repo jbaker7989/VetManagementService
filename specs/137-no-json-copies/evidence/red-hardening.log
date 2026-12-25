@@ -1,0 +1,14 @@
+✔ #137 unit: export validates explicit JSON format and rejects unknown options (3.305583ms)
+✔ #137 integration: collection JSON is never created or repaired after writes or restart (18.632458ms)
+✔ #137 integration: legacy clinic marker migrates once by rename and mismatches fail readiness (10.828917ms)
+✔ #137 e2e: npm export reads authority without changing rows and audits counts (245.999583ms)
+✔ #137 integration: SQL cannot delete, rename or replace an existing clinic binding (5.374083ms)
+✔ #137 integration: export refuses to emit files when audit commit fails (9.512583ms)
+✖ #137 unit: export defaults to a git-ignored backups/exports folder and refuses the data directory as output (0.574125ms)
+✖ #137 integration: export refuses a data directory with no clinic database and creates nothing (7.703125ms)
+ℹ tests 8
+ℹ pass 6
+ℹ fail 2
+✖ failing tests:
+✖ #137 unit: export defaults to a git-ignored backups/exports folder and refuses the data directory as output (0.574125ms)
+✖ #137 integration: export refuses a data directory with no clinic database and creates nothing (7.703125ms)

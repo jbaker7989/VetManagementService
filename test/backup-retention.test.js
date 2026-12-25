@@ -234,7 +234,7 @@ test("#80 end-to-end: after 105 edits the recovery CLI still lists the morning's
 
   const restored = await run([path.join(ROOT, "scripts/restore.js"), "--data-dir", dataDir, "restore", morning]);
   assert.equal(restored.status, 0, restored.stderr);
-  assert.equal(JSON.parse(await readFile(temp.patientsPath, "utf8"))[0].notes, undefined, "restored to the morning state");
+  assert.equal((await temp.store.listPatients())[0].notes, undefined, "restored to the morning state");
   const after = await run([path.join(ROOT, "scripts/restore.js"), "--data-dir", dataDir, "list-snapshots"]);
   assert.match(after.stdout.trim().split("\n").at(-1), /  before-restore  1 patients, 0 visits$/);
 });

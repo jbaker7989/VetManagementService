@@ -145,5 +145,5 @@ test("#80 re-test 2 end-to-end: the recovery CLI lists and restores past a corru
   assert.equal(listed.stdout.trim().split("\n").length, 1, listed.stdout);
   const restored = await run(["restore", morning]);
   assert.equal(restored.status, 0, restored.stderr);
-  assert.equal(JSON.parse(await fs.readFile(temp.patientsPath, "utf8"))[0].notes, undefined);
+  assert.equal((await temp.store.listPatients())[0].notes, undefined);
 });

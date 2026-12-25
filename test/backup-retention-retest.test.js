@@ -113,5 +113,5 @@ test("#80 re-test end-to-end: the recovery CLI can still list and restore with a
   assert.match(listed.stdout, new RegExp(`^${morning}  `, "m"));
   const restored = await run(["restore", morning]);
   assert.equal(restored.status, 0, `restore must not fail because of an unrelated file: ${restored.stderr}`);
-  assert.equal(JSON.parse(await fs.readFile(temp.patientsPath, "utf8"))[0].notes, undefined);
+  assert.equal((await temp.store.listPatients())[0].notes, undefined);
 });

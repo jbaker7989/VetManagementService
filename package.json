@@ -15,6 +15,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "restore": "node scripts/restore.js",
+    "export": "node scripts/export.js",
     "test:browser": "node --test test/browser/*.browser.test.js",
     "docker:build": "docker build -t vet-agent-build .",
     "docker:up": "docker compose up --build",

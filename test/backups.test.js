@@ -118,15 +118,15 @@ test("JSON writes leave no temporary file on success and preserve existing data 
   );
 });
 
-test("parallel writes and snapshots leave valid JSON and preserve every patient", async (t) => {
+test("parallel writes and snapshots preserve every authority patient", async (t) => {
   const temp = await createTempStore();
   t.after(() => temp.close());
   await Promise.all(Array.from({ length: 24 }, async (_, i) => {
     await temp.store.upsertPatient({ name: `Pet ${i}`, species: "cat" }, { source: "test", sessionId: `s${i}` });
     await temp.store.snapshot();
   }));
-  const patients = JSON.parse(await readFile(temp.patientsPath, "utf8"));
-  const visits = JSON.parse(await readFile(temp.visitsPath, "utf8"));
+  const patients = (await temp.store.listPatients());
+  const visits = (await temp.store.listVisits());
   assert.equal(patients.length, 24);
   assert.equal(new Set(patients.map(({ name }) => name)).size, 24);
   assert.deepEqual(visits, []);
@@ -153,7 +153,7 @@ test("restore, revert, refusal, forced revert, and command errors work through t
   const changeId = (await backups.listChanges())[0].id;
   const restore = await runCli(path.dirname(temp.patientsPath), "restore", snapshotId);
   assert.equal(restore.status, 0, restore.stderr || "restore command failed");
-  assert.equal(JSON.parse(await readFile(temp.patientsPath, "utf8"))[0].name, "Before");
+  assert.equal((await temp.store.listPatients())[0].name, "Before");
   assert.match(restore.stdout, /previous state saved as snapshot/);
   const safetyNames = (await readdir(backupDir)).filter((name) => name.startsWith("snapshot-"));
   const safetySnapshots = await Promise.all(safetyNames.map(async (name) =>
@@ -169,7 +169,7 @@ test("restore, revert, refusal, forced revert, and command errors work through t
   assert.equal(refusal.status, 1);
   assert.match(refusal.stderr, /has changed since change/);
   assert.equal((await runCli(path.dirname(temp.patientsPath), "revert", changeId, "--force")).status, 0);
-  assert.equal(JSON.parse(await readFile(temp.patientsPath, "utf8"))[0].name, "Before");
+  assert.equal((await temp.store.listPatients())[0].name, "Before");
   assert.equal((await runCli(path.dirname(temp.patientsPath), "restore", "unknown")).status, 1);
   assert.equal((await runCli(path.dirname(temp.patientsPath), "nonsense")).status, 2);
 
@@ -189,7 +189,7 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
     visits: [{ id: "v-0001", patientId: "p-0001", medications: [] }],
   });
   t.after(() => temp.close());
-  const priorContent = JSON.parse(await readFile(temp.patientsPath, "utf8"));
+  const priorContent = (await temp.store.listPatients());
   await temp.store.snapshot(); // the hourly scheduled snapshot before the incident
   await temp.store.upsertPatient(
     { id: "p-0001", isActive: false, notes: "false clinical alert" },
@@ -202,7 +202,7 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
     },
     { source: "chat", sessionId: "incident" },
   );
-  assert.equal(JSON.parse(await readFile(temp.patientsPath, "utf8"))[0].isActive, false);
+  assert.equal((await temp.store.listPatients())[0].isActive, false);
 
   const backupDir = path.join(path.dirname(temp.patientsPath), "backups");
   const snapshotNames = (await readdir(backupDir)).filter((name) => name.startsWith("snapshot-"));
@@ -223,9 +223,9 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   const recovered = await runCli(path.dirname(temp.patientsPath), "restore", snapshot, "--force-prescription", "--reason", "Removing a prescription injected during the incident");
   assert.equal(recovered.status, 0, recovered.stderr || "restore command failed");
   assert.ok((await temp.store.listAuditEvents({ limit: 1000 })).some((event) => event.action === "prescription.force_removed"));
-  assert.deepEqual(JSON.parse(await readFile(temp.patientsPath, "utf8")), priorContent);
+  assert.deepEqual((await temp.store.listPatients()), priorContent);
   assert.deepEqual(
-    JSON.parse(await readFile(temp.visitsPath, "utf8")),
+    (await temp.store.listVisits()),
     [{ id: "v-0001", patientId: "p-0001", medications: [] }],
   );
 });
@@ -242,7 +242,7 @@ test("CLI restore rejects snapshot identifiers that escape the backups directory
   const result = await runCli(path.dirname(temp.patientsPath), "restore", "../../../../escape");
   assert.equal(result.status, 1);
   assert.deepEqual(
-    JSON.parse(await readFile(temp.patientsPath, "utf8")),
+    (await temp.store.listPatients()),
     [{ id: "p-0001", name: "Original", species: "cat" }],
   );
 });

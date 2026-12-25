@@ -130,7 +130,7 @@ If the image was pruned, log in with `docker login ghcr.io` (a PAT with `read:pa
 
 ## Backup and restore of `agent-home/memory`
 
-Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are compatibility projections, and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
+Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are legacy inputs; current copies require `npm run export -- --format json --out <dir>` (audited as `data.exported` with counts), and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
 
 The app snapshots the data hourly if anything changed (`BACKUP_INTERVAL_MS`), before every restore or revert, and on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
 
@@ -353,7 +353,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 | Compose: `env file .../.env not found` | `.env` not created on the VM |
 | Smoke test gets 403 | `APP_URL` origin missing from `ALLOWED_ORIGINS` in the VM's `.env` |
 | Prescription smoke test fails | The step log prints one JSON line plus a `FAIL <check>` line per failed check. `clinic location configured`: set `VET_CLINIC_LOCATION` on the GitHub environment. `veterinarian roster readable`: fix `agent-home/veterinarians.json`. `store ready` or `smoke write`: `docker compose ... logs app` and `npm run restore -- verify` |
-| Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; malformed records fail `/health` and `/readyz`. After cutover, repair rows in the SQLite `records` table; `patients.json` and `visits.json` are compatibility copies only. Before cutover, repair the legacy JSON source |
+| Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; malformed records fail `/health` and `/readyz`. After cutover, repair rows in the SQLite `records` table; `patients.json` and `visits.json` are legacy import inputs only; export current records with `npm run export -- --format json --out <dir>`. Before cutover, repair the legacy JSON source |
 | Container restarts at start | Startup check failed (public bind needs `ALLOW_PUBLIC_BIND`, set by the compose file) or invalid `.env`; read the logs |
 | Chat replies fail with auth errors | `OPENROUTER_API_KEY` missing or revoked in `.env` |
 | Rollback step says nothing to roll back | First deploy, or `.previous-tag` was deleted; deploy a known-good tag |

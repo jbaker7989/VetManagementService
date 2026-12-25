@@ -33,7 +33,7 @@ const assign = (app, id, body, headers = {}) =>
     headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent", ...headers },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
-const visitsOf = async (app) => JSON.parse(await readFile(app.visitsPath, "utf8"));
+const visitsOf = async (app) => app.store.listVisits();
 
 test("AC3: assigning updates the open visit and stores the roster NAME, not the id", async (t) => {
   const app = await setup(t, { visits: [visit()] });

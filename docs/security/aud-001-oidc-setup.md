@@ -1,6 +1,6 @@
 # AUD-001 staff identity and clinic storage setup
 
-Clinic-scoped web instances require OIDC and a single clinic identity. Each web or MCP instance must have its own persistent data directory. The directory is bound on first use by an atomic `.clinic-id` marker; reusing it for another clinic makes the instance unready and blocks API work. Back up and restore the marker together with its data volume.
+Clinic-scoped web instances require OIDC and a single clinic identity. Each web or MCP instance must have its own persistent data directory. The directory is bound on first use by the database meta key `clinic_id`, enforced write-once by database triggers; reusing it for another clinic makes the instance unready and blocks API work. A legacy `.clinic-id` is copied into meta and renamed `.clinic-id.migrated` on first access; any mismatch fails readiness. Back up and restore the database and retained migration file together with the volume.
 
 Configure the provider's issuer URL, client ID, and exact callback URI `https://<clinic-host>/auth/callback`. Use HTTPS for the issuer and public callback, register the callback exactly at the provider, and provide a confidential client secret when the provider issues one. Keep secrets in the deployment secret store, never in the repository.
 

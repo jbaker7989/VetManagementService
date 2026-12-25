@@ -86,7 +86,7 @@ test("#15 e2e 15-A/B: HTTP structured upload confirm commits every patient with 
   const events = (await restarted.listAuditEvents()).filter(({ action }) => action === "patient.create");
   assert.deepEqual(events.map(({ target }) => target.id).sort(), summary.patients.map(({ id }) => id).sort());
   assert.ok(events.every(({ metadata, requestId, causationId }) => metadata.source === "upload-confirm" && requestId && causationId));
-  assert.deepEqual(JSON.parse(await readFile(app.patientsPath, "utf8")).map(({ name }) => name), ["Pip", "Moss"], "compatibility export matches authority");
+  assert.deepEqual((await app.store.listPatients()).map(({ name }) => name), ["Pip", "Moss"], "authority contains the confirmed upload");
 });
 
 test("#15 e2e 15-D: CLI restore and revert route through the authority, retain the audit chain and refuse foreign clinics", async (t) => {
@@ -104,7 +104,7 @@ test("#15 e2e 15-D: CLI restore and revert route through the authority, retain t
   assert.equal(restore.status, 0, restore.stderr);
   assert.match(restore.stdout, /previous state saved as snapshot/);
   assert.equal((await app.store.findPatient({ id: "p-0001" })).name, "Before", "the running store reads the restored authority");
-  assert.equal(JSON.parse(await readFile(app.patientsPath, "utf8"))[0].name, "Before");
+  assert.equal((await app.store.listPatients())[0].name, "Before");
   const afterRestore = await app.store.listAuditEvents();
   assert.deepEqual(afterRestore.slice(0, beforeRestore.length), beforeRestore, "restore never deletes prior audit events");
   const restoreEvent = afterRestore.find(({ action }) => action === "storage.restore");

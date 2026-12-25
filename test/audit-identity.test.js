@@ -218,7 +218,7 @@ test("AUD-001 integration attributes MCP stdio calls to its configured integrati
     assert.deepEqual(event.initiator, entry.actor);
     assert.doesNotMatch(JSON.stringify(event), /spoofed|south/);
   }
-  assert.equal(await readFile(path.join(path.dirname(temp.patientsPath), ".clinic-id"), "utf8"), "north\n");
+  assert.equal((await temp.store.getClinicBinding()).authorityClinicId, "north");
 });
 
 for (const [claim, value] of [

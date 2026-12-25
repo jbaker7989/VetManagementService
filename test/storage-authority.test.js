@@ -160,7 +160,7 @@ test("#15 integration 15-C: concurrent writers in separate processes preserve ev
   assert.deepEqual(sequences, [...sequences].sort((x, y) => x - y), "listing is ordered by sequence");
   assert.equal(new Set(sequences).size, 32);
   assert.equal(local.length, 8);
-  assert.equal(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).length, 32, "compatibility projection converges");
+  assert.equal(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).length, 0, "legacy JSON is not rewritten");
 });
 
 test("#15 integration 15-C: request retries dedupe mutation and event, conflicting reuse is rejected, across restart", async (t) => {
@@ -199,12 +199,12 @@ test("#15 integration 15-A/C/D: process termination before and after COMMIT reco
   const after = await child(directory, "mutate", { input: { name: "Kept", species: "dog" }, context: { requestId: "req-after" }, crashAt: "after-commit" });
   assert.equal(after.signal, "SIGKILL");
   assert.deepEqual(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).map(({ name }) => name), ["Stable"],
-    "projection may lag a commit when the process dies before projecting");
+    "legacy JSON stays unchanged after commit");
   read = await child(directory, "read");
   assert.deepEqual(read.result.patients.map(({ name }) => name), ["Stable", "Kept"], "committed mutation survives the crash");
   assert.equal(read.result.events.filter(({ requestId }) => requestId === "req-after").length, 1);
-  assert.deepEqual(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).map(({ name }) => name), ["Stable", "Kept"],
-    "startup repairs the compatibility projection from the authority");
+  assert.deepEqual(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).map(({ name }) => name), ["Stable"],
+    "startup leaves legacy JSON unchanged");
   const retry = await child(directory, "mutate", { input: { name: "Kept", species: "dog" }, context: { requestId: "req-after" } });
   assert.equal(retry.result.replayed, true, "a client retry after a post-commit crash does not duplicate the write");
   assert.equal((await child(directory, "read")).result.patients.length, 2);
@@ -234,13 +234,13 @@ test("#15 integration 15-D: validated legacy migration imports once, keeps prove
   await backups.close?.();
   await store.close();
 
-  // After cutover the JSON file is a projection only: editing it never changes authority.
+  // After cutover legacy JSON is input only: editing it never changes authority.
   await writeFile(path.join(directory, "patients.json"), JSON.stringify([{ id: "p-9999", name: "Stale", species: "cat" }]));
   const reopened = open(directory);
   assert.deepEqual((await reopened.listPatients()).map(({ id }) => id), ["p-0001", "legacy-ABC"]);
   await reopened.checkReady();
   assert.equal((await reopened.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length, 1, "no second import");
-  assert.deepEqual(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).map(({ id }) => id), ["p-0001", "legacy-ABC"], "projection repaired");
+  assert.deepEqual(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).map(({ id }) => id), ["p-9999"], "legacy JSON is not repaired");
   await reopened.close();
 
   // Deleting the authority after cutover must fail closed instead of reviving stale JSON.

@@ -1,0 +1,33 @@
+npm notice run vet-agent-build@1.0.0 test:archive
+npm notice run node scripts/test-archive.js
+[archive-fixture] docker server 29.10.2; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:63140 (container vetscribe-archive-fixture-27c48c5a)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+✔ archive-cli: operator archives, verifies and restores into isolated storage after the source is removed (3061.066459ms)
+✔ archive-cli: draft and test-in-production policies are refused before any object is written (810.9965ms)
+✔ archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets (647.423458ms)
+✔ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance (2597.0455ms)
+✔ archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes (260.308459ms)
+✔ archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object (936.090541ms)
+✔ archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions (558.57475ms)
+✔ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (759.716917ms)
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+✔ archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up (6799.658833ms)
+ℹ outage recovery path: uncertain outcome -> operator reconcile
+✔ archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically (91.407ms)
+✔ archive-provider: version-aware verification flags new versions and delete markers and still reads the original (273.42825ms)
+✔ archive-provider: legal holds and disposition follow approved synthetic cases and provider locks (3736.789042ms)
+✔ C3R archive-cli: a hold case cannot place or release a legal hold on another clinic's archived evidence in a shared bucket (1270.559625ms)
+✔ C3R archive-provider: an oversized object planted at the next batch key is reported from inventory size without being read, and reconcile quarantines (716.769333ms)
+✔ retention-archive: agent messages and controlled-substance rows archive, verify and restore through the CLI (2505.014542ms)
+✔ retention-archive: run refuses when a retained table has rows but the policy has no five-year class for it (548.238333ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28004.432292
+[archive-fixture] cleanup: container vetscribe-archive-fixture-27c48c5a removed (with anonymous volumes)

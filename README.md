@@ -171,7 +171,7 @@ sequenceDiagram
   volume). Each change commits its record, a protected revision and an audit
   event together, or commits nothing. Audit events and agent-to-agent messages
   are append-only at the database level. `patients.json` and `visits.json` are
-  kept as compatibility exports. Records are never deleted, only marked inactive.
+  available on demand with `npm run export -- --format json --out <dir>`. Records are never deleted, only marked inactive.
   The storage port (`lib/storage/authorityPort.js`) is the seam for a managed
   SQL adapter such as PostgreSQL later.
 - **MCP server** (`agent-home/mcp/server.js`) — a local stdio
@@ -231,8 +231,7 @@ docker logs -f <container>       # Stream logs from the running container
 ```
 
 The app binds all container interfaces but the port is published only on
-`127.0.0.1:3000`, because the app has no login. Persistent data (`patients.json`,
-`visits.json`, backups) lives in a named volume `vet-memory` mounted at
+`127.0.0.1:3000`, because the app has no login. Persistent data (`vetscribe.sqlite`, its WAL/shared-memory files and backups) lives in a named volume `vet-memory` mounted at
 `agent-home/memory`. The healthcheck polls `/health` every 30 seconds (10 second start period) and
 marks the container unhealthy after 3 consecutive failures.
 
@@ -240,7 +239,7 @@ marks the container unhealthy after 3 consecutive failures.
 
 | Route | Method | Purpose | Notes |
 |-------|--------|---------|-------|
-| `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both collections contain servable records and storage is writable, else generic 503; no data leaked. After cutover, repair malformed rows in the SQLite `records` table; `patients.json` and `visits.json` are compatibility copies only |
+| `/health`, `/readyz` | GET / HEAD | Readiness check | Returns `{ "status": "ok" }` (200) if both collections contain servable records and storage is writable, else generic 503; no data leaked. After cutover, repair malformed rows in the SQLite `records` table; `patients.json` and `visits.json` are legacy import inputs only; use `npm run export -- --format json --out <dir>` for current copies |
 | `/livez` | GET / HEAD | Liveness check | Confirms the server can handle requests |
 | `/auth/login`, `/auth/callback`, `/api/logout` | GET / GET / POST | Staff OIDC sign-in and sign-out | Clinic-scoped deployments only |
 | `/api/me` | GET | The signed-in user's role and capabilities | Used by the UI, for example to show the History panel to admins |
@@ -276,7 +275,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `HEALTH_HOSTS` | — | Additional authorities allowed for health probes only |
 | `VET_API_CLIENTS` | — | Machine client IDs, token digests, and endpoint permissions |
 | `VET_CLINIC_ID` | — | Enables clinic-scoped mode; each instance is bound to one clinic and requires OIDC on the web app |
-| `VET_DATA_DIR` | app memory volume | Absolute patient, visit, backup and clinic-marker directory |
+| `VET_DATA_DIR` | app memory volume | Absolute clinic database, backup and legacy-import directory |
 | `VET_OIDC_ISSUER` | — | Trusted OIDC issuer URL (HTTPS outside test fixtures) |
 | `VET_OIDC_CLIENT_ID` | — | Registered OIDC client ID |
 | `VET_OIDC_CLIENT_SECRET` | — | Optional OIDC client secret; store it in the deployment secret manager |
@@ -528,11 +527,18 @@ For details, see [`docs/devops/`](docs/devops/): feature spec and architecture, 
 
 ## Backups and recovery
 
+Clinic binding lives in the database meta key `clinic_id`, enforced write-once by triggers.
+On first access, a legacy `.clinic-id` is copied into meta and renamed `.clinic-id.migrated`.
+A file/database mismatch fails readiness. Preserve the database and retained migration file
+with the volume; new bindings create no clinic marker.
+
 Clinic data is stored in a transactional datastore, `agent-home/memory/vetscribe.sqlite`
 (Node 24 `node:sqlite`). Each change to a patient or visit commits the record, a protected
 before/after revision and a versioned audit event together in one transaction, or commits none
-of them. `patients.json` and `visits.json` are kept up to date as compatibility exports, and
-existing JSON data is validated and imported automatically the first time the store opens. The
+of them. `patients.json` and `visits.json` are no longer rewritten on writes or startup. Run
+`npm run export -- --format json --out <dir>` for a consistent current JSON export (audited as
+`data.exported` with patient and visit counts). Use `VET_DATA_DIR` or `--data-dir <dir>` to select
+the source volume; without `--out`, output goes to a new `backups/exports/<time>/` folder in it (git-ignored, protect it like backups). The export refuses a data directory with no database and an `--out` equal to the data directory. Existing JSON data is validated and imported automatically the first time the store opens. The
 server takes an hourly point-in-time snapshot in `agent-home/memory/backups/` (git-ignored) if
 anything changed. Individual edits take no snapshot: the datastore's protected before/after
 revisions are what `revert` uses. `backups/index.json` lists the snapshots and is rebuilt from the
