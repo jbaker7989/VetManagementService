@@ -42,8 +42,8 @@ async function fixture(t,{subject='vet',rosterRows=rows,local=false,existingMedi
   const sessionId=JSON.parse(session.body).sessionId;
   return {...temp,gate,roster,rosterPath,env,base,headers,sessionId,async propose(med=medication){
     const done=gate.propose(sessionId,'upsert_visit',{id:'visit',medications:[med]},'chat');
-    while(!gate.list(sessionId).length)await new Promise(setImmediate);
-    const id=gate.list(sessionId)[0].id;await gate.whenRecorded(id);return {id,done};
+    while(!(await gate.list(sessionId)).length)await new Promise(setImmediate);
+    const id=(await gate.list(sessionId))[0].id;await gate.whenRecorded(id);return {id,done};
   },decide(id,decision='approve'){return call(base,`/api/actions/${id}/${decision}`,{method:'POST',headers,body:{sessionId}});},queue(){return call(base,`/api/actions?sessionId=${sessionId}`,{headers});}};
 }
 
@@ -95,7 +95,7 @@ test('integration: direct gate rejects machine, foreign clinic and other vet eve
     {type:'staff',id:'vet',clinicId:'north',role:'staff'},
     {type:'staff',id:'other',clinicId:'north',role:'veterinarian'},
   ]) await assert.rejects(f.gate.approve(f.sessionId,id,actor),{code:'PRESCRIBER_REQUIRED'});
-  assert.equal(f.gate.list(f.sessionId).length,1);
+  assert.equal((await f.gate.list(f.sessionId)).length,1);
   assert.equal((await f.decide(id)).status,200);assert.equal((await done).approved,true);
 });
 
@@ -109,22 +109,22 @@ test('HTTP: denied approval fails closed if durable denial evidence is unavailab
   const f=await fixture(t,{subject:'desk'});const {id}=await f.propose();
   const append=f.store.appendAuditEvent.bind(f.store);
   f.store.appendAuditEvent=async(event)=>{if(event.action==='approval_approve'&&event.outcome==='denied')throw new Error('audit offline');return append(event);};
-  assert.equal((await f.decide(id)).status,503);assert.equal(f.gate.list(f.sessionId).length,1);
+  assert.equal((await f.decide(id)).status,503);assert.equal((await f.gate.list(f.sessionId)).length,1);
   f.store.appendAuditEvent=append;assert.equal((await f.decide(id,'reject')).status,200);
 });
 
 test('HTTP: proposed null assignment uses the existing visit prescriber like completePrescriptions',async(t)=>{
   const f=await fixture(t);
   const done=f.gate.propose(f.sessionId,'upsert_visit',{id:'visit',assignedVeterinarian:null,medications:[medication]},'chat');
-  while(!f.gate.list(f.sessionId).length)await new Promise(setImmediate);
-  const id=f.gate.list(f.sessionId)[0].id;await f.gate.whenRecorded(id);
+  while(!(await f.gate.list(f.sessionId)).length)await new Promise(setImmediate);
+  const id=(await f.gate.list(f.sessionId))[0].id;await f.gate.whenRecorded(id);
   assert.equal((await f.decide(id)).status,200);assert.equal((await done).approved,true);
 });
 
 async function proposeFields(f, fields) {
   const done = f.gate.propose(f.sessionId, 'upsert_visit', { id: 'visit', ...fields }, 'chat');
-  while (!f.gate.list(f.sessionId).length) await new Promise(setImmediate);
-  const id = f.gate.list(f.sessionId)[0].id;
+  while (!(await f.gate.list(f.sessionId)).length) await new Promise(setImmediate);
+  const id = (await f.gate.list(f.sessionId))[0].id;
   await f.gate.whenRecorded(id);
   return { id, done };
 }

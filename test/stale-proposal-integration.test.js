@@ -36,7 +36,7 @@ async function seeded(t, makeStore) {
 
 async function queued(gate, sessionId) {
   for (let i = 0; i < 200; i++) {
-    const [proposal] = gate.list(sessionId);
+    const [proposal] = await gate.list(sessionId);
     if (proposal) { await gate.whenRecorded(proposal.id); return proposal; }
     await new Promise((resolve) => setImmediate(resolve));
   }

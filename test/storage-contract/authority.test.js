@@ -51,6 +51,11 @@ export function authorityContract(name, factory) {
         getArchiveCheckpoint: ['audit', 'north'], putArchiveCheckpoint: [{ scope: 'audit', clinicId: 'north', state: { lastSequence: 0 }, updatedAt: stamp }],
         putArchivePendingBody: [{ scope: 'audit', clinicId: 'north', body: null, sha256: null, updatedAt: stamp }],
         insertAlert: [alertRow()], listAlerts: [], updateAlertDelivery: [1, { delivery: 'delivered', attempts: 1, lastAttemptAt: stamp }],
+        // #139 durable session and workflow state
+        putState: ['chat_sessions', { id: 's', owner: 'browser', data: {}, expiresAt: 1 }], getState: ['chat_sessions', 's'],
+        updateState: ['chat_sessions', 's', {}], takeState: ['chat_sessions', 's'], listState: ['chat_sessions'], countState: ['chat_sessions'],
+        deleteState: ['chat_sessions', 's'], takeExpiredState: ['pending_approvals', { now: 1 }], sweepState: [{ now: 1 }],
+        hitRateWindow: [{ key: 'k', windowMs: 10, now: 1 }],
       };
       assert.deepEqual([...AUTHORITY_TX_METHODS].sort(), Object.keys(calls).sort(), 'declared port inventory must be covered');
       assert.deepEqual(Object.keys(tx).sort(), Object.keys(calls).sort(), 'add contract coverage for each new port operation');
@@ -290,6 +295,96 @@ export function authorityContract(name, factory) {
       assert.equal(await tx.insertAgentMessage(agent(3, 'agent-1')), 2);
       assert.equal(await tx.insertControlledSubstance(controlled(3, 'controlled-1')), 2);
       assert.equal(await tx.insertRevision({ revisionId: 'r3', kind: 'change', entry: {} }), 2);
+    });
+  });
+
+  // #139 (K5): every durable-state table has expires_at; takes are single use; rate windows are one atomic upsert.
+  contract('durable state rows expire, list in order by owner, update in place and take once', async ({ authority, make }) => {
+    const { STATE_TABLES } = await import('../../lib/storage/authorityPort.js');
+    assert.deepEqual([...STATE_TABLES].sort(), ['chat_sessions', 'oidc_states', 'pending_approvals', 'pending_intakes', 'proposal_outcomes', 'staff_sessions']);
+    await authority.write(async tx => {
+      for (const table of STATE_TABLES) {
+        await tx.putState(table, { id: 'x', owner: null, data: { table }, expiresAt: 2000 });
+        assert.deepEqual(await tx.getState(table, 'x', { now: 1000 }), { id: 'x', owner: null, data: { table }, expiresAt: 2000 });
+      }
+      await tx.putState('chat_sessions', { id: 's1', owner: 'browser', data: { n: 1 }, expiresAt: 2000 });
+      await tx.putState('chat_sessions', { id: 's2', owner: 'other', data: { n: 2 }, expiresAt: 500 });
+      await tx.putState('chat_sessions', { id: 's3', owner: 'browser', data: { n: 3, nested: { list: [1, 'two'] } }, expiresAt: 3000 });
+      assert.equal(await tx.getState('chat_sessions', 's2', { now: 1000 }), null, 'an expired row is not returned');
+      assert.equal((await tx.getState('chat_sessions', 's2')).data.n, 2, 'without now, any age is returned');
+      assert.deepEqual((await tx.listState('chat_sessions', { now: 1000, owner: 'browser' })).map(row => row.id), ['s1', 's3']);
+      assert.equal(await tx.countState('chat_sessions', { now: 1000 }), 3);
+      assert.equal(await tx.countState('chat_sessions', { now: 1000, owner: 'browser' }), 2);
+      await tx.putState('chat_sessions', { id: 's1', owner: 'browser', data: { n: 9 }, expiresAt: 4000 });
+      assert.deepEqual((await tx.listState('chat_sessions', { now: 1000, owner: 'browser' })).map(row => [row.id, row.data.n]), [['s1', 9], ['s3', 3]], 'an upsert keeps its place');
+      assert.equal(await tx.updateState('chat_sessions', 's3', { n: 4 }), true);
+      assert.equal(await tx.updateState('chat_sessions', 'absent', { n: 4 }), false, 'update never creates a row');
+      assert.equal(await tx.getState('chat_sessions', 'absent'), null);
+      assert.equal(await tx.takeState('chat_sessions', 's3', { now: 1000, owner: 'other' }), null, 'another owner cannot take it');
+      assert.equal(await tx.takeState('chat_sessions', 's2', { now: 1000 }), null, 'an expired row cannot be taken');
+      assert.deepEqual(await tx.takeState('chat_sessions', 's3', { now: 1000, owner: 'browser' }), { id: 's3', owner: 'browser', data: { n: 4 }, expiresAt: 3000 });
+      assert.equal(await tx.takeState('chat_sessions', 's3', { now: 1000 }), null, 'a take is single use');
+      await tx.deleteState('chat_sessions', 's1');
+      assert.equal(await tx.getState('chat_sessions', 's1'), null);
+    });
+    await assert.rejects(authority.read(async tx => await tx.getState('records', 'x')), /state table/);
+    await assert.rejects(authority.write(async tx => await tx.putState('audit_events', { id: 'x', data: {}, expiresAt: 1 })), /state table/);
+    await authority.close();
+    const reopened = make();
+    try { assert.equal((await reopened.read(async tx => await tx.getState('staff_sessions', 'x'))).data.table, 'staff_sessions', 'rows survive a reopen'); }
+    finally { await reopened.close(); }
+  });
+
+  // A second authority stands in for another process on the same data. The calls are sequential because a
+  // node:sqlite connection waits for the file lock synchronously; the write lock itself is what makes a take single use.
+  contract('a state take is single use across two authorities on the same data', async ({ authority, make }) => {
+    await authority.write(async tx => { await tx.putState('pending_intakes', { id: 'p1', owner: 's', data: { plan: 1 }, expiresAt: Date.now() + 60000 }); });
+    const other = make();
+    try {
+      const takes = [];
+      for (const each of [other, authority, other]) takes.push(await each.write(async tx => await tx.takeState('pending_intakes', 'p1', { now: Date.now(), owner: 's' })));
+      assert.deepEqual(takes.map(Boolean), [true, false, false]);
+    } finally { await other.close(); }
+  });
+
+  contract('rate windows count atomically, reset after the window and are shared', async ({ authority, make }) => {
+    await authority.write(async tx => {
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:a', windowMs: 100, now: 1000 }), { count: 1, resetAt: 1100 });
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:a', windowMs: 100, now: 1099 }), { count: 2, resetAt: 1100 });
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:b', windowMs: 100, now: 1099 }), { count: 1, resetAt: 1199 });
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:a', windowMs: 100, now: 1100 }), { count: 1, resetAt: 1200 }, 'a new window starts');
+    });
+    const other = make();
+    try {
+      const hits = [];
+      for (let n = 0; n < 6; n++) hits.push(await (n % 2 ? other : authority).write(async tx => await tx.hitRateWindow({ key: 'shared', windowMs: 60000, now: 5000 })));
+      assert.deepEqual(hits.map(hit => hit.count), [1, 2, 3, 4, 5, 6]);
+    } finally { await other.close(); }
+  });
+
+  contract('the sweep removes expired rows except pending approvals, which expire through the gate', async ({ authority }) => {
+    await authority.write(async tx => {
+      for (const table of ['oidc_states', 'staff_sessions', 'chat_sessions', 'pending_intakes', 'proposal_outcomes']) {
+        await tx.putState(table, { id: 'old', data: {}, expiresAt: 100 });
+        await tx.putState(table, { id: 'live', data: {}, expiresAt: 5000 });
+      }
+      await tx.putState('pending_approvals', { id: 'a1', owner: 's', data: { n: 1 }, expiresAt: 100 });
+      await tx.putState('pending_approvals', { id: 'a2', owner: 's', data: { n: 2 }, expiresAt: 200 });
+      await tx.putState('pending_approvals', { id: 'a3', owner: 's', data: { n: 3 }, expiresAt: 5000 });
+      await tx.hitRateWindow({ key: 'old', windowMs: 100, now: 0 });
+      await tx.hitRateWindow({ key: 'live', windowMs: 10000, now: 0 });
+      assert.equal(await tx.sweepState({ now: 1000 }), 6);
+      assert.equal(await tx.sweepState({ now: 1000 }), 0);
+      for (const table of ['oidc_states', 'staff_sessions', 'chat_sessions', 'pending_intakes', 'proposal_outcomes']) {
+        assert.equal(await tx.getState(table, 'old'), null);
+        assert.notEqual(await tx.getState(table, 'live'), null);
+      }
+      assert.equal(await tx.countState('pending_approvals'), 3, 'the sweep leaves pending approvals for the gate');
+      assert.deepEqual((await tx.hitRateWindow({ key: 'live', windowMs: 10000, now: 1000 })).count, 2, 'a live window is kept');
+      assert.deepEqual((await tx.takeExpiredState('pending_approvals', { now: 1000, limit: 1 })).map(row => row.id), ['a1']);
+      assert.deepEqual((await tx.takeExpiredState('pending_approvals', { now: 1000 })).map(row => [row.id, row.data.n]), [['a2', 2]]);
+      assert.deepEqual(await tx.takeExpiredState('pending_approvals', { now: 1000 }), []);
+      assert.equal(await tx.countState('pending_approvals'), 1);
     });
   });
 

@@ -171,7 +171,7 @@ test("#72 integration: proposal species gate accepts synonyms and refuses unknow
     const result = await f.post(`/api/visits/${visit.id}/rx-proposals`, { kind: "medication", medication });
     const expected = dogNames.includes(species) ? 202 : 400;
     assert.equal(result.status, expected, `${species}: ${await result.text()}`);
-    assert.equal(f.approvals.list(f.sessionId).length, expected === 202 ? 1 : 0);
+    assert.equal((await f.approvals.list(f.sessionId)).length, expected === 202 ? 1 : 0);
     assert.deepEqual((await f.store.listVisits())[0].medications, []);
   }
 });

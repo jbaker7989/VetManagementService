@@ -38,7 +38,7 @@ function doubles({ applyError } = {}) {
 async function proposeAndApprove(gate, tool, params) {
   const outcome = gate.propose("s1", tool, params, "chat");
   let queued;
-  for (let i = 0; i < 100 && !(queued = gate.list("s1")[0]); i++) await new Promise((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 100 && !(queued = (await gate.list("s1"))[0]); i++) await new Promise((resolve) => setImmediate(resolve));
   await gate.whenRecorded(queued.id);
   let error = null;
   try { await gate.approve("s1", queued.id); } catch (caught) { error = caught; }
@@ -88,7 +88,7 @@ test("unit: the gate turns a store conflict into a conflict outcome, approval.co
   assert.deepEqual(conflict.target, { type: "approval_action", id });
   assert.deepEqual(conflict.metadata, { collection: "visits", reason: "conflict", source: "chat" });
   assert.doesNotMatch(JSON.stringify(conflict), /Secret diagnosis|Otitis/, "no field values in the audit event");
-  assert.equal(gate.list("s1").length, 0, "the proposal has left the queue");
+  assert.equal((await gate.list("s1")).length, 0, "the proposal has left the queue");
 });
 
 test("unit: an audit outage while recording the conflict still settles the proposal as a conflict", async () => {
@@ -144,8 +144,10 @@ test("unit: the MCP bridge reports conflict, and the polling client treats it as
   const bridge = createIntegrationProposals({ approvals, sessions, workflow: { startRun: async () => ({}), endRun: async () => {} } });
   assert.deepEqual(await bridge.propose({ clientId: "mcp", tool: "upsert_patient", params: {} }), { id: "a" });
   settle({ approved: false, code: "conflict", reason: "the record changed since the proposal" });
-  await new Promise(setImmediate);
-  assert.equal(bridge.get("a", "mcp").status, "conflict");
+  // #139: outcomes are durable and get() is async; wait (bounded) for the settle to land.
+  let outcome;
+  for (let i = 0; i < 100 && (outcome = await bridge.get("a", "mcp"))?.status !== "conflict"; i++) await new Promise(setImmediate);
+  assert.equal(outcome?.status, "conflict");
   let calls = 0;
   const result = await awaitIntegrationProposal({ url: "http://localhost", token: "t".repeat(40), tool: "upsert_patient", params: {},
     fetchImpl: async () => ({ ok: true, json: async () => (++calls === 1 ? { id: "proposal-1" } : { status: "conflict" }) }) });

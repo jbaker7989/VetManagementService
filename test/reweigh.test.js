@@ -73,7 +73,7 @@ test('#76 integration: local confirmation is fresh, audited once and returns no 
   const revision = (await f.store.listChanges()).find(change => change.eventId === events[0].eventId);
   assert.ok(revision); assert.equal(revision.after.weightRecordedAt, body.weightRecordedAt);
   assert.equal((await f.store.findPatient({ id: patient.id })).weightRecordedAt, body.weightRecordedAt);
-  assert.equal(f.approvals.list(f.sessionId).length, 0); assert.equal(f.sessions.length, 0);
+  assert.equal((await f.approvals.list(f.sessionId)).length, 0); assert.equal(f.sessions.length, 0);
 });
 
 test('#76 integration: confirmation rejects changed, invalid and missing weights without writes', async t => {

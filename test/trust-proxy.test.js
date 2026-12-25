@@ -69,23 +69,23 @@ test("#82 end-to-end: machine clients have independent buckets and cannot collid
   }
 });
 
-test("#82 unit: keyFor receives req/res; independent keys expire and preserve Retry-After", () => {
+test("#82 unit: keyFor receives req/res; independent keys expire and preserve Retry-After", async () => {
   let now = 0;
   const limiter = createRateLimiter({ limit: 1, windowMs: 1000, now: () => now,
     keyFor: (req, res) => `${res.locals.actor.id}:${req.kind}` });
-  function invoke(id) {
+  async function invoke(id) {
     const result = { locals: { actor: { id } }, set(name, value) { this[name] = value; return this; },
       status(code) { this.code = code; return this; }, json() {} };
-    limiter({ ip: "192.0.2.1", kind: "chat" }, result, () => { result.code = 200; });
+    await limiter({ ip: "192.0.2.1", kind: "chat" }, result, () => { result.code = 200; });
     return result;
   }
-  assert.equal(invoke("one").code, 200);
-  assert.equal(invoke("two").code, 200);
+  assert.equal((await invoke("one")).code, 200);
+  assert.equal((await invoke("two")).code, 200);
   now = 200;
-  assert.equal(invoke("one").code, 429);
-  assert.equal(invoke("one")["Retry-After"], "1");
+  assert.equal((await invoke("one")).code, 429);
+  assert.equal((await invoke("one"))["Retry-After"], "1");
   now = 1000;
-  assert.equal(invoke("one").code, 200);
+  assert.equal((await invoke("one")).code, 200);
 });
 
 test("#82 unit: strict TRUST_PROXY allowlist", async () => {

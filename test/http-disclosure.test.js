@@ -97,7 +97,7 @@ test("AUD-016 http: every disclosure route fails closed with a generic 503 when 
   const app = await serveLocal({ patients, visits, fail: () => outage });
   t.after(() => app.close());
   const pendingAction = app.approvals.propose(app.sessionId, "upsert_patient", { id: "p-0001", name: "Renamed Hidden Cat" }, "chat");
-  while (!app.approvals.listForStaff(app.sessionId, () => false).length) await new Promise((resolve) => setImmediate(resolve));
+  while (!(await app.approvals.listForStaff(app.sessionId, () => false)).length) await new Promise((resolve) => setImmediate(resolve));
   outage = true;
   const unhandled = [];
   const onUnhandled = (reason) => unhandled.push(reason);
@@ -119,14 +119,14 @@ test("AUD-016 http: every disclosure route fails closed with a generic 503 when 
     assert.doesNotMatch(body, /Hidden|Ada|555-010|example\.test|Synthetic|SQLITE|private|Renamed/);
   }
   assert.deepEqual(app.prompts, [], "no agent turn starts without its durable intent event");
-  assert.equal(app.approvals.listForStaff(app.sessionId, () => false).length, 1, "the pending action is untouched");
+  assert.equal((await app.approvals.listForStaff(app.sessionId, () => false)).length, 1, "the pending action is untouched");
   // #17: the proposal itself is durable before the outage; nothing at all is recorded during it.
   assert.deepEqual(app.dataStore.events.map(({ action }) => action), ["workflow.proposal"]);
   assert.equal((await app.fetchApi("/readyz")).status, 503);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(unhandled, []);
   outage = false;
-  assert.equal((await app.fetchApi(`/api/actions/${app.approvals.listForStaff(app.sessionId, () => false)[0].id}/reject`, { method: "POST", body: { sessionId: app.sessionId } })).status, 200);
+  assert.equal((await app.fetchApi(`/api/actions/${(await app.approvals.listForStaff(app.sessionId, () => false))[0].id}/reject`, { method: "POST", body: { sessionId: app.sessionId } })).status, 200);
   assert.equal((await pendingAction).approved, false);
 });
 
@@ -149,12 +149,12 @@ test("AUD-016 http: staff review and mutations link to the request without dupli
   assert.deepEqual(failure.target, { type: "patient", id: "p-9999" });
 
   const proposal = app.approvals.propose(app.sessionId, "upsert_patient", { id: "p-0001", name: "Should Not Apply" }, "chat");
-  while (!app.approvals.listForStaff(app.sessionId, () => false).length) await new Promise((resolve) => setImmediate(resolve));
-  const [action] = app.approvals.listForStaff(app.sessionId, () => false);
+  while (!(await app.approvals.listForStaff(app.sessionId, () => false)).length) await new Promise((resolve) => setImmediate(resolve));
+  const [action] = await app.approvals.listForStaff(app.sessionId, () => false);
   failReject = true;
   const refused = await app.fetchApi(`/api/actions/${action.id}/reject`, { method: "POST", body: { sessionId: app.sessionId } });
   assert.equal(refused.status, 503);
-  assert.equal(app.approvals.listForStaff(app.sessionId, () => false).length, 1, "rejection waits for its durable review event");
+  assert.equal((await app.approvals.listForStaff(app.sessionId, () => false)).length, 1, "rejection waits for its durable review event");
   failReject = false;
   assert.equal((await app.fetchApi(`/api/actions/${action.id}/reject`, { method: "POST", body: { sessionId: app.sessionId } })).status, 200);
   assert.equal((await proposal).approved, false);

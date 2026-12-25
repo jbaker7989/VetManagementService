@@ -13,12 +13,12 @@ test('Rx enqueue callback fires once after durable recording and before approval
   let callbackCount = 0;
   let pendingId;
   const done = gate.propose('rx', 'upsert_patient', { id: 'p-rx', breed: 'Mixed' }, 'ui', undefined, {
-    onRecorded({ id }) { callbackCount++; assert.equal(durable, true); assert.ok(gate.list('rx').some((action) => action.id === id)); pendingId = id; },
+    async onRecorded({ id }) { callbackCount++; assert.equal(durable, true); assert.ok((await gate.list('rx')).some((action) => action.id === id)); pendingId = id; },
   });
   while (!release) await new Promise(setImmediate);
   assert.equal(callbackCount, 0);
   release();
-  await gate.whenRecorded(gate.list('rx')[0].id);
+  await gate.whenRecorded((await gate.list('rx'))[0].id);
   assert.equal(callbackCount, 1);
   assert.equal((await temp.store.findPatient({ id: 'p-rx' })).breed, undefined);
   await gate.reject('rx', pendingId);
@@ -32,7 +32,7 @@ test('Rx enqueue failure rejects opted-in caller without callback or saved chang
   let called = false;
   await assert.rejects(gate.propose('rx', 'upsert_patient', { id: 'p-rx', breed: 'Mixed' }, 'ui', undefined, { onRecorded() { called = true; } }), /audit down/);
   assert.equal(called, false);
-  assert.equal(gate.list('rx').length, 0);
+  assert.equal((await gate.list('rx')).length, 0);
   assert.equal((await temp.store.findPatient({ id: 'p-rx' })).breed, undefined);
 });
 

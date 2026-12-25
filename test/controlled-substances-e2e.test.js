@@ -49,8 +49,8 @@ async function fixture(t) {
 async function proposeAs(f, headers, medication) {
   const sessionId = JSON.parse((await call(f.base, '/api/session', { method: 'POST', headers, body: {} })).body).sessionId;
   const done = f.gate.propose(sessionId, 'upsert_visit', { id: 'visit', medications: [medication] }, 'chat');
-  while (!f.gate.list(sessionId).length) await new Promise(setImmediate);
-  const id = f.gate.list(sessionId)[0].id;
+  while (!(await f.gate.list(sessionId)).length) await new Promise(setImmediate);
+  const id = (await f.gate.list(sessionId))[0].id;
   await f.gate.whenRecorded(id);
   const queue = async () => JSON.parse((await call(f.base, `/api/actions?sessionId=${sessionId}`, { headers })).body);
   const decide = (decision) => call(f.base, `/api/actions/${id}/${decision}`, { method: 'POST', headers, body: { sessionId } });

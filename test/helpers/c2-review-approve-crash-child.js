@@ -25,7 +25,7 @@ const operation = await workflow.toolStart(run, { tool: "upsert_patient", toolCa
 gate.propose("crash-session", "upsert_patient", { id: "p-1", name: "Committed Cat" }, "chat", initiator, { run, operation });
 // propose() reads the existing record before it parks the proposal.
 let pending;
-while (!pending) { [pending] = gate.list("crash-session"); if (!pending) await new Promise((resolve) => setTimeout(resolve, 5)); }
+while (!pending) { [pending] = await gate.list("crash-session"); if (!pending) await new Promise((resolve) => setTimeout(resolve, 5)); }
 await gate.whenRecorded(pending.id);
 const decision = await store.appendAuditEvent({
   action: "approval_approve", outcome: "success", actor: reviewer, target: { type: "approval_action", id: pending.id },

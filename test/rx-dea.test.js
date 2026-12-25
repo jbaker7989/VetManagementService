@@ -103,6 +103,6 @@ test('DEA HTTP end-to-end: controlled consultation stays visible, but proposal i
   const response = await request(`/api/visits/${visit.id}/rx-proposals`, { kind: 'medication', medication });
   assert.equal(response.status, 400, response.body);
   assert.match(response.body, /Controlled substance \(C-IV\): not prescribed from Rx recommendations\. Record it manually for prescriber approval\./);
-  assert.equal(approvals.list(sessionId).length, 0);
+  assert.equal((await approvals.list(sessionId)).length, 0);
   assert.equal((await f.store.listVisits())[0].medications.length, 0);
 });
