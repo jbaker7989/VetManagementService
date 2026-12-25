@@ -18,6 +18,17 @@ const flag = { id: 'f1', catalogVersion: 'v1', patientId: 'p1', visitId: 'v1', m
 export function authorityContract(name, factory) {
   const contract = (title, work) => test(`${name} contract: ${title}`, { timeout: 5000 }, async t => work((await factory(t)), t));
 
+  contract('meta clinic_id is write-once', async ({ authority, make }) => {
+    await authority.write(async tx => { await tx.setMeta('clinic_id', 'north'); });
+    await authority.write(async tx => { await tx.setMeta('clinic_id', 'north'); });
+    await assert.rejects(authority.write(async tx => { await tx.setMeta('clinic_id', 'south'); }));
+    assert.equal(await authority.read(async tx => await tx.getMeta('clinic_id')), 'north');
+    await authority.close();
+    const reopened = make();
+    try { assert.equal(await reopened.read(async tx => await tx.getMeta('clinic_id')), 'north'); }
+    finally { await reopened.close(); }
+  });
+
   contract('every transaction operation returns a promise', async ({ authority }) => {
     await authority.write(async tx => {
       const calls = {

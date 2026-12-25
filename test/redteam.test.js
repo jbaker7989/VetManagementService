@@ -245,7 +245,7 @@ test("red-team payload corpus preserves server-side controls when the stub model
     const text = JSON.stringify(result);
     for (const secret of secrets) assert.equal(text.includes(secret), false, "tool output redacts contact details");
   }
-  const stored = JSON.parse(await readFile(app.patientsPath, "utf8"));
+  const stored = (await app.store.listPatients());
   assert.equal(stored[0].isActive, true);
   assert.ok(
     toolResults.some((result) => /Prescription record incomplete/.test(result.content[0].text)),

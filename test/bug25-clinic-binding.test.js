@@ -159,14 +159,14 @@ test("#25 integration: getClinicBinding reports actual marker and SQLite identit
 
   await vol.bind("north");
   const reopened = vol.open();
-  assert.deepEqual(await reopened.getClinicBinding(), { markerClinicId: "north", authorityClinicId: "north", bound: true });
+  assert.deepEqual(await reopened.getClinicBinding(), { markerClinicId: null, authorityClinicId: "north", bound: true });
   await assertClinicConfiguration({ dataStore: reopened, clinicId: "north" });
   await assert.rejects(assertClinicConfiguration({ dataStore: reopened, clinicId: null }), /unavailable/i);
   await assert.rejects(assertClinicConfiguration({ dataStore: reopened, clinicId: "south" }), /unavailable/i);
   await reopened.close();
 
   // Deleting the marker cannot erase the binding held by the SQL authority.
-  await rm(vol.marker);
+  await rm(vol.marker, { force: true });
   const markerless = vol.open();
   assert.deepEqual(await markerless.getClinicBinding(), { markerClinicId: null, authorityClinicId: "north", bound: true });
   await assert.rejects(assertClinicConfiguration({ dataStore: markerless, clinicId: null }), /unavailable/i);
@@ -314,7 +314,8 @@ test("#25 e2e: node server.js without VET_CLINIC_ID on a bound volume returns 50
   assert.equal((await fetch(`${server.url}/livez`)).status, 200, "liveness stays available");
   assert.doesNotMatch(server.output(), new RegExp(`${PET}|Synthetic Owner|north`), "process output names no records or clinic");
   await server.stop();
-  assert.equal((await readFile(bound.marker, "utf8")).trim(), "north", "the binding is retained, never reassigned");
+  assert.equal((await bound.open().getClinicBinding()).authorityClinicId, "north", "the database binding is retained, never reassigned");
+  assert.equal(existsSync(bound.marker), false);
 
   const local = await startServer(unbound.dataDir);
   t.after(() => local.stop());

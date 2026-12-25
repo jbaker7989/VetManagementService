@@ -52,7 +52,7 @@ test("retention-e2e: the recovery CLI refuses to revert away a saved prescriptio
   assert.match(short.stderr, /10 to 500 characters/);
   assert.equal((await runCli(dataDir, "revert", change.id, "--reason", "A reason without the flag")).status, 1);
   assert.deepEqual((await temp.store.listVisits())[0].medications, [saved]);
-  assert.equal(JSON.parse(await readFile(temp.visitsPath, "utf8"))[0].medications.length, 1);
+  assert.equal((await temp.store.listVisits())[0].medications.length, 1);
 
   const reason = "Duplicate entry created during a training session";
   const forced = await runCli(dataDir, "revert", change.id, "--force-prescription", "--reason", reason);

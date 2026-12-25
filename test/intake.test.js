@@ -42,7 +42,7 @@ async function confirm(app, sessionId, pendingId) {
 }
 
 async function storedPatients(app) {
-  return JSON.parse(await readFile(app.patientsPath, "utf8"));
+  return (await app.store.listPatients());
 }
 
 test("CSV parser handles quoted commas, escaped quotes, CRLF, and multiline cells", () => {
