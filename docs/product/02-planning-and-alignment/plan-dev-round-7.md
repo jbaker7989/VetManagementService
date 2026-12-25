@@ -45,6 +45,8 @@ Same as earlier rounds: Codex develops and Claude validates.
 
 **Priority change (2026-12-25).** The product owner moved DB-001 (#133) to the top priority. This round continues as planned, with #135 and #137 already in it. From round 8, each round takes the next unblocked DB-001 stories first: #136, then #141, #140, #139, #138, #142, #144 and #145, with #143 last.
 
+**Scope change (2026-12-25).** Codex hit its usage limit partway through this round. The product owner then asked for DB-001 rounds developed by Claude. So **#135 and #137 moved to round 8** (`plan-dev-round-8.md`), where Claude developers continue the partial work in the same worktrees. Round 7 continues on Codex with #76, #75 and #55 once the limit resets.
+
 ## Shared contracts
 
 ### K1: Weight confirmation (#76 owns)
