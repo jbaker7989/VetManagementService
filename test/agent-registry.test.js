@@ -50,7 +50,7 @@ test("55 integration AC2/3/4: shipped registry drives audit, instructions and ap
   const { METADATA_AGENTS } = await import("../lib/auditEvents.js");
   const { TOOL_NAMES, createVetTools } = await import("../lib/tools.js");
   const { canConsultRx, RX_TIMEOUT_MS } = await import("../lib/rxAgent.js");
-  assert.deepEqual(METADATA_AGENTS, ["clinic", "rx-recommendation"]);
+  assert.deepEqual(METADATA_AGENTS, ["bill-draft", "clinic", "owner-reminder", "rx-recommendation", "triage", "visit-summary"]);
   assert.deepEqual(METADATA_AGENTS, agentRegistry.ids);
   assert.deepEqual(TOOL_NAMES, {
     chat: ["list_patients", "find_patient", "upsert_patient", "list_visits", "upsert_visit"],
@@ -65,7 +65,9 @@ test("55 integration AC2/3/4: shipped registry drives audit, instructions and ap
   for (const id of agentRegistry.ids) {
     const def = agentRegistry.get(id);
     assert.deepEqual(def.callees, []);
-    assert.deepEqual(def.triggers, []);
+    const drafts = { "bill-draft": ["visit.closed"], "visit-summary": ["visit.closed"], "owner-reminder": ["followup.scheduled"], triage: ["visit.checked_in"] };
+    assert.deepEqual(def.triggers, drafts[id] ?? []);
+    if (drafts[id]) assert.deepEqual(def.allowedTools, [], "MA-15: an unattended agent has no tools");
     const instructions = await readAgentInstructions(id);
     assert.deepEqual(instructions.map(file => file.content), def.instructionFiles.map(file => readFileSync(path.join(root, "agent-home", file), "utf8")));
     for (const name of def.allowedTools) {

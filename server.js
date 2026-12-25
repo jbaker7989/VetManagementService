@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 
-import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, rxAgent as defaultRxAgent, workflow as agentWorkflow } from "./lib/agentSession.js";
+import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, agentJobs as defaultAgentJobs, rxAgent as defaultRxAgent, workflow as agentWorkflow } from "./lib/agentSession.js";
 import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
@@ -17,6 +17,9 @@ import { buildTextIntakePrompt, commitIntake, MAX_UPLOAD_BYTES, parseUpload, pla
 import { summarizePatient } from "./lib/modelViews.js";
 import { agentRegistry } from "./lib/agents/registry.js";
 import { BudgetExceeded, createBudgetMeter } from "./lib/agents/budget.js";
+import { readFeeSchedule } from "./lib/agents/feeSchedule.js";
+import { isAgentSession } from "./lib/agents/jobRecords.js";
+import { startAgentWorker } from "./lib/agents/jobs.js";
 import { createTurnLocks } from "./lib/turnLocks.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
@@ -67,6 +70,7 @@ export function createApp({
   dataStore = store,
   getSession = getOrCreateSession,
   rxAgent = defaultRxAgent,
+  agentJobs = defaultAgentJobs,
   rxEnablement,
   rxStatus,
   rxCatalog,
@@ -421,6 +425,45 @@ export function createApp({
     }
     try { res.json(await gate[req.body.enabled ? "enable" : "disable"]({ actor: actorFor(res) })); }
     catch (error) { if (error.status === 409 || error.status === 403) return res.status(error.status).json({ error: error.message }); throw error; }
+  });
+
+  // --- MA-15/16: event-triggered, draft-only agents ---
+  const triggered = agentRegistry.ids.map((id) => agentRegistry.get(id)).filter((agent) => agent.triggers.length);
+  get("/agents", [], async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      return res.json({ deployed: agentJobs !== null, agents: await Promise.all(triggered.map(async ({ id, displayName, triggers }) =>
+        ({ id, displayName, triggers, enabled: agentJobs !== null && await dataStore.getAgentSwitch(id) }))) });
+    } catch { return unavailable(res); }
+  });
+  api.put("/agents/:id", allowMachine(), parseBody, async (req, res) => {
+    if (typeof req.body?.enabled !== "boolean" || Object.keys(req.body).length !== 1) return rejectRequest(res, 400, { error: "enabled must be a boolean" }, "invalid_request");
+    try {
+      await dataStore.setAgentSwitch(req.params.id, req.body.enabled, { actor: actorFor(res), requestId: res.locals.requestId });
+      return res.json({ id: req.params.id, enabled: req.body.enabled });
+    } catch (err) {
+      if (err.expose) return res.status(err.status).json({ error: err.message });
+      return unavailable(res);
+    }
+  });
+  get("/visits/:id/agent-runs", [], async (req, res) => {
+    let runs;
+    try { runs = agentJobs ? await agentJobs.list(req.params.id) : []; } catch { return unavailable(res); }
+    return sendPage(req, res, runs, { action: "agent_runs_read", target: { type: "visit", id: req.params.id } });
+  });
+  post("/visits/:id/agent-runs", [], chatLimiter, async (req, res) => {
+    if (typeof req.body?.agentId !== "string" || Object.keys(req.body).length !== 1) return rejectRequest(res, 400, { error: "agentId is required" }, "invalid_request");
+    if (!agentJobs) return rejectRequest(res, 409, { error: "Automatic drafts are switched off for this deployment" }, "permission_denied");
+    try {
+      return res.status(202).json(await agentJobs.request({ agentId: req.body.agentId, visitId: req.params.id, actor: actorFor(res) }));
+    } catch (err) {
+      if (err.expose) return rejectRequest(res, err.status, { error: err.message }, err.status === 404 ? "not_found" : "permission_denied");
+      return unavailable(res);
+    }
+  });
+  get("/fee-schedule", [], async (_req, res) => {
+    try { return res.set("Cache-Control", "no-store").json(await readFeeSchedule()); }
+    catch (error) { logError(`fee schedule: ${error.message}`); return res.status(500).json({ error: "The fee schedule could not be read" }); }
   });
 
   // The only source of session ids. Passing a still-valid id resumes it.
@@ -852,8 +895,11 @@ export function createApp({
     return res.json(outcome);
   });
 
+  // Proposals that belong to no staff browser: MCP clients and event-triggered agents. Any signed-in staff member may review them.
+  const isShared = async (id) => isAgentSession(id) || await sessions.isMachine(id);
+
   get("/actions", [], knownSession, async (req, res) => {
-    const actions = await Promise.all((await approvals.listForStaff(req.query.sessionId, sessions.isMachine)).map(async (action) => ({
+    const actions = await Promise.all((await approvals.listForStaff(req.query.sessionId, isShared)).map(async (action) => ({
       ...action, ...await approvals.prescriberStatus?.(action.id, actorFor(res)),
     })));
     return sendPage(req, res, actions, { action: "approval_queue_read", target: { type: "approval_action" } });
@@ -863,7 +909,7 @@ export function createApp({
     post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
       const { sessionId } = req.body;
       const notFound = () => res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
-      const proposalSession = await approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
+      const proposalSession = await approvals.sessionForStaff(req.params.id, sessionId, isShared);
       if (!proposalSession) return notFound();
       // #17: the decision joins the proposal's workflow run (trusted, from the gate, never from the request).
       const runId = (await approvals.describe?.(req.params.id))?.runId;
@@ -1155,6 +1201,10 @@ export function start({
       isLive: (work) => app.locals.isWorkflowLive(work) || Boolean(work.runId && agentWorkflow.isActiveRun(work.runId))
         || pending.proposalIds.has(work.proposalId) || pending.runIds.has(work.runId),
     });
+    // MA-15: a run interrupted by a crash is closed here; its job is taken over when the worker's lease runs out.
+    const liveJobs = await defaultAgentJobs?.liveRunIds() ?? new Set();
+    await recoverInterruptedWorkflows({ dataStore: store, actor: recoveryActor, sources: ["workflow"], diagnostics: logError,
+      isLive: (work) => Boolean(work.runId && (agentWorkflow.isActiveRun(work.runId) || liveJobs.has(work.runId))) || pending.proposalIds.has(work.proposalId) });
     await sweepExpired();
   })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
   // Lease-based recovery repeats: runs of crashed/stalled MCP connections and delivery attempts are only
@@ -1162,6 +1212,7 @@ export function start({
   setInterval(() => {
     sweepExpired().catch((error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`));
   }, recoveryIntervalMs).unref();
+  const agentWorker = defaultAgentJobs ? startAgentWorker(defaultAgentJobs, { diagnostics: logError }) : null;
   const server = app.listen(port, host, () => {
     const address = server.address();
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
@@ -1190,6 +1241,7 @@ export function start({
     timeoutMs: shutdownTimeoutMs,
     onDrain: () => {
       draining = true;
+      agentWorker?.stop();
       approvalGate.releaseLocal().catch(() => logError("shutdown: waiting agent turns not released"));
     },
   });

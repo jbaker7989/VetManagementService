@@ -67,7 +67,7 @@ test("MA-15 integration: a failed change queues nothing", async (t) => {
   assert.deepEqual(await f.jobs.list("v-1"), []);
 });
 test("MA-15 integration: two workers never run one job twice, and a crashed worker's job is taken over after its lease", async (t) => {
-  let time = Date.now();
+  let time = Date.now() + 1000;
   let hang = true;
   const f = await clinic(t, { enable: ["visit-summary"], now: () => time, answers: {}, runModel: async () => { if (hang) { hang = false; return new Promise(() => {}); } return JSON.stringify(SUMMARY); } });
   await f.save({ id: "v-1", status: "closed" });
@@ -79,7 +79,7 @@ test("MA-15 integration: two workers never run one job twice, and a crashed work
   assert.equal((await f.drafts()).length, 1);
 });
 test("MA-15 integration: failures back off, stop after three attempts, and staff can run the draft again", async (t) => {
-  let time = Date.now();
+  let time = Date.now() + 1000;
   let healthy = false;
   const f = await clinic(t, { enable: ["visit-summary"], now: () => time, answers: { "visit-summary": () => { if (!healthy) throw new Error("provider"); return SUMMARY; } } });
   await f.save({ id: "v-1", status: "closed" });
@@ -88,7 +88,7 @@ test("MA-15 integration: failures back off, stop after three attempts, and staff
   for (let i = 0; i < 2; i++) { time += 60 * 60 * 1000; assert.equal(await f.jobs.runOnce(), true); }
   time += 60 * 60 * 1000;
   assert.equal(await f.jobs.runOnce(), false);
-  assert.equal((await f.jobs.list("v-1"))[0].status, "failed");
+  assert.equal((await f.jobs.list("v-1")).find((j) => j.agentId === "visit-summary").status, "failed");
   healthy = true;
   await f.jobs.request({ agentId: "visit-summary", visitId: "v-1", actor: DESK });
   await f.drain();
@@ -125,7 +125,7 @@ test("MA-16 integration: switching an agent off discards queued work and any ans
   await f.save({ id: "v-1", status: "closed" });
   await f.drain();
   assert.deepEqual(await f.drafts(), []);
-  assert.equal((await f.jobs.list("v-1"))[0].status, "skipped");
+  assert.equal((await f.jobs.list("v-1")).find((j) => j.agentId === "visit-summary").status, "skipped");
 });
 
 // --- MA-18 billing --------------------------------------------------------------------------------------------

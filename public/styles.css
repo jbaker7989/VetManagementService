@@ -736,3 +736,9 @@ body {
 
 /* MA-26: alerts checked by code, shown above the model's own cautions. */
 .rx-safety-alert { border-left: 4px solid #b42318; background: #fef3f2; color: #7a271a; padding: 8px 12px; }
+
+/* MA-15/16 automatic drafts */
+.agent-switch { display: block; margin: 8px 0; }
+.draft-note { border-left: 4px solid #b54708; padding: 6px 10px; margin: 6px 0; white-space: pre-wrap; }
+.visit-drafts { margin-top: 8px; }
+.visit-draft-text { white-space: pre-wrap; margin: 2px 0 8px; }

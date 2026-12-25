@@ -1,0 +1,26 @@
+{
+  "id": "triage",
+  "displayName": "Intake triage assistant",
+  "instructionFiles": [
+    "agents/triage/brain.md"
+  ],
+  "allowedTools": [],
+  "toolContexts": {},
+  "roles": [
+    "admin",
+    "veterinarian",
+    "staff"
+  ],
+  "callees": [],
+  "triggers": [
+    "visit.checked_in"
+  ],
+  "outputSchema": "triage",
+  "evalSuite": "none",
+  "timeoutMs": 120000,
+  "budget": {
+    "maxToolCalls": 1,
+    "maxTokens": 30000,
+    "maxCostUsd": null
+  }
+}

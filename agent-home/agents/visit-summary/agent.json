@@ -1,0 +1,26 @@
+{
+  "id": "visit-summary",
+  "displayName": "Visit summary assistant",
+  "instructionFiles": [
+    "agents/visit-summary/brain.md"
+  ],
+  "allowedTools": [],
+  "toolContexts": {},
+  "roles": [
+    "admin",
+    "veterinarian",
+    "staff"
+  ],
+  "callees": [],
+  "triggers": [
+    "visit.closed"
+  ],
+  "outputSchema": "visit-summary",
+  "evalSuite": "none",
+  "timeoutMs": 120000,
+  "budget": {
+    "maxToolCalls": 1,
+    "maxTokens": 30000,
+    "maxCostUsd": null
+  }
+}

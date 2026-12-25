@@ -56,7 +56,7 @@ export async function populatedSqlite(t, { patients = 3, messages = 3, controlle
     await tx.putArchiveCheckpoint({ scope: "audit", clinicId: clinicId ?? "unbound", state: { lastSequence: 4, nested: { ok: true } }, updatedAt: stamp });
     await tx.putArchivePendingBody({ scope: "audit", clinicId: clinicId ?? "unbound", body: Buffer.from([0x00, 0x01, 0xfe]), sha256: "c".repeat(64), updatedAt: stamp });
     await tx.insertAlert({ alert: "archive_backlog", severity: "warning", clinicId: clinicId ?? "unbound", at: stamp, details: { backlog: 3 }, delivery: "pending" });
-    for (const table of ["oidc_states", "staff_sessions", "chat_sessions", "pending_intakes", "pending_approvals", "proposal_outcomes"]) {
+    for (const table of ["oidc_states", "staff_sessions", "chat_sessions", "pending_intakes", "pending_approvals", "proposal_outcomes", "agent_jobs"]) {
       await tx.putState(table, { id: `${table}-1`, owner: table === "oidc_states" ? null : "browser", data: { kind: table, n: [1, 2] }, expiresAt: 1798200000000 });
     }
     await tx.hitRateWindow({ key: "actor:vet-1", windowMs: 60000, now: 1798170000000 });
