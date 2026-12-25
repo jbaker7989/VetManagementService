@@ -13,6 +13,16 @@ export function rxMessage(state) {
   })[state] ?? 'The Rx request could not be completed. Check the visit and try again.';
 }
 
+export function tabletSuggestionText(tablet) {
+  if (!tablet || tablet.reason) {
+    const reasons = ['outside-tolerance', 'below-smallest-strength', 'no-strengths', 'labeled-maximum'];
+    const reason = reasons.includes(tablet?.reason) ? tablet.reason : 'no-strengths';
+    return `No tablet suggestion because ${reason}. Verify the formulation and calculate manually.`;
+  }
+  const signed = tablet.differencePct >= 0 ? `+${tablet.differencePct}` : String(tablet.differencePct);
+  return `Tablet suggestion: ${tablet.count} × ${tablet.strengthMg} mg = ${tablet.deliveredMg} mg (${signed}% difference). Verify the formulation.`;
+}
+
 export function prescriptionPrefill(option) {
   return { name: option.name, fdaReference: option.cfr, route: option.route, dosage: '', frequency: '', quantity: '', instructions: '' };
 }
@@ -222,7 +232,7 @@ export function renderRecommendation(recommendation, onPrescribe, catalog) {
       option.dose.phases.forEach((phase, index) => {
         item.append(element('p', `${phase.label ? `${phase.label}: ` : ''}${phase.formula}`, 'rx-dose'));
         const tablet = option.tabletSuggestions?.[index];
-        item.append(element('p', tablet ? `Tablet suggestion: ${tablet.count} × ${tablet.strengthMg} mg = ${tablet.deliveredMg} mg (${tablet.differencePct}% difference). Verify the formulation.` : 'No tablet suggestion available — verify the formulation and calculate manually.'));
+        item.append(element('p', tabletSuggestionText(tablet)));
       });
     } else item.append(element('p', `Calculate manually: ${option.dose?.reason ?? 'Dose could not be calculated'}`, 'rx-dose'));
     for (const caution of option.cautions ?? []) {

@@ -1,0 +1,14 @@
+✔ unit #75: single-value nearest candidate accepts over and under and scored halves (3.278791ms)
+✔ unit #75: exact rational tolerance boundaries and closed refusal reasons (0.141666ms)
+✔ unit #75: ranges stay bounded and explicit labelled maxima never authorize excess (3.18725ms)
+✔ unit #75: tolerance defaults to 10 and invalid configuration fails module load (502.294667ms)
+✔ integration #75: four real catalog issue probes use deterministic UI attachment (9.174625ms)
+✔ integration #75: a narrow range rounded to one dose never gains single-label tolerance (0.126292ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 631.649709
