@@ -183,4 +183,41 @@ The next three unblocked DB-001 stories are #141 (migration and cutover), #140 (
 - **The Compose change adds a database service.** The default stays on SQLite, so existing deployments are unchanged until an operator opts in.
 
 ## Results
-*(filled in after integration)*
+All five stories were built in parallel by Claude developer workers, test-first, each with an SDD folder under `specs/`. #137 and #135 continued Codex's uncommitted round 7 work after reviewing it against the spec. Claude (coordinator) validated each branch by running the suites and reviewing the code, then merged onto `r8/integration` in the order #86 → #137 → #36 → #135 → #136.
+
+| Check (merged branch) | Result |
+|---|---|
+| `npm test` with `VET_PG_TEST_URL` (PostgreSQL 16) | 1090/1090 plus 1 to-do (#131); 0 skipped |
+| Storage contract suite on both adapters | 49/49, including K3 `clinic_id` write-once on SQLite and PostgreSQL |
+| Clinical eval replay | 36/36 (capture 100%, safety 100%) |
+| Rx eval replay | 24/24 |
+| Browser suite (serial) | 33/33 |
+| `npm run test:archive` | 16/16 |
+| `npm run test:docker` | 25/25, including the real Compose rehearsal on PostgreSQL (migrate, ready, idempotent restart, graceful stop) |
+| `actionlint` and audit gate (with `pg` 8.23.1) | clean, pass |
+
+**Review findings fixed before merge**
+- **#137 (Low).** `data.exported` was audited as a success before the files were written. Files are now written first, each atomically. A failed write is audited as a failure with a closed reason code, and partial files are removed.
+
+**Design corrections by the developers**
+- **#135** replaced two parts of Codex's partial design that its failing-first tests disproved:
+  - A second writer could keep an out-of-date snapshot and insert a duplicate idempotent event. Writers now `LOCK TABLE chain_heads IN EXCLUSIVE MODE` before reading.
+  - `IDENTITY` columns left gaps that would stop the archive. Sequences are now `max + 1` under the lock, and a shared contract test checks this.
+- **#137** moved the export's default output away from the current directory (which could have put clinical JSON in the repo root) to `<data dir>/backups/exports/<time>/`, which is git-ignored.
+
+**Integration changes by Claude**
+- #136's integer storage settings now use #86's shared `positiveIntEnv` helper (K1).
+- The README keeps #86's ranged rows plus #136's new storage rows. `.env.example` keeps both sections.
+- #136's readiness test now cleans up a legacy `.clinic-id` that #137 migrates to `.clinic-id.migrated`.
+
+**Approved deviations**
+- **#136:** one `authority: configuredAuthority()` line each in `lib/agentSession.js` and `agent-home/mcp/server.js`, so the web app and MCP always share the same storage. It also adds a new `deploy/postgres-init.sh` that reads passwords only through psql `\getenv` and never logs them.
+- **#135:** the `pg` pin was added to the dependency baseline test.
+- **#36:** one helper import line in `test/cycle1-review.test.js`.
+
+**Deploy notes**
+- **Default stays SQLite.** PostgreSQL is opt-in with `COMPOSE_PROFILES=postgres VET_STORAGE=postgres`.
+- **TLS is required in clinic mode.** `VET_PG_SSL` must be `require` or `verify-full` when `VET_CLINIC_ID` is set.
+- **New `npm run export`.** `patients.json` and `visits.json` are no longer written on every save; use the export command when you need them.
+- **Stricter timing settings.** The timing and retention settings now refuse zero, negative or non-integer values at startup.
+
