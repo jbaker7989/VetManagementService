@@ -32,12 +32,14 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   dose from the pet's recently recorded weight with exact arithmetic, shows the
   formula, and suggests a whole or half tablet count from the labeled strengths.
   Anything it can't parse is refused as "calculate manually".
-- **FDA drug catalog kept current** *(planned, [#95](https://github.com/jbaker7989/VetManagementService/issues/95))*.
-  Twice a year, on 1 January and 1 July, a scheduled GitHub Action will rebuild
-  the catalog from the eCFR, the FDA Green Book, Animal Drugs @ FDA labels and
-  CVM withdrawal notices. The refresh merges automatically behind safety checks.
-  The app will warn about a catalog more than 190 days old and switch Ask Rx off
-  once it is more than 365 days old.
+- **FDA drug catalog kept current** *([#95](https://github.com/jbaker7989/VetManagementService/issues/95), 9 of 10 stories done)*.
+  Twice a year, on 1 January and 1 July, a scheduled GitHub Action
+  (`fda-catalog-refresh.yml`) rebuilds the catalog from the eCFR, the FDA Green
+  Book, CVM withdrawal and safety notices (Federal Register), and opens a
+  reviewed change behind safety gates. Prescriptions affected by a change are
+  flagged. The app warns about a catalog more than 190 days old and switches
+  Ask Rx off once it is more than 365 days old. Still open: importing full
+  product labels from DailyMed (#98).
 - **Permanent agent-to-agent log.** Every message between the two agents is
   stored in full in the clinic database. The rows are append-only and
   hash-chained, and each one is backed by an audit event.
@@ -59,7 +61,7 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
 - **Audit history.** A durable, append-only record of who did what:
   initiator, executing agent and approving staff member. Clinic admins can
   view it in the History panel, and it can be exported as CSV or JSON.
-- **Clinical evaluation suite.** 35 synthetic cases check that the agent
+- **Clinical evaluation suite.** 36 synthetic cases check that the agent
   captures the right fields and never fabricates data.
 
 ## Architecture
@@ -100,40 +102,81 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   hash-chained). Code validates its output before the veterinarian sees it (`lib/rx/recommendation.js`), and doses
   are calculated deterministically (`lib/rx/dose.js`). It is **off by default** (`VET_RX_AGENT_ENABLED=true` turns it on). See
   [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md).
+### System diagram
+
+The whole system on one page: who uses it, the two agents, the deterministic
+code that checks and decides everything the agents propose, and where data
+lives. **Agents propose; code and people decide.**
+
 ```mermaid
-flowchart LR
-  staff["Clinic staff<br/>chat · upload"]
-  vet["Veterinarian<br/>Ask Rx on a visit"]
-  mcp["MCP clients<br/>(stdio)"]
-  subgraph app["Express server"]
-    clinic["Clinic agent<br/>5 typed tools<br/>reads redacted"]
-    route["Ask Rx route<br/>role · switch · rate limit"]
-    rx["Rx recommendation agent<br/>read-only + FDA catalog tools"]
-    validate["Code validation<br/>citation · species · quotes"]
-    dose["Dose calculator<br/>no model"]
-    gate["Approval gate<br/>staff Approve / Reject"]
+flowchart TB
+  subgraph users["People and clients"]
+    staff["Front-desk staff<br/>chat · CSV/JSON upload"]
+    vet["Veterinarian<br/>Ask Rx · prescriber sign-off"]
+    admin["Clinic admin<br/>History · roster · exports"]
+    mcpc["MCP clients<br/>Claude Desktop, scripts"]
   end
-  catalog[("FDA CVM catalog<br/>21 CFR 520–529")]
-  subgraph db["Storage authority (SQLite)"]
-    records[("Records +<br/>revisions")]
-    audit[("Audit events<br/>append-only")]
-    a2a[("agent_messages<br/>hash-chained")]
+
+  subgraph edge["Express server · server.js"]
+    auth["Staff sign-in (OIDC) · roles<br/>request guard · rate limits"]
+    chat["/api/chat · /api/upload"]
+    askrx["Ask Rx route<br/>vet role · switch · catalog age"]
+    integ["Integration proposals API<br/>machine tokens · propose scope"]
   end
-  staff --> clinic
+
+  subgraph agents["Agent layer · agent-home/agents/*.json via lib/agents/registry.js"]
+    clinic["Clinic agent<br/>5 typed tools · reads redacted<br/>no filesystem or shell"]
+    rx["Rx recommendation agent<br/>read-only · FDA catalog tools<br/>structured output"]
+  end
+
+  subgraph det["Deterministic workflow layer: code, no model"]
+    guard["Injection detector · output filter"]
+    validate["Rx validation<br/>citation · species · word-for-word quotes"]
+    dose["Dose calculator<br/>weight × label · tablet rounding ±10%"]
+    gate["Approval gate<br/>before/after diff · stale-edit check"]
+    rules["Clinical rules<br/>species guard · controlled substances (DEA)<br/>extra-label (AMDUCA) · billing"]
+    signoff["Prescriber gate<br/>the prescribing vet's own approval"]
+    wf["Workflow audit<br/>run · tool call · proposal · decision<br/>restart recovery · leases · outbox"]
+  end
+
+  subgraph data["Storage authority · lib/storage (SQLite default, PostgreSQL opt-in)"]
+    records[("Patients · visits · prescriptions<br/>protected revisions")]
+    auditdb[("Audit events<br/>append-only")]
+    a2a[("Agent-to-agent messages<br/>hash-chained")]
+    state[("Durable state<br/>sessions · pending approvals · rate windows")]
+    ref[("Reference data<br/>FDA catalog versions · vet roster")]
+  end
+
+  subgraph ext["Scheduled and external"]
+    refresh["GitHub Action: catalog refresh<br/>1 Jan · 1 Jul · eCFR · Green Book · Federal Register"]
+    archive[("Five-year archive<br/>signed batches · S3-compatible")]
+  end
+
+  staff --> auth --> chat --> guard --> clinic
+  vet --> auth --> askrx --> rx
+  admin --> auth
+  mcpc --> integ
   clinic -- "proposed change" --> gate
   clinic -. "suggests Ask Rx" .-> vet
-  vet --> route --> rx
-  rx <--> catalog
-  rx --> validate --> dose --> vet
-  rx -- "every message" --> a2a
+  rx <--> ref
+  rx --> validate --> dose -- "verified options" --> vet
   vet -- "chooses a drug" --> gate
-  gate -- "approved" --> records
-  mcp -- "machine-authenticated proposals" --> gate
-  records --- audit
-  a2a --- audit
+  integ -- "proposal" --> gate
+  gate --> rules --> signoff
+  signoff -- "approved" --> records
+  rx -- "every message" --> a2a
+  clinic & rx & gate --> wf --> auditdb
+  auth --> state
+  gate --> state
+  records --- auditdb
+  refresh -- "reviewed catalog change" --> ref
+  records & auditdb & a2a --> archive
 ```
 
-*Solid arrows are built. The dotted arrow is a suggestion the clinic agent makes in chat. Clinic-scoped MCP upserts wait for staff approval.*
+*Solid arrows are built. The dotted arrow is a suggestion the clinic agent
+makes in chat. Every write, from an agent, an upload or an MCP client, passes
+through the approval gate. Nothing a model returns reaches a record without code
+checks and a person's approval.*
 
 **How an Ask Rx consultation runs.** Code handles every step except the Rx agent's answer:
 
@@ -177,8 +220,10 @@ sequenceDiagram
   event together, or commits nothing. Audit events and agent-to-agent messages
   are append-only at the database level. `patients.json` and `visits.json` are
   available on demand with `npm run export -- --format json --out <dir>`. Records are never deleted, only marked inactive.
-  The storage port (`lib/storage/authorityPort.js`) is the seam for a managed
-  SQL adapter such as PostgreSQL later.
+  The storage port (`lib/storage/authorityPort.js`) has two adapters that pass
+  one shared contract suite: SQLite (default) and PostgreSQL (`VET_STORAGE=postgres`,
+  [#133](https://github.com/jbaker7989/VetManagementService/issues/133)), with
+  `npm run migrate:sqlite-to-pg` to move an existing clinic.
 - **MCP server** (`agent-home/mcp/server.js`) — a local stdio
   [Model Context Protocol](https://modelcontextprotocol.io) server exposing
   CRUD tools and bulk intake directly to external MCP clients like Claude
@@ -190,6 +235,156 @@ sequenceDiagram
   upserts require the development-only `VET_MCP_DIRECT_WRITES=true` opt-in. See
   [`agent-home/mcp/SKILL.md`](agent-home/mcp/SKILL.md) for setup and tool
   docs.
+
+## Multi-agent workflows
+
+There are two multi-agent workflows here. The **runtime workflow** is how the
+product's own agents cooperate inside a clinic. The **development workflow** is
+how the product itself is built by coordinated AI coding agents.
+
+### Runtime: how the clinic's agents work together
+
+Agents are defined as data, not code. Each one is an `agent-home/agents/<id>/agent.json`
+file that `lib/agents/registry.js` validates once at startup. The file selects
+capabilities (instructions, allowed tools per context, roles that may start it,
+output schema, evaluation suite, timeout), but it can never load code: tool
+implementations and output schemas are code-owned references.
+
+| Agent | Started by | Tools | Output | Eval suite |
+|---|---|---|---|---|
+| **Clinic assistant** (`clinic`) | Any signed-in staff, in chat or a free-text upload | `list_patients`, `find_patient`, `list_visits`, `upsert_patient`, `upsert_visit` (upload sessions get only the two `upsert_*` tools) | Text, plus proposed changes | `clinical` (36 cases) |
+| **Prescription recommendation assistant** (`rx-recommendation`) | A veterinarian, through Ask Rx on a visit | `find_patient`, `list_visits`, `search_approved_drugs`, `get_approved_drug` (read-only) | Structured recommendation, validated in code | `rx` (catalog-grounded cases, scored on every option) |
+
+The rules every agent workflow follows:
+
+1. **Agents propose; code and people decide.** No agent has a write tool that
+   reaches storage. Every write tool calls the approval gate's `propose`
+   callback, and the change waits for a staff click.
+2. **Code checks everything a model returns.** Rx options are checked against
+   the FDA catalog; doses, tablet counts, bills, species rules, controlled
+   substances and extra-label use are worked out in deterministic code.
+3. **The right person signs.** Any FDA-cited, extra-label or DEA-scheduled
+   medication needs the prescribing veterinarian's own approval (`lib/prescriberGate.js`).
+4. **A stale proposal can't overwrite a newer edit.** The gate records the
+   record version when the change is proposed and refuses it with a conflict if
+   the record has changed since.
+5. **Everything is evidence.** Agent runs, tool calls, proposals and decisions
+   are written as causally linked audit events (`lib/workflowAudit.js`), and
+   agent-to-agent messages are permanent and hash-chained.
+6. **Restarts lose nothing.** Sign-ins, pending approvals, pending uploads,
+   integration-proposal outcomes and rate-limit windows live in the database
+   (`lib/durableState.js`), so they survive a restart and are shared by every
+   replica. Interrupted runs and deliveries are recovered at startup.
+
+**How an agent's change becomes a record.** This example is a prescription
+proposed by the clinic agent:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Staff as Staff member
+  participant Agent as Clinic agent
+  participant WF as Workflow audit
+  participant Gate as Approval gate
+  participant Rules as Clinical rules
+  actor Vet as Prescribing vet
+  participant Store as Storage authority
+  Staff->>Agent: "Add carprofen 50 mg for Biscuit"
+  Agent->>WF: workflow.run_start · tool_start
+  Agent->>Gate: propose upsert_visit (record version noted)
+  Gate->>Store: pending approval saved (durable)
+  Gate->>WF: workflow.proposal
+  Gate-->>Agent: pending, awaiting staff approval
+  Agent->>WF: tool_result · run_end
+  Gate-->>Staff: before/after diff, bill preview
+  Gate->>Rules: species · DEA schedule · extra-label · billing
+  Rules-->>Gate: FDA-cited medication: the prescriber must sign
+  Staff->>Gate: Approve (not the prescriber)
+  Gate->>WF: approval denied, still pending (any staff may reject)
+  Vet->>Gate: Approve (roster link rechecked now)
+  Gate->>Store: version unchanged? commit record + revision + audit (one transaction)
+  alt record changed since the proposal
+    Store-->>Gate: conflict (nothing written)
+    Gate->>WF: proposal_terminal: conflict
+  else committed
+    Gate->>WF: proposal_terminal: applied
+  end
+```
+
+The Ask Rx consultation diagram in [Architecture](#architecture) shows the
+agent-to-agent path. Further reading: [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md),
+[`docs/devops/storage-authority.md`](docs/devops/storage-authority.md), and
+the MA-001 epic ([#64](https://github.com/jbaker7989/VetManagementService/issues/64)),
+which adds billing, summary, reminder and triage specialist agents on the same
+registry.
+
+### Development: how the product is built by agents
+
+Features ship in **development rounds**. Each round has 3 stories and 2 bugs
+taken from the roadmap's top-priority epic. A human product owner sets
+priorities and approves anything outward-facing. A coordinator agent
+(Claude Code) plans and validates the round, and parallel developer agents
+(Claude or Codex) build one issue each, running as
+Orca workers in separate git worktrees.
+
+```mermaid
+flowchart LR
+  po(["Product owner<br/>priorities · approvals"])
+  subgraph plan["1 · Plan"]
+    roadmap["Roadmap + GitHub issues<br/>P0 epic first"]
+    doc["plan-dev-round-N.md<br/>3 stories + 2 bugs · merge order<br/>known conflicts · per-issue acceptance"]
+  end
+  subgraph build["2 · Build in parallel (one Orca worker per issue)"]
+    w1["Developer agent A<br/>own worktree"]
+    w2["Developer agent B"]
+    w3["Developer agent C…E"]
+    sdd["SDD: specs/NNN-slug/<br/>spec · plan · tasks · converge"]
+    tdd["TDD: failing tests first<br/>then implement · green"]
+  end
+  subgraph validate["3 · Coordinator validates"]
+    tests["Run every suite<br/>unit · PostgreSQL contract · eval replay<br/>browser · archive · Docker · actionlint · audit gate"]
+    review["Code review<br/>bugs · edge cases · security"]
+    fix["Fix requests back to the worker<br/>with a regression test"]
+  end
+  subgraph ship["4 · Ship"]
+    integ["Merge into rN/integration<br/>resolve known conflicts"]
+    pr["Pull request → CI<br/>test · eval · docker · audit"]
+    close["Merge · close issues<br/>with evidence comments"]
+  end
+  comms["Weekly stakeholder update<br/>exec summary + demo video → Slack"]
+
+  po --> roadmap --> doc --> w1 & w2 & w3
+  w1 & w2 & w3 --- sdd --- tdd
+  tdd --> tests --> review
+  review -- "finding" --> fix --> tests
+  review -- "clean" --> integ --> pr --> close --> roadmap
+  close --> comms --> po
+```
+
+How a round runs:
+
+1. **Plan.** The coordinator writes
+   `docs/product/02-planning-and-alignment/plan-dev-round-N.md`. It covers why
+   each issue was chosen, the merge order, the files where workers will
+   collide ("known conflicts") and the checks each issue must pass. The plan's
+   Results section is filled in when the round closes.
+2. **Build.** Each worker branches from `rN/integration`. Before coding it
+   writes a spec folder (`specs/<issue>-<slug>/`: `spec.md`, `plan.md`,
+   `tasks.md`, `converge.md`), then failing tests, then the implementation.
+   Workers may not change repository settings, secrets, labels or issues, and
+   must ask the coordinator before touching files outside their scope.
+3. **Validate.** The coordinator re-runs every suite itself (it doesn't trust
+   a worker's report) and reviews the diff for bugs and edge cases. Findings go
+   back to the worker as fix requests and are fixed on the same branch with a
+   regression test. Anything deferred becomes a GitHub issue.
+4. **Ship.** Branches merge into the integration branch in plan order. Then a
+   pull request runs CI (`test`, `eval`, `docker`, `audit`), and on green it is
+   merged and each issue is closed with an evidence comment.
+5. **Communicate.** Each week the `stakeholder-communication` Claude Code
+   skill produces an executive summary (Word document and Slack message, with
+   percent of the product complete from GitHub story points) and a narrated
+   demo video of the new features, recorded from the real app with demo data.
+   It posts to Slack only after the product owner approves.
 
 ## Tech stack
 
@@ -606,7 +801,7 @@ gaps, reconciliation and the identifier repair path.
 ```bash
 npm test                 # Node suite: unit, integration, injection red-team, multi-agent, workflow and runbook checks (no Docker needed)
 npm run test:browser     # Chromium UI tests (set QA_CHROME to a Chrome/Chromium executable)
-npm run test:eval -- --replay   # 35 clinical eval cases replayed from reference transcripts (no model calls)
+npm run test:eval -- --replay   # 36 clinical eval cases replayed from reference transcripts (no model calls)
 npm run test:docker      # builds the image, tests the persistent data volume, lints workflows, rehearses deploy compose
                          # (about 1 minute; skips cleanly if no Docker daemon is available)
 ```
