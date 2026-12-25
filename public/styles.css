@@ -724,3 +724,12 @@ body {
 .catalog-prescriptions { margin-top: .5rem; font-size: .85rem; }
 .catalog-prescription-badge { display: inline-block; margin: .25rem; padding: .2rem .4rem; border-radius: .25rem; background: #fff0ce; color: #773500; }
 .catalog-diff-entry pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#conversationMessages pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#conversationList button {
+  text-align: left;
+  white-space: normal;
+}
