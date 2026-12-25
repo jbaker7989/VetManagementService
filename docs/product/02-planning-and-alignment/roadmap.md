@@ -43,18 +43,20 @@ The MVP that de-risks the core technical bet, plus most of the original NOW hori
 | **Reliability** | Keep scheduled backups from being evicted (#80); per-user rate limits behind the proxy (#82); dependency security fixes (#67–#70) | Restores and limits must work in a real deployment |
 | **Staging** | Stand up a staging host (`DEPLOY_HOST`) or the runner-based staging option, and close #43 | Prove deploy, rollback and smoke tests end to end |
 | **PostgreSQL storage (feature #133, top priority from 2026-12-25)** | Async storage port (#134, done); PostgreSQL adapter (#135) and no JSON copies (#137) in round 7; then connection and deployment (#136), migration and cutover (#141), snapshots and archive state (#140), durable sessions (#139), roster and reference data (#138), retention (#142), the storage guard (#144) and operations (#145); performance (#143) last | Every piece of clinical and operational data in a database; restarts keep sign-ins and pending work; more than one web replica; the base for multi-location (MT-001) |
+| **Production readiness (2026-12-25 gap review)** | Production mode fails closed without staff identity (SEC-03a #190); consistency model and SLOs (HA-01 #177); database clock for leases (HA-02 #178); remove bypasses and unwired skills (DEP-02 #207, DEP-03 #208). Then high availability (HA-001 #170), observability (OBS-001 #171) and security hardening (SEC-003 #172). See `gap-analysis-2026-12-25.md` | A whole, secure and highly available system before real clinic data; consistency is preferred over write availability under a partition |
 
 ## NEXT (3–9 months) — *"Prove ROI and make it repeatable"*
 **Outcome:** 5–10 clinics live; measurable time-saved and charge-capture lift; a repeatable onboarding.
 
 | Theme | Work |
 |---|---|
-| **Follow-up & client comms** | Automated reminders/confirmations, visit summaries, delivery tracking |
-| **Billing export** | Clean invoice/charge export; reconcile with clinic's billing |
-| **Onboarding & migration** | Self-serve import from incumbent PIMS exports; setup wizard |
-| **Hosted MCP + REST API** | Authenticated programmatic access (today's MCP is local/no-auth) |
-| **Scheduling (v1)** | Appointment calendar feeding intake |
-| **Admin reporting** | Minutes-saved, charge-capture, record-completeness dashboards (the ROI proof) |
+| **Follow-up & client comms** | Automated reminders/confirmations, visit summaries, delivery tracking (#165); emergency triage alerts (CLN-03 #198) |
+| **Billing export** | Clean invoice/charge export; reconcile with clinic's billing (PIMS-02 #202) |
+| **Onboarding & migration** | Self-serve import from incumbent PIMS exports; setup wizard (PIMS-03 #203) |
+| **Hosted MCP + REST API** | Authenticated programmatic access (PIMS-04 #204) |
+| **Scheduling (v1)** | Appointment calendar feeding intake (PIMS-01 #201) |
+| **Admin reporting** | Minutes-saved, charge-capture, record-completeness dashboards, the ROI proof (PIMS-05 #205) |
+| **Record integrity** | Void or amend prescriptions (CLN-01 #196), patient merge (CLN-02 #197), approval ageing (CLN-04 #199), controlled-substance inventory (CLN-05 #200) |
 | **Richer FDA data** | Product labels for every species (#98); CVM withdrawal and safety notices (#99); flag affected active prescriptions for the prescribing vet (#103) |
 | **Prescription compliance** | Controlled-substance records (#51); extra-label (AMDUCA) recording (#52); five-year retention (#53) |
 | **Performance & cleanup** | One shared tool definition for the web agent and MCP (#91). Incremental writes (#81) moved to NOW under PostgreSQL storage (#143) |
@@ -65,7 +67,7 @@ The MVP that de-risks the core technical bet, plus most of the original NOW hori
 - Lab / imaging / e-fax integrations
 - Inventory & medication stock linkage
 - Voice/ambient capture in the exam room; phone intake
-- Multi-location group management & roll-up reporting
+- Multi-location group management & roll-up reporting (MT-001 #176)
 - Marketplace of skills/integrations (building on the existing skills pattern)
 
 ## FUTURE / EXPLORATORY (18+ months)
@@ -113,6 +115,7 @@ FUTURE  ░░░░░░  Full PIMS · predictive recall · new segments/geos
 5. **No Rx at a clinic before #78, #48 and #49.** Every prescription must be approved by the prescribing vet, and the Rx eval gate must pass.
 6. **The catalog must stay current.** #96, #100, #101 and #102 must land before 1 July 2027 so the first refresh runs on schedule.
 7. **PostgreSQL storage (#133) goes first.** From round 8 on, each development round takes the next unblocked DB-001 stories before any other work. #135 gates #136 and all later DB stories.
+8. **No real clinic data before SEC-03a (#190), HA-01 (#177) and HA-02 (#178)**, and no second replica before HA-03 to HA-07 (#179–#183). Deprecated items (`deprecations.md`) get no new dependants.
 
 ## Open questions
 
