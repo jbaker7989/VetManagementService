@@ -23,6 +23,7 @@ import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
+import { intSetting } from "./lib/envConfig.js";
 import { assertPrescriberLinks, assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { createVeterinarianRoster } from "./lib/veterinarians.js";
 import { createClinicIdentity } from "./lib/clinicIdentity.js";
@@ -987,9 +988,10 @@ export function createApp({
 }
 
 export function start({
-  snapshotIntervalMs = Number(process.env.BACKUP_INTERVAL_MS) || 60 * 60 * 1000,
-  shutdownTimeoutMs = Number(process.env.SHUTDOWN_TIMEOUT_MS) || 10 * 1000,
-  recoveryIntervalMs = Number(process.env.VET_RECOVERY_INTERVAL_MS) || 60 * 1000,
+  // #86: strict, range-checked (lib/envConfig.js); an invalid value stops startup before anything listens.
+  snapshotIntervalMs = intSetting(process.env, "BACKUP_INTERVAL_MS"),
+  shutdownTimeoutMs = intSetting(process.env, "SHUTDOWN_TIMEOUT_MS"),
+  recoveryIntervalMs = intSetting(process.env, "VET_RECOVERY_INTERVAL_MS"),
 } = {}) {
   const port = resolveListenPort();
   const host = resolveListenHost();
