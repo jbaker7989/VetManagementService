@@ -837,6 +837,11 @@ export function createApp({
           await applyFailed("invalid_request");
           return res.status(422).json({ error: error.message });
         }
+        // #34: the record changed after the proposal, so nothing was saved; staff must review the current record.
+        if (error?.code === "PROPOSAL_CONFLICT") {
+          await applyFailed("conflict");
+          return res.status(409).json({ error: error.message, code: "conflict" });
+        }
         await applyFailed("error");
         return internalError(res);
       }
