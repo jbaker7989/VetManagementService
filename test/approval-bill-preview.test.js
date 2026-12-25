@@ -20,7 +20,7 @@ const cases = [
     note: "no office charge: lines not categorized" },
   { name: "empty bill", existing: old, costs: [], total: 0 },
   { name: "zero fee", costs: [{ ...vet, amount: 0 }], total: 0 },
-  { name: "negative fee", costs: [{ ...vet, amount: -10 }], total: -10 },
+  { name: "negative fee", costs: [{ ...vet, amount: -10 }], total: -10, refusedBeforeProposal: true },
   // Refused before a proposal exists (agent tool, MCP schema and store all require whole cents), so it is
   // only exercised by buildDiff here and never reaches approval or the store.
   { name: "fractional cents", costs: [{ ...vet, amount: 40.055 }], total: 44.07, refusedBeforeProposal: true },

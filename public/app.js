@@ -789,9 +789,16 @@ function pollPendingActions(options, followUp = false) {
 function renderCostLines(costs) {
   if (!Array.isArray(costs)) return escapeHtml(formatValue(costs));
   if (!costs.length) return "(no cost lines)";
+  const cents = (lines) => lines.reduce((sum, cost) => sum + Math.round(Number(cost.amount) * 100), 0);
+  const gross = cents(costs.filter((cost) => cost.type !== "discount"));
+  const discounts = cents(costs.filter((cost) => cost.type === "discount"));
+  const money = (value) => escapeHtml((value / 100).toFixed(2));
   return `<table class="cost-lines"><thead><tr><th>Item</th><th>Type</th><th>Amount</th></tr></thead><tbody>${costs.map((cost) => `
-    <tr><td>${escapeHtml(cost.item)}${cost.type === "office-charge" ? ' <span class="calculated-badge">office charge</span>' : ""}</td>
-    <td>${escapeHtml(cost.type ?? "uncategorized")}</td><td class="cost-amount">${escapeHtml(Number(cost.amount).toFixed(2))}</td></tr>`).join("")}</tbody></table>`;
+    <tr${cost.type === "discount" ? ' class="discount-line high-risk"' : ""}><td>${escapeHtml(cost.item)}${cost.type === "office-charge" ? ' <span class="calculated-badge">office charge</span>' : ""}${cost.type === "discount" ? ` <span class="risk-flag">Discount</span><div>${escapeHtml(cost.reason ?? "")}</div>` : ""}</td>
+    <td>${escapeHtml(cost.type ?? "uncategorized")}</td><td class="cost-amount">${escapeHtml(Number(cost.amount).toFixed(2))}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><th colspan="2">Gross subtotal (including office charge)</th><td class="cost-amount">${money(gross)}</td></tr>
+    <tr><th colspan="2">Discounts</th><td class="cost-amount">${money(discounts)}</td></tr>
+    <tr><th colspan="2">Total</th><td class="cost-amount">${money(gross + discounts)}</td></tr></tfoot></table>`;
 }
 
 function renderChangeValue(change, value) {

@@ -1,0 +1,195 @@
+✖ Chromium highlights discounts with escaped reasons and gross bill summary (1800.337542ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2419.291417
+
+✖ failing tests:
+
+test at test/browser/network.browser.test.js:58:1
+✖ Chromium highlights discounts with escaped reasons and gross bill summary (1800.337542ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-discount-preview="passed"/. Input:
+  
+  '<!DOCTYPE html>\n' +
+    '<html lang="en"><head>\n' +
+    '    <meta charset="UTF-8">\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '    <title>Willow Creek Veterinary — Front Desk Agent</title>\n' +
+    '    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n' +
+    '    <link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+    '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n' +
+    '    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n' +
+    '    <link rel="stylesheet" href="/styles.css">\n' +
+    '  </head>\n' +
+    '  <body>\n' +
+    '    <div class="app">\n' +
+    '      <header class="topbar">\n' +
+    '        <div class="brand">\n' +
+    '          <span class="brand-mark">🐾</span>\n' +
+    '          <div class="brand-text">\n' +
+    '            <span class="brand-name">Willow Creek Veterinary</span>\n' +
+    '            <span class="brand-sub">Front-desk agent — live demo</span>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '        <div class="topbar-meta">\n' +
+    '          <span class="pulse-dot ready" id="statusDot"></span>\n' +
+    '          <span id="statusLabel">ready</span>\n' +
+    '        </div>\n' +
+    '      </header>\n' +
+    '\n' +
+    '      <main class="layout">\n' +
+    '        <section class="panel chat-panel">\n' +
+    '          <div class="panel-head">\n' +
+    '            <h1>Talk to the agent</h1>\n' +
+    '            <p>\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '            </p>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="chat-scroll" id="chatScroll">\n' +
+    '            <div class="msg msg-agent">\n' +
+    '              <div class="msg-avatar">🐾</div>\n' +
+    '              <div class="msg-bubble">\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '                owners, log visits and treatment, and answer questions about patients on file.\n' +
+    '                What can I help with?\n' +
+    '              </div>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div id="reviewStatus" class="assign-status" role="status"></div>\n' +
+    '          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n' +
+    '          <div class="pending-actions" id="pendingActions"><div class="pending-action" id="pending-discount-preview" data-can-approve="true">\n' +
+    '      <div class="pending-title">Agent proposes: Create visit</div>\n' +
+    '      \n' +
+    '      \n' +
+    '      <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>\n' +
+    '          <tr class="high-risk">\n' +
+    '            <th>costs <span class="risk-flag">⚠ high risk</span></th>\n' +
+    '            <td class="before">—</td>\n' +
+    '            <td class="after"><table class="cost-lines"><thead><tr><th>Item</th><th>Type</th><th>Amount</th></tr></thead><tbody>\n' +
+    '    <tr><td>Exam</td>\n' +
+    '    <td>vet-fee</td><td class="cost-amount">100.00</td></tr>\n' +
+    '    <tr><td>Courtesy</td>\n' +
+    '    <td>discount</td><td class="cost-amount">-20.00</td></tr></tbody></table></td>\n' +
+    '          </tr><tr class="diff-notes"><td colspan="3"><div>no office charge: lines not categorized</div></td></tr>\n' +
+    '          <tr class="high-risk">\n' +
+    '            <th>totalCost <span class="calculated-badge" title="Calculated by the server">calculated</span> <span class="risk-flag">⚠ high risk</span></th>\n' +
+    '            <td class="before">—</td>\n' +
+    '            <td class="after">80.00</td>\n' +
+    '          </tr></tbody></table>\n' +
+    '      <div class="upload-actions">\n' +
+    '        <button class="ghost-btn" data-decision="approve" type="button">Approve</button>\n' +
+    '        <button class="ghost-btn" data-decision="reject" type="button">Reject</button>\n' +
+    '      </div>\n' +
+    '      <div class="assign-status error" role="status"></div></div></div>\n' +
+    '\n' +
+    '          <form class="composer" id="composer">\n' +
+    '            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n' +
+    '            <button type="submit" id="sendBtn" aria-label="Send">\n' +
+    '              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '            </button>\n' +
+    '          </form>\n' +
+    '        </section>\n' +
+    '\n' +
+    '        <aside class="panel side-panel">\n' +
+    '          <div class="card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Bulk intake</h2>\n' +
+    '              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n' +
+    '            </div>\n' +
+    '            <label class="dropzone" id="dropzone" for="fileInput">\n' +
+    '              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n' +
+    '              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n' +
+    '            </label>\n' +
+    '            <div class="upload-status" id="uploadStatus"></div>\n' +
+    '            <div class="upload-actions" id="uploadActions" hidden="">\n' +
+    '              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n' +
+    '              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="card records-card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Patients on file</h2>\n' +
+    '              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n' +
+    '            </div>\n' +
+    '            <div class="records-list" id="patientsList"><p class="empty-hint">No patients on file yet.</p></div>\n' +
+    '          </div>\n' +
+    '        </aside>\n' +
+    '      </main>\n' +
+    '\n' +
+    '      <section class="panel history-panel" id="historyPanel" aria-labelledby="historyTitle" hidden="">\n' +
+    '        <div class="card-head">\n' +
+    '          <h2 id="historyTitle" tabindex="-1">History</h2>\n' +
+    '          <button class="ghost-btn" id="closeHistory" type="button">Close history</button>\n' +
+    '        </div>\n' +
+    '        <p><span id="historyOrderText">Newest first</span> (audit sequence order). Up to 100 events per page. Dates use your local time. Exports are always oldest first.</p>\n' +
+    '        <button class="ghost-btn" id="historyOrder" type="button" aria-pressed="false" aria-describedby="historyOrderText">Oldest first</button>\n' +
+    '        <form id="historyFilters" class="history-filters">\n' +
+    '          <label>From <input type="datetime-local" name="from"></label>\n' +
+    '          <label>To <input type="datetime-local" name="to"></label>\n' +
+    '          <label>Action <input name="action" maxlength="100" placeholder="patient.update"></label>\n' +
+    '          <label>Actor ID <input name="actorId" maxlength="128"></label>\n' +
+    '          <label>Outcome <select name="outcome"><option value="">All</option><option>success</option><option>denied</option><option>failure</option></select></label>\n' +
+    '          <label>Record ID <input name="recordId" maxlength="128"></label>\n' +
+    '          <button class="ghost-btn" type="submit">Apply filters</button>\n' +
+    '        </form>\n' +
+    '        <div class="history-exports" id="historyExports" hidden="">\n' +
+    '          <button class="ghost-btn" type="button" data-history-format="csv">Export CSV</button>\n' +
+    '          <button class="ghost-btn" type="button" data-history-format="json">Export JSON</button>\n' +
+    '        </div>\n' +
+    '        <p id="historyStatus" role="status" aria-live="polite"></p>\n' +
+    '        <div class="history-table-wrap">\n' +
+    '          <table class="history-table"><thead><tr><th>Time (UTC)</th><th>Actor (type / ID)</th><th>Action</th><th>Record</th><th>Outcome</th><th>Redacted event</th></tr></thead><tbody id="historyRows"></tbody></table>\n' +
+    '        </div>\n' +
+    '        <button class="ghost-btn" id="historyMore" type="button" hidden="">Load more</button>\n' +
+    '      </section>\n' +
+    '\n' +
+    '      <section class="panel rx-panel" id="rxPanel" aria-label="Ask Rx consultation" hidden=""></section>\n' +
+    '\n' +
+    '      <footer class="footer">\n' +
+    '        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n' +
+    '        <span>Demo data only — not a real clinic</span>\n' +
+    '      </footer>\n' +
+    '    </div>\n' +
+    '\n' +
+    '    <script>\n' +
+    '    const action = {"id":"discount-preview","summary":"Create visit","changes":[{"field":"costs","before":null,"after":[{"item":"Exam","type":"vet-fee","amount":100},{"item":"Courtesy","type":"discount","amount":-20,"reason":"\\u003cimg src=x onerror=\\"window.discountXss=true\\">"}],"appended":false,"highRisk":true,"notes":["no office charge: lines not categorized"]},{"field":"totalCost","before":null,"after":80,"derived":true,"highRisk":true}]};\n' +
+    '    window.fetch = async (url) => new Response(JSON.stringify(url === "/api/session" ? { sessionId: "discount-staff" } : url.startsWith("/api/actions?") ? [action] : []));\n' +
+    '    const timer = setInterval(() => {\n' +
+    '      const after = document.querySelector("#pending-discount-preview .after");\n' +
+    '      if (after?.querySelector(".discount-line")?.textContent.includes("img src=x") &&\n' +
+    '          after.textContent.includes("Gross subtotal") && after.textContent.includes("110.00") &&\n' +
+    '          after.textContent.includes("Discounts") && after.textContent.includes("-20.00") &&\n' +
+    '          after.textContent.includes("Total") && after.textContent.includes("90.00") &&\n' +
+    '          !after.querySelector("img") && !window.discountXss) {\n' +
+    '        document.body.dataset.discountPreview = "passed";\n' +
+    '        clearInterval(timer);\n' +
+    '      }\n' +
+    '    }, 40);\n' +
+    '  </script><script type="module" src="/app.js"></script>\n' +
+    '  \n' +
+    '\n' +
+    '</body></html>\n'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-35/test/browser/network.browser.test.js:79:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Front Desk Agent</title>\n    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n    <link rel="preconnect" href="https://fonts.googleapis.com">\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body>\n    <div class="app">\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Willow Creek Veterinary</span>\n            <span class="brand-sub">Front-desk agent — live demo</span>\n          </div>\n        </div>\n        <div class="topbar-meta">\n          <span class="pulse-dot ready" id="statusDot"></span>\n          <span id="statusLabel">ready</span>\n        </div>\n      </header>\n\n      <main class="layout">\n        <section class="panel chat-panel">\n          <div class="panel-head">\n            <h1>Talk to the agent</h1>\n            <p>\n              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n              covered by the clinic's intake workflow.\n            </p>\n          </div>\n\n          <div class="chat-scroll" id="chatScroll">\n            <div class="msg msg-agent">\n              <div class="msg-avatar">🐾</div>\n              <div class="msg-bubble">\n                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n                owners, log visits and treatment, and answer questions about patients on file.\n                What can I help with?\n              </div>\n            </div>\n          </div>\n\n          <div id="reviewStatus" class="assign-status" role="status"></div>\n          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n          <div class="pending-actions" id="pendingActions"><div class="pending-action" id="pending-discount-preview" data-can-approve="true">\n      <div class="pending-title">Agent proposes: Create visit</div>\n      \n      \n      <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>\n          <tr class="high-risk">\n            <th>costs <span class="risk-flag">⚠ high risk</span></th>\n            <td class="before">—</td>\n            <td class="after"><table class="cost-lines"><thead><tr><th>Item</th><th>Type</th><th>Amount</th></tr></thead><tbody>\n    <tr><td>Exam</td>\n    <td>vet-fee</td><td class="cost-amount">100.00</td></tr>\n    <tr><td>Courtesy</td>\n    <td>discount</td><td class="cost-amount">-20.00</td></tr></tbody></table></td>\n          </tr><tr class="diff-notes"><td colspan="3"><div>no office charge: lines not categorized</div></td></tr>\n          <tr class="high-risk">\n            <th>totalCost <span class="calculated-badge" title="Calculated by the server">calculated</span> <span class="risk-flag">⚠ high risk</span></th>\n            <td class="before">—</td>\n            <td class="after">80.00</td>\n          </tr></tbody></table>\n      <div class="upload-actions">\n        <button class="ghost-btn" data-decision="approve" type="button">Approve</button>\n        <button class="ghost-btn" data-decision="reject" type="button">Reject</button>\n      </div>\n      <div class="assign-status error" role="status"></div></div></div>\n\n          <form class="composer" id="composer">\n            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n            <button type="submit" id="sendBtn" aria-label="Send">\n              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n              </svg>\n            </button>\n          </form>\n        </section>\n\n        <aside class="panel side-panel">\n          <div class="card">\n            <div class="card-head">\n              <h2>Bulk intake</h2>\n              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n            </div>\n            <label class="dropzone" id="dropzone" for="fileInput">\n              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n              </svg>\n              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n            </label>\n            <div class="upload-status" id="uploadStatus"></div>\n            <div class="upload-actions" id="uploadActions" hidden="">\n              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n            </div>\n          </div>\n\n          <div class="card records-card">\n            <div class="card-head">\n              <h2>Patients on file</h2>\n              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n            </div>\n            <div class="records-list" id="patientsList"><p class="empty-hint">No patients on file yet.</p></div>\n          </div>\n        </aside>\n      </main>\n\n      <section class="panel history-panel" id="historyPanel" aria-labelledby="historyTitle" hidden="">\n        <div class="card-head">\n          <h2 id="historyTitle" tabindex="-1">History</h2>\n          <button class="ghost-btn" id="closeHistory" type="button">Close history</button>\n        </div>\n        <p><span id="historyOrderText">Newest first</span> (audit sequence order). Up to 100 events per page. Dates use your local time. Exports are always oldest first.</p>\n        <button class="ghost-btn" id="historyOrder" type="button" aria-pressed="false" aria-describedby="historyOrderText">Oldest first</button>\n        <form id="historyFilters" class="history-filters">\n          <label>From <input type="datetime-local" name="from"></label>\n          <label>To <input type="datetime-local" name="to"></label>\n          <label>Action <input name="action" maxlength="100" placeholder="patient.update"></label>\n          <label>Actor ID <input name="actorId" maxlength="128"></label>\n          <label>Outcome <select name="outcome"><option value="">All</option><option>success</option><option>denied</option><option>failure</option></select></label>\n          <label>Record ID <input name="recordId" maxlength="128"></label>\n          <button class="ghost-btn" type="submit">Apply filters</button>\n        </form>\n        <div class="history-exports" id="historyExports" hidden="">\n          <button class="ghost-btn" type="button" data-history-format="csv">Export CSV</button>\n          <button class="ghost-btn" type="button" data-history-format="json">Export JSON</button>\n        </div>\n        <p id="historyStatus" role="status" aria-live="polite"></p>\n        <div class="history-table-wrap">\n          <table class="history-table"><thead><tr><th>Time (UTC)</th><th>Actor (type / ID)</th><th>Action</th><th>Record</th><th>Outcome</th><th>Redacted event</th></tr></thead><tbody id="historyRows"></tbody></table>\n        </div>\n        <button class="ghost-btn" id="historyMore" type="button" hidden="">Load more</button>\n      </section>\n\n      <section class="panel rx-panel" id="rxPanel" aria-label="Ask Rx consultation" hidden=""></section>\n\n      <footer class="footer">\n        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n        <span>Demo data only — not a real clinic</span>\n      </footer>\n    </div>\n\n    <script>\n    const action = {"id":"discount-preview","summary":"Create visit","changes":[{"field":"costs","before":null,"after":[{"item":"Exam","type":"vet-fee","amount":100},{"item":"Courtesy","type":"discount","amount":-20,"reason":"\\u003cimg src=x onerror=\\"window.discountXss=true\\">"}],"appended":false,"highRisk":true,"notes":["no office charge: lines not categorized"]},{"field":"totalCost","before":null,"after":80,"derived":true,"highRisk":true}]};\n    window.fetch = async (url) => new Response(JSON.stringify(url === "/api/session" ? { sessionId: "discount-staff" } : url.startsWith("/api/actions?") ? [action] : []));\n    const timer = setInterval(() => {\n      const after = document.querySelector("#pending-discount-preview .after");\n      if (after?.querySelector(".discount-line")?.textContent.includes("img src=x") &&\n          after.textContent.includes("Gross subtotal") && after.textContent.includes("110.00") &&\n          after.textContent.includes("Discounts") && after.textContent.includes("-20.00") &&\n          after.textContent.includes("Total") && after.textContent.includes("90.00") &&\n          !after.querySelector("img") && !window.discountXss) {\n        document.body.dataset.discountPreview = "passed";\n        clearInterval(timer);\n      }\n    }, 40);\n  </script><script type="module" src="/app.js"></script>\n  \n\n</body></html>\n`,
+    expected: /data-discount-preview="passed"/,
+    operator: 'match',
+    diff: 'simple'
+  }

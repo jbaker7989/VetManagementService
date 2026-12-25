@@ -1,0 +1,61 @@
+✖ discount unit: signs, reason bounds, cents and computed total are enforced (0.712583ms)
+✖ discount integration: store rejects invalid writes atomically and preserves legacy reads (14.7315ms)
+2026-12-24T23:53:34.308Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ discount e2e: tool rejects sign mistakes and staff approve the exact discount bill via HTTP (1045.8555ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1739.536542
+
+✖ failing tests:
+
+test at test/discounts.test.js:13:1
+✖ discount unit: signs, reason bounds, cents and computed total are enforced (0.712583ms)
+  AssertionError [ERR_ASSERTION]: The "string" argument must be of type string. Received type object (null)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-35/test/discounts.test.js:16:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: /nonnegative|at least 0/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/discounts.test.js:41:1
+✖ discount integration: store rejects invalid writes atomically and preserves legacy reads (14.7315ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-35/test/discounts.test.js:50:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Nothing was saved/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/discounts.test.js:60:1
+✖ discount e2e: tool rejects sign mistakes and staff approve the exact discount bill via HTTP (1045.8555ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /nonnegative|at least 0/. Input:
+  
+  'Change cancelled: staff did not respond before the approval timeout. Nothing was saved.'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-35/test/discounts.test.js:65:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Change cancelled: staff did not respond before the approval timeout. Nothing was saved.',
+    expected: /nonnegative|at least 0/,
+    operator: 'match',
+    diff: 'simple'
+  }
