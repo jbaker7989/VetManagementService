@@ -1,0 +1,14 @@
+{
+  "id": "rx-recommendation",
+  "displayName": "Prescription recommendation assistant",
+  "instructionFiles": ["agents/rx-recommendation/AGENTS.md", "agents/rx-recommendation/brain.md"],
+  "allowedTools": ["find_patient", "list_visits", "search_approved_drugs", "get_approved_drug"],
+  "toolContexts": { "rx": ["find_patient", "list_visits", "search_approved_drugs", "get_approved_drug"] },
+  "roles": ["veterinarian"],
+  "callees": [],
+  "triggers": [],
+  "outputSchema": "rx-recommendation",
+  "evalSuite": "rx",
+  "timeoutMs": 180000,
+  "budget": { "maxTokens": null, "maxCostUsd": null }
+}

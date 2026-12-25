@@ -1,0 +1,14 @@
+✔ 55 unit AC1/2: strict definition validation reports invalid fields and references (602.525333ms)
+✔ 55 integration AC2/3/4: shipped registry drives audit, instructions and approval-only tool wrappers (6629.542042ms)
+✔ 55 e2e AC2: real server startup rejects an invalid agent definition before listening (5442.051209ms)
+✔ 40 session unit: trusted clinical instructions are exactly agent-home AGENTS.md and brain.md, read without ancestor probes (7692.668833ms)
+✔ 40 session integration: the installed pi session and provider see only trusted instructions and the exact chat tools (6063.5765ms)
+✔ 40 session end-to-end: synthetic CLI reply is only the final assistant message; failed turns keep only their own partial text (12720.187833ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27633.910833

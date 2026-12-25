@@ -409,6 +409,8 @@ As a clinic admin, I want to browse agent-to-agent conversations in the History 
 
 ### MA-13 — Agent registry: declarative agent definitions
 
+**Status:** Implemented in #55: startup-validated clinic/Rx definitions, registry-derived audit vocabulary and approval-only tool capabilities; hand-offs, triggers and budget enforcement remain in MA-14/15/17.
+
 **Type:** Deterministic · **Priority:** P1 · **Points:** 8 · **Epic:** C. Orchestration layer: registry, hand-offs, triggers, switches, budgets · **Depends on:** #43 (MA-01)
 
 As a developer, I want each agent declared in one validated definition, so adding an agent is configuration plus a prompt, not new wiring code.
