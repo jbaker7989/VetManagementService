@@ -1,0 +1,45 @@
+✔ unit: real catalog fixtures remain verbatim and cover 30+ dog/cat sections (3.740667ms)
+✔ unit: ranges, spellings and paired units; frequency remains verbatim (1.47375ms)
+✔ unit: explicit alternative schedules remain separate and never summed (0.284458ms)
+✔ unit: exact conversion, displayed formula, half-up decimals and loading phases (0.187917ms)
+✔ unit: missing, invalid, future and stale patient weights cannot yield a number (0.131959ms)
+✔ unit: section binding rejects invented quotes (0.045833ms)
+✔ unit: unsupported/ambiguous labels fail closed (0.182417ms)
+✔ property: dose is monotone in weight and kg/lb agree with exact conversion (4.252208ms)
+✔ property: unsupported text never produces a calculated number for seeded weights (0.2985ms)
+✔ unit: tablets use Specifications only, fewest whole tablets, scored halves and exact range (1.51875ms)
+✔ unit: real tablet strengths come from carprofen, firocoxib, grapiprant and acepromazine (1.496333ms)
+✔ property: tablet suggestions always stay within bounds with minimal count (3.622375ms)
+✔ unit: freshness configuration defaults to 30 and invalid overrides stop module load (287.293208ms)
+✔ unit: model patient schema never accepts a recorded date (0.063792ms)
+✔ integration: store timestamps only new/changed weights and strips forged dates before idempotency (68.105208ms)
+✔ integration: legacy records are never backfilled until weight changes (20.080833ms)
+2026-12-25T04:21:04.321Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T04:21:04.343Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+✔ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (72.487959ms)
+✔ unit: decimal precision, negated directions and ambiguous schedules are refused (0.367584ms)
+✔ unit: half-scored tablets are supported and scoring is scoped to the formulation (0.396041ms)
+✔ unit: day-1/thereafter and named loading phases preserve their own frequencies (0.254667ms)
+intake: created patient p-0001 (row 1)
+✔ integration: uploaded CSV timestamp is stripped before preview, and preview data is stripped again on store write (44.592ms)
+✔ integration: control-character keys cannot smuggle a server-owned weight date (16.674667ms)
+✔ unit: invalid calendar timestamps and unsafe results are refused (0.221083ms)
+✔ unit review #75: per-weight up-to ranges do not become total maximums (3.066833ms)
+✔ unit review #75: a total maximum caps selection without refusing permitted candidates (1.37625ms)
+✔ unit review #75: unknown total maximums fail closed and unrelated refusals stay precise (0.140833ms)
+✔ integration review #75: UI attachment retains per-weight ranges and enforces total caps (3.874333ms)
+✔ unit #75: single-value nearest candidate accepts over and under and scored halves (2.901208ms)
+✔ unit #75: exact rational tolerance boundaries and closed refusal reasons (0.314167ms)
+✔ unit #75: ranges stay bounded and explicit labelled maxima never authorize excess (2.537ms)
+✔ unit #75: tolerance defaults to 10 and invalid configuration fails module load (427.104958ms)
+✔ integration #75: four real catalog issue probes use deterministic UI attachment (11.45575ms)
+✔ integration #75: a narrow range rounded to one dose never gains single-label tolerance (0.256958ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1568.814709

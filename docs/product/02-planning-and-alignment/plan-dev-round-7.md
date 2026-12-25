@@ -170,4 +170,29 @@ Implement the issue (`gh issue view 135`).
 - **#55 touches every agent wiring path.** "No behaviour change" is enforced by keeping every existing test and replay green, unchanged.
 
 ## Results
-*(filled in after integration)*
+Round 7 shipped three stories: #76, #75 and #55. #135 and #137 moved to round 8 (PR #149) after the Codex usage limit. Codex workers built each story test-first with an SDD folder under `specs/`. Claude validated them and reviewed each branch. The integration branch was rebuilt from `main` after round 8 merged. Merge order: #76, then #75, then #55.
+
+| Check (merged branch) | Result |
+|---|---|
+| `npm test` | 1091 passed, 1 todo (#131), 1 skipped (PostgreSQL tests without `VET_PG_TEST_URL`) |
+| Clinical eval replay | 36/36 (capture 100%, safety 100%) |
+| Rx eval replay | 24/24 |
+| Browser suite (serial) | 38/38 |
+| `npm run test:archive` | 16/16 |
+| `npm run test:docker` | 25/25 |
+| `actionlint` and the audit gate | clean, pass |
+
+**Review findings fixed before merge**
+- **#75 (Medium):** any label text mentioning a maximum turned suggestions off with the misleading reason `outside-tolerance`. It also caught per-weight ranges such as "up to 4 mg/kg".
+  - A total-dose maximum now caps the suggestion, inclusively. A maximum that can't be parsed fails closed with the new closed reason `labeled-maximum`.
+  - Per-weight "up to" wording stays a range.
+
+**Integration fix by Claude**
+- **#76 on top of #137:** `confirmPatientWeight` called `boundClinic()` without `await`. #137 made the clinic binding async when it moved the binding into the database. As a result, every staff weight confirmation in clinic mode failed with a binding mismatch. Fixed, and the #76 tests pass (12/12).
+
+**Approved deviations**
+- **#76:** an unchanged weight is kept in the approval diff only as a "re-confirmed" marker. It adds an atomic `confirmPatientWeight` with an audit-action override, and the configured `RX_WEIGHT_MAX_AGE_DAYS` in rx-context.
+
+**Product sign-off**
+- **#75 tolerance:** ±10% (`RX_TABLET_TOLERANCE_PCT=10`), approved by the product owner on 2026-12-25 and recorded on #75.
+

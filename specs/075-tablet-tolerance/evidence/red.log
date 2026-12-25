@@ -1,0 +1,121 @@
+✖ unit #75: single-value nearest candidate accepts over and under and scored halves (1.274625ms)
+✖ unit #75: exact rational tolerance boundaries and closed refusal reasons (0.38625ms)
+✖ unit #75: ranges stay bounded and explicit labelled maxima never authorize excess (0.12825ms)
+✖ unit #75: tolerance defaults to 10 and invalid configuration fails module load (23.559292ms)
+✖ integration #75: four real catalog issue probes use deterministic UI attachment (7.483917ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110.794167
+
+✖ failing tests:
+
+test at test/tablet-tolerance.test.js:10:1
+✖ unit #75: single-value nearest candidate accepts over and under and scored halves (1.274625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 11
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-tolerance.test.js:11:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 11,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tablet-tolerance.test.js:17:1
+✖ unit #75: exact rational tolerance boundaries and closed refusal reasons (0.38625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 10
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-tolerance.test.js:18:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 10,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tablet-tolerance.test.js:24:1
+✖ unit #75: ranges stay bounded and explicit labelled maxima never authorize excess (0.12825ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'below-smallest-strength'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-tolerance.test.js:25:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'below-smallest-strength',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tablet-tolerance.test.js:31:1
+✖ unit #75: tolerance defaults to 10 and invalid configuration fails module load (23.559292ms)
+  AssertionError [ERR_ASSERTION]: file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/[eval1]:1
+  import { RX_TABLET_TOLERANCE_PCT as t } from './lib/rx/dose.js'; console.log(t)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  SyntaxError: The requested module './lib/rx/dose.js' does not provide an export named 'RX_TABLET_TOLERANCE_PCT'
+      at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+      at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+      at async node:internal/modules/esm/loader:223:26
+      at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:220:20)
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+  
+  Node.js v24.20.0
+  
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-tolerance.test.js:35:19)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tablet-tolerance.test.js:38:1
+✖ integration #75: four real catalog issue probes use deterministic UI attachment (7.483917ms)
+  TypeError: Cannot read properties of null (reading 'deliveredMg')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-tolerance.test.js:51:51)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
