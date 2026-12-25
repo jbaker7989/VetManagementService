@@ -14,4 +14,4 @@ The K3 contract (round 7 K2) refines the issue's older clinic_binding-row wordin
 
 ## Scenarios
 
-A mutation on a fresh volume creates no collection JSON. Existing legacy source bytes remain unchanged after mutation and restart. Export reads both collections in one transaction, commits count-only audit evidence before writing output, and preserves clinic attribution. A legacy marker is retained by rename; a copied mismatching marker fails closed. SQL cannot change or delete a retained binding.
+A mutation on a fresh volume creates no collection JSON. Existing legacy source bytes remain unchanged after mutation and restart. Export reads both collections in one transaction, writes both files and then commits count-only `data.exported` success evidence (a failed write removes partial files, commits a `failure` event with a closed reason code and exits non-zero; a failed success commit removes the files), and preserves clinic attribution. A legacy marker is retained by rename; a copied mismatching marker fails closed. SQL cannot change or delete a retained binding.

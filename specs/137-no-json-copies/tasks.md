@@ -20,6 +20,7 @@
 | Integration | SQL cannot delete, rename or replace the binding | AC3 |
 | Integration | Export emits no files when the audit commit fails | AC2 |
 | Integration | Export refuses a data directory with no database and creates nothing | AC2 |
+| Integration | Unwritable `--out`: no files, `data.exported` failure with a closed reason, CLI exits non-zero | AC2 |
 | End-to-end | `npm run export` over SQLite: exported rows, counts, audit attribution, no marker | AC2, AC4 |
 | End-to-end (Docker) | Volume holds no `patients.json`, `visits.json` or `.clinic-id`; export in the container | AC1, AC2, AC5 |
 
@@ -39,11 +40,21 @@ Round 8 (Claude), before the export hardening: `node --test test/no-json-copies.
 
 After the implementation, all 8 pass.
 
+Round 8 review fix (write order), before the fix: `node --test --test-name-pattern=unwritable test/no-json-copies.test.js` failed because the failed export was audited as `success` (`evidence/red-write-order.log`):
+
+```
+✖ #137 integration: an unwritable --out leaves no files, audits a failed export with a closed reason and exits non-zero
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + 'success'
+```
+
+After the fix, all 9 tests in the file pass.
+
 ## Final results (round 8)
 
 | Suite | Result | Evidence |
 |---|---|---|
-| `npm test -- --test-concurrency=2` | 1025 tests: 1024 pass, 0 fail, 1 todo (existing #131) | `evidence/npm-test.log` |
+| `npm test -- --test-concurrency=2` | 1026 tests: 1025 pass, 0 fail, 1 todo (existing #131) | `evidence/npm-test.log` |
 | `npm run test:eval -- --replay` | PASS, capture 100%, safety 100%, 36 cases | `evidence/eval.log` |
 | `npm run test:eval -- --suite rx --replay` | PASS, 24 cases | `evidence/eval-rx.log` |
 | `npm run test:archive` | 16 pass, 0 fail | `evidence/archive.log` |
