@@ -83,7 +83,7 @@ As a practice owner, I want owner and billing data kept from the model provider 
 
 - AC1: `maxToolCalls`, `maxTokens` and `maxCostUsd` in agent.json stop a run; null is unlimited.
 - AC2: One budget covers a whole Rx consultation, retry included; exceeding it returns no recommendation and is logged.
-- AC3: The Rx agent ships with 25 tool calls and 500,000 tokens. These are starting assumptions to adjust from live usage.
+- AC3: The Rx agent ships with 20 tool calls (#84) and 500,000 tokens. These are starting assumptions to adjust from live usage.
 
 ## Clarifications
 

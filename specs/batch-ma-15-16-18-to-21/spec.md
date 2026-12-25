@@ -19,4 +19,4 @@ The product owner chose **draft only** on 2026-12-25: agents start and finish wo
 
 ## Out of scope
 
-Evaluation suites (MA-32), sending (MA-34), time-based triggers, and agents calling agents (MA-14).
+Evaluation gate and suites (MA-32, MA-36), sending (MA-34), time-based triggers, and agents calling agents (MA-14).

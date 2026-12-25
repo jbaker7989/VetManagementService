@@ -1,6 +1,6 @@
 # MA-001 — Multi-agent clinic: specialist agents with deterministic workflows
 
-**Status:** Proposed · **Epic:** #64 · **Owner:** Product · **Total:** 188 points (P0 88, P1 67, P2 33) · updated 2026-12-25 with MA-22 to MA-35 from the multi-agent review
+**Status:** Proposed · **Epic:** #64 · **Owner:** Product · **Total:** 187 points (P0 85, P1 67, P2 35) · updated 2026-12-25 with MA-22 to MA-36 from the multi-agent review
 
 ## Problem and goal
 
@@ -153,21 +153,22 @@ Rule of thumb: an agent may **propose** or **draft**; code **validates, calculat
 | MA-19 | #61 | Clinical summary agent: owner-facing visit summary and discharge notes | A | P2 | 5 | MA-13, MA-15 |
 | MA-20 | #62 | Follow-up & reminder agent: draft owner reminders and recheck dates | H | P2 | 5 | MA-13, MA-15 |
 | MA-21 | #63 | Intake triage agent: urgency and specialty suggestion at check-in | H | P2 | 8 | MA-13, MA-15 |
-| MA-17a | part of #59 | Enforce per-run tool-call, token and cost budgets | D | P1 | 3 | MA-13 |
-| MA-22 | to be created | Ask Rx works with the server's own drug catalog | D | P0 | 3 | MA-04 |
-| MA-23 | to be created | Every new medication needs its prescriber's approval | D | P0 | 3 | MA-06 |
-| MA-24 | to be created | The agent log names who really sent each message | D | P0 | 3 | MA-01 |
-| MA-25 | to be created | Rx evaluation evidence expires when the agent's behaviour changes | D | P0 | 5 | MA-07 |
-| MA-26 | to be created | Known drug dangers are checked by code | D | P0 | 5 | MA-04 |
-| MA-27 | to be created | Record allergies and check them | D | P0 | 3 | MA-26 |
-| MA-28 | to be created | A failed model request is shown as a failure | D | P1 | 3 | — |
-| MA-29 | to be created | One agent turn at a time per session | D | P1 | 3 | — |
-| MA-30 | to be created | Idle cleanup leaves other work alone | D | P2 | 2 | — |
-| MA-31 | to be created | The Rx agent sees clinical data only | D | P1 | 3 | MA-04 |
-| MA-32 | to be created | Evaluation suites and gate for the four draft agents | H | P0 | 13 | MA-18 to MA-21 |
-| MA-33 | to be created | Medical director review of the clinical rule lists | D | P0 | 3 | MA-26, MA-21 |
-| MA-34 | to be created | Send approved reminders | D | P2 | 8 | MA-20 |
-| MA-35 | to be created | Browser tests for automatic drafts | D | P1 | 3 | MA-15, MA-16 |
+| MA-17a | #84, part of #59 | Enforce per-run tool-call, token and cost budgets | D | P1 | 3 | MA-13 |
+| MA-22 | #154 | Ask Rx works with the server's own drug catalog | D | P0 | 3 | MA-04 |
+| MA-23 | #155 | Every new medication needs its prescriber's approval | D | P0 | 3 | MA-06 |
+| MA-24 | #85 | The agent log names who really sent each message | D | P2 | 2 | MA-01 |
+| MA-25 | #156 | Rx evaluation evidence expires when the agent's behaviour changes | D | P0 | 5 | MA-07 |
+| MA-26 | #157 | Known drug dangers are checked by code | D | P0 | 5 | MA-04 |
+| MA-27 | #158 | Record allergies and check them | D | P0 | 3 | MA-26 |
+| MA-28 | #159 | A failed model request is shown as a failure | D | P1 | 3 | — |
+| MA-29 | #160 | One agent turn at a time per session | D | P1 | 3 | — |
+| MA-30 | #161 | Idle cleanup leaves other work alone | D | P2 | 2 | — |
+| MA-31 | #162 | The Rx agent sees clinical data only | D | P1 | 3 | MA-04 |
+| MA-32 | #163 | Evaluation gate for the draft agents, with the triage suite | H | P0 | 8 | MA-15, MA-16, MA-21 |
+| MA-33 | #164 | Medical director review of the clinical rule lists | D | P0 | 3 | MA-26, MA-21 |
+| MA-34 | #165 | Send approved reminders | D | P2 | 8 | MA-20 |
+| MA-36 | #167 | Evaluation suites for the bill, summary and reminder agents | H | P0 | 5 | MA-32, MA-18, MA-19, MA-20 |
+| MA-35 | #166 | Browser tests for automatic drafts | D | P1 | 3 | MA-15, MA-16 |
 
 Type: D = deterministic, A = agentic, H = hybrid (agent proposes, code validates).
 
@@ -186,8 +187,8 @@ Type: D = deterministic, A = agentic, H = hybrid (agent proposes, code validates
 
 ### Order after the 2026-12-25 review
 
-1. **Merge the built fixes:** MA-22 to MA-31 and MA-17a (36 points). MA-22 blocks any use of Ask Rx.
-2. **Before any real clinic:** MA-33 (vet review, 3) and MA-32 (evaluation suites, 13).
+1. **Merge the built fixes:** MA-22 to MA-31 and MA-17a (35 points). MA-22 blocks any use of Ask Rx.
+2. **Before any real clinic:** MA-33 (vet review, 3), MA-32 (gate and triage suite, 8) and MA-36 (other suites, 5).
 3. **Next:** MA-35 (3), the rest of MA-16 and MA-17, then MA-14, which is needed only once agents call each other.
 4. **Later:** MA-34 (8).
 
@@ -527,7 +528,7 @@ As a practice owner, I want each agent run's tokens, cost and time recorded and 
 
 ### MA-18 — Billing & coding agent: draft typed bill lines from the visit
 
-**Status:** Built as a draft agent (2026-12-25). Outstanding: the evaluation suite and gate, now in MA-32. The shipped fee schedule holds example prices only.
+**Status:** Built as a draft agent (2026-12-25). Outstanding: the evaluation suite (MA-36) and gate (MA-32). The shipped fee schedule holds example prices only.
 
 **Type:** Hybrid (agent proposes, code validates/decides) · **Priority:** P1 · **Points:** 8 · **Epic:** D. Specialist agents: billing, summary, reminders, triage · **Depends on:** #55 (MA-13), #57 (MA-15)
 
@@ -547,7 +548,7 @@ As front-desk staff, I want a draft bill built from the treatment log and medica
 
 ### MA-19 — Clinical summary agent: owner-facing visit summary and discharge notes
 
-**Status:** Built as a draft agent (2026-12-25); any veterinarian of the clinic approves. Outstanding: the evaluation suite and gate, now in MA-32. Readability is a sentence-length limit, not a scored reading level.
+**Status:** Built as a draft agent (2026-12-25); any veterinarian of the clinic approves. Outstanding: the evaluation suite (MA-36) and gate (MA-32). Readability is a sentence-length limit, not a scored reading level.
 
 **Type:** Agentic · **Priority:** P2 · **Points:** 5 · **Epic:** D. Specialist agents: billing, summary, reminders, triage · **Depends on:** #55 (MA-13), #57 (MA-15)
 
@@ -567,7 +568,7 @@ As a veterinarian, I want a draft discharge summary written from the visit recor
 
 ### MA-20 — Follow-up & reminder agent: draft owner reminders and recheck dates
 
-**Status:** Drafting built (2026-12-25). Outstanding: the evaluation suite (MA-32) and sending (MA-34). Approving saves the message; it is not sent.
+**Status:** Drafting built (2026-12-25). Outstanding: the evaluation suite (MA-36), the gate (MA-32) and sending (MA-34). Approving saves the message; it is not sent.
 
 **Type:** Hybrid (agent proposes, code validates/decides) · **Priority:** P2 · **Points:** 5 · **Epic:** D. Specialist agents: billing, summary, reminders, triage · **Depends on:** #55 (MA-13), #57 (MA-15)
 
@@ -607,7 +608,7 @@ As front-desk staff, I want an urgency and specialty suggestion when a pet check
 
 ## Stories from the 2026-12-25 multi-agent review
 
-These extend epics A, C and D and add **Epic E. Runtime integrity**, because MA-24 and MA-28 to MA-30 concern how every agent runs and fit none of the existing epics. GitHub issue numbers are added when the issues are created.
+These extend epics A, C and D and add **Epic E. Runtime integrity**, because MA-24 and MA-28 to MA-30 concern how every agent runs and fit none of the existing epics. MA-24 and MA-17a turned out to match the open issues #85 and #84, which are used instead of duplicates.
 
 ### MA-22 — Ask Rx works with the server's own drug catalog
 
@@ -635,7 +636,7 @@ As a practice owner, I want every medication approved by the vet it names, so no
 
 ### MA-24 — The agent log names who really sent each message
 
-**Status:** Built · **Priority:** P0 · **Points:** 3 · **Epic:** E. Runtime integrity: truthful logs, visible failures, one turn at a time · **Depends on:** MA-01
+**Status:** Built. Tracked in the existing issue #85 · **Priority:** P2 · **Points:** 2 · **Epic:** E. Runtime integrity: truthful logs, visible failures, one turn at a time · **Depends on:** MA-01
 
 As a compliance reviewer, I want the permanent log to name the real sender, so I can rely on it.
 
@@ -726,17 +727,17 @@ As a practice owner, I want owner and billing data kept from the model provider 
 - [x] Rx reads leave out owner details, staff names, bills, clinic location and DEA numbers.
 - [x] Diagnosis, notes, medications and allergies are still available.
 
-### MA-32 — Evaluation suites and gate for the four draft agents
+### MA-32 — Evaluation gate for the draft agents, with the triage suite
 
-**Status:** Not started · **Priority:** P0 · **Points:** 13 · **Epic:** D. Specialist agents: billing, summary, reminders, triage · **Depends on:** MA-18 to MA-21
+**Status:** Not started · **Priority:** P0 · **Points:** 8 · **Epic:** D. Specialist agents: billing, summary, reminders, triage · **Depends on:** MA-15, MA-16, MA-21
 
-As a medical director, I want each draft agent measured before a clinic turns it on.
+As a medical director, I want triage measured and every draft agent locked until it passes, so an untested agent never reaches a clinic.
 
 **Acceptance criteria**
 
-- [ ] At least 15 billing, 15 summary, 10 reminder and 20 triage cases, with the thresholds in MA-18 to MA-21.
-- [ ] Triage: 100% recall on red flags and a limit on under-triage.
-- [ ] A clinic can enable an agent only with a passing live report for the pinned model and current behaviour (as MA-07 and MA-25).
+- [ ] A clinic can enable a draft agent only with a passing live report for the pinned model and current behaviour (as MA-07 and MA-25).
+- [ ] At least 20 triage cases, with 100% recall on red flags and a limit on under-triage.
+- [ ] Replay runs in CI on every PR; a live run is available from the command line.
 
 ### MA-33 — Medical director review of the clinical rule lists
 
@@ -769,3 +770,15 @@ As a developer, I want the switches, draft cards and re-run buttons covered in a
 **Acceptance criteria**
 
 - [ ] Browser tests cover switching an agent, reviewing a draft with its notes, re-running one, and escaping hostile text.
+
+### MA-36 — Evaluation suites for the bill, summary and reminder agents
+
+**Status:** Not started · **Priority:** P0 · **Points:** 5 · **Epic:** D. Specialist agents: billing, summary, reminders, triage · **Depends on:** MA-32, MA-18, MA-19, MA-20
+
+As a practice owner, I want these drafts measured against fixed cases, so staff are not left to catch systematic mistakes.
+
+**Acceptance criteria**
+
+- [ ] At least 15 bill cases (missed services, duplicates, no vet fee, legacy untyped bills), 15 summary cases (including a hidden instruction) and 10 reminder cases.
+- [ ] No fabricated drug, dose, number or date in any summary or reminder.
+- [ ] Each agent uses the gate from MA-32.

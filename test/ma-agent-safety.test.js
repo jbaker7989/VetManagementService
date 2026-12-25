@@ -337,3 +337,21 @@ test("MA-25 integration: the same catalog release counts as one behaviour on dis
     assert.notEqual(await currentRxBehavior(), disk);
   } finally { resetActiveCatalog(); }
 });
+
+// --- #84 (MA-17a): a timed-out turn is stopped, not abandoned -----------------------------------------------------
+test("#84 unit: the shipped Rx tool-call cap is 20 and a timeout is its own error type", async () => {
+  const { agentRegistry } = await import("../lib/agents/registry.js");
+  const { RxTimeoutError } = await import("../lib/rxAgent.js");
+  assert.equal(agentRegistry.get("rx-recommendation").budget.maxToolCalls, 20);
+  assert.ok(new RxTimeoutError() instanceof Error);
+});
+test("#84 integration: a turn that never answers is aborted before the failure is logged", async (t) => {
+  const s = await temp(t);
+  const order = [];
+  const store = { ...s.store, appendAgentMessage: async (message, context) => { order.push(message.kind); return s.store.appendAgentMessage(message, context); } };
+  const sessionFactory = async () => ({ subscribe: () => () => {}, prompt: () => new Promise(() => {}), abort: async () => { await new Promise((resolve) => setTimeout(resolve, 5)); order.push("aborted"); }, dispose() {} });
+  const result = await consult(createRxAgent({ store, catalog: createDrugCatalog(), executor: EXEC, sessionFactory, timeoutMs: 20, env: {} }));
+  assert.equal(result.code, "agent_failed");
+  assert.deepEqual(order, ["request", "aborted", "error"]);
+  assert.match((await s.store.listAgentMessages({})).at(-1).content, /timed out/);
+});

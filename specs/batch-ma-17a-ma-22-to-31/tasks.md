@@ -15,8 +15,11 @@ Red: `evidence/red.log` (19 tests, 18 failed as expected; the other guards again
 | MA-30 | cancelling by source | closing the idle upload context | MA-30 end-to-end |
 | MA-31 | clinical views drop identity and billing | reads carry clinical data only | MA-22/24/31 end-to-end |
 | MA-17a | budget meter stops | Rx run over its tool budget | MA-17a end-to-end |
+| #84 (MA-17a) | tool-call cap is 20 and a timeout has its own error type | a turn that never answers is aborted before the failure is logged | #84 end-to-end: 502, no answer |
 
 - [x] Failing tests first
 - [x] Implementation
-- [x] Full suite and replay evaluations (see converge.md)
+- [x] Full suite and replay evaluations: 1,253 passed, 0 failed, 21 skipped; browser suite 49 passed; clinical 36/36 and Rx 24/24 replay cases
 - [ ] Live Rx evaluation on the pinned model (needs an API key)
+
+MA-24 is tracked in issue #85 and MA-17a in issue #84, both open before this batch. The failing run for #84 is `evidence/issue-84-red.log`.

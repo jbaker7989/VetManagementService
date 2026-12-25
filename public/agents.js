@@ -19,7 +19,9 @@ async function request(url, options = {}) {
   if (!response.ok) throw new Error(body.error || "The request failed. Try again.");
   return body;
 }
-export const loadAgents = () => request("/api/agents").catch(() => ({ deployed: false, agents: [] }));
+// Drafts are an addition to the page: any failure or unexpected reply hides them and nothing else.
+const NONE = Object.freeze({ deployed: false, agents: [] });
+export const loadAgents = () => request("/api/agents").then((body) => (body?.deployed === true && Array.isArray(body.agents) ? body : NONE), () => NONE);
 
 // Switches: everyone sees what is on; the server lets only an administrator change it.
 export function renderAgentSwitches(container, { deployed, agents }, { canChange, onChanged }) {

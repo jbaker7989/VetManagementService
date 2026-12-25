@@ -16,7 +16,7 @@ import { startOidcProvider } from "./helpers/oidc-provider.js";
 const golden = async (id) => JSON.parse(await readFile(new URL(`../eval/rx/recordings/${id}.json`, import.meta.url), "utf8")).response;
 const MEMBERS = [{ sub: "oidc|vet-1", id: "vet-1", role: "veterinarian" }, { sub: "oidc|admin-1", id: "admin-1", role: "admin" }];
 
-async function clinic(t, { patient = {}, answer, events = [], budget, behaviorDigest, readTools = false } = {}) {
+async function clinic(t, { patient = {}, answer, events = [], budget, behaviorDigest, readTools = false, hang = false } = {}) {
   const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", breed: "mixed", weightKg: 20, owner: { name: "Sam Lee", phone: "555-0100" }, ...patient }],
     visits: [{ id: "v-1", patientId: "p-1", status: "in-treatment", reasonForVisit: "limping", costs: [{ item: "Exam", amount: 50, type: "vet-fee" }], totalCost: 55 }] });
   const seen = [];
@@ -25,6 +25,7 @@ async function clinic(t, { patient = {}, answer, events = [], budget, behaviorDi
     let listen = () => {};
     return { subscribe(fn) { listen = fn; return () => {}; }, async abort() {}, dispose() {}, async prompt(prompt) {
       seen.push(prompt);
+      if (hang) return new Promise(() => {});
       if (readTools) for (const name of ["find_patient", "list_visits"]) seen.push((await customTools.find((tool) => tool.name === name).execute(`call-${name}`, {})).content[0].text);
       events.forEach(listen);
       listen({ type: "message_update", assistantMessageEvent: { type: "text_delta", delta: JSON.stringify(reply) } });
@@ -33,7 +34,7 @@ async function clinic(t, { patient = {}, answer, events = [], budget, behaviorDi
   const provider = await startOidcProvider({ subject: "oidc|vet-1" });
   const adminProvider = await startOidcProvider({ subject: "oidc|admin-1" });
   const start = async (issuer, gate) => serve(createApp({ dataStore: temp.store, rxCatalog, approvals: createApprovalGate({ store: temp.store }), rxEnablement: gate,
-    rxAgent: createRxAgent({ store: temp.store, clinicId: "north", catalog: rxCatalog, executor: { type: "system", id: "agent", clinicId: "north", role: "service" }, sessionFactory, env: {}, ...(budget ? { budget } : {}) }),
+    rxAgent: createRxAgent({ store: temp.store, clinicId: "north", catalog: rxCatalog, executor: { type: "system", id: "agent", clinicId: "north", role: "service" }, sessionFactory, env: {}, ...(budget ? { budget } : {}), ...(hang ? { timeoutMs: 20 } : {}) }),
     env: { ...clinicEnv({ issuer, members: MEMBERS }) }, allowLoopbackOIDCForTests: true }));
   const env = { VET_RX_AGENT_ENABLED: "true", VET_AGENT_PROVIDER: "test", VET_AGENT_MODEL: "model" };
   const vetApp = await start(provider.issuer, createRxEnablement({ store: temp.store, env, ...(behaviorDigest ? { behaviorDigest } : {}) }));
@@ -97,4 +98,10 @@ test("MA-17a end-to-end: a consultation over budget returns 502 and no recommend
   const response = await f.ask();
   assert.equal(response.status, 502);
   assert.equal(JSON.parse(response.body).recommendation, undefined);
+});
+test("#84 end-to-end: a consultation that times out returns 502 and shows nothing", async (t) => {
+  const f = await clinic(t, { hang: true });
+  const response = await f.ask();
+  assert.equal(response.status, 502);
+  assert.equal(JSON.parse(response.body).answer, undefined);
 });

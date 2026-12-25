@@ -14,6 +14,7 @@ Red: `evidence/red.log` (the modules did not exist). Tests: `test/ma-autonomy.te
 - [x] Failing tests first
 - [x] Implementation
 - [x] Full suite
-- [ ] MA-32 evaluation suites, required before a real clinic
+- [ ] MA-32 (#163) evaluation gate and triage suite, required before a real clinic
+- [ ] MA-36 (#167) bill, summary and reminder suites, required before a real clinic
 - [ ] MA-35 browser tests
 - [ ] PostgreSQL contract tests against a real server (CI)

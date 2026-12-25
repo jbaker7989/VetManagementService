@@ -14,7 +14,7 @@ Four agents start work when something happens to a visit. They stop at a draft: 
 1. Set `VET_AUTONOMOUS_AGENTS=true`, `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL`, then restart. Any value other than `true` or `false` stops startup.
 2. An admin turns on each agent under **Automatic drafts** in the app, or with `PUT /api/agents/:id {"enabled": true}`. Events from before that are not run.
 
-**Do not use these with a real clinic yet.** They have no evaluation suite (MA-32), a veterinarian has not reviewed the red-flag list (MA-33), and `agent-home/fee-schedule.json` holds example prices.
+**Do not use these with a real clinic yet.** They have no evaluation suite (MA-32, MA-36), a veterinarian has not reviewed the red-flag list (MA-33), and `agent-home/fee-schedule.json` holds example prices.
 
 ## Turning them off
 

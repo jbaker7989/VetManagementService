@@ -10,5 +10,5 @@
   "outputSchema": "rx-recommendation",
   "evalSuite": "rx",
   "timeoutMs": 180000,
-  "budget": { "maxToolCalls": 25, "maxTokens": 500000, "maxCostUsd": null }
+  "budget": { "maxToolCalls": 20, "maxTokens": 500000, "maxCostUsd": null }
 }
