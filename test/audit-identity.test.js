@@ -76,7 +76,7 @@ test("AUD-001 integration carries the initiator and approving staff into the per
   const initiator = { type: "staff", id: "assistant-user", clinicId: "north", role: "veterinarian" };
   const reviewer = { type: "staff", id: "reviewer-user", clinicId: "north", role: "admin" };
   const pending = gate.propose("session", "upsert_patient", { name: "Approved Cat", species: "cat" }, "chat", initiator);
-  const [action] = gate.list("session");
+  const [action] = await gate.list("session");
   assert.equal(await gate.approve("session", action.id, reviewer), true);
   await pending;
   const changes = (await readFile(path.join(path.dirname(temp.patientsPath), "backups/changes.jsonl"), "utf8")).trim().split("\n").map(JSON.parse);

@@ -116,7 +116,7 @@ test('MA-03 integration: both clinical routes deny staff and admins before discl
     const f = await rxFixture(t, { role });
     assert.equal((await f.request('/api/visits/v-rx/rx-context')).status, 403);
     assert.equal((await f.request('/api/visits/v-rx/rx-proposals', { kind: 'medication', medication })).status, 403);
-    assert.equal(f.approvals.list(f.sessionId).length, 0);
+    assert.equal((await f.approvals.list(f.sessionId)).length, 0);
     assert.equal((await f.store.listAuditEvents({ action: 'rx_context_read' }))[0].outcome, 'denied');
   }
 });
@@ -127,7 +127,7 @@ test('MA-03 integration: validated patient corrections and prescriptions wait fo
     const response = await f.request('/api/visits/v-rx/rx-proposals', body);
     assert.equal(response.status, 202, response.body);
     const { pendingId } = JSON.parse(response.body);
-    assert.ok(f.approvals.list(f.sessionId).some((action) => action.id === pendingId));
+    assert.ok((await f.approvals.list(f.sessionId)).some((action) => action.id === pendingId));
     assert.equal((await f.store.findPatient({ id: patient.id })).breed, 'Collie');
     assert.equal((await f.store.listVisits())[0].medications.length, 0);
     assert.equal((await f.request(`/api/actions/${pendingId}/approve`, {})).status, 200);
@@ -152,7 +152,7 @@ test('MA-03 integration: proposals reject missing fields, arbitrary mutations an
   assert.equal((await f.request('/api/visits/missing/rx-proposals', { kind: 'medication', medication })).status, 404);
   f.store.appendAuditEvent = async () => { throw new Error('offline'); };
   assert.equal((await f.request('/api/visits/v-rx/rx-proposals', { kind: 'medication', medication })).status, 503);
-  assert.equal(f.approvals.list(f.sessionId).length, 0);
+  assert.equal((await f.approvals.list(f.sessionId)).length, 0);
 });
 
 test('MA-03 wiring: Rx uses no HTML sink and is attached to the visit view', async () => {
@@ -172,7 +172,7 @@ test('MA-03 integration: enqueue logging failure returns 503 with no callback di
   const response = await f.request('/api/visits/v-rx/rx-proposals', { kind: 'patient', fields: { breed: 'Mixed' } });
   assert.equal(response.status, 503);
   assert.doesNotMatch(response.body, /pendingId/);
-  assert.equal(f.approvals.list(f.sessionId).length, 0);
+  assert.equal((await f.approvals.list(f.sessionId)).length, 0);
   assert.equal((await f.store.findPatient({ id: patient.id })).breed, 'Collie');
 });
 

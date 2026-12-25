@@ -34,11 +34,11 @@ test("each store mutation and committed intake records its pre-change state and 
   await commitIntake(temp.store, plan, { source: "upload-confirm", sessionId: "s3" });
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 1000 });
   const pending = gate.propose("s4", "upsert_patient", { name: "Approved", species: "cat" }, "chat");
-  const [action] = gate.list("s4");
+  const [action] = await gate.list("s4");
   await gate.approve("s4", action.id);
   await pending;
   const intakeProposal = gate.propose("s5", "upsert_patient", { name: "Fallback", species: "cat" }, "intake");
-  const [intakeAction] = gate.list("s5");
+  const [intakeAction] = await gate.list("s5");
   await gate.approve("s5", intakeAction.id);
   await intakeProposal;
 

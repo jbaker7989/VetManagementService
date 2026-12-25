@@ -17,6 +17,7 @@ import { buildTextIntakePrompt, commitIntake, MAX_UPLOAD_BYTES, parseUpload, pla
 import { summarizePatient } from "./lib/modelViews.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
+import { createDurableState, createMemoryState } from "./lib/durableState.js";
 import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
@@ -71,9 +72,11 @@ export function createApp({
   now = () => Date.now(),
   env = process.env,
   isDraining = () => false,
-  pendingIntakes = createPendingStore(),
+  // #139: durable session and workflow state in the store's own authority (memory only for authority-less doubles).
+  state = dataStore?.authority ? createDurableState({ authority: dataStore.authority }) : createMemoryState({ now }),
+  pendingIntakes = createPendingStore({ state }),
   approvals = approvalGate,
-  sessions = createSessionRegistry({ idleMs: IDLE_TTL_MS }),
+  sessions = createSessionRegistry({ idleMs: IDLE_TTL_MS, state }),
   audit = createAudit(),
   limits = DEFAULT_LIMITS,
   veterinarians = createVeterinarianRoster(),
@@ -140,7 +143,7 @@ export function createApp({
   const { checkHost, checkApi, allowMachine } = createRequestGuard({
     env, audit, recordDenial, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
   });
-  const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests });
+  const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests, state });
   if (identity.clinicId && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
   // #48 startup: coordinator-authorized roster linkage and shared decision policy.
   assertPrescriberLinks({ veterinarians, env });
@@ -203,27 +206,35 @@ export function createApp({
     if (res.locals.machineClient) return `client:${res.locals.machineClient.id}`;
     return `ip:${req.ip}`;
   };
-  const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs, keyFor: rateKeyFor });
+  // #139: windows are shared through the durable state; scope keeps each limiter's windows apart.
+  const rateLimit = (limit, scope) => createRateLimiter({ limit, windowMs: limits.rateWindowMs, keyFor: rateKeyFor, state, scope });
   // lib/rateLimiter.js answers 429 itself; capture its decision so the refusal is recorded first.
   const recordedLimit = (limiter) => async (req, res, next) => {
     let allowed = false;
     const refusal = { headers: {} };
-    limiter(req, {
+    try {
+      await limiter(req, {
       locals: res.locals,
       set(name, value) { refusal.headers[name] = value; return this; },
       status(code) { refusal.status = code; return this; },
       json(body) { refusal.body = body; return this; },
-    }, () => { allowed = true; });
+      }, () => { allowed = true; });
+    } catch {
+      return res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" });
+    }
     if (allowed) return next();
     res.set(refusal.headers);
     return rejectRequest(res, refusal.status ?? 429, refusal.body ?? { error: "Too many requests" }, "rate_limited");
   };
-  const chatLimiter = recordedLimit(rateLimit(limits.chatPerWindow));
-  const uploadLimiter = recordedLimit(rateLimit(limits.uploadPerWindow));
+  const chatLimiter = recordedLimit(rateLimit(limits.chatPerWindow, "chat"));
+  const uploadLimiter = recordedLimit(rateLimit(limits.uploadPerWindow, "upload"));
 
   // check is sessions.touch (refreshes the idle timer) or sessions.has.
   const requireSession = (check) => async (req, res, next) => {
-    if (check(req.body?.sessionId ?? req.query.sessionId, owner(res))) return next();
+    let known = false;
+    try { known = await check(req.body?.sessionId ?? req.query.sessionId, owner(res)); }
+    catch { return res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" }); }
+    if (known) return next();
     return rejectRequest(res, 403, {
       code: "SESSION_UNAVAILABLE",
       error: "Unknown or expired session; request one from POST /api/session",
@@ -354,7 +365,7 @@ export function createApp({
   if (staffOidc) {
     app.get("/auth/login", (req, res) => staffOidc.login(req, res));
     app.get("/auth/callback", (req, res) => staffOidc.callback(req, res));
-    app.get("/", (req, res, next) => staffOidc.actorFor(req).type === "staff" ? next() : res.redirect(302, "/auth/login"));
+    app.get("/", async (req, res, next) => (await staffOidc.actorFor(req)).type === "staff" ? next() : res.redirect(302, "/auth/login"));
   }
 
   api.use(checkApi);
@@ -394,9 +405,13 @@ export function createApp({
 
   // The only source of session ids. Passing a still-valid id resumes it.
   if (staffOidc) post("/logout", [], (req, res) => staffOidc.logout(req, res));
-  post("/session", ["chat", "upload"], (req, res) => {
+  post("/session", ["chat", "upload"], async (req, res) => {
     const requested = req.body?.sessionId;
-    res.json({ sessionId: sessions.touch(requested, owner(res)) ? requested : sessions.issue(owner(res)) });
+    try {
+      res.json({ sessionId: await sessions.touch(requested, owner(res)) ? requested : await sessions.issue(owner(res)) });
+    } catch {
+      res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" });
+    }
   });
 
   // Staff UI capabilities and propose-client identity discovery; machine scopes grant no staff capabilities.
@@ -619,6 +634,7 @@ export function createApp({
         });
         completion.then(async (outcome) => {
           if (!outcome.approved) reject(new Error("Proposal was not queued"));
+          if (outcome.released) return; // shutdown: the proposal and its run stay open for staff
           await turnWorkflow.endRun(run, { outcome: outcome.approved ? "success" : "denied" });
         }).catch(async () => {
           reject(new Error("Proposal could not be recorded"));
@@ -633,7 +649,7 @@ export function createApp({
   // Ask Rx is a staff action: only code chooses the patient and routes to the Rx agent.
   const rxHourlyLimit = Number(env.RX_CONSULT_PER_HOUR ?? 10);
   if (!Number.isSafeInteger(rxHourlyLimit) || rxHourlyLimit < 1) throw new Error("RX_CONSULT_PER_HOUR must be a positive integer");
-  const rxLimit = recordedLimit(createRateLimiter({ limit: rxHourlyLimit, windowMs: 60 * 60 * 1000 }));
+  const rxLimit = recordedLimit(createRateLimiter({ limit: rxHourlyLimit, windowMs: 60 * 60 * 1000, state, scope: "rx" }));
   post("/visits/:id/rx-consultations", ["chat"], activeSession, async (req, res, next) => {
     const actor = actorFor(res);
     if (res.locals.machineClient || !canConsultRx(actor, { clinicId: identity.clinicId })) {
@@ -746,7 +762,7 @@ export function createApp({
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
 
-  const integrationProposals = createIntegrationProposals({ approvals, sessions, workflow: turnWorkflow });
+  const integrationProposals = createIntegrationProposals({ approvals, sessions, workflow: turnWorkflow, state });
   const machineOnly = async (_req, res, next) => {
     if (res.locals.machineClient) return next();
     return rejectRequest(res, 403, { error: "Machine credential required" }, "permission_denied");
@@ -777,7 +793,9 @@ export function createApp({
     }
   });
   get("/integrations/proposals/:id", ["propose"], machineOnly, async (req, res) => {
-    const outcome = integrationProposals.get(req.params.id, res.locals.machineClient.id);
+    let outcome;
+    try { outcome = await integrationProposals.get(req.params.id, res.locals.machineClient.id); }
+    catch { return unavailable(res); }
     if (!outcome) return rejectRequest(res, 404, { error: "Proposal not found" }, "not_found");
     if (!await disclose(res, { action: "integration_proposal_read", target: { type: "approval_action", id: req.params.id },
       rows: outcome.record ? [outcome.record] : [] })) return unavailable(res);
@@ -785,7 +803,7 @@ export function createApp({
   });
 
   get("/actions", [], knownSession, async (req, res) => {
-    const actions = await Promise.all(approvals.listForStaff(req.query.sessionId, sessions.isMachine).map(async (action) => ({
+    const actions = await Promise.all((await approvals.listForStaff(req.query.sessionId, sessions.isMachine)).map(async (action) => ({
       ...action, ...await approvals.prescriberStatus?.(action.id, actorFor(res)),
     })));
     return sendPage(req, res, actions, { action: "approval_queue_read", target: { type: "approval_action" } });
@@ -795,10 +813,10 @@ export function createApp({
     post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
       const { sessionId } = req.body;
       const notFound = () => res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
-      const proposalSession = approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
+      const proposalSession = await approvals.sessionForStaff(req.params.id, sessionId, sessions.isMachine);
       if (!proposalSession) return notFound();
       // #17: the decision joins the proposal's workflow run (trusted, from the gate, never from the request).
-      const runId = approvals.describe?.(req.params.id)?.runId;
+      const runId = (await approvals.describe?.(req.params.id))?.runId;
       const review = {
         action: `approval_${decision}`, target: { type: "approval_action", id: req.params.id }, ...(runId ? { runId } : {}), metadata: { decision },
       };
@@ -909,7 +927,7 @@ export function createApp({
     try {
       send({ type: "session", sessionId });
       if (plan) {
-        const pendingId = plan.items.length ? pendingIntakes.add(sessionId, plan) : null;
+        const pendingId = plan.items.length ? await pendingIntakes.add(sessionId, plan) : null;
         send({ type: "parsed", count: upload.records.length });
         send({ type: "preview", pendingId, ...previewIntake(plan) });
       } else {
@@ -927,7 +945,9 @@ export function createApp({
 
   post("/upload/confirm", ["upload"], knownSession, async (req, res) => {
     const { sessionId, pendingId } = req.body;
-    const plan = typeof pendingId === "string" ? pendingIntakes.take(sessionId, pendingId) : null;
+    let plan;
+    try { plan = typeof pendingId === "string" ? await pendingIntakes.take(sessionId, pendingId) : null; }
+    catch { return unavailable(res); }
 
     if (!plan) {
       return rejectRequest(res, 404, { error: "No pending intake found for this session (it may have expired)" }, "not_found");
@@ -1007,7 +1027,9 @@ export function createApp({
   // Startup recovery must never close this app's own in-progress turn runs or pending proposals: the
   // listener accepts requests while recovery is still running.
   app.locals.isWorkflowLive = ({ runId, proposalId } = {}) =>
-    Boolean((runId && turnWorkflow.isActiveRun(runId)) || (proposalId && approvals.describe?.(proposalId)));
+    Boolean((runId && turnWorkflow.isActiveRun(runId)) || (proposalId && approvals.isLocal?.(proposalId)));
+  // #139: the expiry sweep in start() uses the same durable state.
+  app.locals.durableState = state;
   return app;
 }
 
@@ -1055,16 +1077,23 @@ export function start({
   };
   // Restart recovery: close runs/proposals and resolve delivery attempts a previous server process left open.
   const recoveryActor = identity.system("recovery");
+  // #139: the same interval runs the one durable-state expiry sweep and the approval gate's expiry.
+  const { durableState } = app.locals;
   const sweepExpired = async () => {
     await app.locals.ensureClinicBinding();
     await recoverExpiredRuns({ dataStore: store, actor: recoveryActor });
     await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
+    await durableState.sweep();
+    await approvalGate.sweepExpired();
   };
   const recovered = (async () => {
     await app.locals.ensureClinicBinding();
+    // Durable pending approvals (and their runs) are still open work: restart recovery never cancels them.
+    const pending = await approvalGate.liveWork();
     await recoverInterruptedWorkflows({
       dataStore: store, actor: recoveryActor, sources: ["chat", "intake"], diagnostics: logError,
-      isLive: (work) => app.locals.isWorkflowLive(work) || Boolean(work.runId && agentWorkflow.isActiveRun(work.runId)),
+      isLive: (work) => app.locals.isWorkflowLive(work) || Boolean(work.runId && agentWorkflow.isActiveRun(work.runId))
+        || pending.proposalIds.has(work.proposalId) || pending.runIds.has(work.runId),
     });
     await sweepExpired();
   })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
@@ -1084,7 +1113,8 @@ export function start({
     process.exitCode = 1;
   });
   installShutdown(server, {
-    // Pending proposals are cancelled durably at once so in-flight agent turns can finish before close.
+    // #139: pending proposals are NOT cancelled: they stay in the clinic authority for staff on any replica or after
+    // the restart. Only this process's waiting agent turns are answered, so in-flight requests can finish.
     // #136: the store (and with PostgreSQL its pool) closes after in-flight requests and the final snapshot.
     snapshot: async () => {
       try {
@@ -1100,7 +1130,7 @@ export function start({
     timeoutMs: shutdownTimeoutMs,
     onDrain: () => {
       draining = true;
-      approvalGate.cancelAll({ reason: "shutdown" }).catch((error) => logError(`shutdown: pending approvals not cancelled (${reasonFor(error)})`));
+      approvalGate.releaseLocal().catch(() => logError("shutdown: waiting agent turns not released"));
     },
   });
   return server;

@@ -121,7 +121,10 @@ if (process.env.VET_PG_TEST_URL) {
   });
   test('PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift', async t => {
     const fixture = await postgresFactory(t);
-    assert.deepEqual(await postgresHealth(fixture.authority), { ok: true, migrationVersion: 1 });
+    // The newest shipped migration (#139 adds 003); read from the directory so later migrations need no edit here.
+    const { readdirSync } = await import('node:fs');
+    const latest = Math.max(...readdirSync(new URL('../lib/storage/migrations/pg/', import.meta.url)).filter(name => /^\d{3}-/.test(name)).map(name => Number.parseInt(name, 10)));
+    assert.deepEqual(await postgresHealth(fixture.authority), { ok: true, migrationVersion: latest });
     await fixture.tamperChecksum();
     assert.deepEqual(await postgresHealth(fixture.make()), { ok: false, migrationVersion: null });
   });

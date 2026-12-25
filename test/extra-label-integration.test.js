@@ -69,8 +69,8 @@ test('integration: approval gate requires prescriber sign-off for an extra-label
   const env = { VET_CLINIC_ID: 'north', VET_STAFF_MEMBERS: JSON.stringify([{ sub: 'vet', id: 'vet', role: 'veterinarian' }, { sub: 'other', id: 'other', role: 'veterinarian' }]) };
   gate.configurePrescribers({ env, roster });
   const done = gate.propose('s', 'upsert_visit', { id: 'visit', medications: [extra] }, 'chat');
-  while (!gate.list('s').length) await new Promise(setImmediate);
-  const id = gate.list('s')[0].id;
+  while (!(await gate.list('s')).length) await new Promise(setImmediate);
+  const id = (await gate.list('s'))[0].id;
   await gate.whenRecorded(id);
   const other = { type: 'staff', id: 'other', clinicId: 'north', role: 'veterinarian' };
   const status = await gate.prescriberStatus(id, other);

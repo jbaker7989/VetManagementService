@@ -35,8 +35,8 @@ async function fixture(t, { roster = [nair], hooks } = {}) {
   t.after(async () => { await gate.cancelAll(); await f.close(); });
   const propose = async (fields) => {
     const done = gate.propose('s1', 'upsert_visit', { id: 'visit', ...fields }, 'chat');
-    while (!gate.list('s1').length) await new Promise(setImmediate);
-    const id = gate.list('s1')[0].id;
+    while (!(await gate.list('s1')).length) await new Promise(setImmediate);
+    const id = (await gate.list('s1'))[0].id;
     await gate.whenRecorded(id);
     return { id, done };
   };

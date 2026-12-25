@@ -188,9 +188,9 @@ test('unit: settled outcomes retain creator isolation then prune after retention
   const approvals={propose(_s,_t,_p,_source,_actor,trace){return new Promise(resolve=>{settle=resolve;trace.onRecorded({id:'a'});});}};
   const bridge=createIntegrationProposals({approvals,sessions,now:()=>clock,retentionMs:600000,workflow:{startRun:async()=>({}),endRun:async()=>{}}});
   assert.deepEqual(await bridge.propose({clientId:'mcp',tool:'upsert_patient',params:{}}),{id:'a'});
-  clock=900000;assert.equal(bridge.get('a','mcp').status,'pending');assert.equal(bridge.get('a','other'),null);
+  clock=900000;assert.equal((await bridge.get('a','mcp')).status,'pending');assert.equal((await bridge.get('a','other')),null);
   settle({approved:false,reason:'staff rejected it'});await new Promise(setImmediate);
-  clock+=599999;assert.equal(bridge.get('a','mcp').status,'rejected');clock++;assert.equal(bridge.get('a','mcp'),null);
+  clock+=599999;assert.equal((await bridge.get('a','mcp')).status,'rejected');clock++;assert.equal((await bridge.get('a','mcp')),null);
 });
 
 // Full system boundary: real SDK subprocess, HTTP bearer authentication, OIDC staff and SQLite.

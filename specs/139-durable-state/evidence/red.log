@@ -1,0 +1,428 @@
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/durableState.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/durable-state-integration.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/durableState.js'
+}
+
+Node.js v24.20.0
+✖ test/durable-state-integration.test.js (1069.64575ms)
+✖ e2e: two replicas on one PostgreSQL share sign-ins, sessions, OIDC state, rate limits and pending approvals (961.567458ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/durableState.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/durable-state-unit.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/durableState.js'
+}
+
+Node.js v24.20.0
+✖ test/durable-state-unit.test.js (42.060584ms)
+✔ PostgreSQL unit: bounded retry of 40001 (2.367583ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.948792ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.300542ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (2.7625ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (21.522833ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.69ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (220.59475ms)
+✖ PostgreSQL contract: every transaction operation returns a promise (99.741875ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (122.749167ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (122.269959ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (105.65575ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (115.346666ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (88.48725ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (139.390625ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (121.786083ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (106.085083ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (122.745542ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (134.9575ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (163.729583ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (138.922375ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (270.062208ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (164.254541ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (158.377875ms)
+✖ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (132.234209ms)
+✖ PostgreSQL contract: a state take is single use across two authorities on the same data (126.50975ms)
+✖ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (116.210459ms)
+✖ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (152.230083ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (221.480375ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (147.055458ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (165.64525ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (237.483458ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (166.61025ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (106.190792ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (695.106417ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (236.80275ms)
+✔ SQLite contract: meta clinic_id is write-once (20.506458ms)
+✖ SQLite contract: every transaction operation returns a promise (8.644875ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (12.623417ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (5.10075ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (5.184041ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (4.046083ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (4.011042ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (3.607542ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (6.33775ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (9.233375ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (9.569666ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (12.835417ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (7.071083ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (6.966542ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (5.5495ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (7.857125ms)
+✔ SQLite contract: rolled-back writes leave committed log sequences contiguous (9.080833ms)
+✖ SQLite contract: durable state rows expire, list in order by owner, update in place and take once (7.74475ms)
+✖ SQLite contract: a state take is single use across two authorities on the same data (5.626125ms)
+✖ SQLite contract: rate windows count atomically, reset after the window and are shared (9.778541ms)
+✖ SQLite contract: the sweep removes expired rows except pending approvals, which expire through the gate (6.589583ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (8.226125ms)
+ℹ tests 60
+ℹ suites 0
+ℹ pass 47
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5068.313
+
+✖ failing tests:
+
+test at test/durable-state-integration.test.js:1:1
+✖ test/durable-state-integration.test.js (1069.64575ms)
+  'test failed'
+
+test at test/durable-state-replicas-e2e.test.js:70:3
+✖ e2e: two replicas on one PostgreSQL share sign-ins, sessions, OIDC state, rate limits and pending approvals (961.567458ms)
+  Error: replica exited: node:internal/modules/esm/resolve:272
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+  
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/durableState.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/helpers/replica-child.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:10
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/durable-state-replicas-e2e.test.js:48:92
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async startReplica (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/durable-state-replicas-e2e.test.js:48:18)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/durable-state-replicas-e2e.test.js:76:15)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/durable-state-unit.test.js:1:1
+✖ test/durable-state-unit.test.js (42.060584ms)
+  'test failed'
+
+test at test/storage-contract/authority.test.js:19:37
+✖ PostgreSQL contract: every transaction operation returns a promise (99.741875ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+  -   'countState',
+      'deleteRecord',
+  -   'deleteState',
+      'eventStats',
+      'findEventByRequest',
+      'findRevision',
+      'getEvent',
+      'getImportRow',
+  ...
+      'getRequest',
+  -   'getState',
+      'hasCatalogFlagAck',
+  -   'hitRateWindow',
+      'importRowCount',
+      'insertAgentMessage',
+      'insertCatalogFlag',
+      'insertCatalogFlagAck',
+      'insertControlledSubstance',
+  ...
+      'listRevisions',
+  -   'listState',
+      'maxRevisionSeq',
+      'putImportRow',
+      'putLease',
+      'putRecord',
+      'putRequest',
+  -   'putState',
+      'quickCheck',
+      'replaceCollection',
+      'setMeta',
+  -   'sweepState',
+  -   'takeExpiredState',
+  -   'takeState',
+  -   'updateState',
+      'upsertAgentConversation'
+    ]
+  
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:53:14
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:352:60 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext', 'agentConversationsNeedRebuild',
+      'deleteRecord',             'eventStats',
+      'findEventByRequest',       'findRevision',
+      'getEvent',                 'getImportRow',
+      'getLease',                 'getMeta',
+      'getRecord',                'getRequest',
+      'hasCatalogFlagAck',        'importRowCount',
+      'insertAgentMessage',       'insertCatalogFlag',
+      'insertCatalogFlagAck',     'insertControlledSubstance',
+      'insertEvent',              'insertRevision',
+      'lastAgentMessageHash',     'lastControlledSubstanceHash',
+      'listAgentConversations',   'listAgentMessages',
+      'listCatalogFlags',         'listControlledSubstances',
+      'listEvents',               'listFilteredAgentMessages',
+      'listLeases',               'listRecords',
+      'listRevisions',            'maxRevisionSeq',
+      'putImportRow',             'putLease',
+      'putRecord',                'putRequest',
+      'quickCheck',               'replaceCollection',
+      'setMeta',                  'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext', 'agentConversationsNeedRebuild',
+      'countState',               'deleteRecord',
+      'deleteState',              'eventStats',
+      'findEventByRequest',       'findRevision',
+      'getEvent',                 'getImportRow',
+      'getLease',                 'getMeta',
+      'getRecord',                'getRequest',
+      'getState',                 'hasCatalogFlagAck',
+      'hitRateWindow',            'importRowCount',
+      'insertAgentMessage',       'insertCatalogFlag',
+      'insertCatalogFlagAck',     'insertControlledSubstance',
+      'insertEvent',              'insertRevision',
+      'lastAgentMessageHash',     'lastControlledSubstanceHash',
+      'listAgentConversations',   'listAgentMessages',
+      'listCatalogFlags',         'listControlledSubstances',
+      'listEvents',               'listFilteredAgentMessages',
+      'listLeases',               'listRecords',
+      'listRevisions',            'listState',
+      'maxRevisionSeq',           'putImportRow',
+      'putLease',                 'putRecord',
+      'putRequest',               'putState',
+      'quickCheck',               'replaceCollection',
+      'setMeta',                  'sweepState',
+      'takeExpiredState',         'takeState',
+      'updateState',              'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:19:37
+✖ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (132.234209ms)
+  TypeError: STATE_TABLES is not iterable
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:297:26
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-contract/authority.test.js:19:37
+✖ PostgreSQL contract: a state take is single use across two authorities on the same data (126.50975ms)
+  TypeError: tx.putState is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:332:50
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:352:60
+
+test at test/storage-contract/authority.test.js:19:37
+✖ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (116.210459ms)
+  TypeError: tx.hitRateWindow is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:342:33
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:352:60
+
+test at test/storage-contract/authority.test.js:19:37
+✖ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (152.230083ms)
+  TypeError: tx.putState is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:357:18
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/postgresAuthority.js:352:60
+
+test at test/storage-contract/authority.test.js:19:37
+✖ SQLite contract: every transaction operation returns a promise (8.644875ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+  -   'countState',
+      'deleteRecord',
+  -   'deleteState',
+      'eventStats',
+      'findEventByRequest',
+      'findRevision',
+      'getEvent',
+      'getImportRow',
+  ...
+      'getRequest',
+  -   'getState',
+      'hasCatalogFlagAck',
+  -   'hitRateWindow',
+      'importRowCount',
+      'insertAgentMessage',
+      'insertCatalogFlag',
+      'insertCatalogFlagAck',
+      'insertControlledSubstance',
+  ...
+      'listRevisions',
+  -   'listState',
+      'maxRevisionSeq',
+      'putImportRow',
+      'putLease',
+      'putRecord',
+      'putRequest',
+  -   'putState',
+      'quickCheck',
+      'replaceCollection',
+      'setMeta',
+  -   'sweepState',
+  -   'takeExpiredState',
+  -   'takeState',
+  -   'updateState',
+      'upsertAgentConversation'
+    ]
+  
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:53:14
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:368:22) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext', 'agentConversationsNeedRebuild',
+      'deleteRecord',             'eventStats',
+      'findEventByRequest',       'findRevision',
+      'getEvent',                 'getImportRow',
+      'getLease',                 'getMeta',
+      'getRecord',                'getRequest',
+      'hasCatalogFlagAck',        'importRowCount',
+      'insertAgentMessage',       'insertCatalogFlag',
+      'insertCatalogFlagAck',     'insertControlledSubstance',
+      'insertEvent',              'insertRevision',
+      'lastAgentMessageHash',     'lastControlledSubstanceHash',
+      'listAgentConversations',   'listAgentMessages',
+      'listCatalogFlags',         'listControlledSubstances',
+      'listEvents',               'listFilteredAgentMessages',
+      'listLeases',               'listRecords',
+      'listRevisions',            'maxRevisionSeq',
+      'putImportRow',             'putLease',
+      'putRecord',                'putRequest',
+      'quickCheck',               'replaceCollection',
+      'setMeta',                  'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext', 'agentConversationsNeedRebuild',
+      'countState',               'deleteRecord',
+      'deleteState',              'eventStats',
+      'findEventByRequest',       'findRevision',
+      'getEvent',                 'getImportRow',
+      'getLease',                 'getMeta',
+      'getRecord',                'getRequest',
+      'getState',                 'hasCatalogFlagAck',
+      'hitRateWindow',            'importRowCount',
+      'insertAgentMessage',       'insertCatalogFlag',
+      'insertCatalogFlagAck',     'insertControlledSubstance',
+      'insertEvent',              'insertRevision',
+      'lastAgentMessageHash',     'lastControlledSubstanceHash',
+      'listAgentConversations',   'listAgentMessages',
+      'listCatalogFlags',         'listControlledSubstances',
+      'listEvents',               'listFilteredAgentMessages',
+      'listLeases',               'listRecords',
+      'listRevisions',            'listState',
+      'maxRevisionSeq',           'putImportRow',
+      'putLease',                 'putRecord',
+      'putRequest',               'putState',
+      'quickCheck',               'replaceCollection',
+      'setMeta',                  'sweepState',
+      'takeExpiredState',         'takeState',
+      'updateState',              'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:19:37
+✖ SQLite contract: durable state rows expire, list in order by owner, update in place and take once (7.74475ms)
+  TypeError: STATE_TABLES is not iterable
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:297:26
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-contract/authority.test.js:19:37
+✖ SQLite contract: a state take is single use across two authorities on the same data (5.626125ms)
+  TypeError: tx.putState is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:332:50
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:368:22)
+
+test at test/storage-contract/authority.test.js:19:37
+✖ SQLite contract: rate windows count atomically, reset after the window and are shared (9.778541ms)
+  TypeError: tx.hitRateWindow is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:342:33
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:368:22)
+
+test at test/storage-contract/authority.test.js:19:37
+✖ SQLite contract: the sweep removes expired rows except pending approvals, which expire through the gate (6.589583ms)
+  TypeError: tx.putState is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/test/storage-contract/authority.test.js:357:18
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-139/lib/storage/sqliteAuthority.js:368:22)

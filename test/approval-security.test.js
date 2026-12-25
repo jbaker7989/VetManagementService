@@ -110,7 +110,7 @@ test("visit mutation stays pending and flags appended medications and replaced c
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 1000 });
   const app = await startTestApp({ approvals: gate });
   t.after(async () => {
-    for (const a of gate.list(app.sessionId)) gate.reject(app.sessionId, a.id);
+    for (const a of await gate.list(app.sessionId)) await gate.reject(app.sessionId, a.id);
     await app.close();
     await temp.close();
   });
@@ -120,8 +120,8 @@ test("visit mutation stays pending and flags appended medications and replaced c
     medications: [{ name: "New", dosage: "2", frequency: "daily", route: "oral", instructions: "after meals" }],
     costs: [{ item: "medication", amount: 12 }],
   });
-  while (gate.list(app.sessionId).length === 0) await new Promise((resolve) => setImmediate(resolve));
-  const [action] = gate.list(app.sessionId);
+  while ((await gate.list(app.sessionId)).length === 0) await new Promise((resolve) => setImmediate(resolve));
+  const [action] = await gate.list(app.sessionId);
   assert.deepEqual(action.changes, [
     {
       field: "medications",
@@ -159,13 +159,13 @@ test("rejection and timeout cancel proposed writes without changing stored data"
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 8 });
   const sessionId = "unit-session";
   t.after(async () => {
-    for (const item of gate.list(sessionId)) gate.reject(sessionId, item.id);
+    for (const item of await gate.list(sessionId)) await gate.reject(sessionId, item.id);
     await temp.close();
   });
   const tools = createVetTools(temp.store, (tool, params) => gate.propose(sessionId, tool, params), "chat");
   const rejectedPromise = toolByName(tools, "upsert_patient").execute("", { name: "Reject", species: "cat" });
-  const [rejected] = gate.list(sessionId);
-  assert.equal(gate.reject(sessionId, rejected.id), true);
+  const [rejected] = await gate.list(sessionId);
+  assert.equal(await gate.reject(sessionId, rejected.id), true);
   assert.match((await rejectedPromise).content[0].text, /^Change cancelled: staff rejected it\. Nothing was saved\.$/);
 
   const timeoutPromise = toolByName(tools, "upsert_patient").execute("", { name: "Timeout", species: "dog" });
@@ -180,7 +180,7 @@ test("model-facing tools expose no approval capability and intake has only gated
   const temp = await createTempStore();
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 1000 });
   t.after(async () => {
-    for (const a of gate.list("intake")) gate.reject("intake", a.id);
+    for (const a of await gate.list("intake")) await gate.reject("intake", a.id);
     await temp.close();
   });
   const chatTools = createVetTools(temp.store, (tool, params) => gate.propose("chat", tool, params), "chat");
@@ -203,8 +203,8 @@ test("model-facing tools expose no approval capability and intake has only gated
   );
   const resultPromise = toolByName(intakeTools, "upsert_patient").execute("", { name: "Fallback", species: "cat" });
   assert.equal((await temp.store.listPatients()).length, 0);
-  assert.equal(gate.list("intake").length, 1);
-  gate.reject("intake", gate.list("intake")[0].id);
+  assert.equal((await gate.list("intake")).length, 1);
+  gate.reject("intake", (await gate.list("intake"))[0].id);
   assert.match((await resultPromise).content[0].text, /^Change cancelled:/);
   const brain = await readFile(new URL("../agent-home/brain/brain.md", import.meta.url), "utf8");
   assert.doesNotMatch(brain, /send-email|web-fetch/i);
@@ -215,12 +215,12 @@ test("approval endpoints require a valid guarded request and bind each action to
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 1000 });
   const app = await startTestApp({ approvals: gate });
   t.after(async () => {
-    for (const a of gate.list(app.sessionId)) gate.reject(app.sessionId, a.id);
+    for (const a of await gate.list(app.sessionId)) await gate.reject(app.sessionId, a.id);
     await app.close();
     await temp.close();
   });
   const waiting = gate.propose(app.sessionId, "upsert_patient", { name: "Miso", species: "cat" });
-  const [action] = gate.list(app.sessionId);
+  const [action] = await gate.list(app.sessionId);
   assert.equal((await actionRequest(app, `/api/actions/${action.id}/approve`, { sessionId: "other" })).status, 403);
   assert.equal(
     (
@@ -257,7 +257,7 @@ test("sixth pending proposal for a session is refused and failed approval writes
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 1000, maxPending: 5 });
   const app = await startTestApp({ approvals: gate });
   t.after(async () => {
-    for (const a of gate.list(app.sessionId)) gate.reject(app.sessionId, a.id);
+    for (const a of await gate.list(app.sessionId)) await gate.reject(app.sessionId, a.id);
     await app.close();
     await temp.close();
   });
@@ -267,8 +267,8 @@ test("sixth pending proposal for a session is refused and failed approval writes
   );
   const refused = await toolByName(tools, "upsert_patient").execute("", { name: "Sixth", species: "cat" });
   assert.match(refused.content[0].text, /5 changes are already waiting/);
-  assert.equal(gate.list(app.sessionId).length, 5);
-  for (const a of gate.list(app.sessionId)) gate.reject(app.sessionId, a.id);
+  assert.equal((await gate.list(app.sessionId)).length, 5);
+  for (const a of await gate.list(app.sessionId)) await gate.reject(app.sessionId, a.id);
   await Promise.all(outstanding);
 
   const brokenStore = {
@@ -281,7 +281,7 @@ test("sixth pending proposal for a session is refused and failed approval writes
   const brokenApp = await startTestApp({ approvals: brokenGate });
   t.after(() => brokenApp.close());
   const waiting = brokenGate.propose(brokenApp.sessionId, "upsert_patient", { name: "Broken", species: "cat" });
-  const [action] = brokenGate.list(brokenApp.sessionId);
+  const [action] = await brokenGate.list(brokenApp.sessionId);
   const failed = await actionRequest(brokenApp, `/api/actions/${action.id}/approve`, {
     sessionId: brokenApp.sessionId,
   });
