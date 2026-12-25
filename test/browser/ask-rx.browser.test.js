@@ -205,3 +205,20 @@ test('Ask Rx browser #75: cards show delivered mg, signed differences and closed
   `);
   assert.match(dom, /data-rx-tolerance="passed"/);
 });
+
+test('Ask Rx browser review #75: labeled maximum is shown as its own closed reason', { timeout: 30000 }, async (t) => {
+  const dom = await browserFixture(t, fixture + `
+    option.tabletSuggestions=[{reason:'labeled-maximum'}];
+    let step=0;const timer=setInterval(()=>{
+      if(step===0 && document.querySelector('.ask-rx-btn')) {document.querySelector('.ask-rx-btn').click();step++;}
+      const form=document.querySelector('.rx-context-form');
+      if(step===1 && form) {form.elements.question.value='Pain?';form.requestSubmit();step++;}
+      const item=document.querySelector('.rx-option');
+      if(step===2 && item?.textContent.includes('No tablet suggestion because labeled-maximum.')) {
+        if(item.textContent.includes('outside-tolerance') || item.textContent.includes('no-strengths'))return;
+        document.body.dataset.rxMaximum='passed';clearInterval(timer);
+      }
+    },40);
+  `);
+  assert.match(dom, /data-rx-maximum="passed"/);
+});

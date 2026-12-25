@@ -1,0 +1,10 @@
+✔ C2L integration: SIGKILL after the claim leaves the attempt owned until expiry, then unknown is recorded before one keyed retry of unresolved recipients (961.515333ms)
+✔ C3R #18 integration (real processes): a stale lock left by a dead archiver is reclaimed by exactly one of several concurrent archivers (8811.3005ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10424.557917

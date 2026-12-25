@@ -15,7 +15,7 @@ export function rxMessage(state) {
 
 export function tabletSuggestionText(tablet) {
   if (!tablet || tablet.reason) {
-    const reasons = ['outside-tolerance', 'below-smallest-strength', 'no-strengths'];
+    const reasons = ['outside-tolerance', 'below-smallest-strength', 'no-strengths', 'labeled-maximum'];
     const reason = reasons.includes(tablet?.reason) ? tablet.reason : 'no-strengths';
     return `No tablet suggestion because ${reason}. Verify the formulation and calculate manually.`;
   }

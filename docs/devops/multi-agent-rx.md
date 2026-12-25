@@ -278,12 +278,21 @@ The module exports:
   Ties prefer fewer tablets, then lower strength. Range labels retain the inclusive
   min/max bounds and fewest-tablet policy; `isRange` retains range semantics even
   if display rounding collapses both bounds. Ties prefer smaller exact error, then
-  lower strength. Explicit labelled maximum doses remain manual-only: tolerance
-  never authorizes exceeding them. No strength is inferred from dosing tables.
+  lower strength. A parseable total-mg maximum (for example, "not to exceed
+  100 mg") is a hard delivery cap, including the boundary. If multiple totals
+  are stated, use the lowest. Per-weight wording such as "up to 4 mg/kg" or
+  "up to 2 mg per pound" is not a total cap and leaves range selection intact.
+  Fixed-dose selection also considers the greatest count below the cap, so a
+  tolerated smaller count remains available. Unsupported total-mg cap wording
+  refuses with `labeled-maximum`; dose quotes that the conservative amount parser
+  cannot interpret still require manual calculation. No strength is inferred from
+  dosing tables.
   No fit returns `outside-tolerance`, `below-smallest-strength` (target below the
-  smallest permitted whole/half strength and no tolerated fit), or `no-strengths`
-  (missing, ambiguous or combination specifications). The card shows delivered
-  mg, the signed percentage difference rounded to 0.1%, or the closed reason.
+  smallest permitted whole/half strength and no tolerated fit), `no-strengths`
+  (missing, ambiguous or combination specifications), or `labeled-maximum`
+  (a total maximum prevents all otherwise permitted candidates, or cannot be
+  parsed safely). The UI contract validates this closed reason list. The card shows
+  delivered mg, the signed percentage difference rounded to 0.1%, or the closed reason.
 
 `test/fixtures/rx-dose-cases.json` preserves exact quotes from 42 real dog/cat
 catalog sections, with independent expected rates or refusal reasons. Seeded

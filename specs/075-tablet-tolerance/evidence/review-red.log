@@ -1,0 +1,100 @@
+✖ unit review #75: per-weight up-to ranges do not become total maximums (0.715708ms)
+✖ unit review #75: a total maximum caps selection without refusing permitted candidates (0.139958ms)
+✖ unit review #75: unknown total maximums fail closed and unrelated refusals stay precise (0.456833ms)
+✖ integration review #75: UI attachment retains per-weight ranges and enforces total caps (17.194583ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 394.647791
+
+✖ failing tests:
+
+test at test/tablet-labeled-maximum.test.js:9:1
+✖ unit review #75: per-weight up-to ranges do not become total maximums (0.715708ms)
+  AssertionError [ERR_ASSERTION]: /kg
+  
+  undefined !== 20
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-labeled-maximum.test.js:11:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 20,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tablet-labeled-maximum.test.js:15:1
+✖ unit review #75: a total maximum caps selection without refusing permitted candidates (0.139958ms)
+  AssertionError [ERR_ASSERTION]: Not to exceed 100 mg.
+  
+  undefined !== 95
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-labeled-maximum.test.js:17:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 95,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/tablet-labeled-maximum.test.js:28:1
+✖ unit review #75: unknown total maximums fail closed and unrelated refusals stay precise (0.456833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   reason: 'outside-tolerance'
+  -   reason: 'labeled-maximum'
+    }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-labeled-maximum.test.js:29:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { reason: 'outside-tolerance' },
+    expected: { reason: 'labeled-maximum' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/tablet-labeled-maximum.test.js:34:1
+✖ integration review #75: UI attachment retains per-weight ranges and enforces total caps (17.194583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 80
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/tablet-labeled-maximum.test.js:40:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 80,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
