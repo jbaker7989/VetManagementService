@@ -191,3 +191,12 @@ test("attachDoses keeps a verified option when the dose calculator throws", asyn
   assert.deepEqual(out.options[0].dose, { kind: "unparseable", reason: "calculation-error" });
   assert.deepEqual(out.options[0].tabletSuggestions, []);
 });
+
+test('end-to-end #75: Ask Rx consultation returns tolerated tablet dose from stored patient weight', async (t) => {
+  const f = await rxFixture(t, { patients: [{ ...patient, weightKg: 30 }] });
+  const response = await f.request('/api/visits/v-rx/rx-consultations', { question: 'Pain options?' });
+  assert.equal(response.status, 200);
+  const tablet = JSON.parse(response.body).recommendation.options[0].tabletSuggestions[0];
+  assert.equal(tablet?.deliveredMg, 125);
+  assert.equal(tablet?.differencePct, -5.5);
+});

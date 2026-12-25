@@ -34,6 +34,7 @@ import { agentExecutor, createWorkflowAudit, reasonFor, recoverExpiredRuns, reco
 import { createDeliveryOutbox } from "./lib/deliveryOutbox.js";
 import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.js";
 import { createDrugCatalog } from "./lib/rx/drugCatalog.js";
+import { RX_WEIGHT_MAX_AGE_DAYS } from "./lib/rx/dose.js";
 import { attachDoses, clinicalContext, rxProposalSchema } from "./lib/rx/uiContracts.js";
 import { createIntegrationProposals, parseIntegrationProposal } from "./lib/integrationProposals.js";
 import { canonicalSpecies } from "./lib/rx/species.js";
@@ -506,6 +507,31 @@ export function createApp({
     }
   });
 
+  // Human re-weighing bypasses the agent and approval gate, like assignment.
+  post("/patients/:id/confirm-weight", [], async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const actor = actorFor(res);
+    if (res.locals.machineClient || (identity.clinicId && actor.type !== "staff")) {
+      if (!await recordDenial(eventFor(res, { action: "patient.weight_confirmed", outcome: "denied",
+        target: { type: "patient", id: req.params.id }, metadata: { source: "ui", reason: "permission_denied", status: 403 } }))) return unavailable(res);
+      return res.status(403).json({ error: "Weight confirmation requires clinic staff" });
+    }
+    try {
+      const body = req.body;
+      if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 1 ||
+          typeof body.weightKg !== "number" || !Number.isFinite(body.weightKg) || body.weightKg <= 0) {
+        return rejectRequest(res, 400, { error: "Submit only the positive current weightKg" }, "invalid");
+      }
+      const { record } = await dataStore.confirmPatientWeight({ patientId: req.params.id, weightKg: body.weightKg },
+        { source: "ui", actor, requestId: res.locals.requestId });
+      return res.json({ weightKg: record.weightKg, weightRecordedAt: record.weightRecordedAt });
+    } catch (err) {
+      if (!await recordFailure(res, { action: "patient.weight_confirmed", target: { type: "patient", id: req.params.id },
+        metadata: { source: "ui", status: err.status ?? 500 } })) return unavailable(res);
+      return failVeterinarianRequest(res, err);
+    }
+  });
+
   // --- Ask Rx: deterministic, veterinarian-initiated consultations ---
 
   // #45 UI routes (coordinator-approved context/proposal scope extension).
@@ -579,7 +605,7 @@ export function createApp({
     const { rxPatient: patient, rxVisit: visit } = res.locals;
     if (!await disclose(res, { action: "rx_context_read", target: { type: "visit", id: visit.id },
       rows: [visit, patient], metadata: { source: "ui", fields: ["species", "breed", "weightKg", "weightRecordedAt", "currentMedications", "supplements", "pregnancyLactation", "environment"] } })) return unavailable(res);
-    return res.json(clinicalContext(patient, visit));
+    return res.json({ ...clinicalContext(patient, visit), weightMaxAgeDays: RX_WEIGHT_MAX_AGE_DAYS });
   });
   post("/visits/:id/rx-proposals", [], activeSession, rxVeterinarian("rx_proposal"), rxRecord, async (req, res) => {
     const parsed = rxProposalSchema.safeParse(req.body);

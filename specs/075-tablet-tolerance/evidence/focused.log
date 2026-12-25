@@ -1,0 +1,104 @@
+✔ MA-03 unit: visibility requires both veterinarian role and explicit enabled status (0.980958ms)
+✔ MA-03 unit: prefill uses label identity; prescription requires all four vet confirmations (0.480417ms)
+✔ MA-03 unit: each error state and loading/no-option has a distinct useful message (0.168792ms)
+✔ MA-03 unit: corrections only include changed fields and preserve server-owned weight date (0.101833ms)
+{"ts":"2026-12-25T00:29:52.728Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:52.729Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:52.765Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:52.766Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:52.792Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:52.792Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:52.839Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:52.840Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ MA-03 integration: status is no-store, injectable and follows the agent and the #49 clinic gate by default (173.118583ms)
+{"ts":"2026-12-25T00:29:52.908Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:52.909Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:52.910Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+✔ MA-03 integration: route replaces model dose/tablets using stored weight and catalog for each option (71.352291ms)
+{"ts":"2026-12-25T00:29:52.970Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:52.971Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:52.972Z","level":"info","event":"api_activity","action":"rx_context_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+{"ts":"2026-12-25T00:29:52.972Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+2026-12-25T00:29:52.973Z audit: durable append failed for rx_context_read request 440c1437-e306-45a2-b85b-909d7583f81b
+✔ MA-03 integration: clinical context is audited, no-store, private and handles 404 (55.047709ms)
+{"ts":"2026-12-25T00:29:53.027Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T00:29:53.029Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:53.030Z","level":"alert","event":"api_activity","action":"rx_context_read","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"staff"},"source":"ui","recordId":"v-rx"}
+{"ts":"2026-12-25T00:29:53.032Z","level":"alert","event":"api_activity","action":"rx_proposal","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"staff"},"source":"ui","recordId":"v-rx"}
+{"ts":"2026-12-25T00:29:53.055Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-25T00:29:53.056Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:53.057Z","level":"alert","event":"api_activity","action":"rx_context_read","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"admin"},"source":"ui","recordId":"v-rx"}
+{"ts":"2026-12-25T00:29:53.057Z","level":"alert","event":"api_activity","action":"rx_proposal","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"admin"},"source":"ui","recordId":"v-rx"}
+✔ MA-03 integration: both clinical routes deny staff and admins before disclosure or proposal (86.095875ms)
+{"ts":"2026-12-25T00:29:53.091Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:53.092Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:53.093Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+{"ts":"2026-12-25T00:29:53.095Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"ccf61a5b-431a-4c8d-bd50-6b02ee75db0e"}
+{"ts":"2026-12-25T00:29:53.120Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+{"ts":"2026-12-25T00:29:53.122Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"6f0f0a0a-dd28-44f0-9414-04a674e3a0a0"}
+✔ MA-03 integration: validated patient corrections and prescriptions wait for normal approval (64.410375ms)
+{"ts":"2026-12-25T00:29:53.163Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:53.164Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:53.165Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T00:29:53.165Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T00:29:53.165Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T00:29:53.166Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T00:29:53.169Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T00:29:53.169Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+2026-12-25T00:29:53.170Z audit: durable append failed for rx_proposal request e4f1a089-18ad-4a40-ad2c-594726b95d1f
+✔ MA-03 integration: proposals reject missing fields, arbitrary mutations and unknown visits (46.873458ms)
+✔ MA-03 wiring: Rx uses no HTML sink and is attached to the visit view (0.531542ms)
+{"ts":"2026-12-25T00:29:53.199Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:53.200Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:53.200Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+✔ MA-03 integration: enqueue logging failure returns 503 with no callback disclosure or saved changes (29.988042ms)
+{"ts":"2026-12-25T00:29:53.234Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:53.235Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:53.236Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T00:29:53.236Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ MA-03 integration: missing patients fail closed on both clinical routes and status errors stay off (35.3365ms)
+✔ attachDoses keeps a verified option when the dose calculator throws (0.217708ms)
+{"ts":"2026-12-25T00:29:53.265Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:29:53.266Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:53.266Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+✔ end-to-end #75: Ask Rx consultation returns tolerated tablet dose from stored patient weight (33.042084ms)
+✔ unit: real catalog fixtures remain verbatim and cover 30+ dog/cat sections (3.232709ms)
+✔ unit: ranges, spellings and paired units; frequency remains verbatim (0.695333ms)
+✔ unit: explicit alternative schedules remain separate and never summed (0.2365ms)
+✔ unit: exact conversion, displayed formula, half-up decimals and loading phases (0.171375ms)
+✔ unit: missing, invalid, future and stale patient weights cannot yield a number (0.133833ms)
+✔ unit: section binding rejects invented quotes (0.051334ms)
+✔ unit: unsupported/ambiguous labels fail closed (0.192875ms)
+✔ property: dose is monotone in weight and kg/lb agree with exact conversion (5.101833ms)
+✔ property: unsupported text never produces a calculated number for seeded weights (0.357375ms)
+✔ unit: tablets use Specifications only, fewest whole tablets, scored halves and exact range (1.131125ms)
+✔ unit: real tablet strengths come from carprofen, firocoxib, grapiprant and acepromazine (0.531ms)
+✔ property: tablet suggestions always stay within bounds with minimal count (3.153333ms)
+✔ unit: freshness configuration defaults to 30 and invalid overrides stop module load (167.147333ms)
+✔ unit: model patient schema never accepts a recorded date (0.06475ms)
+✔ integration: store timestamps only new/changed weights and strips forged dates before idempotency (13.4695ms)
+✔ integration: legacy records are never backfilled until weight changes (5.302792ms)
+2026-12-25T00:29:52.887Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:29:52.896Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+✔ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (29.671417ms)
+✔ unit: decimal precision, negated directions and ambiguous schedules are refused (0.100667ms)
+✔ unit: half-scored tablets are supported and scoring is scoped to the formulation (0.135583ms)
+✔ unit: day-1/thereafter and named loading phases preserve their own frequencies (0.102416ms)
+intake: created patient p-0001 (row 1)
+✔ integration: uploaded CSV timestamp is stripped before preview, and preview data is stripped again on store write (9.120167ms)
+✔ integration: control-character keys cannot smuggle a server-owned weight date (6.451625ms)
+✔ unit: invalid calendar timestamps and unsafe results are refused (0.183042ms)
+✔ unit #75: single-value nearest candidate accepts over and under and scored halves (1.53625ms)
+✔ unit #75: exact rational tolerance boundaries and closed refusal reasons (0.110792ms)
+✔ unit #75: ranges stay bounded and explicit labelled maxima never authorize excess (1.588917ms)
+✔ unit #75: tolerance defaults to 10 and invalid configuration fails module load (409.932375ms)
+✔ integration #75: four real catalog issue probes use deterministic UI attachment (8.126791ms)
+ℹ tests 43
+ℹ suites 0
+ℹ pass 43
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1450.676584

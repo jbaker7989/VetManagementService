@@ -1,0 +1,32 @@
+{"ts":"2026-12-25T00:28:45.647Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T00:28:45.648Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:28:45.655Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+✖ end-to-end #75: Ask Rx consultation returns tolerated tablet dose from stored patient weight (104.937417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 768.706
+
+✖ failing tests:
+
+test at test/ask-rx-ui.test.js:195:1
+✖ end-to-end #75: Ask Rx consultation returns tolerated tablet dose from stored patient weight (104.937417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 125
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r7-75/test/ask-rx-ui.test.js:200:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 125,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,60 @@
+✔ #76 integration: legacy same-value re-weigh timestamps the save and permits a dose (177.472375ms)
+✔ #76 integration: changed weight write follows K1 (195.376833ms)
+✔ #76 integration: unchanged weight write follows K1 (91.589459ms)
+✔ #76 integration: null weight write follows K1 (102.397125ms)
+✔ #76 integration: omitted weight write follows K1 (68.972459ms)
+✔ #76 unit: diff keeps an unchanged positive weight marker only (0.665917ms)
+✔ #76 unit: confirmation button follows configured weight age and positive-weight policy (1.043083ms)
+2026-12-25T04:15:23.636Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #76 integration: local confirmation is fresh, audited once and returns no owner data (444.744417ms)
+2026-12-25T04:15:23.954Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T04:15:23.964Z","level":"info","event":"api_activity","action":"patient.weight_confirmed","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"p-reweigh"}
+{"ts":"2026-12-25T04:15:23.968Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T04:15:23.972Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T04:15:23.975Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T04:15:23.979Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T04:15:24.115Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T04:15:24.126Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T04:15:24.129Z","level":"info","event":"api_activity","action":"patient.weight_confirmed","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"missing"}
+✔ #76 integration: confirmation rejects changed, invalid and missing weights without writes (273.503459ms)
+✔ #76 integration: store confirmation rechecks the current weight and retries idempotently (20.007ms)
+✔ #76 integration: failed confirmation audit rolls back its timestamp and revision (98.20025ms)
+{"ts":"2026-12-25T04:15:24.666Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"staff-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-25T04:15:24.670Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T04:15:24.674Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✔ #76 integration: authenticated staff can confirm; machine clients cannot (419.012834ms)
+✔ unit: real catalog fixtures remain verbatim and cover 30+ dog/cat sections (8.85925ms)
+✔ unit: ranges, spellings and paired units; frequency remains verbatim (1.588ms)
+✔ unit: explicit alternative schedules remain separate and never summed (0.530833ms)
+✔ unit: exact conversion, displayed formula, half-up decimals and loading phases (0.400458ms)
+✔ unit: missing, invalid, future and stale patient weights cannot yield a number (0.45375ms)
+✔ unit: section binding rejects invented quotes (0.125334ms)
+✔ unit: unsupported/ambiguous labels fail closed (0.437458ms)
+✔ property: dose is monotone in weight and kg/lb agree with exact conversion (10.371917ms)
+✔ property: unsupported text never produces a calculated number for seeded weights (0.337291ms)
+✔ unit: tablets use Specifications only, fewest whole tablets, scored halves and exact range (1.929125ms)
+✔ unit: real tablet strengths come from carprofen, firocoxib, grapiprant and acepromazine (1.132542ms)
+✔ property: tablet suggestions always stay within bounds with minimal count (3.445625ms)
+✔ unit: freshness configuration defaults to 30 and invalid overrides stop module load (481.839417ms)
+✔ unit: model patient schema never accepts a recorded date (0.2045ms)
+✔ integration: store timestamps every explicit weight and strips forged dates before idempotency (86.67625ms)
+✔ integration: legacy records receive a server timestamp on same-value re-weigh (56.49825ms)
+2026-12-25T04:15:23.359Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T04:15:23.396Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+✔ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (273.336625ms)
+✔ unit: decimal precision, negated directions and ambiguous schedules are refused (0.204291ms)
+✔ unit: half-scored tablets are supported and scoring is scoped to the formulation (1.115916ms)
+✔ unit: day-1/thereafter and named loading phases preserve their own frequencies (0.355542ms)
+intake: created patient p-0001 (row 1)
+✔ integration: uploaded CSV timestamp is stripped before preview, and preview data is stripped again on store write (57.495667ms)
+✔ integration: control-character keys cannot smuggle a server-owned weight date (309.790792ms)
+✔ unit: invalid calendar timestamps and unsafe results are refused (7.491834ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5236.904
