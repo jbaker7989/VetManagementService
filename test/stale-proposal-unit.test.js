@@ -38,7 +38,7 @@ function doubles({ applyError } = {}) {
 async function proposeAndApprove(gate, tool, params) {
   const outcome = gate.propose("s1", tool, params, "chat");
   let queued;
-  for (let i = 0; i < 100 && !(queued = (await gate.list("s1"))[0]); i++) await new Promise((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 400 && !(queued = (await gate.list("s1"))[0]); i++) await new Promise((resolve) => setTimeout(resolve, 5));
   await gate.whenRecorded(queued.id);
   let error = null;
   try { await gate.approve("s1", queued.id); } catch (caught) { error = caught; }
@@ -146,7 +146,7 @@ test("unit: the MCP bridge reports conflict, and the polling client treats it as
   settle({ approved: false, code: "conflict", reason: "the record changed since the proposal" });
   // #139: outcomes are durable and get() is async; wait (bounded) for the settle to land.
   let outcome;
-  for (let i = 0; i < 100 && (outcome = await bridge.get("a", "mcp"))?.status !== "conflict"; i++) await new Promise(setImmediate);
+  for (let i = 0; i < 400 && (outcome = await bridge.get("a", "mcp"))?.status !== "conflict"; i++) await new Promise((resolve) => setTimeout(resolve, 5));
   assert.equal(outcome?.status, "conflict");
   let calls = 0;
   const result = await awaitIntegrationProposal({ url: "http://localhost", token: "t".repeat(40), tool: "upsert_patient", params: {},

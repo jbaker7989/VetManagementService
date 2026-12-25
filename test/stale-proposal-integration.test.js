@@ -34,11 +34,14 @@ async function seeded(t, makeStore) {
   return { store, gate, patient, visit };
 }
 
-async function queued(gate, sessionId) {
-  for (let i = 0; i < 200; i++) {
+// Wait until the proposal is listed. Bounded by time, not ticks: since #139 proposals are durable, and a PostgreSQL
+// round trip (slower on CI) takes many event-loop ticks.
+async function queued(gate, sessionId, { timeoutMs = 10000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
     const [proposal] = await gate.list(sessionId);
     if (proposal) { await gate.whenRecorded(proposal.id); return proposal; }
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
   throw new Error("proposal was not queued");
 }
