@@ -49,6 +49,17 @@ export async function populatedSqlite(t, { patients = 3, messages = 3, controlle
     await tx.insertCatalogFlagAck({ flagId: "flag-1", actorId: "vet-1", createdAt: stamp });
     await tx.putLease({ kind: "archive", key: "global", owner: "fixture", fence: 7, expiresAt: 1767225600000, state: "released" });
     await tx.putImportRow({ rowKey: "change:legacy-1", payloadHash: "a".repeat(64), eventId: "legacy-event-1", batchId: "batch-1", sourceRef: "changes.jsonl:1", importedAt: stamp });
+    // Round 9 integration: rows in every #140 and #139 table, so the round trip copies and checksums them too.
+    // Binary bodies include a zero byte, and a pending archive body is set, to exercise BLOB/bytea conversion.
+    await tx.insertSnapshot({ id: "20261225T000000000Z-scheduled", createdAt: stamp, trigger: "scheduled", patients: 3, visits: 1,
+      clinicId, sha256: "b".repeat(64), body: Buffer.from([0x1f, 0x8b, 0x00, 0xff, 0x10]) });
+    await tx.putArchiveCheckpoint({ scope: "audit", clinicId: clinicId ?? "unbound", state: { lastSequence: 4, nested: { ok: true } }, updatedAt: stamp });
+    await tx.putArchivePendingBody({ scope: "audit", clinicId: clinicId ?? "unbound", body: Buffer.from([0x00, 0x01, 0xfe]), sha256: "c".repeat(64), updatedAt: stamp });
+    await tx.insertAlert({ alert: "archive_backlog", severity: "warning", clinicId: clinicId ?? "unbound", at: stamp, details: { backlog: 3 }, delivery: "pending" });
+    for (const table of ["oidc_states", "staff_sessions", "chat_sessions", "pending_intakes", "pending_approvals", "proposal_outcomes"]) {
+      await tx.putState(table, { id: `${table}-1`, owner: table === "oidc_states" ? null : "browser", data: { kind: table, n: [1, 2] }, expiresAt: 1798200000000 });
+    }
+    await tx.hitRateWindow({ key: "actor:vet-1", windowMs: 60000, now: 1798170000000 });
     await tx.setMeta("migration_completed_at", stamp);
     await tx.setMeta("storage_schema_version", 1);
     if (clinicId) await tx.setMeta("clinic_id", clinicId);

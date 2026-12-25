@@ -153,10 +153,10 @@ if (process.env.VET_PG_TEST_URL) {
 
     const fifth = await setup(t, { patients: 1, messages: 1, controlled: 1 });
     const extra = new DatabaseSync(fifth.source.file);
-    extra.exec("CREATE TABLE snapshots (id TEXT PRIMARY KEY)");
+    extra.exec("CREATE TABLE unregistered_table (id TEXT PRIMARY KEY)");
     extra.close();
     report = await fifth.run();
-    assert.deepEqual([report.status, report.code, report.tables], ["refused", "SOURCE_UNKNOWN_TABLE", ["snapshots"]]);
+    assert.deepEqual([report.status, report.code, report.tables], ["refused", "SOURCE_UNKNOWN_TABLE", ["unregistered_table"]]);
     for (const each of [target, second.target, third.target, fifth.target]) {
       assert.equal(Number((await each.pool.query("SELECT count(*) AS n FROM records")).rows[0].n), 0, "a refusal copies nothing");
     }

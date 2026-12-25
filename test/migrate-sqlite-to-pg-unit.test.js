@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -41,8 +41,13 @@ test("unit: the registry lists every SQLite authority table, with key, order, ap
   }
   assert.deepEqual(AUTHORITY_TABLES.filter((entry) => entry.chain).map((entry) => [entry.name, entry.chain]),
     [["audit_events", "audit"], ["agent_messages", "agent_messages"], ["controlled_substance_log", "controlled_substance_log"]]);
-  const pgSql = readFileSync(path.join(ROOT, "lib/storage/migrations/pg/001-authority.sql"), "utf8");
-  for (const name of names) assert.match(pgSql, new RegExp(`CREATE TABLE ${name} \\(`), `${name} exists in the PostgreSQL schema`);
+  // Every shipped PostgreSQL migration (001 base, 002 #140, 003 #139). #139 creates its state tables in a loop over a
+  // quoted name list, so a table is present when it has its own CREATE [UNLOGGED] TABLE or appears in that list.
+  const dir = path.join(ROOT, "lib/storage/migrations/pg");
+  const pgSql = readdirSync(dir).filter((file) => /^\d{3}-.*\.sql$/.test(file)).sort().map((file) => readFileSync(path.join(dir, file), "utf8")).join("\n");
+  for (const name of names) {
+    assert.ok(new RegExp(`CREATE (UNLOGGED )?TABLE ${name} \\(`).test(pgSql) || pgSql.includes(`'${name}'`), `${name} exists in the PostgreSQL schema`);
+  }
   assert.ok(names.indexOf("catalog_flags") < names.indexOf("catalog_flag_acks"), "referenced tables copy first");
   assert.equal(names.at(-1), "meta", "meta copies last");
   assert.equal(registryEntry("records").name, "records");
@@ -50,7 +55,7 @@ test("unit: the registry lists every SQLite authority table, with key, order, ap
 });
 
 test("unit: unknown tables are named, SQLite internals are ignored", () => {
-  assert.deepEqual(unknownTables(["records", "sqlite_sequence", "sqlite_stat1", "snapshots", "audit_events"]), ["snapshots"]);
+  assert.deepEqual(unknownTables(["records", "sqlite_sequence", "sqlite_stat1", "unregistered_table", "audit_events"]), ["unregistered_table"]);
   assert.deepEqual(unknownTables(AUTHORITY_TABLES.map((entry) => entry.name)), []);
 });
 
