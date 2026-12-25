@@ -80,7 +80,7 @@ to the app and avoid shorter alternate ingress paths. Prefer explicit proxy
 CIDRs when path lengths vary, and ensure ingress appends the observed peer address
 so client-supplied forwarding headers cannot replace it. Verify audit IPs with a
 synthetic request after deployment; an unset configuration must ignore spoofed
-forwarded headers. Limit buckets remain process-local.
+forwarded headers. Limit buckets are stored in the database (#139), so every replica shares them: on PostgreSQL in an `UNLOGGED` table, which is cleared after a database crash restart (the windows simply restart).
 
 **Proxy credentials.** Consume browser Basic credentials at ingress where possible. If the proxy forwards them, the app still applies its same-origin browser checks. Machine clients need an ingress route that preserves their Bearer header.
 
