@@ -242,11 +242,11 @@ test("staff review expiry returns a coded denial, preserves the mutation boundar
   t.after(() => app.close());
   const firstStaff = app.sessionId;
   const ownDecision = app.approvals.propose(firstStaff, "upsert_patient", { name: "Old session", species: "cat" }, "chat");
-  const [own] = app.approvals.list(firstStaff);
+  const [own] = await app.approvals.list(firstStaff);
   time = 75;
-  const integration = sessionRegistry.issue("machine:qa");
+  const integration = await sessionRegistry.issue("machine:qa");
   const integrationDecision = app.approvals.propose(integration, "upsert_patient", { name: "QA integration", species: "cat" }, "chat");
-  const [shared] = app.approvals.list(integration);
+  const [shared] = await app.approvals.list(integration);
   t.after(() => app.approvals.reject(firstStaff, own.id));
   t.after(() => app.approvals.reject(integration, shared.id));
   const get = (id) => app.fetch(`/api/actions?sessionId=${id}`);

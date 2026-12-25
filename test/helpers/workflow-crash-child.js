@@ -19,7 +19,7 @@ const initiator = { type: "staff", id: "crash-staff", clinicId: null, role: "vet
 const run = await workflow.startRun({ initiator, source: "chat" });
 const operation = await workflow.toolStart(run, { tool: "upsert_patient", toolCallId: "call_crash" });
 gate.propose("crash-session", "upsert_patient", { name: "Crash Cat", species: "cat" }, "chat", initiator, { run, operation });
-const [pending] = gate.list("crash-session");
+const [pending] = await gate.list("crash-session");
 await gate.whenRecorded(pending.id);
 
 const transport = createSyntheticTransport({

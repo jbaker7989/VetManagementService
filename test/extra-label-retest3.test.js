@@ -101,7 +101,7 @@ test('re-test 3 #52 e2e: an Rx patient correction to a food animal is refused wi
     body: { sessionId, kind: 'patient', fields: { species: 'goat' } } });
   assert.equal(refused.status, 400, refused.body);
   assert.match(JSON.parse(refused.body).error, /visit v-rx.*withdrawalTime/);
-  assert.deepEqual(approvals.list(sessionId), []);
+  assert.deepEqual(await approvals.list(sessionId), []);
   assert.deepEqual(await snapshot(temp.store), before);
 
   // A correction that does not touch species still queues normally.

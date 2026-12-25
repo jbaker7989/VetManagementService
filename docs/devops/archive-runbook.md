@@ -85,12 +85,17 @@ Exit codes: 0 ok · 1 usage/unexpected · 2 refused (policy, clinic, destination
 ## Scheduling and monitoring (after approval)
 
 Run `run` on a schedule shorter than the approved alert threshold (proposal: every minute, alert after 5 minutes),
-from a single host per clinic (an exclusive lock refuses concurrent archivers; a stale lock is reclaimed only when its
-process is dead on the same host; concurrent reclaimers serialize through `<clinic>.lock.reclaim`, and a reclaim file left
-by a crash keeps the archiver locked until an operator confirms no archiver runs and removes it). Run `health` from monitoring and page on exit codes 3/4. Run `verify` daily and a
+at most one archiver per clinic at a time. Since #140, archive state lives in the clinic database, not in files:
+- **Checkpoint and pending body:** stored in the `archive_checkpoints` table.
+- **Single-archiver lock:** taken with the storage authority's `acquireLock`. A concurrent archiver is refused.
+  - **SQLite:** a fenced lease row with a heartbeat. A crashed archiver's lease expires and can then be taken over.
+  - **PostgreSQL:** a session advisory lock, released when the process ends or calls `release()`.
+- **Upgrading from file-based state:** old checkpoint files are not imported. The first run on the database reports `reconcile_required`, and `reconcile` rebuilds the checkpoint from the archive.
+
+Run `health` from monitoring and page on exit codes 3/4. Run `verify` daily and a
 restore drill monthly into a fresh directory on an isolated host.
 
-Alerts (`alert`, `severity`, `clinicId`, `at`, `details` codes/counts only):
+Alerts go to the `alerts` outbox table in the clinic database. Webhook delivery is optional. Each alert carries (`alert`, `severity`, `clinicId`, `at`, `details` codes/counts only):
 `archive_backlog`, `archive_append_failed`, `archive_unclassified`, `archive_integrity_conflict`,
 `archive_clinic_mismatch`, `archive_policy_refused`, `archive_verify_failed`, `archive_source_gap`.
 **Owners are not yet assigned** (proposal: named archive operator monitors backlog/capture; restore operator restores;

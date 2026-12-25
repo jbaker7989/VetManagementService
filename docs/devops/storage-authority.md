@@ -120,7 +120,38 @@ selection. Unset or `sqlite` leaves the SQLite authority exactly as described ab
   return 503 when the database is unreachable or unmigrated, with no host, user or error text. `/livez` never touches
   the database. SQLite responses are unchanged.
 - **Shutdown** closes the store after in-flight requests and the final snapshot, which drains the pool.
-- Backups, snapshots and the restore CLI still act on the SQLite-era files; PostgreSQL snapshots and cutover are #140 and #141.
+- Backups, snapshots and the restore CLI still act on the SQLite-era files; PostgreSQL snapshots are #140.
+
+## Table registry and SQLite-to-PostgreSQL migration (DB-08, #141)
+
+`lib/storage/tables.js` is the registry of every authority table (round 9, K2). Each entry records the table's primary
+key, its copy order, whether it is append-only, its hash-chain verifier (`audit_events`, `agent_messages`,
+`controlled_substance_log`) and how its SQLite row maps to the PostgreSQL row. A unit test fails if the registry and
+the SQLite schema list different tables. **A new authority table must be added to the registry, with copy and verify
+tests, in the same change that adds it to the adapters.**
+
+`npm run migrate:sqlite-to-pg -- --from <vetscribe.sqlite> [--to <DATABASE_URL>] [--dry-run]` uses the registry
+(the cutover procedure is in [production-runbook.md](production-runbook.md)):
+
+- **Source:** opened read-only, inside one read transaction, after `PRAGMA quick_check`. A table missing from the
+  registry stops the run (`SOURCE_UNKNOWN_TABLE`). A read-only open of a WAL database can leave an empty `-wal` file
+  and a `-shm` index next to it. The database content is never changed.
+- **Copy:** in registry order and key order. Ids, sequences, positions, timestamps, revision history and hash values
+  are written exactly, and PostgreSQL's `chain_heads` follow the last copied row. `*_schema_version` meta keys are not
+  copied. The target's own values must be at least the source's (`TARGET_SCHEMA_OLDER`). The clinic binding is
+  written first.
+- **Resumable and idempotent:** each batch commits with its progress in target meta key `sqlite_migration`. A re-run
+  verifies the copied rows (count and checksum up to the recorded key) before continuing. After a completed migration
+  it only verifies. A target the tool did not start must be empty, apart from its schema seeds and the same clinic
+  binding.
+- **Verification:** per-table row counts and SHA-256 over canonical rows (PostgreSQL column names, JSON parsed,
+  integers as numbers), compared between source and target. The target's chains are walked in full: audit
+  sequences are contiguous from 1 and each event body matches its columns, and every agent-message and
+  controlled-substance hash is recomputed. `chain_heads` must equal the last hashes, `clinic_id` must be equal, and
+  `--archive-config` adds an archive `verify`. Any mismatch fails the run with a report that names the table and the
+  check, and no values.
+- **Text keys** are ordered byte-wise on both sides (SQLite `BINARY`, PostgreSQL `COLLATE "C"`), so keyset paging and
+  checksums agree whatever the database collation.
 
 ## Known limits (cycle 1)
 

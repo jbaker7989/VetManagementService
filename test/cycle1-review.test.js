@@ -31,8 +31,8 @@ async function durableEvents(temp) {
 }
 const json = (body) => ({ method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" }, body: JSON.stringify(body) });
 async function waitForPending(app) {
-  while (!app.approvals.listForStaff(app.sessionId, () => false).length) await new Promise((resolve) => setImmediate(resolve));
-  return app.approvals.listForStaff(app.sessionId, () => false)[0];
+  while (!(await app.approvals.listForStaff(app.sessionId, () => false)).length) await new Promise((resolve) => setImmediate(resolve));
+  return (await app.approvals.listForStaff(app.sessionId, () => false))[0];
 }
 
 function runChild(dataDir, command, args = {}) {

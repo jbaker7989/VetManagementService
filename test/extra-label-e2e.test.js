@@ -60,8 +60,8 @@ async function fixture(t, { subject }) {
 const savedMedications = async (store) => (await store.listVisits())[0].medications ?? [];
 async function queued(f, params) {
   const outcome = f.tool.execute('call-1', params);
-  while (!f.gate.list(f.sessionId).length) await new Promise(setImmediate);
-  const id = f.gate.list(f.sessionId)[0].id; await f.gate.whenRecorded(id);
+  while (!(await f.gate.list(f.sessionId)).length) await new Promise(setImmediate);
+  const id = (await f.gate.list(f.sessionId))[0].id; await f.gate.whenRecorded(id);
   return { id, outcome };
 }
 
@@ -94,7 +94,7 @@ test('e2e: the clinic agent tool refuses an incomplete food-animal extra-label e
   const { withdrawalTime: _w, ...missing } = extra;
   const result = await f.tool.execute('call-2', { id: 'visit', medications: [missing] });
   assert.match(result.content[0].text, /food-animal.*withdrawalTime.*Nothing was saved/is);
-  assert.equal(f.gate.list(f.sessionId).length, 0);
+  assert.equal((await f.gate.list(f.sessionId)).length, 0);
   assert.deepEqual(await f.queue(), []);
   assert.deepEqual(await savedMedications(f.store), []);
 });

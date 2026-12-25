@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as adapter from '../lib/storage/postgresAuthority.js';
 
@@ -121,7 +122,10 @@ if (process.env.VET_PG_TEST_URL) {
   });
   test('PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift', async t => {
     const fixture = await postgresFactory(t);
-    assert.deepEqual(await postgresHealth(fixture.authority), { ok: true, migrationVersion: 1 });
+    // The newest shipped migration (#140 added 002); computed so later migrations need no edit here.
+    const latest = Math.max(...(await readdir(new URL('../lib/storage/migrations/pg/', import.meta.url))).filter(n => /^\d{3}-.*\.sql$/.test(n)).map(n => Number.parseInt(n, 10)));
+    assert.ok(latest >= 3, 'migrations 002 (#140) and 003 (#139) ship');
+    assert.deepEqual(await postgresHealth(fixture.authority), { ok: true, migrationVersion: latest });
     await fixture.tamperChecksum();
     assert.deepEqual(await postgresHealth(fixture.make()), { ok: false, migrationVersion: null });
   });

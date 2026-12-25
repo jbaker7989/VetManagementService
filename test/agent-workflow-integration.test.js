@@ -56,8 +56,8 @@ test("17 integration AC1: an approved agent change links run, tool start, disclo
   assert.doesNotMatch(found.content[0].text, /555-0100/);
 
   const outcome = tool(agent.tools, "upsert_patient").execute("call_upsert", { id: "p-1", name: "Renamed Cat" });
-  const [pending] = await waitFor(() => agent.gate.list(agent.sessionId).length && agent.gate.list(agent.sessionId), "proposal");
-  assert.equal(agent.gate.describe(pending.id).runId, run.runId);
+  const [pending] = await waitFor(async () => { const listed = await agent.gate.list(agent.sessionId); return listed.length && listed; }, "proposal");
+  assert.equal((await agent.gate.describe(pending.id)).runId, run.runId);
   // The HTTP route commits the reviewer's decision first; its event causes the mutation.
   const decision = await temp.store.appendAuditEvent({
     action: "approval_approve", actor: reviewer, target: { type: "approval_action", id: pending.id }, runId: run.runId,
@@ -114,11 +114,11 @@ test("17 integration AC3: reject, expiry, cancellation and an approve-versus-exp
   const rejected = propose("Rejected Cat", "call_reject");
   const cancelled = propose("Cancelled Cat", "call_cancel");
   const expired = propose("Expired Cat", "call_expire");
-  const listed = await waitFor(() => agent.gate.list(agent.sessionId).length === 3 && agent.gate.list(agent.sessionId), "three proposals");
+  const listed = await waitFor(async () => { const listed = await agent.gate.list(agent.sessionId); return listed.length === 3 && listed; }, "three proposals");
   const named = (name) => listed.find((item) => item.summary === `Create patient ${name}`);
   const [toReject, toCancel] = [named("Rejected Cat"), named("Cancelled Cat")];
-  assert.equal(agent.gate.reject(agent.sessionId, toReject.id, reviewer), true);
-  assert.equal(agent.gate.reject(agent.sessionId, toReject.id, reviewer), false, "a second decision finds nothing to settle");
+  assert.equal(await agent.gate.reject(agent.sessionId, toReject.id, reviewer), true);
+  assert.equal(await agent.gate.reject(agent.sessionId, toReject.id, reviewer), false, "a second decision finds nothing to settle");
   assert.equal(await agent.gate.cancel(agent.sessionId, toCancel.id, { reason: "cancelled" }), true);
   assert.match((await rejected).content[0].text, /^Change cancelled: staff rejected it\. Nothing was saved\.$/);
   assert.match((await cancelled).content[0].text, /^Change cancelled: /);
@@ -126,7 +126,7 @@ test("17 integration AC3: reject, expiry, cancellation and an approve-versus-exp
 
   // Approve and expiry race for the same proposal: exactly one wins.
   const raced = propose("Raced Cat", "call_race");
-  const [racing] = await waitFor(() => agent.gate.list(agent.sessionId).length === 1 && agent.gate.list(agent.sessionId), "race proposal");
+  const [racing] = await waitFor(async () => { const listed = await agent.gate.list(agent.sessionId); return listed.length === 1 && listed; }, "race proposal");
   await new Promise((resolve) => setTimeout(resolve, 148));
   const approved = await agent.gate.approve(agent.sessionId, racing.id, reviewer, { requestId: "late-request" });
   const raceOutcome = await raced;
@@ -177,13 +177,13 @@ test("17 integration AC1: audit outage withholds disclosed data, blocks proposal
   failActions.add(WORKFLOW_ACTIONS.proposal);
   const lost = await tool(agent.tools, "upsert_patient").execute("call_lost", { id: "p-1", name: "Never Saved" });
   assert.match(lost.content[0].text, /^Change cancelled: /);
-  assert.equal(agent.gate.list(agent.sessionId).length, 0, "an unrecorded proposal cannot be approved");
+  assert.equal((await agent.gate.list(agent.sessionId)).length, 0, "an unrecorded proposal cannot be approved");
   assert.equal(byAction(await events(temp.store), WORKFLOW_ACTIONS.toolStart).length, 1);
 
   // The decision and mutation commit, but the terminal record fails: the promise still settles and the record is withheld.
   failActions.clear();
   const withheld = tool(agent.tools, "upsert_patient").execute("call_withheld", { id: "p-1", name: "Saved Quietly" });
-  const [pending] = await waitFor(() => agent.gate.list(agent.sessionId).length && agent.gate.list(agent.sessionId), "proposal");
+  const [pending] = await waitFor(async () => { const listed = await agent.gate.list(agent.sessionId); return listed.length && listed; }, "proposal");
   await agent.gate.whenRecorded(pending.id);
   const realAppend = flaky.appendAuditEvent;
   flaky.appendAuditEvent = async (input) => {

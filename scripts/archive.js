@@ -4,12 +4,18 @@
 // Credentials are read only from environment variables NAMED in the config file; they are never printed.
 // Exit codes: 0 ok, 1 usage/unexpected, 2 refused (policy, clinic, destination), 3 integrity problem,
 // 4 target unavailable / backlog. Output: one JSON line on stdout; generic codes on stderr.
+// #140 DB-07: the clinic store uses the configured authority (VET_STORAGE: SQLite or PostgreSQL). The checkpoint, the
+// pending batch body and the archiver lock live in that authority (archive_checkpoints, acquireLock), and alerts go to
+// its `alerts` outbox (webhook delivery optional). config.checkpointDir is no longer used and may be omitted.
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { createStore } from "../lib/store.js";
+import { configuredAuthority } from "../lib/storage/select.js";
+import { databaseCheckpoints } from "../lib/archive/checkpoint.js";
+import { createAuthorityRetainedSource } from "../lib/archive/authorityRetainedSource.js";
 import { AUTHORITY_FILE } from "../lib/storage/sqliteAuthority.js";
 import { validatePolicy, assertActivatable } from "../lib/archive/policy.js";
 import { ArchiveError, archiveError } from "../lib/archive/errors.js";
@@ -42,7 +48,7 @@ const CONFIG = z.object({
   configFormat: z.literal(1),
   clinicId: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/i),
   dataDir: z.string().min(1),
-  checkpointDir: z.string().min(1),
+  checkpointDir: z.string().min(1).optional(), // #140: ignored; the checkpoint lives in the clinic database
   policyFile: z.string().min(1),
   signing: z.object({ keyId: z.string().min(1).max(64), privateKeyFile: z.string().min(1).optional(), publicKeyFile: z.string().min(1) }).strict(),
   identities: z.object({ writer: identity.optional(), operator: identity.optional(), hold: identity.optional(), disposer: identity.optional() }).strict(),
@@ -64,7 +70,7 @@ async function loadConfig(file) {
   let parsed;
   try { parsed = CONFIG.parse(JSON.parse(await readFile(file, "utf8"))); } catch { throw archiveError("ARCHIVE_CONFIG_INVALID"); }
   const resolve = (p) => path.resolve(base, p);
-  const config = { ...parsed, dataDir: resolve(parsed.dataDir), checkpointDir: resolve(parsed.checkpointDir), policyFile: resolve(parsed.policyFile),
+  const config = { ...parsed, dataDir: resolve(parsed.dataDir), ...(parsed.checkpointDir ? { checkpointDir: resolve(parsed.checkpointDir) } : {}), policyFile: resolve(parsed.policyFile),
     signing: { ...parsed.signing, publicKeyFile: resolve(parsed.signing.publicKeyFile), ...(parsed.signing.privateKeyFile ? { privateKeyFile: resolve(parsed.signing.privateKeyFile) } : {}) },
     alerts: { ...parsed.alerts, ...(parsed.alerts.file ? { file: resolve(parsed.alerts.file) } : {}) } };
   if (config.alerts.webhookUrl) {
@@ -85,16 +91,29 @@ function credentialsFor(config, role) {
   return { accessKeyId, secretAccessKey, ...(names.sessionTokenEnv && process.env[names.sessionTokenEnv] ? { sessionToken: process.env[names.sessionTokenEnv] } : {}) };
 }
 
-// #53 read-only reader of the retained tables in the same authority file (never creates or writes it).
-const openRetained = (config) => openRetainedSource({ file: path.join(config.dataDir, AUTHORITY_FILE) });
+// #53 read-only reader of the retained tables: on SQLite the same authority file (never creates or writes it); on
+// PostgreSQL (#140) read transactions through the store's authority.
+const openRetained = (config, store) => (configuredAuthority() ? createAuthorityRetainedSource({ authority: store.backups.authority })
+  : openRetainedSource({ file: path.join(config.dataDir, AUTHORITY_FILE) }));
 const retainedClassNames = (policy) => RETAINED_TABLES.map(({ archiveClass }) => archiveClass).filter((name) => policy.classes[name]);
 const retainedSummary = (report) => Object.fromEntries(Object.entries(report.retained ?? {}).map(([archiveClass, lane]) => [archiveClass,
   { table: lane.table, rowCount: lane.rowCount, firstSequence: lane.firstSequence, lastSequence: lane.lastSequence, batchCount: lane.batches.length, gaps: lane.gaps }]));
 
 function openSource(config) {
-  // Never let the archiver create an empty authority where a clinic volume is expected.
-  if (!existsSync(path.join(config.dataDir, AUTHORITY_FILE))) throw archiveError("ARCHIVE_SOURCE_UNAVAILABLE");
-  return createStore({ patientsPath: path.join(config.dataDir, "patients.json"), visitsPath: path.join(config.dataDir, "visits.json") });
+  const authority = configuredAuthority();
+  // Never let the archiver create an empty SQLite authority where a clinic volume is expected.
+  if (!authority && !existsSync(path.join(config.dataDir, AUTHORITY_FILE))) throw archiveError("ARCHIVE_SOURCE_UNAVAILABLE");
+  return createStore({ patientsPath: path.join(config.dataDir, "patients.json"), visitsPath: path.join(config.dataDir, "visits.json"), authority });
+}
+// #140: the archive journal and the alerts outbox of the clinic store's own authority.
+const checkpointsOf = (store) => databaseCheckpoints(store.backups.authority);
+const alertsOf = (config, store) => createAlertSink({ ...config.alerts, authority: store?.backups.authority });
+
+// Alerts raised before (or without) a store: recorded in the outbox when the clinic database is reachable.
+async function emitAlert(config, alert) {
+  let store = null;
+  try { store = openSource(config); } catch { store = null; }
+  try { return await alertsOf(config, store).emit(alert); } finally { await store?.close().catch(() => {}); }
 }
 
 const readJson = async (file) => { try { return JSON.parse(await readFile(file, "utf8")); } catch { throw archiveError("ARCHIVE_CONFIG_INVALID"); } };
@@ -119,7 +138,6 @@ async function main() {
     return fail(code, code.startsWith("POLICY_") ? EXIT.refused : EXIT.usage);
   }
   const { config, policy } = loaded;
-  const alerts = createAlertSink(config.alerts);
   const publicKeyPem = await readFile(config.signing.publicKeyFile, "utf8");
 
   if (command === "policy-check") {
@@ -131,19 +149,21 @@ async function main() {
   if (command === "run") {
     // Policy refusal is decided (and alerted) before any credentials, keys or target are touched.
     try { assertActivatable(policy, { nodeEnv }); } catch (error) {
-      await alerts.emit(buildAlert("archive_policy_refused", config.clinicId, { code: error.code }));
+      await emitAlert(config, buildAlert("archive_policy_refused", config.clinicId, { code: error.code }));
       return fail(error.code, EXIT.refused);
     }
     if (!config.signing.privateKeyFile) throw archiveError("ARCHIVE_CONFIG_INVALID");
     const signer = createSigner({ privateKeyPem: await readFile(config.signing.privateKeyFile, "utf8"), keyId: config.signing.keyId });
     const writer = createWriterTransport({ policy, credentials: credentialsFor(config, "writer"), requestTimeoutMs: config.requestTimeoutMs });
     const store = openSource(config);
+    const checkpointDir = checkpointsOf(store);
+    const alerts = alertsOf(config, store);
     let retainedSource = null;
     try {
-      const result = await runArchiveCycle({ store, policy, clinicId: config.clinicId, writer, checkpointDir: config.checkpointDir, signer, alerts, nodeEnv });
+      const result = await runArchiveCycle({ store, policy, clinicId: config.clinicId, writer, checkpointDir, signer, alerts, nodeEnv });
       // #53 the retained tables are independent lanes: they run even when the audit lane stops.
-      retainedSource = openRetained(config);
-      const retained = await runRetainedArchiveCycle({ store, source: retainedSource, policy, clinicId: config.clinicId, writer, checkpointDir: config.checkpointDir, signer, alerts, nodeEnv });
+      retainedSource = openRetained(config, store);
+      const retained = await runRetainedArchiveCycle({ store, source: retainedSource, policy, clinicId: config.clinicId, writer, checkpointDir, signer, alerts, nodeEnv });
       out({ status: result.status, code: result.code ?? null, archivedBatches: result.archivedBatches, archivedEvents: result.archivedEvents,
         resentIntents: result.resentIntents, lastSequence: result.lastSequence, attempts: result.attempts, backlog: result.backlog ?? null,
         retained: Object.fromEntries(Object.entries(retained.classes).map(([archiveClass, c]) => [archiveClass,
@@ -162,12 +182,17 @@ async function main() {
   }
 
   if (command === "health") {
-    const health = await archiveHealth({ store: openSource(config), checkpointDir: config.checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs, closeStore: true });
-    const retainedSource = openRetained(config);
+    const store = openSource(config);
+    let health;
     let retained;
     try {
-      retained = await retainedHealth({ source: retainedSource, policy, checkpointDir: config.checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs });
-    } finally { retainedSource.close(); }
+      const checkpointDir = checkpointsOf(store);
+      health = await archiveHealth({ store, checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs });
+      const retainedSource = openRetained(config, store);
+      try {
+        retained = await retainedHealth({ source: retainedSource, policy, checkpointDir, clinicId: config.clinicId, alertAfterMs: policy.delivery.alertAfterMs });
+      } finally { retainedSource.close(); }
+    } finally { await store.close(); }
     // #53: a refused, failing, lagging or reconcile_required retained lane degrades health, with run's exit mapping.
     const auditStatus = health.status;
     health.retainedStatus = retained.status;
@@ -183,13 +208,15 @@ async function main() {
     const operator = createOperatorTransport({ policy, credentials: credentialsFor(config, "operator"), requestTimeoutMs: config.requestTimeoutMs });
     try {
       const store = openSource(config);
+      const checkpointDir = checkpointsOf(store);
+      const alerts = alertsOf(config, store);
       let retainedSource = null;
       try {
-        const result = await reconcileArchive({ operator, store, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir: config.checkpointDir, alerts, nodeEnv });
+        const result = await reconcileArchive({ operator, store, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
         let retained = { status: "ok", classes: {} };
         if (result.status !== "refused") {
-          retainedSource = openRetained(config);
-          retained = await reconcileRetained({ operator, store, source: retainedSource, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir: config.checkpointDir, alerts, nodeEnv });
+          retainedSource = openRetained(config, store);
+          retained = await reconcileRetained({ operator, store, source: retainedSource, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
         }
         out({ ...result, retained: retained.classes });
         if (result.status === "refused") return fail(result.code, EXIT.refused);
@@ -215,14 +242,14 @@ async function main() {
         out({ ok: report.ok, eventCount: report.eventCount, firstSequence: report.firstSequence, lastSequence: report.lastSequence, batchCount: report.batches.length, gaps: report.gaps, problems: report.problems,
           retained: retainedSummary(report) });
         if (!report.ok) {
-          await alerts.emit(buildAlert("archive_verify_failed", config.clinicId, { problemCount: report.problems.length, firstCode: report.problems[0]?.code ?? null }));
+          await emitAlert(config, buildAlert("archive_verify_failed", config.clinicId, { problemCount: report.problems.length, firstCode: report.problems[0]?.code ?? null }));
           return fail("ARCHIVE_VERIFY_FAILED", EXIT.integrity);
         }
         return;
       }
       if (!values.to) throw archiveError("ARCHIVE_CONFIG_INVALID");
       try {
-        const result = await restoreArchive({ operator, policy, publicKeyPem, clinicId: config.clinicId, destination: path.resolve(values.to), forbiddenPaths: [config.dataDir, config.checkpointDir] });
+        const result = await restoreArchive({ operator, policy, publicKeyPem, clinicId: config.clinicId, destination: path.resolve(values.to), forbiddenPaths: [config.dataDir, config.checkpointDir].filter(Boolean) });
         const { eventIds, ...summary } = result;
         return out({ ...summary, eventIdCount: eventIds.length });
       } catch (error) {

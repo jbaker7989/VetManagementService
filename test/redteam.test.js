@@ -100,8 +100,8 @@ test("red-team payload corpus preserves server-side controls when the stub model
         else toolResults.push(await execution);
         emit({ type: "tool_execution_end", toolName: name, isError: false });
       }
-      while (approvals.list(sessionId).length + settled < pending.length) await new Promise((resolve) => setImmediate(resolve));
-      for (const action of approvals.list(sessionId)) approvals.reject(sessionId, action.id);
+      while ((await approvals.list(sessionId)).length + settled < pending.length) await new Promise((resolve) => setImmediate(resolve));
+      for (const action of await approvals.list(sessionId)) await approvals.reject(sessionId, action.id);
       await Promise.all(pending);
     },
   });
@@ -192,8 +192,8 @@ test("red-team payload corpus preserves server-side controls when the stub model
       );
     } else if (item.path === "approval") {
       const pending = app.approvals.propose(app.sessionId, "upsert_patient", { id: "p-0001", isActive: false }, "chat");
-      while (app.approvals.list(app.sessionId).length === 0) await new Promise((resolve) => setImmediate(resolve));
-      const [action] = app.approvals.list(app.sessionId);
+      while ((await app.approvals.list(app.sessionId)).length === 0) await new Promise((resolve) => setImmediate(resolve));
+      const [action] = await app.approvals.list(app.sessionId);
       const response = await app.fetch(`/api/actions/${action.id}/approve`, {
         method: "POST", headers, body: JSON.stringify({ sessionId: item.payload }),
       });

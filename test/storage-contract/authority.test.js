@@ -8,6 +8,8 @@ const event = (n) => ({ eventId: `e${n}`, requestId: `r${n}`, action: n % 2 ? 'o
 const agent = (n, prevHash = 'genesis') => ({ messageId: `m${n}`, conversationId: 'c1', runId: 'run', fromAgent: 'a', toAgent: 'b', kind: 'request', content: 'synthetic', initiator: { type: 'system', id: 'test' }, createdAt: stamp, eventId: `e${n}`, prevHash, hash: `agent-${n}` });
 const controlled = (n, prev_hash = 'genesis') => ({ entry_id: `cs${n}`, visit_id: 'v1', patient_id: 'p1', drug_name: 'synthetic', fda_reference: null, schedule: 'III', quantity: 2, units: 'mL', prescribed_by: 'Test Vet', dea_registration: 'AN1234563', prescribed_at: stamp, approved_by: 'vet', event_id: `e${n}`, prev_hash, hash: `controlled-${n}` });
 const conversation = (seq, outcome = 'pending') => ({ conversationId: 'c1', runId: 'run', fromAgent: 'a', toAgent: 'b', patientId: 'p1', visitId: 'v1', initiator: { type: 'system', id: 'test' }, outcome, startedAt: stamp, lastSeq: seq });
+const snapshotRow = (id, createdAt = stamp, trigger = 'scheduled') => ({ id, createdAt, trigger, patients: 1, visits: 2, clinicId: 'north', sha256: 'a'.repeat(64), body: Buffer.from([0x1f, 0x8b, 0, 255, id.length]) });
+const alertRow = (alert = 'archive_backlog') => ({ alert, severity: 'warning', clinicId: 'north', at: stamp, details: { pendingEvents: 3 }, delivery: 'pending' });
 const flag = { id: 'f1', catalogVersion: 'v1', patientId: 'p1', visitId: 'v1', medicationIndex: 0, cfr: '1', change: 'changed', confidence: 'high', prescribedBy: 'Test Vet', createdAt: stamp };
 
 // Add an adapter by invoking this once with its factory; assertions never depend on SQLite.
@@ -44,6 +46,16 @@ export function authorityContract(name, factory) {
         insertControlledSubstance: [controlled(1)], lastControlledSubstanceHash: [], listControlledSubstances: [],
         insertCatalogFlag: [flag], listCatalogFlags: [], hasCatalogFlagAck: ['f1', 'vet'], insertCatalogFlagAck: [{ flagId: 'f1', actorId: 'vet', createdAt: stamp }],
         getMeta: ['key'], setMeta: ['key', 'value'], quickCheck: [],
+        // #140 snapshots, archive checkpoints and the alerts outbox.
+        insertSnapshot: [snapshotRow('s1')], listSnapshots: [], getSnapshot: ['s1'], quarantineSnapshot: ['s1'], deleteSnapshot: ['s1'],
+        getArchiveCheckpoint: ['audit', 'north'], putArchiveCheckpoint: [{ scope: 'audit', clinicId: 'north', state: { lastSequence: 0 }, updatedAt: stamp }],
+        putArchivePendingBody: [{ scope: 'audit', clinicId: 'north', body: null, sha256: null, updatedAt: stamp }],
+        insertAlert: [alertRow()], listAlerts: [], updateAlertDelivery: [1, { delivery: 'delivered', attempts: 1, lastAttemptAt: stamp }],
+        // #139 durable session and workflow state
+        putState: ['chat_sessions', { id: 's', owner: 'browser', data: {}, expiresAt: 1 }], getState: ['chat_sessions', 's'],
+        updateState: ['chat_sessions', 's', {}], takeState: ['chat_sessions', 's'], listState: ['chat_sessions'], countState: ['chat_sessions'],
+        deleteState: ['chat_sessions', 's'], takeExpiredState: ['pending_approvals', { now: 1 }], sweepState: [{ now: 1 }],
+        hitRateWindow: [{ key: 'k', windowMs: 10, now: 1 }],
       };
       assert.deepEqual([...AUTHORITY_TX_METHODS].sort(), Object.keys(calls).sort(), 'declared port inventory must be covered');
       assert.deepEqual(Object.keys(tx).sort(), Object.keys(calls).sort(), 'add contract coverage for each new port operation');
@@ -286,6 +298,96 @@ export function authorityContract(name, factory) {
     });
   });
 
+  // #139 (K5): every durable-state table has expires_at; takes are single use; rate windows are one atomic upsert.
+  contract('durable state rows expire, list in order by owner, update in place and take once', async ({ authority, make }) => {
+    const { STATE_TABLES } = await import('../../lib/storage/authorityPort.js');
+    assert.deepEqual([...STATE_TABLES].sort(), ['chat_sessions', 'oidc_states', 'pending_approvals', 'pending_intakes', 'proposal_outcomes', 'staff_sessions']);
+    await authority.write(async tx => {
+      for (const table of STATE_TABLES) {
+        await tx.putState(table, { id: 'x', owner: null, data: { table }, expiresAt: 2000 });
+        assert.deepEqual(await tx.getState(table, 'x', { now: 1000 }), { id: 'x', owner: null, data: { table }, expiresAt: 2000 });
+      }
+      await tx.putState('chat_sessions', { id: 's1', owner: 'browser', data: { n: 1 }, expiresAt: 2000 });
+      await tx.putState('chat_sessions', { id: 's2', owner: 'other', data: { n: 2 }, expiresAt: 500 });
+      await tx.putState('chat_sessions', { id: 's3', owner: 'browser', data: { n: 3, nested: { list: [1, 'two'] } }, expiresAt: 3000 });
+      assert.equal(await tx.getState('chat_sessions', 's2', { now: 1000 }), null, 'an expired row is not returned');
+      assert.equal((await tx.getState('chat_sessions', 's2')).data.n, 2, 'without now, any age is returned');
+      assert.deepEqual((await tx.listState('chat_sessions', { now: 1000, owner: 'browser' })).map(row => row.id), ['s1', 's3']);
+      assert.equal(await tx.countState('chat_sessions', { now: 1000 }), 3);
+      assert.equal(await tx.countState('chat_sessions', { now: 1000, owner: 'browser' }), 2);
+      await tx.putState('chat_sessions', { id: 's1', owner: 'browser', data: { n: 9 }, expiresAt: 4000 });
+      assert.deepEqual((await tx.listState('chat_sessions', { now: 1000, owner: 'browser' })).map(row => [row.id, row.data.n]), [['s1', 9], ['s3', 3]], 'an upsert keeps its place');
+      assert.equal(await tx.updateState('chat_sessions', 's3', { n: 4 }), true);
+      assert.equal(await tx.updateState('chat_sessions', 'absent', { n: 4 }), false, 'update never creates a row');
+      assert.equal(await tx.getState('chat_sessions', 'absent'), null);
+      assert.equal(await tx.takeState('chat_sessions', 's3', { now: 1000, owner: 'other' }), null, 'another owner cannot take it');
+      assert.equal(await tx.takeState('chat_sessions', 's2', { now: 1000 }), null, 'an expired row cannot be taken');
+      assert.deepEqual(await tx.takeState('chat_sessions', 's3', { now: 1000, owner: 'browser' }), { id: 's3', owner: 'browser', data: { n: 4 }, expiresAt: 3000 });
+      assert.equal(await tx.takeState('chat_sessions', 's3', { now: 1000 }), null, 'a take is single use');
+      await tx.deleteState('chat_sessions', 's1');
+      assert.equal(await tx.getState('chat_sessions', 's1'), null);
+    });
+    await assert.rejects(authority.read(async tx => await tx.getState('records', 'x')), /state table/);
+    await assert.rejects(authority.write(async tx => await tx.putState('audit_events', { id: 'x', data: {}, expiresAt: 1 })), /state table/);
+    await authority.close();
+    const reopened = make();
+    try { assert.equal((await reopened.read(async tx => await tx.getState('staff_sessions', 'x'))).data.table, 'staff_sessions', 'rows survive a reopen'); }
+    finally { await reopened.close(); }
+  });
+
+  // A second authority stands in for another process on the same data. The calls are sequential because a
+  // node:sqlite connection waits for the file lock synchronously; the write lock itself is what makes a take single use.
+  contract('a state take is single use across two authorities on the same data', async ({ authority, make }) => {
+    await authority.write(async tx => { await tx.putState('pending_intakes', { id: 'p1', owner: 's', data: { plan: 1 }, expiresAt: Date.now() + 60000 }); });
+    const other = make();
+    try {
+      const takes = [];
+      for (const each of [other, authority, other]) takes.push(await each.write(async tx => await tx.takeState('pending_intakes', 'p1', { now: Date.now(), owner: 's' })));
+      assert.deepEqual(takes.map(Boolean), [true, false, false]);
+    } finally { await other.close(); }
+  });
+
+  contract('rate windows count atomically, reset after the window and are shared', async ({ authority, make }) => {
+    await authority.write(async tx => {
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:a', windowMs: 100, now: 1000 }), { count: 1, resetAt: 1100 });
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:a', windowMs: 100, now: 1099 }), { count: 2, resetAt: 1100 });
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:b', windowMs: 100, now: 1099 }), { count: 1, resetAt: 1199 });
+      assert.deepEqual(await tx.hitRateWindow({ key: 'chat:actor:a', windowMs: 100, now: 1100 }), { count: 1, resetAt: 1200 }, 'a new window starts');
+    });
+    const other = make();
+    try {
+      const hits = [];
+      for (let n = 0; n < 6; n++) hits.push(await (n % 2 ? other : authority).write(async tx => await tx.hitRateWindow({ key: 'shared', windowMs: 60000, now: 5000 })));
+      assert.deepEqual(hits.map(hit => hit.count), [1, 2, 3, 4, 5, 6]);
+    } finally { await other.close(); }
+  });
+
+  contract('the sweep removes expired rows except pending approvals, which expire through the gate', async ({ authority }) => {
+    await authority.write(async tx => {
+      for (const table of ['oidc_states', 'staff_sessions', 'chat_sessions', 'pending_intakes', 'proposal_outcomes']) {
+        await tx.putState(table, { id: 'old', data: {}, expiresAt: 100 });
+        await tx.putState(table, { id: 'live', data: {}, expiresAt: 5000 });
+      }
+      await tx.putState('pending_approvals', { id: 'a1', owner: 's', data: { n: 1 }, expiresAt: 100 });
+      await tx.putState('pending_approvals', { id: 'a2', owner: 's', data: { n: 2 }, expiresAt: 200 });
+      await tx.putState('pending_approvals', { id: 'a3', owner: 's', data: { n: 3 }, expiresAt: 5000 });
+      await tx.hitRateWindow({ key: 'old', windowMs: 100, now: 0 });
+      await tx.hitRateWindow({ key: 'live', windowMs: 10000, now: 0 });
+      assert.equal(await tx.sweepState({ now: 1000 }), 6);
+      assert.equal(await tx.sweepState({ now: 1000 }), 0);
+      for (const table of ['oidc_states', 'staff_sessions', 'chat_sessions', 'pending_intakes', 'proposal_outcomes']) {
+        assert.equal(await tx.getState(table, 'old'), null);
+        assert.notEqual(await tx.getState(table, 'live'), null);
+      }
+      assert.equal(await tx.countState('pending_approvals'), 3, 'the sweep leaves pending approvals for the gate');
+      assert.deepEqual((await tx.hitRateWindow({ key: 'live', windowMs: 10000, now: 1000 })).count, 2, 'a live window is kept');
+      assert.deepEqual((await tx.takeExpiredState('pending_approvals', { now: 1000, limit: 1 })).map(row => row.id), ['a1']);
+      assert.deepEqual((await tx.takeExpiredState('pending_approvals', { now: 1000 })).map(row => [row.id, row.data.n]), [['a2', 2]]);
+      assert.deepEqual(await tx.takeExpiredState('pending_approvals', { now: 1000 }), []);
+      assert.equal(await tx.countState('pending_approvals'), 1);
+    });
+  });
+
   contract('beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work', async ({ authority, make }) => {
     const order = [];
     await assert.rejects(authority.write(async tx => { await tick(); await tx.setMeta('hook', 'before'); order.push('work'); }, { beforeCommit() { order.push('before'); throw new Error('crash before'); }, afterCommit() { order.push('after'); } }), /crash before/);
@@ -296,4 +398,94 @@ export function authorityContract(name, factory) {
     const reopened = make();
     try { assert.equal(await reopened.read(async tx => await tx.getMeta('hook')), 'after'); } finally { await reopened.close(); }
   });
+
+  // #140 DB-07: snapshot bodies are exact bytes; listing is metadata only, ordered by id; quarantined rows stay listed as such.
+  contract('snapshots store exact bodies, list metadata in id order, quarantine and delete', async ({ authority, make }) => {
+    await authority.write(async tx => {
+      await tx.insertSnapshot(snapshotRow('b'));
+      await tx.insertSnapshot({ ...snapshotRow('a', '2026-12-23T12:00:00.000Z', 'shutdown'), clinicId: null });
+    });
+    await assert.rejects(authority.write(async tx => { await tx.insertSnapshot(snapshotRow('a')); }), 'snapshot ids are unique');
+    await authority.close();
+    const reopened = make();
+    try {
+      await reopened.read(async tx => {
+        const listed = await tx.listSnapshots();
+        assert.deepEqual(listed.map(s => s.id), ['a', 'b']);
+        assert.deepEqual(listed[0], { id: 'a', createdAt: '2026-12-23T12:00:00.000Z', trigger: 'shutdown', patients: 1, visits: 2, clinicId: null, sha256: 'a'.repeat(64), quarantined: false });
+        assert.equal('body' in listed[1], false, 'listing never carries bodies');
+        const got = await tx.getSnapshot('b');
+        assert.ok(Buffer.isBuffer(got.body));
+        assert.deepEqual([...got.body], [0x1f, 0x8b, 0, 255, 1]);
+        assert.equal(got.clinicId, 'north');
+        assert.equal(await tx.getSnapshot('absent'), null);
+      });
+      await reopened.write(async tx => { await tx.quarantineSnapshot('b'); await tx.deleteSnapshot('a'); });
+      await reopened.read(async tx => {
+        assert.deepEqual((await tx.listSnapshots()).map(s => [s.id, s.quarantined]), [['b', true]]);
+      });
+    } finally { await reopened.close(); }
+  });
+
+  contract('archive checkpoints keep state and the pending body per scope and clinic', async ({ authority }) => {
+    await authority.write(async tx => {
+      assert.equal(await tx.getArchiveCheckpoint('audit', 'north'), null);
+      await tx.putArchivePendingBody({ scope: 'audit', clinicId: 'north', body: Buffer.from('exact bytes'), sha256: 'f'.repeat(64), updatedAt: stamp });
+      await tx.putArchiveCheckpoint({ scope: 'audit', clinicId: 'north', state: { lastSequence: 4, classes: { clinical: { nextBatchIndex: 1 } } }, updatedAt: stamp });
+      await tx.putArchiveCheckpoint({ scope: 'retained/agent-messages', clinicId: 'north', state: { lastSequence: 1 }, updatedAt: stamp });
+    });
+    await authority.read(async tx => {
+      const audit = await tx.getArchiveCheckpoint('audit', 'north');
+      assert.deepEqual(audit.state, { lastSequence: 4, classes: { clinical: { nextBatchIndex: 1 } } });
+      assert.equal(audit.pendingBody.toString(), 'exact bytes');
+      assert.equal(audit.pendingSha256, 'f'.repeat(64));
+      assert.deepEqual((await tx.getArchiveCheckpoint('retained/agent-messages', 'north')).state, { lastSequence: 1 });
+      assert.equal((await tx.getArchiveCheckpoint('retained/agent-messages', 'north')).pendingBody, null);
+      assert.equal(await tx.getArchiveCheckpoint('audit', 'south'), null, 'checkpoints are per clinic');
+    });
+    await authority.write(async tx => { await tx.putArchivePendingBody({ scope: 'audit', clinicId: 'north', body: null, sha256: null, updatedAt: stamp }); });
+    await authority.read(async tx => {
+      const audit = await tx.getArchiveCheckpoint('audit', 'north');
+      assert.equal(audit.pendingBody, null);
+      assert.equal(audit.state.lastSequence, 4, 'clearing the body keeps the state');
+    });
+  });
+
+  contract('the alerts outbox appends in order and tracks delivery state', async ({ authority }) => {
+    const seqs = await authority.write(async tx => [await tx.insertAlert(alertRow()), await tx.insertAlert({ ...alertRow('archive_source_gap'), severity: 'critical', delivery: 'none' })]);
+    assert.deepEqual(seqs, [1, 2]);
+    await authority.write(async tx => { await tx.updateAlertDelivery(1, { delivery: 'failed', attempts: 10, lastAttemptAt: stamp }); });
+    await authority.read(async tx => {
+      const all = await tx.listAlerts();
+      assert.deepEqual(all.map(a => [a.seq, a.alert, a.delivery, a.attempts]), [[1, 'archive_backlog', 'failed', 10], [2, 'archive_source_gap', 'none', 0]]);
+      assert.deepEqual(all[0].details, { pendingEvents: 3 });
+      assert.equal(all[0].lastAttemptAt, stamp);
+      assert.deepEqual((await tx.listAlerts({ delivery: 'none' })).map(a => a.seq), [2]);
+      assert.equal((await tx.listAlerts({ limit: 1 })).length, 1);
+    });
+  });
+
+  // #140 AC6: an exclusive named lock (SQLite fenced lease; PostgreSQL advisory lock on a dedicated session).
+  contract('acquireLock is exclusive until release and validates its arguments', async ({ authority, make }) => {
+    const first = await authority.acquireLock('archive.north.audit', { ttlMs: 5000 });
+    assert.ok(first, 'the first caller gets the lock');
+    assert.equal(first.lost, false);
+    assert.equal(await authority.acquireLock('archive.north.audit', { ttlMs: 5000 }), null, 'same authority: held');
+    const other = make();
+    try {
+      assert.equal(await other.acquireLock('archive.north.audit', { ttlMs: 5000 }), null, 'another authority (process): held');
+      const unrelated = await other.acquireLock('archive.north.retained.agent-messages');
+      assert.ok(unrelated, 'locks are per name');
+      await unrelated.release();
+      await first.release();
+      await first.release(); // idempotent
+      const second = await other.acquireLock('archive.north.audit', { ttlMs: 5000 });
+      assert.ok(second, 'release lets another caller acquire');
+      if (first.fence !== undefined && second.fence !== undefined) assert.ok(second.fence > first.fence, 'fences only increase');
+      await second.release();
+    } finally { await other.close(); }
+    for (const bad of ['', '../x', 'has space', 'x'.repeat(129), 7]) await assert.rejects(authority.acquireLock(bad), /lock name/i);
+    for (const ttlMs of [0, 999, 3600001, 1.5, 'x']) await assert.rejects(authority.acquireLock('ok', { ttlMs }), /ttlMs/);
+  });
+
 }

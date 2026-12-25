@@ -55,35 +55,30 @@ test("#80 review integration: concurrent backup instances enforce the shared saf
   assert.equal((await backups.listSnapshots()).length, 1, "the shared directory must retain only the newest safety snapshot");
 });
 
-test("#80 review integration: a failed index write can be retried for unchanged state", async (t) => {
-  const { dir, backups } = await fixture(t);
-  const indexPath = path.join(dir, "index.json");
-  const originalRename = fs.rename;
+test("#80 review / #140 integration: a failed snapshot write can be retried for unchanged state", async (t) => {
+  const { backups } = await fixture(t);
+  const originalWrite = backups.authority.write;
   let failed = false;
-  const spy = mock.method(fs, "rename", async function (from, to) {
-    if (String(to) === indexPath && !failed) {
+  const spy = mock.method(backups.authority, "write", async function (...args) {
+    if (!failed) {
       failed = true;
-      throw Object.assign(new Error("Synthetic index I/O failure"), { code: "EIO" });
+      throw Object.assign(new Error("Synthetic storage I/O failure"), { code: "STORAGE_WRITE_FAILED" });
     }
-    return originalRename.call(this, from, to);
+    return originalWrite.apply(this, args);
   });
   t.after(() => spy.mock.restore());
-  await assert.rejects(backups.snapshot("scheduled"), /Synthetic index I\/O failure/);
+  await assert.rejects(backups.snapshot("scheduled"), /Synthetic storage I\/O failure/);
   spy.mock.restore();
+  assert.deepEqual(await backups.listSnapshots(), [], "a failed write commits nothing");
   const retry = await backups.snapshot("scheduled");
   assert.ok(retry, "a failed snapshot must remain retryable and return a recoverable snapshot id");
-  const index = JSON.parse(await fs.readFile(indexPath, "utf8"));
-  assert.ok(index.some((entry) => entry.id === retry), "the successful retry must commit its index");
+  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [retry], "the successful retry is committed");
 });
 
-test("#80 review integration: an invalid index timestamp is rebuilt from the snapshot body", async (t) => {
+test("#80 review / #140 integration: a legacy file with an invalid timestamp is imported with the time its id carries", async (t) => {
   const { dir, backups } = await fixture(t);
-  await backups.snapshot("scheduled");
-  const indexPath = path.join(dir, "index.json");
-  const expected = await backups.listSnapshots();
-  const corrupt = structuredClone(expected);
-  corrupt[0].createdAt = "not-a-timestamp";
-  await fs.writeFile(indexPath, JSON.stringify(corrupt));
-  assert.deepEqual(await backups.listSnapshots(), expected, "semantic index corruption must be rebuilt, too");
-  assert.deepEqual(JSON.parse(await fs.readFile(indexPath, "utf8")), expected);
+  await fs.mkdir(dir, { recursive: true });
+  const id = "2026-11-30T08-00-00.000Z-0a0b0c";
+  await fs.writeFile(path.join(dir, `snapshot-${id}.json`), JSON.stringify({ id, createdAt: "not-a-timestamp", trigger: "scheduled", patients: [], visits: [] }));
+  assert.deepEqual(await backups.listSnapshots(), [{ id, createdAt: "2026-11-30T08:00:00.000Z", trigger: "scheduled", patients: 0, visits: 0 }]);
 });

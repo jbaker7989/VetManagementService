@@ -45,8 +45,8 @@ async function approveAsVet(f, medication) {
   const headers = await f.as('oidc|vet');
   const sessionId = JSON.parse((await call(f.base, '/api/session', { method: 'POST', headers, body: {} })).body).sessionId;
   f.gate.propose(sessionId, 'upsert_visit', { id: 'visit', medications: [medication] }, 'chat');
-  while (!f.gate.list(sessionId).length) await new Promise(setImmediate);
-  const id = f.gate.list(sessionId)[0].id;
+  while (!(await f.gate.list(sessionId)).length) await new Promise(setImmediate);
+  const id = (await f.gate.list(sessionId))[0].id;
   await f.gate.whenRecorded(id);
   return call(f.base, `/api/actions/${id}/approve`, { method: 'POST', headers, body: { sessionId } });
 }
@@ -107,8 +107,8 @@ test('e2e AC5: desk staff cannot approve a manual controlled entry whose name hi
   const desk = await f.as('oidc|desk');
   const sessionId = JSON.parse((await call(f.base, '/api/session', { method: 'POST', headers: desk, body: {} })).body).sessionId;
   f.gate.propose(sessionId, 'upsert_visit', { id: 'visit', medications: [{ ...manual, name: 'Bupre​norphine' }] }, 'chat');
-  while (!f.gate.list(sessionId).length) await new Promise(setImmediate);
-  const id = f.gate.list(sessionId)[0].id;
+  while (!(await f.gate.list(sessionId)).length) await new Promise(setImmediate);
+  const id = (await f.gate.list(sessionId))[0].id;
   await f.gate.whenRecorded(id);
   const response = await call(f.base, `/api/actions/${id}/approve`, { method: 'POST', headers: desk, body: { sessionId } });
   assert.equal(response.status, 403, response.body);

@@ -11,6 +11,7 @@ import { commitIntake, planIntake } from "../lib/intake.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createStore } from "../lib/store.js";
 import { createTempStore } from "./helpers/app.js";
+import { snapshotContents } from "./helpers/snapshots.js";
 
 const repo = path.resolve(new URL("..", import.meta.url).pathname);
 const cli = path.join(repo, "scripts/restore.js");
@@ -34,11 +35,11 @@ test("each store mutation and committed intake records its pre-change state and 
   await commitIntake(temp.store, plan, { source: "upload-confirm", sessionId: "s3" });
   const gate = createApprovalGate({ store: temp.store, timeoutMs: 1000 });
   const pending = gate.propose("s4", "upsert_patient", { name: "Approved", species: "cat" }, "chat");
-  const [action] = gate.list("s4");
+  const [action] = await gate.list("s4");
   await gate.approve("s4", action.id);
   await pending;
   const intakeProposal = gate.propose("s5", "upsert_patient", { name: "Fallback", species: "cat" }, "intake");
-  const [intakeAction] = gate.list("s5");
+  const [intakeAction] = await gate.list("s5");
   await gate.approve("s5", intakeAction.id);
   await intakeProposal;
 
@@ -82,21 +83,21 @@ test("a scheduled snapshot keeps the state from before later mutations and safet
   assert.ok(await store.snapshot());
   await store.upsertPatient({ name: "First", species: "cat" });
   const backupDir = path.join(dir, "backups");
-  const firstName = (await readdir(backupDir)).find((name) => name.startsWith("snapshot-"));
-  const firstSnapshot = JSON.parse(await readFile(path.join(backupDir, firstName), "utf8"));
+  const [firstSnapshot] = (await snapshotContents(store)).map(({ contents }) => contents);
   assert.deepEqual(firstSnapshot.patients, []);
   await store.upsertPatient({ name: "Second", species: "dog" });
   assert.ok(await store.snapshot());
   assert.equal(await store.snapshot(), null);
 
   const { createBackups } = await import("../lib/backups.js");
-  const backups = createBackups({ patientsPath, visitsPath, dir: backupDir, maxSafetySnapshots: 1 });
+  const backups = createBackups({ dir: backupDir, store, maxSafetySnapshots: 1 });
   await backups.snapshot("before-restore");
   await store.upsertPatient({ name: "Third", species: "cat" });
   const newest = await backups.snapshot("before-revert");
   assert.deepEqual((await backups.listSnapshots()).map(({ id, trigger }) => [id, trigger]).slice(-1), [[newest, "before-revert"]]);
   assert.equal((await backups.listSnapshots()).filter(({ trigger }) => trigger !== "scheduled").length, 1);
   await backups.close();
+  await store.close();
 });
 
 test("JSON writes leave no temporary file on success and preserve existing data when rename fails", async (t) => {
@@ -155,10 +156,7 @@ test("restore, revert, refusal, forced revert, and command errors work through t
   assert.equal(restore.status, 0, restore.stderr || "restore command failed");
   assert.equal((await temp.store.listPatients())[0].name, "Before");
   assert.match(restore.stdout, /previous state saved as snapshot/);
-  const safetyNames = (await readdir(backupDir)).filter((name) => name.startsWith("snapshot-"));
-  const safetySnapshots = await Promise.all(safetyNames.map(async (name) =>
-    JSON.parse(await readFile(path.join(backupDir, name), "utf8")),
-  ));
+  const safetySnapshots = (await snapshotContents(temp.store)).map(({ contents }) => contents);
   assert.ok(
     safetySnapshots.some((snapshot) => snapshot.patients[0]?.name === "After"),
     "restore snapshots the replaced state first",
@@ -204,16 +202,11 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   );
   assert.equal((await temp.store.listPatients())[0].isActive, false);
 
-  const backupDir = path.join(path.dirname(temp.patientsPath), "backups");
-  const snapshotNames = (await readdir(backupDir)).filter((name) => name.startsWith("snapshot-"));
-  const snapshots = await Promise.all(snapshotNames.map(async (name) => ({
-    name,
-    contents: JSON.parse(await readFile(path.join(backupDir, name), "utf8")),
-  })));
+  const snapshots = await snapshotContents(temp.store);
   const matchingSnapshot = snapshots.find(
     ({ contents }) => JSON.stringify(contents.patients) === JSON.stringify(priorContent),
   );
-  const snapshot = matchingSnapshot?.name.replace(/^snapshot-/, "").replace(/\.json$/, "");
+  const snapshot = matchingSnapshot?.id;
   assert.ok(snapshot, "a snapshot contains the exact pre-incident state");
   // #53: the injected entry is a saved prescription record, so a plain restore is refused and the rehearsal
   // must name a reason; the forced removal is audited.

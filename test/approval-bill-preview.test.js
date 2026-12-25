@@ -70,8 +70,8 @@ for (const fixture of cases.filter((c) => !c.refusedBeforeProposal)) {
       ...(existing ? { id: existing.id } : { patientId: "p-0001" }), costs: fixture.costs,
     }, "chat");
     // Updates read the existing record before the proposal enters the queue.
-    while (!gate.list("preview-session").length) await new Promise((resolve) => setImmediate(resolve));
-    const proposal = gate.list("preview-session")[0];
+    while (!(await gate.list("preview-session")).length) await new Promise((resolve) => setImmediate(resolve));
+    const proposal = (await gate.list("preview-session"))[0];
     await gate.whenRecorded(proposal.id);
     assert.equal(await gate.approve("preview-session", proposal.id), true);
     const approved = await result;
@@ -93,7 +93,7 @@ test("proposal audit fields exclude server-derived totalCost", async (t) => {
   } });
   t.after(() => gate.cancelAll());
   const result = gate.propose("audit-session", "upsert_visit", { costs: [vet] }, "chat");
-  const proposal = gate.list("audit-session")[0];
+  const proposal = (await gate.list("audit-session"))[0];
   await gate.whenRecorded(proposal.id);
   assert.deepEqual(fields, ["costs"]);
   assert.equal(proposal.changes.find((c) => c.field === "totalCost")?.derived, true);

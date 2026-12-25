@@ -1,0 +1,119 @@
+✖ #90 e2e: the recovery CLI never orphans visits and only removes a visit's medications with a reasoned, audited flag (83.60675ms)
+✖ #90 integration (SQLite): reverting a patient creation that visits reference is always refused and changes nothing (20.46525ms)
+✖ #90 integration (SQLite): deleting a visit with medications needs --remove-prescriptions and a reason, and is audited (16.706167ms)
+﹣ #90 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.212458ms) # SKIP
+✖ #90 unit: referencingVisits finds every visit that points at the patient, and nothing else (0.332083ms)
+✖ #90 unit: removedMedications lists every entry of a deleted visit, saved or not, and nothing for a kept visit (0.059625ms)
+✖ #90 unit: refusals carry stable codes, 409, and tell the operator the only way forward (0.052375ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 521.67725
+
+✖ failing tests:
+
+test at test/revert-orphans-e2e.test.js:27:1
+✖ #90 e2e: the recovery CLI never orphans visits and only removes a visit's medications with a reasoned, audited flag (83.60675ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /--remove-prescriptions --reason "<text>"/. Input:
+  
+  'Usage: npm run restore -- <command> [--data-dir <dir>]\n' +
+    '  list-snapshots                list point-in-time snapshots\n' +
+    '  list-changes                  list recorded record changes with their audit event ids\n' +
+    '  restore <snapshot-id> [--force-prescription --reason "<text>"]\n' +
+    '                                restore both collections from a snapshot (one recovery transaction)\n' +
+    '  revert <change-id> [--force] [--force-prescription --reason "<text>"]\n' +
+    '                                undo one change (refuses if the record changed since; --force overrides that)\n' +
+    '                                Restore and revert refuse to remove or rewrite a saved prescription record\n' +
+    '                                (5-year retention). --force-prescription with a 10 to 500 character --reason\n' +
+    '                                overrides that; it is audited as prescription.force_removed and the entries\n' +
+    '                                stay in the protected revision history.\n' +
+    '  export-events [--after <n>]   print committed audit events as NDJSON, ordered by sequence (dedupe by eventId)\n' +
+    '  verify                        check datastore integrity, clinic binding and audit health\n'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/test/revert-orphans-e2e.test.js:41:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Usage: npm run restore -- <command> [--data-dir <dir>]\n  list-snapshots                list point-in-time snapshots\n  list-changes                  list recorded record changes with their audit event ids\n  restore <snapshot-id> [--force-prescription --reason "<text>"]\n                                restore both collections from a snapshot (one recovery transaction)\n  revert <change-id> [--force] [--force-prescription --reason "<text>"]\n                                undo one change (refuses if the record changed since; --force overrides that)\n                                Restore and revert refuse to remove or rewrite a saved prescription record\n                                (5-year retention). --force-prescription with a 10 to 500 character --reason\n                                overrides that; it is audited as prescription.force_removed and the entries\n                                stay in the protected revision history.\n  export-events [--after <n>]   print committed audit events as NDJSON, ordered by sequence (dedupe by eventId)\n  verify                        check datastore integrity, clinic binding and audit health\n',
+    expected: /--remove-prescriptions --reason "<text>"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/revert-orphans-integration.test.js:60:3
+✖ #90 integration (SQLite): reverting a patient creation that visits reference is always refused and changes nothing (20.46525ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/test/revert-orphans-integration.test.js:70:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/revert-orphans-integration.test.js:87:3
+✖ #90 integration (SQLite): deleting a visit with medications needs --remove-prescriptions and a reason, and is audited (16.706167ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  PrescriptionRetentionError: Reverting change 8b6ce0563cb9f942 would remove 1 saved prescription record (v-0001). Prescription records are kept for at least five years; nothing was changed. To proceed anyway, rerun with --force-prescription --reason "<why>" (10 to 500 characters). The removal is audited and the entries stay in the protected revision history.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/test/revert-orphans-integration.test.js:99:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: PrescriptionRetentionError: Reverting change 8b6ce0563cb9f942 would remove 1 saved prescription record (v-0001). Prescription records are kept for at least five years; nothing was changed. To proceed anyway, rerun with --force-prescription --reason "<why>" (10 to 500 characters). The removal is audited and the entries stay in the protected revision history.
+        at retentionRefusal (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/lib/prescriptionRetention.js:62:10)
+        at Object.revertChange (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/lib/store.js:1031:53)
+        at async Object.revertChange (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/lib/backups.js:345:20)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/test/revert-orphans-integration.test.js:99:5)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/revert-orphans-unit.test.js:8:1
+✖ #90 unit: referencingVisits finds every visit that points at the patient, and nothing else (0.332083ms)
+  Error: not implemented
+      at ni (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/lib/revertGuards.js:2:26)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/test/revert-orphans-unit.test.js:10:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/revert-orphans-unit.test.js:15:1
+✖ #90 unit: removedMedications lists every entry of a deleted visit, saved or not, and nothing for a kept visit (0.059625ms)
+  Error: not implemented
+      at ni (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/lib/revertGuards.js:2:26)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/test/revert-orphans-unit.test.js:19:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/revert-orphans-unit.test.js:29:1
+✖ #90 unit: refusals carry stable codes, 409, and tell the operator the only way forward (0.052375ms)
+  Error: not implemented
+      at ni (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/lib/revertGuards.js:2:26)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-90/test/revert-orphans-unit.test.js:30:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

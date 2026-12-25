@@ -63,9 +63,9 @@ test('discount e2e: tool rejects sign mistakes and staff approve the exact disco
   const tool = createVetTools(app.store, (name, params) => app.approvals.propose(app.sessionId, name, params), 'chat').find(t => t.name === 'upsert_visit');
   const invalid = await tool.execute('bad', { patientId: 'p-test', costs: [{ ...fee, amount: -400 }] });
   assert.match(invalid.content[0].text, /nonnegative|at least 0/);
-  assert.equal(app.approvals.list(app.sessionId).length, 0);
+  assert.equal((await app.approvals.list(app.sessionId)).length, 0);
   const result = tool.execute('good', { patientId: 'p-test', costs: [fee, discount] });
-  while (!app.approvals.list(app.sessionId).length) await new Promise(resolve => setImmediate(resolve));
+  while (!(await app.approvals.list(app.sessionId)).length) await new Promise(resolve => setImmediate(resolve));
   const [proposal] = await (await app.fetch(`/api/actions?sessionId=${app.sessionId}`)).json();
   assert.equal(proposal.changes.find(c => c.field === 'totalCost').after, 90);
   const response = await app.fetch(`/api/actions/${proposal.id}/approve`, {

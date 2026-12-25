@@ -9,17 +9,23 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createBackups } from "../lib/backups.js";
 import { createStore } from "../lib/store.js";
+import { configuredAuthority } from "../lib/storage/select.js";
 
 const USAGE = `Usage: npm run restore -- <command> [--data-dir <dir>]
   list-snapshots                list point-in-time snapshots
   list-changes                  list recorded record changes with their audit event ids
   restore <snapshot-id> [--force-prescription --reason "<text>"]
                                 restore both collections from a snapshot (one recovery transaction)
-  revert <change-id> [--force] [--force-prescription --reason "<text>"]
+  revert <change-id> [--force] [--force-prescription --reason "<text>"] [--remove-prescriptions --reason "<text>"]
                                 undo one change (refuses if the record changed since; --force overrides that)
                                 Restore and revert refuse to remove or rewrite a saved prescription record
                                 (5-year retention). --force-prescription with a 10 to 500 character --reason
                                 overrides that; it is audited as prescription.force_removed and the entries
+                                stay in the protected revision history.
+                                Revert never deletes a patient that visits still reference (not even with
+                                --force): revert or reassign the visits first. Deleting a visit that has
+                                medication entries needs --remove-prescriptions with a 10 to 500 character
+                                --reason; it is audited as visit.revert_prescription_removed and the entries
                                 stay in the protected revision history.
   export-events [--after <n>]   print committed audit events as NDJSON, ordered by sequence (dedupe by eventId)
   verify                        check datastore integrity, clinic binding and audit health`;
@@ -30,6 +36,7 @@ const { values, positionals } = parseArgs({
     "data-dir": { type: "string", default: path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "agent-home", "memory") },
     force: { type: "boolean", default: false },
     "force-prescription": { type: "boolean", default: false },
+    "remove-prescriptions": { type: "boolean", default: false },
     reason: { type: "string" },
     after: { type: "string", default: "0" },
   },
@@ -39,6 +46,7 @@ const dataDir = path.resolve(values["data-dir"]);
 const store = createStore({
   patientsPath: path.join(dataDir, "patients.json"),
   visitsPath: path.join(dataDir, "visits.json"),
+  authority: configuredAuthority(), // #140: VET_STORAGE selects SQLite (default) or PostgreSQL
 });
 const backups = createBackups({
   patientsPath: path.join(dataDir, "patients.json"),
@@ -47,17 +55,27 @@ const backups = createBackups({
   store,
 });
 
-// #53: --reason only means something with --force-prescription, and --force-prescription always needs one.
-function prescriptionOverride() {
-  if (values.reason !== undefined && !values["force-prescription"]) throw new Error("--reason is only used with --force-prescription");
-  if (!values["force-prescription"]) return {};
-  if (values.reason === undefined) throw new Error('--force-prescription needs --reason "<text>" (10 to 500 characters)');
-  return { forcePrescription: { reason: values.reason } };
+// #53: --reason only means something with --force-prescription (or, for revert, #90's --remove-prescriptions),
+// and each of those flags always needs one.
+function prescriptionOverride({ allowRemove = false } = {}) {
+  const force = values["force-prescription"];
+  const remove = values["remove-prescriptions"];
+  if (remove && !allowRemove) throw new Error("--remove-prescriptions is only used with revert");
+  if (values.reason !== undefined && !force && !remove) throw new Error("--reason is only used with --force-prescription or --remove-prescriptions");
+  for (const flag of ["force-prescription", "remove-prescriptions"]) {
+    if (values[flag] && values.reason === undefined) throw new Error(`--${flag} needs --reason "<text>" (10 to 500 characters)`);
+  }
+  return {
+    ...(force ? { forcePrescription: { reason: values.reason } } : {}),
+    ...(remove ? { removePrescriptions: { reason: values.reason } } : {}),
+  };
 }
 
 let removed = 0;
-const onCommitted = (result) => { removed = result?.removedPrescriptions ?? 0; };
-const removedNote = () => (removed ? `; removed ${removed} saved prescription record${removed === 1 ? "" : "s"} (audited as prescription.force_removed, kept in revision history)` : "");
+let removedEntries = 0;
+const onCommitted = (result) => { removed = result?.removedPrescriptions ?? 0; removedEntries = result?.removedMedications ?? 0; };
+const removedNote = () => (removed ? `; removed ${removed} saved prescription record${removed === 1 ? "" : "s"} (audited as prescription.force_removed, kept in revision history)` : "") +
+  (removedEntries ? `; removed ${removedEntries} medication entr${removedEntries === 1 ? "y" : "ies"} with the visit (audited as visit.revert_prescription_removed, kept in revision history)` : "");
 
 try {
   if (command === "list-snapshots") {
@@ -73,7 +91,7 @@ try {
     const safetyId = await backups.restoreSnapshot(id, { ...prescriptionOverride(), onCommitted });
     console.log(`Restored snapshot ${id}; previous state saved as snapshot ${safetyId}${removedNote()}`);
   } else if (command === "revert" && id) {
-    const safetyId = await backups.revertChange(id, { force: values.force, ...prescriptionOverride(), onCommitted });
+    const safetyId = await backups.revertChange(id, { force: values.force, ...prescriptionOverride({ allowRemove: true }), onCommitted });
     console.log(`Reverted change ${id}; previous state saved as snapshot ${safetyId}${removedNote()}`);
   } else if (command === "export-events") {
     if (!/^\d{1,15}$/.test(values.after)) throw new Error("--after must be a non-negative sequence number");
