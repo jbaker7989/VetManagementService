@@ -19,7 +19,7 @@ Red: `evidence/red.log` (19 tests, 18 failed as expected; the other guards again
 
 - [x] Failing tests first
 - [x] Implementation
-- [x] Full suite and replay evaluations: 1,253 passed, 0 failed, 21 skipped; browser suite 49 passed; clinical 36/36 and Rx 24/24 replay cases
+- [x] Full suite and replay evaluations: 1,333 passed, 0 failed, 0 skipped with PostgreSQL 16; browser suite 49 passed; clinical 36/36 and Rx 24/24 replay cases
 - [ ] Live Rx evaluation on the pinned model (needs an API key)
 
 MA-24 is tracked in issue #85 and MA-17a in issue #84, both open before this batch. The failing run for #84 is `evidence/issue-84-red.log`.
