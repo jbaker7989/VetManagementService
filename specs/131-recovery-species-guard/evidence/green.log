@@ -1,0 +1,28 @@
+✔ re-test 3 #52 integration: species preflight edges (unchanged, re-sent, cleared, unknown patient) (34.862542ms)
+✔ re-test 3 #52 integration: moving a visit with a companion extra-label record to another companion animal succeeds (15.679708ms)
+✔ re-test 3 #52 integration: a queued species change is refused at approval after an extra-label entry lands (9.401208ms)
+✔ follow-up #131: revert of a species change re-checks extra-label records (9.663208ms)
+{"ts":"2026-12-25T05:58:49.859Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-25T05:58:49.861Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T05:58:49.866Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-25T05:58:49.867Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-rx"}
+✔ re-test 3 #52 e2e: an Rx patient correction to a food animal is refused with 400 and never queued (97.073667ms)
+✔ #131 e2e: the recovery CLI refuses an unsafe species revert/restore and only a reasoned override proceeds, audited (943.702208ms)
+✔ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (46.026625ms)
+✔ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (21.430959ms)
+✔ #131 integration (SQLite): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (10.478167ms)
+✔ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (11.171416ms)
+✔ #131 integration (SQLite): a malformed or corrupt snapshot is refused before the species guard and changes nothing (8.32575ms)
+﹣ #131 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.074125ms) # SKIP
+✔ #131 unit: a species change that the post-operation visits cannot satisfy is reported per visit (0.782375ms)
+✔ #131 unit: valid outcomes are not reported (non-food, valid withdrawal, unchanged, labeled only) (0.14625ms)
+✔ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.119667ms)
+✔ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.220166ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1348.248791

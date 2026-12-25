@@ -569,8 +569,9 @@ snapshot files if it is missing or out of date. Environment variables (see above
   snapshot if anything changed
 
 To recover, **stop the server first**, then use the admin script (not available
-over HTTP). Each restore or revert saves a safety snapshot of the current state
-first, so it can itself be undone, and is recorded as an audit event:
+over HTTP). Each successful restore or revert saves a safety snapshot of the previous
+state in the same transaction, so it can itself be undone (a refused one leaves none),
+and is recorded as an audit event:
 
 ```bash
 npm run restore -- list-snapshots          # id, time, trigger, record counts
@@ -578,6 +579,10 @@ npm run restore -- list-changes            # id, time, source, session, audit ev
 npm run restore -- restore <snapshot-id>   # replace both collections from a snapshot
 npm run restore -- revert <change-id>      # undo one change; refuses if the record
                                            # changed since, unless --force is added
+                                           # restore and revert refuse to remove a saved prescription
+                                           # or to leave an extra-label record the species no longer
+                                           # allows (#53, #131); only --force-prescription --reason
+                                           # "<text>" overrides, audited (see the production runbook)
 npm run restore -- export-events           # audit events as NDJSON (dedupe by eventId)
 npm run restore -- verify                  # integrity, clinic binding and audit health
 ```

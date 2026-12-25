@@ -1,0 +1,139 @@
+✔ #131 e2e: the recovery CLI refuses an unsafe species revert/restore and only a reasoned override proceeds, audited (915.561792ms)
+✖ #131 e2e: restoring a valid snapshot that orphans an extra-label visit is refused and changes nothing (69.208375ms)
+✔ #131 integration (SQLite): revert of a species change is refused, unchanged, and only a reasoned override proceeds, audited once (49.539208ms)
+✔ #131 integration (SQLite): snapshot restore re-checks species, refuses unchanged, and a reasoned override is audited once (14.942625ms)
+✔ #131 integration (SQLite): valid outcomes proceed with no flag (non-food species, valid withdrawal time) (11.600667ms)
+✔ #131 integration (SQLite): a conflicting write between the precheck and the transaction is refused inside it (10.016583ms)
+✖ #131 integration (SQLite): a race refused inside the transaction commits no safety snapshot (revert and restore) (7.905958ms)
+✔ #131 integration (SQLite): a malformed or corrupt snapshot is refused before the species guard and changes nothing (8.274584ms)
+﹣ #131 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.088542ms) # SKIP
+✔ #131 unit: a species change that the post-operation visits cannot satisfy is reported per visit (0.782917ms)
+✔ #131 unit: valid outcomes are not reported (non-food, valid withdrawal, unchanged, labeled only) (0.147833ms)
+✖ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.574167ms)
+✖ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.200375ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1624.398208
+
+✖ failing tests:
+
+test at test/recovery-species-e2e.test.js:119:1
+✖ #131 e2e: restoring a valid snapshot that orphans an extra-label visit is refused and changes nothing (69.208375ms)
+  AssertionError [ERR_ASSERTION]: Restored snapshot 2026-12-25T06-12-36.024Z-abc131; previous state saved as snapshot 2026-12-25T06-12-36.025Z-6e2da9
+  
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-e2e.test.js:148:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-integration.test.js:209:3
+✖ #131 integration (SQLite): a race refused inside the transaction commits no safety snapshot (revert and restore) (7.905958ms)
+  AssertionError [ERR_ASSERTION]: revert: no safety snapshot, record, event or revision beyond the concurrent write
+  + actual - expected
+  ... Skipped lines
+  
+    {
+      events: [
+        'd175f353-a461-490a-96ca-76f4972a0379',
+        '83eafdbc-983a-46ab-bc1f-eb57b3c203c6',
+        '9331f34c-5628-424c-8caa-82dbd092abed',
+  ...
+      revisions: 4,
+  +   snapshots: 1,
+  -   snapshots: 0,
+      visits: [
+        {
+          assignedVeterinarian: 'Dr. Synthetic Vet',
+          checkedInAt: '2026-12-25T06:12:34.191Z',
+          costs: [],
+  
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:222:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { patients: [ [Object], [Object] ], visits: [ [Object] ], events: [ 'd175f353-a461-490a-96ca-76f4972a0379', '83eafdbc-983a-46ab-bc1f-eb57b3c203c6', '9331f34c-5628-424c-8caa-82dbd092abed', '23ec934d-aed8-4829-9648-ca0c0469fe5f', '3b9560a5-969f-4f1f-aaa4-572c0dab4c19' ], revisions: 4, snapshots: 1 },
+    expected: { patients: [ [Object], [Object] ], visits: [ [Object] ], events: [ 'd175f353-a461-490a-96ca-76f4972a0379', '83eafdbc-983a-46ab-bc1f-eb57b3c203c6', '9331f34c-5628-424c-8caa-82dbd092abed', '23ec934d-aed8-4829-9648-ca0c0469fe5f', '3b9560a5-969f-4f1f-aaa4-572c0dab4c19' ], revisions: 4, snapshots: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-unit.test.js:53:1
+✖ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.574167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     entries: [
+  -       {
+  -         dosage: '1 mg/kg',
+  -         extraLabel: true,
+  -         extraLabelDeparture: [
+  -           'indication'
+  -         ],
+  -         extraLabelJustification: 'Synthetic justification for a different indication.',
+  -         frequency: 'daily',
+  -         instructions: '',
+  -         name: 'SyntheticSecretDrugName',
+  -         prescribedAt: '2026-12-01T10:00:00.000Z',
+  -         route: 'oral',
+  -         withdrawalTime: 'Synthetic 28 day meat withdrawal'
+  -       }
+  -     ],
+  -     patientId: 'p1',
+  -     visitId: 'v1'
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:63:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { visitId: 'v1', patientId: 'p1', entries: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/recovery-species-unit.test.js:78:1
+✖ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.200375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /a visit whose patient is missing never meets them/. Input:
+  
+  `Reverting change abc123 would leave visit v-1 with an extra-label record that does not meet the rules for the patient's species after the operation (a food-animal or unrecorded species needs a withdrawal time). Nothing was changed. To proceed anyway, rerun with --force-prescription --reason "<why>" (10 to 500 characters). The override is audited as prescription.force_species and the entries are kept in the protected revision history.`
+  
+      at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:85:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `Reverting change abc123 would leave visit v-1 with an extra-label record that does not meet the rules for the patient's species after the operation (a food-animal or unrecorded species needs a withdrawal time). Nothing was changed. To proceed anyway, rerun with --force-prescription --reason "<why>" (10 to 500 characters). The override is audited as prescription.force_species and the entries are kept in the protected revision history.`,
+    expected: /a visit whose patient is missing never meets them/,
+    operator: 'match',
+    diff: 'simple'
+  }
