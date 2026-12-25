@@ -8,6 +8,8 @@ const event = (n) => ({ eventId: `e${n}`, requestId: `r${n}`, action: n % 2 ? 'o
 const agent = (n, prevHash = 'genesis') => ({ messageId: `m${n}`, conversationId: 'c1', runId: 'run', fromAgent: 'a', toAgent: 'b', kind: 'request', content: 'synthetic', initiator: { type: 'system', id: 'test' }, createdAt: stamp, eventId: `e${n}`, prevHash, hash: `agent-${n}` });
 const controlled = (n, prev_hash = 'genesis') => ({ entry_id: `cs${n}`, visit_id: 'v1', patient_id: 'p1', drug_name: 'synthetic', fda_reference: null, schedule: 'III', quantity: 2, units: 'mL', prescribed_by: 'Test Vet', dea_registration: 'AN1234563', prescribed_at: stamp, approved_by: 'vet', event_id: `e${n}`, prev_hash, hash: `controlled-${n}` });
 const conversation = (seq, outcome = 'pending') => ({ conversationId: 'c1', runId: 'run', fromAgent: 'a', toAgent: 'b', patientId: 'p1', visitId: 'v1', initiator: { type: 'system', id: 'test' }, outcome, startedAt: stamp, lastSeq: seq });
+const snapshotRow = (id, createdAt = stamp, trigger = 'scheduled') => ({ id, createdAt, trigger, patients: 1, visits: 2, clinicId: 'north', sha256: 'a'.repeat(64), body: Buffer.from([0x1f, 0x8b, 0, 255, id.length]) });
+const alertRow = (alert = 'archive_backlog') => ({ alert, severity: 'warning', clinicId: 'north', at: stamp, details: { pendingEvents: 3 }, delivery: 'pending' });
 const flag = { id: 'f1', catalogVersion: 'v1', patientId: 'p1', visitId: 'v1', medicationIndex: 0, cfr: '1', change: 'changed', confidence: 'high', prescribedBy: 'Test Vet', createdAt: stamp };
 
 // Add an adapter by invoking this once with its factory; assertions never depend on SQLite.
@@ -44,6 +46,11 @@ export function authorityContract(name, factory) {
         insertControlledSubstance: [controlled(1)], lastControlledSubstanceHash: [], listControlledSubstances: [],
         insertCatalogFlag: [flag], listCatalogFlags: [], hasCatalogFlagAck: ['f1', 'vet'], insertCatalogFlagAck: [{ flagId: 'f1', actorId: 'vet', createdAt: stamp }],
         getMeta: ['key'], setMeta: ['key', 'value'], quickCheck: [],
+        // #140 snapshots, archive checkpoints and the alerts outbox.
+        insertSnapshot: [snapshotRow('s1')], listSnapshots: [], getSnapshot: ['s1'], quarantineSnapshot: ['s1'], deleteSnapshot: ['s1'],
+        getArchiveCheckpoint: ['audit', 'north'], putArchiveCheckpoint: [{ scope: 'audit', clinicId: 'north', state: { lastSequence: 0 }, updatedAt: stamp }],
+        putArchivePendingBody: [{ scope: 'audit', clinicId: 'north', body: null, sha256: null, updatedAt: stamp }],
+        insertAlert: [alertRow()], listAlerts: [], updateAlertDelivery: [1, { delivery: 'delivered', attempts: 1, lastAttemptAt: stamp }],
       };
       assert.deepEqual([...AUTHORITY_TX_METHODS].sort(), Object.keys(calls).sort(), 'declared port inventory must be covered');
       assert.deepEqual(Object.keys(tx).sort(), Object.keys(calls).sort(), 'add contract coverage for each new port operation');
@@ -296,4 +303,94 @@ export function authorityContract(name, factory) {
     const reopened = make();
     try { assert.equal(await reopened.read(async tx => await tx.getMeta('hook')), 'after'); } finally { await reopened.close(); }
   });
+
+  // #140 DB-07: snapshot bodies are exact bytes; listing is metadata only, ordered by id; quarantined rows stay listed as such.
+  contract('snapshots store exact bodies, list metadata in id order, quarantine and delete', async ({ authority, make }) => {
+    await authority.write(async tx => {
+      await tx.insertSnapshot(snapshotRow('b'));
+      await tx.insertSnapshot({ ...snapshotRow('a', '2026-12-23T12:00:00.000Z', 'shutdown'), clinicId: null });
+    });
+    await assert.rejects(authority.write(async tx => { await tx.insertSnapshot(snapshotRow('a')); }), 'snapshot ids are unique');
+    await authority.close();
+    const reopened = make();
+    try {
+      await reopened.read(async tx => {
+        const listed = await tx.listSnapshots();
+        assert.deepEqual(listed.map(s => s.id), ['a', 'b']);
+        assert.deepEqual(listed[0], { id: 'a', createdAt: '2026-12-23T12:00:00.000Z', trigger: 'shutdown', patients: 1, visits: 2, clinicId: null, sha256: 'a'.repeat(64), quarantined: false });
+        assert.equal('body' in listed[1], false, 'listing never carries bodies');
+        const got = await tx.getSnapshot('b');
+        assert.ok(Buffer.isBuffer(got.body));
+        assert.deepEqual([...got.body], [0x1f, 0x8b, 0, 255, 1]);
+        assert.equal(got.clinicId, 'north');
+        assert.equal(await tx.getSnapshot('absent'), null);
+      });
+      await reopened.write(async tx => { await tx.quarantineSnapshot('b'); await tx.deleteSnapshot('a'); });
+      await reopened.read(async tx => {
+        assert.deepEqual((await tx.listSnapshots()).map(s => [s.id, s.quarantined]), [['b', true]]);
+      });
+    } finally { await reopened.close(); }
+  });
+
+  contract('archive checkpoints keep state and the pending body per scope and clinic', async ({ authority }) => {
+    await authority.write(async tx => {
+      assert.equal(await tx.getArchiveCheckpoint('audit', 'north'), null);
+      await tx.putArchivePendingBody({ scope: 'audit', clinicId: 'north', body: Buffer.from('exact bytes'), sha256: 'f'.repeat(64), updatedAt: stamp });
+      await tx.putArchiveCheckpoint({ scope: 'audit', clinicId: 'north', state: { lastSequence: 4, classes: { clinical: { nextBatchIndex: 1 } } }, updatedAt: stamp });
+      await tx.putArchiveCheckpoint({ scope: 'retained/agent-messages', clinicId: 'north', state: { lastSequence: 1 }, updatedAt: stamp });
+    });
+    await authority.read(async tx => {
+      const audit = await tx.getArchiveCheckpoint('audit', 'north');
+      assert.deepEqual(audit.state, { lastSequence: 4, classes: { clinical: { nextBatchIndex: 1 } } });
+      assert.equal(audit.pendingBody.toString(), 'exact bytes');
+      assert.equal(audit.pendingSha256, 'f'.repeat(64));
+      assert.deepEqual((await tx.getArchiveCheckpoint('retained/agent-messages', 'north')).state, { lastSequence: 1 });
+      assert.equal((await tx.getArchiveCheckpoint('retained/agent-messages', 'north')).pendingBody, null);
+      assert.equal(await tx.getArchiveCheckpoint('audit', 'south'), null, 'checkpoints are per clinic');
+    });
+    await authority.write(async tx => { await tx.putArchivePendingBody({ scope: 'audit', clinicId: 'north', body: null, sha256: null, updatedAt: stamp }); });
+    await authority.read(async tx => {
+      const audit = await tx.getArchiveCheckpoint('audit', 'north');
+      assert.equal(audit.pendingBody, null);
+      assert.equal(audit.state.lastSequence, 4, 'clearing the body keeps the state');
+    });
+  });
+
+  contract('the alerts outbox appends in order and tracks delivery state', async ({ authority }) => {
+    const seqs = await authority.write(async tx => [await tx.insertAlert(alertRow()), await tx.insertAlert({ ...alertRow('archive_source_gap'), severity: 'critical', delivery: 'none' })]);
+    assert.deepEqual(seqs, [1, 2]);
+    await authority.write(async tx => { await tx.updateAlertDelivery(1, { delivery: 'failed', attempts: 10, lastAttemptAt: stamp }); });
+    await authority.read(async tx => {
+      const all = await tx.listAlerts();
+      assert.deepEqual(all.map(a => [a.seq, a.alert, a.delivery, a.attempts]), [[1, 'archive_backlog', 'failed', 10], [2, 'archive_source_gap', 'none', 0]]);
+      assert.deepEqual(all[0].details, { pendingEvents: 3 });
+      assert.equal(all[0].lastAttemptAt, stamp);
+      assert.deepEqual((await tx.listAlerts({ delivery: 'none' })).map(a => a.seq), [2]);
+      assert.equal((await tx.listAlerts({ limit: 1 })).length, 1);
+    });
+  });
+
+  // #140 AC6: an exclusive named lock (SQLite fenced lease; PostgreSQL advisory lock on a dedicated session).
+  contract('acquireLock is exclusive until release and validates its arguments', async ({ authority, make }) => {
+    const first = await authority.acquireLock('archive.north.audit', { ttlMs: 5000 });
+    assert.ok(first, 'the first caller gets the lock');
+    assert.equal(first.lost, false);
+    assert.equal(await authority.acquireLock('archive.north.audit', { ttlMs: 5000 }), null, 'same authority: held');
+    const other = make();
+    try {
+      assert.equal(await other.acquireLock('archive.north.audit', { ttlMs: 5000 }), null, 'another authority (process): held');
+      const unrelated = await other.acquireLock('archive.north.retained.agent-messages');
+      assert.ok(unrelated, 'locks are per name');
+      await unrelated.release();
+      await first.release();
+      await first.release(); // idempotent
+      const second = await other.acquireLock('archive.north.audit', { ttlMs: 5000 });
+      assert.ok(second, 'release lets another caller acquire');
+      if (first.fence !== undefined && second.fence !== undefined) assert.ok(second.fence > first.fence, 'fences only increase');
+      await second.release();
+    } finally { await other.close(); }
+    for (const bad of ['', '../x', 'has space', 'x'.repeat(129), 7]) await assert.rejects(authority.acquireLock(bad), /lock name/i);
+    for (const ttlMs of [0, 999, 3600001, 1.5, 'x']) await assert.rejects(authority.acquireLock('ok', { ttlMs }), /ttlMs/);
+  });
+
 }

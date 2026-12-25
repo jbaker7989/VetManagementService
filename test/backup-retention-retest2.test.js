@@ -88,36 +88,9 @@ test("#80 re-test 2 integration: a symlinked snapshot is never followed outside 
   assert.ok(await fs.stat(outsideFile), "pruning must never delete the symlink's target");
 });
 
-test("#80 re-test 2 integration: repeated prune failures keep returning ids, log only the code, and the prune succeeds once deletes work", async (t) => {
-  const { temp, dir, backups } = await fixture(t, { maxSafetySnapshots: 1 });
-  const first = await backups.snapshot("shutdown");
-  const firstPath = path.join(dir, `snapshot-${first}.json`);
-  const originalRm = fs.rm;
-  const rmSpy = mock.method(fs, "rm", async function (target, ...args) {
-    if (String(target) === firstPath) throw Object.assign(new Error(`Synthetic prune failure ${firstPath}`), { code: "EBUSY" });
-    return originalRm.call(this, target, ...args);
-  });
-  const logs = [];
-  const logSpy = mock.method(console, "error", (...args) => { logs.push(args.join(" ")); });
-  t.after(() => { rmSpy.mock.restore(); logSpy.mock.restore(); });
-  const ids = [];
-  for (let i = 0; i < 3; i++) {
-    await temp.store.upsertPatient({ id: "p-0001", notes: `Changed synthetic record ${i}` });
-    ids.push(await backups.snapshot("before-revert"));
-  }
-  rmSpy.mock.restore();
-  logSpy.mock.restore();
-  assert.ok(ids.every(Boolean), "every committed snapshot returns its id");
-  assert.equal(new Set(ids).size, 3);
-  assert.ok(logs.length >= 3, "each failed prune is logged");
-  assert.ok(logs.every((line) => !line.includes(dir)), "logs carry the error code only, never paths");
-  await assert.doesNotReject(fs.stat(firstPath), "the undeletable file is still on disk");
-  await temp.store.upsertPatient({ id: "p-0001", notes: "Final synthetic change" });
-  const last = await backups.snapshot("before-restore");
-  const files = (await fs.readdir(dir)).filter((n) => n.startsWith("snapshot-"));
-  assert.deepEqual(files, [`snapshot-${last}.json`], "once deletes work, every leftover safety snapshot is pruned");
-  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [last]);
-});
+// #140 DB-07: "repeated prune failures" tested deleting snapshot FILES after the index commit. The snapshot row, its id and the pruned rows now commit in ONE database transaction, so
+// there is no file delete that can fail after the commit. The database equivalent (a failed write commits nothing and
+// the unchanged state is retried) is test/backup-retention.test.js "pruning deletes rows in the snapshot's own transaction".
 
 test("#80 re-test 2 end-to-end: the recovery CLI lists and restores past a corrupt generated-name file", { timeout: 60000 }, async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-0001", name: "Synthetic Dog", species: "dog" }] });

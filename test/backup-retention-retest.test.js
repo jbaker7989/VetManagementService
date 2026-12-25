@@ -64,27 +64,9 @@ test("#80 re-test integration: a stray snapshot-*.json file with a non-generated
   assert.deepEqual(bodies, [], "the index must stay valid, so listing reads no snapshot bodies");
 });
 
-test("#80 re-test integration: a failed prune after the index commit does not report the committed snapshot as failed", async (t) => {
-  const { temp, dir, backups } = await fixture(t, { maxSafetySnapshots: 1 });
-  const first = await backups.snapshot("shutdown");
-  await temp.store.upsertPatient({ id: "p-0001", notes: "Changed synthetic record" });
-  const firstPath = path.join(dir, `snapshot-${first}.json`);
-  const originalRm = fs.rm;
-  const spy = mock.method(fs, "rm", async function (target, ...args) {
-    if (String(target) === firstPath) throw Object.assign(new Error("Synthetic prune failure"), { code: "EBUSY" });
-    return originalRm.call(this, target, ...args);
-  });
-  t.after(() => spy.mock.restore());
-  let second = null;
-  let error = null;
-  try { second = await backups.snapshot("before-revert"); } catch (err) { error = err; }
-  spy.mock.restore();
-  const index = JSON.parse(await fs.readFile(path.join(dir, "index.json"), "utf8"));
-  const committed = index.filter((e) => e.trigger === "before-revert");
-  assert.equal(committed.length, 1, "the new snapshot file and its index entry were committed");
-  assert.equal(error, null, `the snapshot is on disk and indexed, so it must not be reported as failed (${error?.message})`);
-  assert.equal(second, committed[0].id);
-});
+// #140 DB-07: "a failed prune after the index commit" tested deleting snapshot FILES after the index commit. The snapshot row, its id and the pruned rows now commit in ONE database transaction, so
+// there is no file delete that can fail after the commit. The database equivalent (a failed write commits nothing and
+// the unchanged state is retried) is test/backup-retention.test.js "pruning deletes rows in the snapshot's own transaction".
 
 test("#80 re-test end-to-end: the recovery CLI can still list and restore with a stray file in backups/", { timeout: 60000 }, async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-0001", name: "Synthetic Dog", species: "dog" }] });

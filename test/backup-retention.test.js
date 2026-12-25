@@ -35,7 +35,9 @@ function clock(start = START) {
   return fn;
 }
 
-const snapshotFiles = async (dir) => (await readdir(dir)).filter((name) => name.startsWith("snapshot-") && name.endsWith(".json"));
+const snapshotFiles = async (dir) => (await readdir(dir).catch(() => [])).filter((name) => name.startsWith("snapshot-") && name.endsWith(".json"));
+// #140: snapshots are rows in the clinic database; these are every stored id (quarantined rows included).
+const storedIds = async (backups) => (await backups.authority.read(async (tx) => await tx.listSnapshots())).map((row) => row.id);
 
 // ---------- unit: configuration and the pruning policy ----------
 
@@ -98,7 +100,8 @@ test("#80 integration: 200 edits plus hourly scheduled snapshots keep every sche
   const listed = await backups.listSnapshots();
   assert.equal(listed.filter((s) => s.trigger === "before-change").length, 0, "edits no longer write before-change snapshots");
   assert.deepEqual(listed.filter((s) => s.trigger === "scheduled").map((s) => s.id), scheduledIds, "all 40 scheduled snapshots survive");
-  assert.equal((await snapshotFiles(dir)).length, 40);
+  assert.equal((await storedIds(backups)).length, 40);
+  assert.equal((await snapshotFiles(dir)).length, 0, "#140: no snapshot files");
   assert.equal(listed.at(-1).patients, 200);
 });
 
@@ -128,10 +131,10 @@ test("#80 integration: age-based pruning follows the injected clock and keeps th
   const latest = await backups.snapshot("scheduled");
   const ids = (await backups.listSnapshots()).map((s) => s.id);
   assert.deepEqual(ids, [recent, ...safety.slice(-3), latest], "the scheduled snapshot older than 2 days is pruned");
-  assert.deepEqual((await snapshotFiles(dir)).map((n) => n.slice("snapshot-".length, -".json".length)).sort(), ids);
+  assert.deepEqual(await storedIds(backups), ids, "#140: pruned rows are deleted from the database");
 });
 
-test("#80 integration: listSnapshots reads only the index while it is valid and rebuilds it after deletion or corruption", async (t) => {
+test("#80/#140 integration: listSnapshots reads only metadata columns; a damaged body is found when it is read", async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-0001", name: "Miso", species: "cat" }] });
   t.after(() => temp.close());
   const dir = path.join(path.dirname(temp.patientsPath), "backups");
@@ -141,39 +144,26 @@ test("#80 integration: listSnapshots reads only the index while it is valid and 
   now.advance(1000);
   await temp.store.upsertVisit({ patientId: "p-0001", diagnosis: "checkup" }, { source: "test", sessionId: "s" });
   const second = await backups.snapshot("before-restore");
-  const indexPath = path.join(dir, "index.json");
   const expected = [
     { id: first, trigger: "scheduled", patients: 1, visits: 0 },
     { id: second, trigger: "before-restore", patients: 1, visits: 1 },
   ];
   const shape = (list) => list.map(({ id, trigger, patients, visits }) => ({ id, trigger, patients, visits }));
-  const index = JSON.parse(await readFile(indexPath, "utf8"));
-  assert.deepEqual(shape(index), expected, "every write updates the sidecar index");
-  assert.ok(index.every((e) => typeof e.createdAt === "string"));
-
-  const readFileSpy = mock.method(fsPromises, "readFile");
-  t.after(() => readFileSpy.mock.restore());
   assert.deepEqual(shape(await backups.listSnapshots()), expected);
-  const readPaths = readFileSpy.mock.calls.map((call) => String(call.arguments[0]));
-  assert.deepEqual(readPaths.filter((p) => path.basename(p).startsWith("snapshot-")), [], "no snapshot body is read");
-  assert.ok(readPaths.some((p) => p === indexPath), "the index is read");
-
-  readFileSpy.mock.resetCalls();
-  await rm(indexPath);
-  assert.deepEqual(shape(await backups.listSnapshots()), expected, "a missing index is rebuilt");
-  assert.equal(readFileSpy.mock.calls.filter((c) => path.basename(String(c.arguments[0])).startsWith("snapshot-")).length, 2);
-  assert.deepEqual(shape(JSON.parse(await readFile(indexPath, "utf8"))), expected, "the rebuilt index is written back");
-
-  for (const corrupt of ["{not json", JSON.stringify({ snapshots: "x" }), JSON.stringify([{ id: "../../escape", trigger: "scheduled" }])]) {
-    await writeFile(indexPath, corrupt);
-    assert.deepEqual(shape(await backups.listSnapshots()), expected, `corrupt index rebuilt: ${corrupt}`);
-  }
-  // An index that disagrees with the files on disk (a snapshot deleted by hand) is rebuilt too.
-  await rm(path.join(dir, `snapshot-${first}.json`));
-  assert.deepEqual(shape(await backups.listSnapshots()), expected.slice(1));
-  readFileSpy.mock.resetCalls();
-  await backups.listSnapshots();
-  assert.equal(readFileSpy.mock.calls.filter((c) => path.basename(String(c.arguments[0])).startsWith("snapshot-")).length, 0);
+  assert.ok((await backups.listSnapshots()).every((e) => typeof e.createdAt === "string"));
+  // Damage the first body in place: listing never decodes bodies, so it is still listed until it is read.
+  await backups.authority.write(async (tx) => {
+    const row = await tx.getSnapshot(first);
+    await tx.deleteSnapshot(first);
+    await tx.insertSnapshot({ ...row, body: Buffer.from("damaged") });
+  });
+  assert.deepEqual(shape(await backups.listSnapshots()), expected, "metadata only");
+  const logged = mock.method(console, "error", () => {});
+  t.after(() => logged.mock.restore());
+  await assert.rejects(backups.readSnapshot(first), /Invalid snapshot/);
+  assert.deepEqual(shape(await backups.listSnapshots()), expected.slice(1), "a body that fails its hash is quarantined");
+  assert.deepEqual(await storedIds(backups), [first, second], "quarantined, not deleted");
+  assert.ok(logged.mock.calls.every((c) => !String(c.arguments[0]).includes(first)), "logs carry counts only");
 });
 
 test("#80 integration: store edits and check-in assignment take no before-change snapshot; restore and revert keep their safety snapshots", async (t) => {
@@ -193,7 +183,7 @@ test("#80 integration: store edits and check-in assignment take no before-change
   const revertSafety = await backups.revertChange(change.id, { force: true });
   const listed = await backups.listSnapshots();
   assert.deepEqual(listed.map((s) => [s.id, s.trigger]), [[restorePoint, "scheduled"], [restoreSafety, "before-restore"], [revertSafety, "before-revert"]]);
-  assert.equal(JSON.parse(await readFile(path.join(dir, `snapshot-${restoreSafety}.json`), "utf8")).patients[0].name, "After");
+  assert.equal((await backups.readSnapshot(restoreSafety)).patients[0].name, "After");
 });
 
 // ---------- end to end: the recovery CLI and server startup ----------
@@ -276,7 +266,7 @@ test("#80 integration: a shutdown snapshot keeps its trigger and is pruned by co
   await edit(3);
   const fresh = await later.snapshot("scheduled");
   assert.deepEqual((await later.listSnapshots()).map((s) => s.id), [firstShutdown, secondShutdown, fresh]);
-  assert.ok(!(await snapshotFiles(dir)).includes(`snapshot-${scheduled}.json`));
+  assert.ok(!(await storedIds(later)).includes(scheduled));
 
   // Only the safety count removes them: the oldest shutdown snapshot goes first.
   const tighter = createBackups({ dir, store: temp.store, now, retentionDays: 1, maxSafetySnapshots: 1 });
@@ -309,38 +299,37 @@ test("#80 end-to-end: stopping the server writes a snapshot with trigger shutdow
   assert.match(listed.stdout.trim(), /^\S+  \S+  shutdown  1 patients, 0 visits$/);
 });
 
-test("#80 integration: a prune that failed is retried on the next snapshot, and stray files are never touched", async (t) => {
+test("#80/#140 integration: pruning deletes rows in the snapshot's own transaction, and stray files are never touched", async (t) => {
   const temp = await createTempStore();
   t.after(() => temp.close());
   const dir = path.join(path.dirname(temp.patientsPath), "backups");
   const now = clock();
   const backups = createBackups({ dir, store: temp.store, now, maxSafetySnapshots: 1 });
   const edit = (i) => temp.store.upsertPatient({ name: `Pet ${i}`, species: "cat" }, { source: "test", sessionId: "s" });
-  await edit(0);
-  const first = await backups.snapshot("shutdown");
+  await mkdir(dir, { recursive: true });
   const stray = path.join(dir, "snapshot-manual-copy.json");
   await writeFile(stray, "not json");
-  const failing = mock.method(fsPromises, "rm", async () => { throw Object.assign(new Error("synthetic"), { code: "EBUSY" }); });
-  const logged = mock.method(console, "error", () => {});
+  await edit(0);
+  await backups.snapshot("shutdown");
   now.advance(1000);
   await edit(1);
   const second = await backups.snapshot("before-revert");
-  failing.mock.restore();
-  logged.mock.restore();
-  assert.ok(second, "the committed snapshot is reported despite the failed delete");
-  assert.deepEqual(logged.mock.calls.map((c) => c.arguments[0]), ["backup: snapshot prune deferred (EBUSY)"]);
-  assert.ok((await snapshotFiles(dir)).includes(`snapshot-${first}.json`), "the delete really failed");
-
+  assert.deepEqual(await storedIds(backups), [second], "the older safety snapshot is pruned with the new insert");
+  // A failing write commits nothing: no snapshot is reported and the previous rows stay.
   now.advance(1000);
   await edit(2);
+  const write = mock.method(backups.authority, "write", async () => { throw Object.assign(new Error("synthetic"), { code: "STORAGE_BUSY" }); });
+  await assert.rejects(backups.snapshot("before-restore"), /synthetic/);
+  write.mock.restore();
+  assert.deepEqual(await storedIds(backups), [second]);
   const third = await backups.snapshot("before-restore");
-  assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [third]);
-  assert.deepEqual((await snapshotFiles(dir)).sort(), [`snapshot-${third}.json`, "snapshot-manual-copy.json"].sort(),
-    "the earlier prune is retried; the stray file is left alone");
+  assert.ok(third, "the same unchanged state is retried after a failed write");
+  assert.deepEqual(await storedIds(backups), [third]);
+  assert.deepEqual(await snapshotFiles(dir), ["snapshot-manual-copy.json"], "the stray file is left alone");
   assert.equal(await readFile(stray, "utf8"), "not json");
 });
 
-test("#80 integration: a permission error is checked again later; only invalid content is quarantined, and a fixed file is re-checked", async (t) => {
+test("#80/#140 integration: a legacy file with a permission error is imported later; invalid content is never imported, and a fixed file is", async (t) => {
   const temp = await createTempStore();
   t.after(() => temp.close());
   const dir = path.join(path.dirname(temp.patientsPath), "backups");
@@ -362,23 +351,22 @@ test("#80 integration: a permission error is checked again later; only invalid c
   await temp.store.upsertPatient({ name: "Pet", species: "cat" }, { source: "test", sessionId: "s" });
   const fresh = await backups.snapshot("before-revert");
   assert.ok(fresh);
-  const index = JSON.parse(await readFile(path.join(dir, "index.json"), "utf8"));
-  assert.deepEqual(index.map((e) => [e.id, e.trigger]), [[brokenId, "quarantined"], [fresh, "before-revert"]],
-    "invalid JSON is quarantined; the permission error is left out, not quarantined");
+  assert.deepEqual(await storedIds(backups), [fresh], "neither the unreadable nor the invalid file is imported");
   assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [fresh]);
   const files = await snapshotFiles(dir);
-  assert.ok(files.includes(`snapshot-${lockedId}.json`) && files.includes(`snapshot-${brokenId}.json`), "neither file is pruned");
-  assert.ok(logs.some((l) => /1 invalid snapshot file\(s\) quarantined/.test(l)));
+  assert.ok(files.includes(`snapshot-${lockedId}.json`) && files.includes(`snapshot-${brokenId}.json`), "neither file is moved or deleted");
+  assert.ok(logs.some((l) => /1 invalid snapshot file\(s\) not imported/.test(l)));
   assert.ok(logs.some((l) => /1 snapshot file\(s\) could not be read now/.test(l)));
   assert.ok(logs.every((l) => !l.includes(dir) && !l.includes(lockedId) && !l.includes(brokenId)), "logs carry counts only");
-  await assert.rejects(backups.restoreSnapshot(brokenId, {}), /Invalid snapshot/, "invalid content is never restored");
+  await assert.rejects(backups.restoreSnapshot(brokenId, {}), /No snapshot with id/, "invalid content is never restored");
 
-  // Once readable again, the next listing picks the file up (it never left the "rebuild" state).
+  // Once readable again, the next listing imports the file.
   await chmod(locked, 0o600);
   assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [lockedId, fresh]);
 
-  // An operator repairs the quarantined file: its size and mtime changed, so it is checked again.
+  // An operator repairs the invalid file: it is imported on the next listing.
   await writeFile(broken, body(brokenId, "2026-11-30T00:00:01.000Z"));
   assert.deepEqual((await backups.listSnapshots()).map((s) => s.id), [lockedId, brokenId, fresh]);
+  assert.deepEqual(await snapshotFiles(dir), [], "both are renamed .imported");
   logSpy.mock.restore();
 });

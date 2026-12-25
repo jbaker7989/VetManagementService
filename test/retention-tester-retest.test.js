@@ -167,10 +167,17 @@ async function cliHealth(t, temp, checkpointDir, policy) {
   return { code, stderr, json: JSON.parse(stdout.trim().split("\n").at(-1)) };
 }
 
+// #140: the archive CLI keeps its checkpoints in the clinic database (archive_checkpoints, scope retained/<class>).
+async function writeDatabaseState(temp, archiveClass, mutate) {
+  await temp.store.backups.authority.write(async (tx) => {
+    await tx.putArchiveCheckpoint({ scope: `retained/${archiveClass}`, clinicId: "north", state: mutate(initialState("north")), updatedAt: new Date().toISOString() });
+  });
+}
+
 test("retention-retest: CLI health exits 3 when one retained lane is quarantined and another is lagging", async (t) => {
   const { temp, checkpointDir } = await healthFixture(t);
-  await writeState(checkpointDir, "agent-messages", (s) => ({ ...s, failures: { consecutive: 1, lastCode: "ARCHIVE_CONFLICT", lastAt: Date.now() } }));
-  await writeState(checkpointDir, "controlled-substances", (s) => ({ ...s, failures: { consecutive: 2, lastCode: "ARCHIVE_UNAVAILABLE", lastAt: Date.now() } }));
+  await writeDatabaseState(temp, "agent-messages", (s) => ({ ...s, failures: { consecutive: 1, lastCode: "ARCHIVE_CONFLICT", lastAt: Date.now() } }));
+  await writeDatabaseState(temp, "controlled-substances", (s) => ({ ...s, failures: { consecutive: 2, lastCode: "ARCHIVE_UNAVAILABLE", lastAt: Date.now() } }));
   const result = await cliHealth(t, temp, checkpointDir, policyInput());
   assert.equal(result.json.retainedStatus, "quarantined", JSON.stringify(result.json));
   assert.equal(result.json.status, "degraded");

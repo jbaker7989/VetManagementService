@@ -208,7 +208,9 @@ test("archive-cli: a clinic migrated before binding with #21 imported history ar
   assert.equal(run.json.archivedEvents, expectedIds.length, "the first null-clinic row no longer halts the whole archive");
 
   // Lost checkpoint: the PutObject-only runtime halts; the operator CLI reconciles with its own identity.
-  await rm(config.checkpointDir, { recursive: true, force: true });
+  // #140: the CLI keeps the checkpoint in the clinic database, so losing it means losing its archive_checkpoints rows.
+  const authorityDb = new DatabaseSync(path.join(config.dataDir, "vetscribe.sqlite"));
+  try { authorityDb.exec("DELETE FROM archive_checkpoints"); } finally { authorityDb.close(); }
   const halted = await cli(["run", "--config", configPath]);
   assert.equal(halted.code, 3, halted.stderr);
   assert.equal(halted.json.status, "reconcile_required");

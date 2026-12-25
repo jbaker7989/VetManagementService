@@ -7,6 +7,8 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { createVeterinarianRoster } from "../lib/veterinarians.js";
 import { createStore } from "../lib/store.js";
 import { startTestApp } from "./helpers/app.js";
@@ -118,13 +120,19 @@ test("#15 e2e 15-D: CLI restore and revert route through the authority, retain t
   const revertEvent = (await app.store.listAuditEvents()).find(({ action }) => action === "patient.revert");
   assert.equal(revertEvent.causationId, change.eventId, "revert links to the event it undoes");
 
-  const foreign = path.join(dataDir, "backups", `snapshot-${snapshotId}.json`);
-  const content = JSON.parse(await readFile(foreign, "utf8"));
-  await writeFile(foreign, JSON.stringify({ ...content, clinicId: "south" }));
-  const refused = await runCli(dataDir, "restore", snapshotId);
+  // #140: snapshots are database rows. Plant a foreign-clinic and an invalid one next to the real snapshot.
+  const content = await app.store.backups.readSnapshot(snapshotId);
+  const plant = async (id, body) => {
+    const bytes = gzipSync(Buffer.from(JSON.stringify(body)));
+    await app.store.backups.authority.write(async (tx) => { await tx.insertSnapshot({ id, createdAt: "2027-01-01T00:00:00.000Z", trigger: "scheduled",
+      patients: 1, visits: 0, clinicId: body.clinicId ?? null, sha256: createHash("sha256").update(bytes).digest("hex"), body: bytes }); });
+    return id;
+  };
+  const foreignId = await plant("2027-01-01T00-00-00.000Z-f0f0f0", { ...content, clinicId: "south" });
+  const refused = await runCli(dataDir, "restore", foreignId);
   assert.equal(refused.status, 1);
   assert.doesNotMatch(refused.stderr, /south|north|Before|After/, "refusal does not echo clinic or record values");
-  await writeFile(foreign, JSON.stringify({ ...content, patients: [null] }));
-  assert.equal((await runCli(dataDir, "restore", snapshotId)).status, 1, "invalid snapshots are rejected");
+  const invalidId = await plant("2027-01-01T00-00-00.001Z-0f0f0f", { ...content, patients: [null] });
+  assert.equal((await runCli(dataDir, "restore", invalidId)).status, 1, "invalid snapshots are rejected");
   assert.equal((await app.store.findPatient({ id: "p-0001" })).name, "Before", "refused restores change nothing");
 });

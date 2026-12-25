@@ -120,7 +120,7 @@ test("AC4: /livez never touches the database", async (t) => {
   const f = await fixture(t);
   let touched = 0;
   const broken = { ready: async () => { touched++; throw new Error("down"); }, read: async () => { touched++; throw new Error("down"); },
-    write: async () => { touched++; throw new Error("down"); }, probeWrite: async () => { touched++; throw new Error("down"); }, close: async () => {} };
+    write: async () => { touched++; throw new Error("down"); }, probeWrite: async () => { touched++; throw new Error("down"); }, acquireLock: async () => { touched++; throw new Error("down"); }, close: async () => {} };
   const store = createStore({ ...f.paths, authority: broken });
   const running = await serve(createApp({ dataStore: store, env: {}, databaseHealth: async () => { touched++; return { status: "unavailable", migrationVersion: null }; } }));
   t.after(() => running.close());
