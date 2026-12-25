@@ -20,6 +20,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import { createAudit } from "../../lib/audit.js";
 import { createStore } from "../../lib/store.js";
+import { configuredAuthority } from "../../lib/storage/select.js";
 import { commitIntake, parseUpload, planIntake, sanitizeFilename } from "../../lib/intake.js";
 import {
   findPatientForModel,
@@ -66,6 +67,7 @@ const actor = identity.clinicId
 const store = createStore({
   patientsPath: path.join(MEMORY_DIR, "patients.json"),
   visitsPath: path.join(MEMORY_DIR, "visits.json"),
+  authority: configuredAuthority(),
 });
 
 const server = new McpServer({ name: "vet-clinic-mcp", version: "1.0.0" });

@@ -23,6 +23,7 @@ import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
+import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
 import { assertPrescriberLinks, assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { createVeterinarianRoster } from "./lib/veterinarians.js";
 import { createClinicIdentity } from "./lib/clinicIdentity.js";
@@ -77,6 +78,9 @@ export function createApp({
   veterinarians = createVeterinarianRoster(),
   allowLoopbackOIDCForTests = false,
   workflow,
+  // #136: PostgreSQL readiness ({ status, migrationVersion }, or null for SQLite). Defaults to the configured
+  // process authority only for the process store; an injected store has no database of its own to report.
+  databaseHealth = dataStore === store ? () => databaseReadiness(configuredAuthority()) : async () => null,
 } = {}) {
   const trustProxy = resolveTrustProxy(env);
   const { activeDays } = catalogFlagsConfig(env);
@@ -296,7 +300,22 @@ export function createApp({
 
   // /health remains a readiness alias for existing deployment probes.
   // Readiness includes the durable audit authority: without it no protected read can succeed.
+  // #136: with PostgreSQL the database (connectivity and migration version) is checked first and reported.
+  let reportsDatabase = false;
+  const unavailableDatabase = () => (reportsDatabase ? { status: "unavailable", migrationVersion: null } : null);
   const checkStorage = async () => {
+    const database = await databaseHealth();
+    if (database) reportsDatabase = true;
+    if (database && database.status !== "ok") throw Object.assign(new Error("Database unavailable"), { database });
+    try {
+      await checkStoreAndAudit();
+    } catch (error) {
+      // The database itself answered; report its own state with the failure of the later checks.
+      throw Object.assign(new Error("Storage unavailable", { cause: error }), { database });
+    }
+    return database;
+  };
+  const checkStoreAndAudit = async () => {
     await ensureClinicBinding();
     await ensureCatalogFlags();
     if (dataStore.checkReady) await dataStore.checkReady();
@@ -310,17 +329,22 @@ export function createApp({
   let checkingStorage;
   app.get(["/health", "/readyz"], async (_req, res) => {
     res.set("Cache-Control", "no-store");
-    if (isDraining()) return res.status(503).json({ status: "unavailable", catalog: currentCatalog() });
+    // Only { status, migrationVersion } is ever added, and only for PostgreSQL; never details or error text.
+    const withDatabase = (body, database) => (database ? { ...body, database } : body);
+    if (isDraining()) return res.status(503).json(withDatabase({ status: "unavailable", catalog: currentCatalog() }, unavailableDatabase()));
     checkingStorage ??= Promise.resolve().then(checkStorage)
-      .then(() => true, () => false).finally(() => { checkingStorage = undefined; });
+      .then((database) => ({ ready: true, database }), (error) => ({ ready: false, database: error?.database ?? unavailableDatabase() }))
+      .finally(() => { checkingStorage = undefined; });
     let timer;
     try {
-      const ready = await Promise.race([
+      const { ready, database } = await Promise.race([
         checkingStorage,
-        new Promise((resolve) => { timer = setTimeout(() => resolve(false), 1000); }),
+        new Promise((resolve) => { timer = setTimeout(() => resolve({ ready: false, database: unavailableDatabase() }), 1000); }),
       ]);
-      if (!ready || isDraining()) return res.status(503).json({ status: "unavailable", catalog: currentCatalog() });
-      return res.json({ status: "ok", catalog: currentCatalog() });
+      if (!ready || isDraining()) {
+        return res.status(503).json(withDatabase({ status: "unavailable", catalog: currentCatalog() }, ready ? unavailableDatabase() : database));
+      }
+      return res.json(withDatabase({ status: "ok", catalog: currentCatalog() }, database));
     } finally {
       clearTimeout(timer);
     }
@@ -1059,9 +1083,17 @@ export function start({
   });
   installShutdown(server, {
     // Pending proposals are cancelled durably at once so in-flight agent turns can finish before close.
+    // #136: the store (and with PostgreSQL its pool) closes after in-flight requests and the final snapshot.
     snapshot: async () => {
-      await recovered;
-      return snapshot("shutdown");
+      try {
+        await recovered;
+        return await snapshot("shutdown");
+      } finally {
+        await store.close().catch((error) => {
+          logError(`shutdown: storage close failed (${reasonFor(error)})`);
+          throw error;
+        });
+      }
     },
     timeoutMs: shutdownTimeoutMs,
     onDrain: () => {

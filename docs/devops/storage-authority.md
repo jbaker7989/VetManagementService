@@ -93,6 +93,25 @@ database to "go back".
 without changing callers. It must provide the same single-transaction, serializable-write and append-only event
 guarantees.
 
+## PostgreSQL (DB-001, #136)
+
+`VET_STORAGE=postgres` selects the PostgreSQL adapter (`lib/storage/postgresAuthority.js`, #135) in place of the
+SQLite file. `lib/storage/config.js` validates the settings at startup (`DATABASE_URL`, `VET_PG_POOL_MAX`,
+`VET_PG_STATEMENT_TIMEOUT_MS`, `VET_PG_IDLE_TIMEOUT_MS`, `VET_PG_SSL`; see `.env.example`). An invalid value stops
+startup, and TLS (`require` or `verify-full`) is mandatory when `VET_CLINIC_ID` is set. `lib/storage/select.js`
+builds one pool per process and hands it to `createPostgresAuthority`. The web app and the MCP server use the same
+selection. Unset or `sqlite` leaves the SQLite authority exactly as described above.
+
+- **Migrations** never run inside the app. `npm run db:migrate` (`scripts/db-migrate.js`) applies them as the
+  schema owner, under an advisory lock, and is idempotent. In Compose it is the one-shot `migrate` service.
+  The app connects as `vetscribe_app` and refuses to serve (`STORAGE_UNAVAILABLE`, 503) until the recorded
+  migrations match its own.
+- **Readiness.** `/readyz` and `/health` add `database: { status, migrationVersion }`, from `postgresHealth`. They
+  return 503 when the database is unreachable or unmigrated, with no host, user or error text. `/livez` never touches
+  the database. SQLite responses are unchanged.
+- **Shutdown** closes the store after in-flight requests and the final snapshot, which drains the pool.
+- Backups, snapshots and the restore CLI still act on the SQLite-era files; PostgreSQL snapshots and cutover are #140 and #141.
+
 ## Known limits (cycle 1)
 
 - `node:sqlite` is synchronous. While another process holds the write lock, a writer waits up to the 5 s busy
