@@ -42,6 +42,7 @@ The MVP that de-risks the core technical bet, plus most of the original NOW hori
 | **FDA catalog refresh (feature #95)** | Catalog manifest and diff (#96); Green Book (#97); scheduled 1/1 and 7/1 workflow (#100); auto-merge gates and GitHub App (#101); staleness warning and block (#102) | Keeps recommendations on current FDA data; first automated run **1 July 2027** |
 | **Reliability** | Keep scheduled backups from being evicted (#80); per-user rate limits behind the proxy (#82); dependency security fixes (#67–#70) | Restores and limits must work in a real deployment |
 | **Staging** | Stand up a staging host (`DEPLOY_HOST`) or the runner-based staging option, and close #43 | Prove deploy, rollback and smoke tests end to end |
+| **PostgreSQL storage (feature #133, top priority from 2026-12-25)** | Async storage port (#134, done); PostgreSQL adapter (#135) and no JSON copies (#137) in round 7; then connection and deployment (#136), migration and cutover (#141), snapshots and archive state (#140), durable sessions (#139), roster and reference data (#138), retention (#142), the storage guard (#144) and operations (#145); performance (#143) last | Every piece of clinical and operational data in a database; restarts keep sign-ins and pending work; more than one web replica; the base for multi-location (MT-001) |
 
 ## NEXT (3–9 months) — *"Prove ROI and make it repeatable"*
 **Outcome:** 5–10 clinics live; measurable time-saved and charge-capture lift; a repeatable onboarding.
@@ -56,7 +57,7 @@ The MVP that de-risks the core technical bet, plus most of the original NOW hori
 | **Admin reporting** | Minutes-saved, charge-capture, record-completeness dashboards (the ROI proof) |
 | **Richer FDA data** | Product labels for every species (#98); CVM withdrawal and safety notices (#99); flag affected active prescriptions for the prescribing vet (#103) |
 | **Prescription compliance** | Controlled-substance records (#51); extra-label (AMDUCA) recording (#52); five-year retention (#53) |
-| **Performance & cleanup** | Incremental writes (#81); one shared tool definition for the web agent and MCP (#91) |
+| **Performance & cleanup** | One shared tool definition for the web agent and MCP (#91). Incremental writes (#81) moved to NOW under PostgreSQL storage (#143) |
 
 ## LATER (9–18 months) — *"Expand breadth toward system-of-record"*
 **Outcome:** VetScribe is the system clinics run the visit on, not just capture into.
@@ -87,6 +88,7 @@ gantt
   Ask Rx card + vet approval + eval gate      :n2, after n1, 45d
   Catalog refresh core (#96 #97 #100–#102)    :n3, 2027-01-05, 120d
   First automated refresh                     :crit, milestone, m1, 2027-07-01, 0d
+  PostgreSQL storage (#133, #135–#145)        :active, n4, 2026-12-25, 75d
   section NEXT
   Labels, notices, Rx flags (#98 #99 #103)    :x1, 2027-05-01, 90d
   Rx compliance (#51 #52 #53)                 :x2, 2027-06-01, 90d
@@ -96,7 +98,7 @@ gantt
 ## Now/Next/Later at a glance
 
 ```
-NOW     ██████  Safety gaps · Ask Rx card + vet approval · FDA catalog refresh · backups · staging
+NOW     ██████  PostgreSQL storage (top priority) · safety gaps · Ask Rx card + vet approval · FDA catalog refresh · backups · staging
 NEXT    ░░████  Follow-up/comms · billing export · migration · hosted API · scheduling · reporting · labels/notices · Rx compliance
 LATER   ░░░░██  Integrations · ambient/voice · multi-site · skill marketplace
 FUTURE  ░░░░░░  Full PIMS · predictive recall · new segments/geos
@@ -110,6 +112,7 @@ FUTURE  ░░░░░░  Full PIMS · predictive recall · new segments/geos
 4. **Billing export precedes billing integration** (walk before run).
 5. **No Rx at a clinic before #78, #48 and #49.** Every prescription must be approved by the prescribing vet, and the Rx eval gate must pass.
 6. **The catalog must stay current.** #96, #100, #101 and #102 must land before 1 July 2027 so the first refresh runs on schedule.
+7. **PostgreSQL storage (#133) goes first.** From round 8 on, each development round takes the next unblocked DB-001 stories before any other work. #135 gates #136 and all later DB stories.
 
 ## Open questions
 

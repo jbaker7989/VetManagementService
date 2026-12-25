@@ -43,6 +43,8 @@ Same as earlier rounds: Codex develops and Claude validates.
 7. **Replays:** if a recorded eval replay breaks because prompt text changed, ask before re-recording.
 8. **Storage callbacks:** they are **async** now (#134). Always `await` every `t.op()` inside `authority.read` and `authority.write`. Never nest `authority.write` calls.
 
+**Priority change (2026-12-25).** The product owner moved DB-001 (#133) to the top priority. This round continues as planned, with #135 and #137 already in it. From round 8, each round takes the next unblocked DB-001 stories first: #136, then #141, #140, #139, #138, #142, #144 and #145, with #143 last.
+
 ## Shared contracts
 
 ### K1: Weight confirmation (#76 owns)
