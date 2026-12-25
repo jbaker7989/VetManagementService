@@ -109,3 +109,22 @@ six leaking variants: a metadata amount, metadata text, a `costs` array, an amou
   1,040,000 ms, against about 55,000 ms for a whole awake run. Their few failures and cancellations are timeouts in
   long-running e2e and contract tests, none of them in the stale-proposal file. Those files rerun alone pass 45 of 45
   (2.4 s). The last clean full run before this follow-up is the one recorded above (1239 tests, 0 fail).
+
+## Follow-up: roster form reset recursion (UI bug found in Codex integration QA)
+
+**Defect:** in `public/roster.js` the form's `reset` listener scheduled `reset()`, and `reset()` called `form.reset()`
+again. So Clear, or the reset after a successful save, queued resets forever and erased whatever the admin typed next.
+
+**Fix:** the listener now only leaves edit mode (it clears the hidden id and revision fields and the title). The
+native reset empties the visible fields. After a save, `form.reset()` is called exactly once. Fields, labels,
+validation attributes and API payloads are unchanged.
+
+**Evidence:**
+
+- RED: `test/browser/roster.browser.test.js` against the pre-fix code fails 0/2 (`evidence/roster-reset-red.log`).
+  The name typed after Clear and after a save was `''` 500 ms later.
+- GREEN, `evidence/roster-reset-green.log`:
+  - The new file passes 2/2. It checks exactly one reset event, that Clear from edit mode clears the id, revision and
+    title, the POST payload, and that text typed afterwards is kept after 500 ms.
+  - `QA_CHROME=… npm run test:browser`: 41/41.
+  - `node --test test/roster-ui.test.js test/roster-catalog-e2e.test.js test/roster-domain-unit.test.js`: 11/11.

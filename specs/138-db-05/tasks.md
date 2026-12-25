@@ -59,6 +59,14 @@
 
 - [x] Focused suites, full `npm test` on SQLite and with `VET_PG_TEST_URL`, `git diff --check`; `converge.md`.
 
+## Follow-up: roster form reset recursion (Codex integration QA)
+
+- [x] T13 RED: `test/browser/roster.browser.test.js` (headless Chrome): Clear from edit mode and a successful save
+  each reset the form exactly once, leave edit mode, and text typed afterwards is still there after 500 ms
+  (`evidence/roster-reset-red.log`: 0/2, the typed name was erased).
+- [x] T14 GREEN: `public/roster.js` reset listener only leaves edit mode; it no longer calls `form.reset()` again
+  (`evidence/roster-reset-green.log`).
+
 ## Test map
 
 | Level | Test | Acceptance |
@@ -69,3 +77,4 @@
 | Contract | `test/storage-contract/authority.test.js` port inventory | AC1, AC5 |
 | End-to-end | `test/roster-catalog-e2e.test.js` | AC2, AC3, AC5, AC6, AC7, AC8 |
 | UI contract | `test/roster-ui.test.js` | AC2 |
+| Browser | `test/browser/roster.browser.test.js` (QA_CHROME) | AC2 |
