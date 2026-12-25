@@ -213,6 +213,19 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app node scripts/
 docker compose -f docker-compose.deploy.yml up -d --wait
 ```
 
+**Revert never orphans visits or silently drops prescriptions (#90).**
+- **Decision: no cascade.** Reverting a change that *created* a patient deletes that patient, so it is **always refused** while any visit references the patient, and `--force` does not override it. There is no `--cascade-visits`: there is no safe archive target for live visits. Revert or reassign those visits first (for example, revert each visit's creation), then revert the patient creation.
+- Reverting a change that *created* a visit deletes that visit. If the visit has any medication entries (saved prescription records or not), the revert is refused unless you pass `--remove-prescriptions` with a 10 to 500 character `--reason`. `--force` and `--force-prescription` do not cover this.
+
+```bash
+docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
+  node scripts/restore.js revert <change-id> --remove-prescriptions --reason "Visit opened on the wrong patient by mistake"
+```
+
+- The same recovery transaction records `visit.revert_prescription_removed` (the change ID, the visit ID and the entry count; never the reason) next to the `visit.revert` event.
+- The reason and every removed entry, exactly as saved, go into a protected revision (kind `visit_revert_prescription`) that the event references. Revision history is append-only.
+- Every refusal happens before the safety snapshot, so a refused revert changes nothing and takes no snapshot.
+
 Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
 ## DEA registrations and the controlled-substance log (MA-09, #51)
