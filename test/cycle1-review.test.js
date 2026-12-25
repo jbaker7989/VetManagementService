@@ -12,6 +12,7 @@ import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { createStore } from "../lib/store.js";
 import { startTestApp } from "./helpers/app.js";
+import { isPending, waitForLine } from "./helpers/child-signal.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CHILD = path.join(HERE, "helpers", "review-child.js");
@@ -243,18 +244,25 @@ test("review #16 e2e: a legacy ID the audit scope cannot name fails closed witho
 // REVIEW-8 (#15-C concurrent processes, finite busy timeout): switching a brand-new database to WAL
 // needs an exclusive lock and SQLite does not run the busy handler for it. A process that opens the
 // volume while another process is still creating the database must wait (bounded), not fail.
+// #36: deterministic. The child reports "held" once it has the lock and keeps it until this test sends
+// "release", so host load can slow either side without letting the open finish before the release.
 test("review #15 integration: opening while another process is creating the database waits instead of failing", async (t) => {
   const { root, dir } = await legacyDir({ patients });
-  const holder = spawn(process.execPath, [CHILD, dir, "hold-new", JSON.stringify({ ms: 600 })], { stdio: ["ignore", "pipe", "inherit"] });
+  const holder = spawn(process.execPath, [CHILD, dir, "hold-new", "{}"], { stdio: ["pipe", "pipe", "inherit"] });
   const exited = new Promise((resolve) => holder.on("close", resolve));
-  t.after(async () => { await exited; await rm(root, { recursive: true, force: true }); });
-  await new Promise((resolve) => holder.stdout.once("data", resolve));
-  const store = createStore({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json") });
-  t.after(() => store.close());
-  const started = Date.now();
-  const listed = await store.listPatients();
-  assert.ok(Date.now() - started >= 300, "the open waited for the other process's lock");
+  holder.stdin.on("error", () => {});
+  const release = () => { if (!holder.stdin.writableEnded) holder.stdin.end("release\n"); return exited; };
+  let store;
+  t.after(async () => { await release(); await store?.close(); await rm(root, { recursive: true, force: true }); });
+  await waitForLine(holder.stdout, "held");
+  store = createStore({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json") });
+  let released = false;
+  const listing = store.listPatients().then((listed) => ({ listed, releasedFirst: released }));
+  assert.equal(await isPending(listing, 200), true, "the open waits while the other process holds the lock");
+  released = true;
+  assert.equal(await release(), 0);
+  const { listed, releasedFirst } = await listing;
+  assert.equal(releasedFirst, true, "the open finished only after the other process released its lock");
   assert.deepEqual(listed.map(({ id }) => id), ["p-0001", "p-0002"]);
-  assert.equal(await exited, 0);
   assert.equal((await store.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length, 1);
 });
