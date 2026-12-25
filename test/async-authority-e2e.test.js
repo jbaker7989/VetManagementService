@@ -10,7 +10,7 @@ import { serve, call } from './helpers/audit-history.js';
 // Yield BEFORE every operation to model a network adapter rather than immediate SQLite completion.
 function delayedAuthority(authority) {
   const wrap = work => async tx => work(Object.fromEntries(Object.keys(tx).map(key => [key, async (...args) => { await tick(); return await tx[key](...args); }])));
-  return { ready: () => authority.ready(), close: () => authority.close(), probeWrite: () => authority.probeWrite(),
+  return { ready: () => authority.ready(), close: () => authority.close(), probeWrite: () => authority.probeWrite(), acquireLock: (...args) => authority.acquireLock(...args),
     read: work => authority.read(wrap(work)), write: (work, hooks) => authority.write(wrap(work), hooks) };
 }
 

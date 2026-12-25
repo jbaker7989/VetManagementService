@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createBackups } from "../lib/backups.js";
 import { createStore } from "../lib/store.js";
+import { configuredAuthority } from "../lib/storage/select.js";
 
 const USAGE = `Usage: npm run restore -- <command> [--data-dir <dir>]
   list-snapshots                list point-in-time snapshots
@@ -39,6 +40,7 @@ const dataDir = path.resolve(values["data-dir"]);
 const store = createStore({
   patientsPath: path.join(dataDir, "patients.json"),
   visitsPath: path.join(dataDir, "visits.json"),
+  authority: configuredAuthority(), // #140: VET_STORAGE selects SQLite (default) or PostgreSQL
 });
 const backups = createBackups({
   patientsPath: path.join(dataDir, "patients.json"),

@@ -1,0 +1,540 @@
+✔ PostgreSQL unit: bounded retry of 40001 (1.871458ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.102834ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.137292ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (0.419792ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (20.962167ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.232542ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (285.749209ms)
+✖ PostgreSQL contract: every transaction operation returns a promise (205.312ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (198.847041ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (153.404916ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (110.220292ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (149.971334ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (145.354417ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (143.571708ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (118.648459ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (89.213125ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (367.174667ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (127.488625ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (134.437541ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (133.776291ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (225.243042ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (184.381917ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (285.997417ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (119.26925ms)
+✖ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (91.478083ms)
+✖ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (77.460875ms)
+✖ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (70.850542ms)
+✖ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (77.4285ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (109.463459ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (128.07625ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (196.054458ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (116.499667ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (126.950084ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (677.54ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (301.856708ms)
+✖ #140 e2e (SQLite): restore CLI imports legacy snapshot files, lists them from the database and restores one (92.699625ms)
+✖ #140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL (409.8775ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/archive/authorityRetainedSource.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/snapshots-archive-db-integration.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/archive/authorityRetainedSource.js'
+}
+
+Node.js v24.20.0
+✖ test/snapshots-archive-db-integration.test.js (99.555292ms)
+✖ #140 unit: a snapshot is a gzip row with a SHA-256 in the snapshots table, and no snapshot file is written (18.384083ms)
+✖ #140 unit: a tampered body is quarantined: never listed, restored or pruned (7.296584ms)
+backup: 1 invalid snapshot file(s) quarantined in the index; remove them (see runbook)
+✖ #140 unit: legacy snapshot files are imported, verified, renamed .imported and never deleted; bad files stay (5.374584ms)
+✖ #140 unit: a crash between the import insert and the rename is finished by the next import (5.188209ms)
+✖ #140 unit: the SQLite lock is a fenced lease, taken over only after it expires (1.418083ms)
+✖ #140 unit: the database checkpoint keeps state, pending body and lock without files (1.392625ms)
+✖ #140 unit: alerts go to the outbox; the optional webhook delivers pending alerts and records attempts (2.192792ms)
+✔ SQLite contract: meta clinic_id is write-once (17.513834ms)
+✖ SQLite contract: every transaction operation returns a promise (7.741458ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (4.692583ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (5.4065ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (7.400417ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (5.724791ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (4.41575ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (9.13775ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (6.178959ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (9.13ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (4.513792ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (6.516041ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (5.325083ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (2.755208ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (6.843833ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (6.770875ms)
+✔ SQLite contract: rolled-back writes leave committed log sequences contiguous (7.443625ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (5.401917ms)
+✖ SQLite contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (5.081541ms)
+✖ SQLite contract: archive checkpoints keep state and the pending body per scope and clinic (3.42075ms)
+✖ SQLite contract: the alerts outbox appends in order and tracks delivery state (4.16125ms)
+✖ SQLite contract: acquireLock is exclusive until release and validates its arguments (4.662167ms)
+ℹ tests 67
+ℹ suites 0
+ℹ pass 47
+ℹ fail 20
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5304.761208
+
+✖ failing tests:
+
+test at test/storage-contract/authority.test.js:21:37
+✖ PostgreSQL contract: every transaction operation returns a promise (205.312ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+      'deleteRecord',
+  -   'deleteSnapshot',
+      'eventStats',
+      'findEventByRequest',
+      'findRevision',
+  -   'getArchiveCheckpoint',
+      'getEvent',
+      'getImportRow',
+      'getLease',
+      'getMeta',
+      'getRecord',
+      'getRequest',
+  -   'getSnapshot',
+      'hasCatalogFlagAck',
+      'importRowCount',
+      'insertAgentMessage',
+  -   'insertAlert',
+      'insertCatalogFlag',
+      'insertCatalogFlagAck',
+      'insertControlledSubstance',
+      'insertEvent',
+      'insertRevision',
+  -   'insertSnapshot',
+      'lastAgentMessageHash',
+      'lastControlledSubstanceHash',
+      'listAgentConversations',
+      'listAgentMessages',
+  -   'listAlerts',
+      'listCatalogFlags',
+      'listControlledSubstances',
+      'listEvents',
+      'listFilteredAgentMessages',
+      'listLeases',
+      'listRecords',
+      'listRevisions',
+  -   'listSnapshots',
+      'maxRevisionSeq',
+  -   'putArchiveCheckpoint',
+  -   'putArchivePendingBody',
+      'putImportRow',
+      'putLease',
+      'putRecord',
+      'putRequest',
+  -   'quarantineSnapshot',
+      'quickCheck',
+      'replaceCollection',
+      'setMeta',
+  -   'updateAlertDelivery',
+      'upsertAgentConversation'
+    ]
+  
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:55:14
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:352:60 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext', 'agentConversationsNeedRebuild',
+      'deleteRecord',             'eventStats',
+      'findEventByRequest',       'findRevision',
+      'getEvent',                 'getImportRow',
+      'getLease',                 'getMeta',
+      'getRecord',                'getRequest',
+      'hasCatalogFlagAck',        'importRowCount',
+      'insertAgentMessage',       'insertCatalogFlag',
+      'insertCatalogFlagAck',     'insertControlledSubstance',
+      'insertEvent',              'insertRevision',
+      'lastAgentMessageHash',     'lastControlledSubstanceHash',
+      'listAgentConversations',   'listAgentMessages',
+      'listCatalogFlags',         'listControlledSubstances',
+      'listEvents',               'listFilteredAgentMessages',
+      'listLeases',               'listRecords',
+      'listRevisions',            'maxRevisionSeq',
+      'putImportRow',             'putLease',
+      'putRecord',                'putRequest',
+      'quickCheck',               'replaceCollection',
+      'setMeta',                  'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext',    'agentConversationsNeedRebuild',
+      'deleteRecord',                'deleteSnapshot',
+      'eventStats',                  'findEventByRequest',
+      'findRevision',                'getArchiveCheckpoint',
+      'getEvent',                    'getImportRow',
+      'getLease',                    'getMeta',
+      'getRecord',                   'getRequest',
+      'getSnapshot',                 'hasCatalogFlagAck',
+      'importRowCount',              'insertAgentMessage',
+      'insertAlert',                 'insertCatalogFlag',
+      'insertCatalogFlagAck',        'insertControlledSubstance',
+      'insertEvent',                 'insertRevision',
+      'insertSnapshot',              'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',
+      'listAgentMessages',           'listAlerts',
+      'listCatalogFlags',            'listControlledSubstances',
+      'listEvents',                  'listFilteredAgentMessages',
+      'listLeases',                  'listRecords',
+      'listRevisions',               'listSnapshots',
+      'maxRevisionSeq',              'putArchiveCheckpoint',
+      'putArchivePendingBody',       'putImportRow',
+      'putLease',                    'putRecord',
+      'putRequest',                  'quarantineSnapshot',
+      'quickCheck',                  'replaceCollection',
+      'setMeta',                     'updateAlertDelivery',
+      'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:21:37
+✖ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (91.478083ms)
+  TypeError: tx.insertSnapshot is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:310:16
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:352:60
+
+test at test/storage-contract/authority.test.js:21:37
+✖ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (77.460875ms)
+  TypeError: tx.getArchiveCheckpoint is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:337:29
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:352:60
+
+test at test/storage-contract/authority.test.js:21:37
+✖ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (70.850542ms)
+  TypeError: tx.insertAlert is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:360:62
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:405:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:352:60
+
+test at test/storage-contract/authority.test.js:21:37
+✖ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (77.4285ms)
+  TypeError: authority.acquireLock is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:375:35
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:21:102)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/snapshots-archive-db-e2e.test.js:31:1
+✖ #140 e2e (SQLite): restore CLI imports legacy snapshot files, lists them from the database and restores one (92.699625ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok((await readdir(path.join(dataDir, "backups"))).includes(`snapshot-${id}.json.imported`))
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/snapshots-archive-db-e2e.test.js:44:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/snapshots-archive-db-e2e.test.js:57:1
+✖ #140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL (409.8775ms)
+  Error: No patient with id p1
+      at Object.applyPatient [as patient] (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:88:26)
+      at commitChangeIn (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:509:73)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:492:14
+      at async attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:405:22)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:426:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/postgresAuthority.js:352:60
+
+test at test/snapshots-archive-db-integration.test.js:1:1
+✖ test/snapshots-archive-db-integration.test.js (99.555292ms)
+  'test failed'
+
+test at test/snapshots-archive-db-unit.test.js:28:1
+✖ #140 unit: a snapshot is a gzip row with a SHA-256 in the snapshots table, and no snapshot file is written (18.384083ms)
+  Error: No patient with id p1
+      at Object.applyPatient [as patient] (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:88:26)
+      at commitChangeIn (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:509:73)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:492:14
+      at async runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:404:18)
+      at async runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:412:22)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:369:22
+
+test at test/snapshots-archive-db-unit.test.js:45:1
+✖ #140 unit: a tampered body is quarantined: never listed, restored or pruned (7.296584ms)
+  Error: No patient with id p1
+      at Object.applyPatient [as patient] (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:88:26)
+      at commitChangeIn (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:509:73)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/store.js:492:14
+      at async runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:404:18)
+      at async runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:412:22)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:369:22
+
+test at test/snapshots-archive-db-unit.test.js:66:1
+✖ #140 unit: legacy snapshot files are imported, verified, renamed .imported and never deleted; bad files stay (5.374584ms)
+  AssertionError [ERR_ASSERTION]: imported file renamed, not deleted
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/snapshots-archive-db-unit.test.js:80:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/snapshots-archive-db-unit.test.js:90:1
+✖ #140 unit: a crash between the import insert and the rename is finished by the next import (5.188209ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok((await readdir(dir)).includes(`snapshot-${id}.json.imported`))
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/snapshots-archive-db-unit.test.js:105:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/snapshots-archive-db-unit.test.js:109:1
+✖ #140 unit: the SQLite lock is a fenced lease, taken over only after it expires (1.418083ms)
+  TypeError: Cannot read properties of undefined (reading 'acquireLock')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/snapshots-archive-db-unit.test.js:111:33)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/snapshots-archive-db-unit.test.js:131:1
+✖ #140 unit: the database checkpoint keeps state, pending body and lock without files (1.392625ms)
+  TypeError: checkpointModule.databaseCheckpoints is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/snapshots-archive-db-unit.test.js:133:37)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/snapshots-archive-db-unit.test.js:160:1
+✖ #140 unit: alerts go to the outbox; the optional webhook delivers pending alerts and records attempts (2.192792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + {}
+  - {
+  -   outbox: 'recorded'
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/snapshots-archive-db-unit.test.js:164:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {},
+    expected: { outbox: 'recorded' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:21:37
+✖ SQLite contract: every transaction operation returns a promise (7.741458ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+      'deleteRecord',
+  -   'deleteSnapshot',
+      'eventStats',
+      'findEventByRequest',
+      'findRevision',
+  -   'getArchiveCheckpoint',
+      'getEvent',
+      'getImportRow',
+      'getLease',
+      'getMeta',
+      'getRecord',
+      'getRequest',
+  -   'getSnapshot',
+      'hasCatalogFlagAck',
+      'importRowCount',
+      'insertAgentMessage',
+  -   'insertAlert',
+      'insertCatalogFlag',
+      'insertCatalogFlagAck',
+      'insertControlledSubstance',
+      'insertEvent',
+      'insertRevision',
+  -   'insertSnapshot',
+      'lastAgentMessageHash',
+      'lastControlledSubstanceHash',
+      'listAgentConversations',
+      'listAgentMessages',
+  -   'listAlerts',
+      'listCatalogFlags',
+      'listControlledSubstances',
+      'listEvents',
+      'listFilteredAgentMessages',
+      'listLeases',
+      'listRecords',
+      'listRevisions',
+  -   'listSnapshots',
+      'maxRevisionSeq',
+  -   'putArchiveCheckpoint',
+  -   'putArchivePendingBody',
+      'putImportRow',
+      'putLease',
+      'putRecord',
+      'putRequest',
+  -   'quarantineSnapshot',
+      'quickCheck',
+      'replaceCollection',
+      'setMeta',
+  -   'updateAlertDelivery',
+      'upsertAgentConversation'
+    ]
+  
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:55:14
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:368:22) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext', 'agentConversationsNeedRebuild',
+      'deleteRecord',             'eventStats',
+      'findEventByRequest',       'findRevision',
+      'getEvent',                 'getImportRow',
+      'getLease',                 'getMeta',
+      'getRecord',                'getRequest',
+      'hasCatalogFlagAck',        'importRowCount',
+      'insertAgentMessage',       'insertCatalogFlag',
+      'insertCatalogFlagAck',     'insertControlledSubstance',
+      'insertEvent',              'insertRevision',
+      'lastAgentMessageHash',     'lastControlledSubstanceHash',
+      'listAgentConversations',   'listAgentMessages',
+      'listCatalogFlags',         'listControlledSubstances',
+      'listEvents',               'listFilteredAgentMessages',
+      'listLeases',               'listRecords',
+      'listRevisions',            'maxRevisionSeq',
+      'putImportRow',             'putLease',
+      'putRecord',                'putRequest',
+      'quickCheck',               'replaceCollection',
+      'setMeta',                  'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext',    'agentConversationsNeedRebuild',
+      'deleteRecord',                'deleteSnapshot',
+      'eventStats',                  'findEventByRequest',
+      'findRevision',                'getArchiveCheckpoint',
+      'getEvent',                    'getImportRow',
+      'getLease',                    'getMeta',
+      'getRecord',                   'getRequest',
+      'getSnapshot',                 'hasCatalogFlagAck',
+      'importRowCount',              'insertAgentMessage',
+      'insertAlert',                 'insertCatalogFlag',
+      'insertCatalogFlagAck',        'insertControlledSubstance',
+      'insertEvent',                 'insertRevision',
+      'insertSnapshot',              'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',
+      'listAgentMessages',           'listAlerts',
+      'listCatalogFlags',            'listControlledSubstances',
+      'listEvents',                  'listFilteredAgentMessages',
+      'listLeases',                  'listRecords',
+      'listRevisions',               'listSnapshots',
+      'maxRevisionSeq',              'putArchiveCheckpoint',
+      'putArchivePendingBody',       'putImportRow',
+      'putLease',                    'putRecord',
+      'putRequest',                  'quarantineSnapshot',
+      'quickCheck',                  'replaceCollection',
+      'setMeta',                     'updateAlertDelivery',
+      'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:21:37
+✖ SQLite contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (5.081541ms)
+  TypeError: tx.insertSnapshot is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:310:16
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:368:22)
+
+test at test/storage-contract/authority.test.js:21:37
+✖ SQLite contract: archive checkpoints keep state and the pending body per scope and clinic (3.42075ms)
+  TypeError: tx.getArchiveCheckpoint is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:337:29
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:368:22)
+
+test at test/storage-contract/authority.test.js:21:37
+✖ SQLite contract: the alerts outbox appends in order and tracks delivery state (4.16125ms)
+  TypeError: tx.insertAlert is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:360:62
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:404:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:412:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:498:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:369:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/lib/storage/sqliteAuthority.js:368:22)
+
+test at test/storage-contract/authority.test.js:21:37
+✖ SQLite contract: acquireLock is exclusive until release and validates its arguments (4.662167ms)
+  TypeError: authority.acquireLock is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:375:35
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-140/test/storage-contract/authority.test.js:21:102)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

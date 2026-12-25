@@ -159,7 +159,7 @@ If the image was pruned, log in with `docker login ghcr.io` (a PAT with `read:pa
 
 Clinic data lives in the named volume `vet-agent_vet-memory`. The authority is the transactional datastore `vetscribe.sqlite` (plus `-wal`/`-shm`), which holds records, protected revisions and durable audit events. `patients.json`/`visits.json` are legacy inputs; current copies require `npm run export -- --format json --out <dir>` (audited as `data.exported` with counts), and `backups/` holds snapshots. See [storage-authority.md](storage-authority.md) for migration, crash consistency, audit export and rollback. Backups contain patient data: store and transfer them accordingly.
 
-The app snapshots the data hourly if anything changed (`BACKUP_INTERVAL_MS`), before every restore or revert, and on shutdown. Those snapshots are inside the same volume, so they do **not** protect against losing the volume. Take volume-level copies too.
+The app snapshots the data hourly if anything changed (`BACKUP_INTERVAL_MS`), before every restore or revert, and on shutdown. Those snapshots are in the same database (#140), so they do **not** protect against losing it. Take volume-level or database backups too.
 
 **Snapshot retention (#80).** Retention is by trigger and age, so a busy day of edits can never push out the hourly snapshots:
 
@@ -167,15 +167,17 @@ The app snapshots the data hourly if anything changed (`BACKUP_INTERVAL_MS`), be
 |---|---|---|
 | `scheduled` (hourly) | every snapshot younger than the retention period | `BACKUP_RETENTION_DAYS`, default 30 |
 | `before-restore`, `before-revert`, `shutdown` (safety) | the newest N | `BACKUP_MAX_SAFETY_SNAPSHOTS`, default 20 |
-| all snapshot files | hard cap; prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period | `BACKUP_MAX_SNAPSHOTS`, default 1000 |
+| all snapshots | hard cap; prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period | `BACKUP_MAX_SNAPSHOTS`, default 1000 |
 
 - **Decision: no pre-change snapshots.** Edits no longer write a `before-change` snapshot. Every change already commits a protected before/after revision in `vetscribe.sqlite`, and `npm run restore -- revert <change-id>` uses those. To undo one bad edit, revert it; to go back to a point in time, restore a scheduled snapshot.
 - **Changed meaning of `BACKUP_MAX_SNAPSHOTS`.** It was "all snapshots, default 100" and is now an overall hard cap, default 1000. If you set it to 100 before, scheduled snapshots inside the retention period are still kept, so the directory can hold more than 100 files. Raise or remove the setting.
 - **Old `before-change` snapshots** left from earlier versions count as safety snapshots and are trimmed to the newest `BACKUP_MAX_SAFETY_SNAPSHOTS` on the next snapshot.
 - **Invalid values stop startup.** Each of the three settings must be a positive integer. An empty value means the default.
-- **Index.** `backups/index.json` holds the id, time, trigger and record counts of every snapshot, so `npm run restore -- list-snapshots` does not open snapshot files. It is written atomically on every snapshot and prune, and rebuilt from the snapshot files if it is missing, corrupt (any entry with a bad id, timestamp, trigger or count) or does not match the files on disk. Deleting it is safe. Only regular files with names the app generated count as snapshots. Other names (for example `snapshot-manual-copy.json`), directories and symlinks are ignored: never listed, followed, restored, indexed or deleted. A generated-name file whose content is definitely bad (not valid JSON, or not a snapshot object with patient and visit lists) is **quarantined**: the log says `backup: N invalid snapshot file(s) quarantined in the index`, and `index.json` holds it with trigger `quarantined`. It is never listed or pruned, and restoring it fails because its content is invalid. Inspect it and delete it by hand. If you repair it instead, it is checked again on the next listing, because its size or modification time changed. A file that cannot be read for now (permissions, too many open files, an I/O error) is never quarantined. The log says `backup: N snapshot file(s) could not be read now`, the file is left out of the listing, and it is checked again on every listing until it can be read. Fix the file's permissions or the underlying storage problem. If deleting an old snapshot fails, the snapshot that was just taken still counts, the failure is logged as `backup: snapshot prune deferred`, and the delete is retried on the next snapshot. A snapshot is reported as taken only once its file and the index update have both succeeded; after a failed index write the next snapshot retries.
-- **One process per data directory.** Snapshot writes, index updates and pruning are serialised within one process. Running two processes against one data directory is not supported: run one server per volume, and stop the server before `npm run restore -- restore` or `revert`.
-- **Disk use.** Each snapshot is a full copy of patients and visits. With the defaults, expect up to 30 × 24 = 720 scheduled snapshots plus 20 safety snapshots. Lower `BACKUP_RETENTION_DAYS` if the volume is small.
+- **Where snapshots live (#140).** Snapshots are rows in the clinic database's `snapshots` table: on SQLite inside `vetscribe.sqlite`, on PostgreSQL in the `vetscribe` schema. Each row holds the gzip-compressed JSON body, its SHA-256, the trigger, the creation time, the clinic id and the patient and visit counts. `npm run restore -- list-snapshots` reads only those columns. The snapshot id, the insert and pruning happen in one write transaction, so two processes cannot interleave them.
+- **Old snapshot files are imported once.** On the first listing or snapshot after an upgrade, every `backups/snapshot-<generated id>.json` file is inserted into the table, read back and verified (body hash, and the same patients and visits as the file), then renamed `<name>.imported`. The old `backups/index.json` becomes `index.json.imported`. Nothing is deleted, so after checking the listing you can archive or remove the `.imported` files yourself. The log gives counts only: `backup: N snapshot file(s) imported into the database`. A file with bad content (not JSON, or not a snapshot object) is left in place (`backup: N invalid snapshot file(s) not imported`). A file whose id already exists in the table with different content is also left in place (`... differ from the database row with the same id`). Other names, directories and symlinks are ignored, as before.
+- **Quarantine.** A row whose body fails its hash, gunzip or shape check is marked `quarantined` when it is read. The log says `backup: 1 invalid snapshot quarantined in the database`. A quarantined row is never listed, restored or pruned. Delete it with SQL after inspecting it (`DELETE FROM snapshots WHERE id = '<id>' AND quarantined`). Before that, take a volume or database backup.
+- **A snapshot counts only once it is committed.** If the write fails, nothing is recorded, and the next snapshot retries.
+- **Disk use.** Each snapshot is a compressed full copy of patients and visits, stored in the database (so database backups include them). With the defaults, expect up to 30 × 24 = 720 scheduled snapshots plus 20 safety snapshots. Lower `BACKUP_RETENTION_DAYS` if the volume is small.
 
 **Volume backup** (safe while running; for a guaranteed-consistent copy stop the app first):
 
@@ -197,7 +199,7 @@ docker compose -f docker-compose.deploy.yml up -d --wait
 
 (1000 is the image's `node` user.)
 
-**Built-in point-in-time recovery** (`scripts/restore.js`, the same as `npm run restore`; admin-only, not exposed over HTTP). Listing is read-only and safe while running:
+**Built-in point-in-time recovery** (`scripts/restore.js`, the same as `npm run restore`; admin-only, not exposed over HTTP). It uses the same storage settings as the app (`VET_STORAGE`, `DATABASE_URL`, ...), so on PostgreSQL it lists and restores the snapshots in the database. Listing is safe while running:
 
 ```bash
 docker compose -f docker-compose.deploy.yml exec app node scripts/restore.js list-snapshots
@@ -317,7 +319,15 @@ npm run archive -- verify --config archive.config.json         # signatures, has
 npm run archive -- reconcile --config archive.config.json      # operator identity; also rebuilds a lost retained checkpoint
 ```
 
-- **Read-only source.** Retained tables are read through a read-only connection to the authority file. Each class has its own checkpoint under `<checkpointDir>/retained/<class>/`, and its sequence is the table's `seq`.
+- **Read-only source.** On SQLite, retained tables are read through a read-only connection to the authority file. On PostgreSQL they are read in read-only transactions through the app's connection. Each class has its own checkpoint (scope `retained/<class>` in `archive_checkpoints`), and its sequence is the table's `seq`.
+- **Archive state in the database (#140).** `npm run archive` uses the app's storage settings. It keeps the archiver's state in the clinic database instead of files: the checkpoint and the exact bytes of a pending batch in `archive_checkpoints` (one row per lane), and the lock as `authority.acquireLock`.
+  - **The lock.** On SQLite it is a fenced lease row in `leases` (kind `exclusive-lock`), renewed every 20 s and taken over only after 60 s without renewal. On PostgreSQL it is a session advisory lock, which drops when the archiver exits.
+  - **A second archiver** exits 4 with `ARCHIVE_LOCKED`. No stale lock file needs removing.
+  - **`checkpointDir`.** It is ignored and may be removed from `archive.config.json`. Existing checkpoint files are **not** imported. On the first run, the archiver halts in `reconcile_required` at the first existing key, and `npm run archive -- reconcile` rebuilds the checkpoint from the verified archive, as for a lost checkpoint.
+  - **"Lost checkpoint" now means** a deleted `archive_checkpoints` row.
+- **Alerts outbox (#140).** Every archive alert is a row in the database `alerts` table: code, severity, clinic, time and value-free details. Monitoring can read the rows that need attention, for example `SELECT * FROM alerts WHERE severity = 'critical' ORDER BY seq DESC`.
+  - **Webhook.** It stays optional (`alerts.webhookUrl`). With it, each new alert first retries up to 20 earlier `pending` alerts in order. An alert is marked `delivered`, or `failed` after 10 attempts. Without a webhook, alerts are recorded with delivery `none`.
+  - **The file sink.** `alerts.file` (JSONL) still works as an extra copy.
 - **Verify.** `verify` reports `retained.<class>.rowCount`, the first and last sequence, and any gaps. It also re-checks each archived row's `prev_hash` → `hash` link, and for agent messages the message hash itself. Any problem means `ok: false` and exit 3.
 
 **Answering a records request.**
