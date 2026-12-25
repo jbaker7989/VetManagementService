@@ -33,7 +33,7 @@ export function medicationPayload(values) {
   return { kind: 'medication', medication: Object.fromEntries(fields.map((key) => [key, String(values[key]).trim()])) };
 }
 
-const contextKeys = ['species', 'breed', 'weightKg', 'currentMedications', 'supplements', 'pregnancyLactation', 'environment'];
+const contextKeys = ['species', 'breed', 'weightKg', 'allergies', 'currentMedications', 'supplements', 'pregnancyLactation', 'environment'];
 export function contextCorrections(original, edited) {
   const fields = {};
   for (const key of contextKeys) {
@@ -159,6 +159,7 @@ async function openConsultation({ visit, getSession, onProposed }) {
     }
     form.append(element('p', 'A date correction is proposed as a clinical note. The original server timestamp remains the basis for dose calculation; verify an incorrect or stale weight manually.', 'rx-help'));
     if (context.weightDateCorrection) form.append(element('p', `Recorded date correction: ${context.weightDateCorrection}`, 'rx-help'));
+    field(form, 'allergies', 'Allergies (or "none known")', context.allergies, { maxLength: 1000 });
     field(form, 'currentMedications', 'Current medications', context.currentMedications, { multiline: true });
     field(form, 'supplements', 'Supplements', context.supplements, { multiline: true });
     field(form, 'pregnancyLactation', 'Pregnancy / lactation', context.pregnancyLactation, { maxLength: 500 });
@@ -235,6 +236,11 @@ export function renderRecommendation(recommendation, onPrescribe, catalog) {
         item.append(element('p', tabletSuggestionText(tablet)));
       });
     } else item.append(element('p', `Calculate manually: ${option.dose?.reason ?? 'Dose could not be calculated'}`, 'rx-dose'));
+    for (const alert of option.safetyAlerts ?? []) {
+      const line = element('p', undefined, 'rx-safety-alert');
+      line.append(element('strong', 'Safety alert'), document.createTextNode(`: ${alert.text}`));
+      item.append(line);
+    }
     for (const caution of option.cautions ?? []) {
       const line = element('p', undefined, 'rx-caution');
       line.append(element('strong', caution.source === 'label' ? 'label' : 'clinical knowledge — verify'), document.createTextNode(`: ${caution.text}`));

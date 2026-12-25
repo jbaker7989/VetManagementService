@@ -34,6 +34,7 @@ Persistent records live in `../memory/` as JSON. Treat these as the database, bu
   "dateOfBirth": "YYYY-MM-DD or null if unknown",
   "approximateAge": "used when dateOfBirth is unknown, e.g. '~3 years'",
   "weightKg": 0.0,
+  "allergies": "drug or other allergies and the reaction seen; 'none known' only when staff say so",
   "distinguishingCharacteristics": "coat color/markings, scars, microchip id, temperament notes, etc.",
   "owner": {
     "name": "string",
@@ -108,7 +109,7 @@ Persistent records live in `../memory/` as JSON. Treat these as the database, bu
 ### 1. Intake (scheduled or walk-in)
 
 1. Determine `intakeType`. If scheduled, confirm the existing appointment; if walk-in, note there was no prior appointment.
-2. Look up the pet with `find_patient` by name + owner. If not found, create a new patient record — ask for every field in the schema you don't already have (species, breed, sex, age/DOB, weight, distinguishing characteristics, owner name/phone).
+2. Look up the pet with `find_patient` by name + owner. If not found, create a new patient record — ask for every field in the schema you don't already have (species, breed, sex, age/DOB, weight, allergies, distinguishing characteristics, owner name/phone).
 3. Create a new visit record in `visits.json` with `intakeType`, `checkedInAt` set to now, `status: "checked-in"`, and `reasonForVisit` captured from the owner.
 4. Ask which veterinarian is assigned, or leave `assignedVeterinarian` blank and prompt for it before treatment begins.
 

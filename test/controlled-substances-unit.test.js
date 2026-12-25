@@ -62,10 +62,10 @@ test('unit AC5: manual buprenorphine with no fdaReference needs prescriber sign-
   const scheduleOf = (entry) => scheduleForEntry(entry, { catalog });
   assert.equal(needsPrescriberSignOff({ name: 'Buprenorphine' }, { scheduleOf }), true);
   assert.equal(needsPrescriberSignOff({ name: 'Carprofen', fdaReference: '21 CFR 520.304' }, { scheduleOf }), true);
-  assert.equal(needsPrescriberSignOff({ name: 'Ear cleaner' }, { scheduleOf }), false);
+  assert.equal(needsPrescriberSignOff({ name: 'Ear cleaner' }, { scheduleOf }), true, 'MA-23: every medication entry');
   const requirement = prescriberRequirement({ medications: [{ name: 'Buprenorphine' }], assignedVeterinarian: vet.name }, { roster: [vet], scheduleOf });
   assert.deepEqual(requirement, { required: true, prescribedBy: vet.name, staffId: 'vet', reason: null });
-  assert.equal(prescriberRequirement({ medications: [{ name: 'Ear cleaner' }] }, { roster: [vet], scheduleOf }).required, false);
+  assert.equal(prescriberRequirement({ medications: [{ name: 'Ear cleaner' }] }, { roster: [vet], scheduleOf }).required, true);
 });
 
 test('unit AC2: DEA fields are server-set and quantity fields are in the shared schema', () => {

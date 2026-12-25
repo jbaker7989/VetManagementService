@@ -265,7 +265,7 @@ test("the Rx agent gets read-only tools only: no write tool and no way to call b
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [...TOOL_NAMES.rx].sort());
 });
 
-test("a consultation logs the request before the Rx agent sees it and the answer before the clinic agent does", async (t) => {
+test("a consultation logs the request before the Rx agent sees it and the answer before Ask Rx does", async (t) => {
   const temp = await rxStore(t);
   let loggedBeforePrompt;
   const fake = fakeSessionFactory({ onPrompt: async () => { loggedBeforePrompt = await temp.store.listAgentMessages(); } });
@@ -280,7 +280,7 @@ test("a consultation logs the request before the Rx agent sees it and the answer
   assert.equal(fake.calls[0].disposed, true, "each consultation's session is disposed");
 
   const log = await temp.store.listAgentMessages({ conversationId: outcome.conversationId });
-  assert.deepEqual(log.map((m) => [m.fromAgent, m.toAgent, m.kind]), [["clinic", "rx-recommendation", "request"], ["rx-recommendation", "clinic", "response"], ["rx-recommendation", "clinic", "validation"]]);
+  assert.deepEqual(log.map((m) => [m.fromAgent, m.toAgent, m.kind]), [["ask-rx", "rx-recommendation", "request"], ["rx-recommendation", "ask-rx", "response"], ["rx-recommendation", "ask-rx", "validation"]]);
   assert.deepEqual(JSON.parse(log[1].content), recommendation());
   assert.deepEqual(JSON.parse(log[2].content).recommendation, outcome.recommendation);
   assert.equal(JSON.parse(log[2].content).catalogVersion, "2026-12");

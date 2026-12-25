@@ -15,6 +15,9 @@ import { assignVeterinarian } from "./lib/assignment.js";
 import { findInstructionLike } from "./lib/injectionDetector.js";
 import { buildTextIntakePrompt, commitIntake, MAX_UPLOAD_BYTES, parseUpload, planIntake, previewIntake, sanitizeFilename } from "./lib/intake.js";
 import { summarizePatient } from "./lib/modelViews.js";
+import { agentRegistry } from "./lib/agents/registry.js";
+import { BudgetExceeded, createBudgetMeter } from "./lib/agents/budget.js";
+import { createTurnLocks } from "./lib/turnLocks.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
 import { createDurableState, createMemoryState } from "./lib/durableState.js";
@@ -273,14 +276,27 @@ export function createApp({
     }
   }
 
+  // MA-28: provider and runtime errors can carry URLs and internals; staff see fixed text, operators see the log.
+  const turnErrorMessage = (err) => {
+    if (err.expose) return err.message;
+    logError(`agent turn failed: ${err.message}`);
+    return "The assistant could not finish this request. Try again.";
+  };
+  const turnLocks = createTurnLocks();
+  const busy = (res) => rejectRequest(res, 409, { code: "SESSION_BUSY", error: "The assistant is still answering your previous message. Wait for it to finish." }, "conflict");
+
   // Streams one agent turn: scrubs text, audits tool calls, and aborts the
   // turn once it uses more tools than allowed.
   async function streamTurn(session, prompt, send, audited, stats = {}) {
     const scrubber = createStreamScrubber();
     const sendText = (delta) => delta && send({ type: "text", delta });
     let toolCalls = 0;
+    let lastStop; // the final assistant message decides: the runtime may recover from an earlier provider error
+    const meter = createBudgetMeter(agentRegistry.get("clinic").budget);
 
     const unsubscribe = session.subscribe((event) => {
+      if (!meter.exceeded && meter.observe(event)) session.abort();
+      if (event.type === "message_end" && event.message?.role === "assistant") lastStop = event.message.stopReason;
       if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
         sendText(scrubber.push(event.assistantMessageEvent.delta));
       } else if (event.type === "tool_execution_start") {
@@ -297,14 +313,17 @@ export function createApp({
     try {
       await session.prompt(prompt);
     } catch (err) {
-      if (!tooManyToolCalls()) throw err;
+      if (!tooManyToolCalls() && !meter.exceeded) throw err;
     } finally {
       unsubscribe();
     }
     sendText(scrubber.flush());
     if (tooManyToolCalls()) {
-      throw Object.assign(new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`), { code: "TOOL_LIMIT" });
+      throw Object.assign(new Error(`Stopped: the agent tried to use more than ${limits.maxToolCallsPerTurn} tools in one turn`), { code: "TOOL_LIMIT", expose: true });
     }
+    if (meter.exceeded) throw Object.assign(new BudgetExceeded(meter.exceeded), { message: "Stopped: the agent reached its budget for one turn", expose: true });
+    // MA-28: the runtime resolves normally when the provider fails, so the stop reason is the only signal.
+    if (lastStop === "error") throw Object.assign(new Error("The assistant's model request failed. Nothing more was done; try again."), { code: "MODEL_FAILED", expose: true });
   }
 
   app.use((_req, res, next) => { res.locals.requestId = randomUUID(); next(); });
@@ -760,6 +779,9 @@ export function createApp({
       return rejectRequest(res, 413, { error: `message is too long (limit ${limits.maxMessageChars} characters)` }, "invalid_request");
     }
 
+    const release = turnLocks.acquire("chat", sessionId);
+    if (!release) return busy(res);
+    try {
     // The agent turn can disclose clinic data in streamed text, so its intent is durable before any byte.
     const turnEvent = await record(eventFor(res, {
       action: "agent_turn", outcome: "success", target: { type: "agent_session" }, metadata: { source: "chat", messageChars: message.length },
@@ -780,10 +802,12 @@ export function createApp({
       }, message, send, audited);
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: err.message });
+      send({ type: "error", message: turnErrorMessage(err) });
     } finally {
+      release();
       res.end();
     }
+    } finally { release(); }
   });
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
@@ -943,6 +967,9 @@ export function createApp({
       if (!committed) return unavailable(res);
     }
     let intakeRun;
+    const release = plan ? () => {} : turnLocks.acquire("intake", sessionId);
+    if (!release) return busy(res);
+    try {
     if (!plan) {
       const turnEvent = await record(eventFor(res, {
         action: "agent_turn", outcome: "success", target: { type: "agent_session" },
@@ -968,10 +995,12 @@ export function createApp({
       }
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: err.message });
+      send({ type: "error", message: turnErrorMessage(err) });
     } finally {
+      release();
       res.end();
     }
+    } finally { release(); }
   });
 
   post("/upload/confirm", ["upload"], knownSession, async (req, res) => {
