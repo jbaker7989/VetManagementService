@@ -1,0 +1,36 @@
+✔ PostgreSQL unit: bounded retry of 40001 (0.620292ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.094417ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.137083ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (2.414625ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (21.422166ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.362958ms)
+✔ PostgreSQL contract: every transaction operation returns a promise (371.290916ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (275.182709ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (180.865542ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (190.282208ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (147.92675ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (118.815208ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (154.30925ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (148.687334ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (185.660709ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (140.555583ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (187.921292ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (210.105125ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (252.766125ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (351.684416ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (170.605708ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (260.22225ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (150.683583ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (168.525875ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (184.344292ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (267.220833ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (205.9775ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (192.018875ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (1564.297542ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (643.915667ms)
+ℹ tests 1047
+ℹ pass 1046
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1

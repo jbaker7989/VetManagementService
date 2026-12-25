@@ -1,0 +1,155 @@
+✔ PostgreSQL unit: bounded retry of 40001 (1.123917ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.153208ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.221042ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (0.709ms)
+✖ PostgreSQL unit: postgresHealth reports failure without connection details or error text (0.216875ms)
+✖ PostgreSQL unit: close() drains the pool exactly once (0.876584ms)
+✔ PostgreSQL contract: every transaction operation returns a promise (176.147083ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (94.083583ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (106.751625ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (89.767417ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (91.9545ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (86.2655ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (98.424791ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (90.998458ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (86.281917ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (86.17375ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (91.667917ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (93.454125ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (89.825209ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (187.649417ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (78.851ms)
+✖ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (131.095625ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (92.693833ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (196.708334ms)
+✖ PostgreSQL integration: independent adapters replay one idempotent request under contention (159.50475ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (175.457333ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (99.043125ms)
+✖ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (87.290791ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (498.146916ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (297.011791ms)
+✔ SQLite contract: every transaction operation returns a promise (33.662708ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (11.851708ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (6.861417ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (7.161916ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (5.27325ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (4.448666ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (6.3125ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (4.945959ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (5.201625ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (11.183792ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (8.103375ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (18.025959ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (11.015416ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (5.985417ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (10.182625ms)
+✔ SQLite contract: rolled-back writes leave committed log sequences contiguous (6.58625ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (9.639041ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 42
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13392.770583
+
+✖ failing tests:
+
+test at test/postgres-authority.test.js:35:1
+✖ PostgreSQL unit: postgresHealth reports failure without connection details or error text (0.216875ms)
+  TypeError: adapter.postgresHealth is not a function
+      at postgresHealth (file://<repo>/test/postgres-authority.test.js:6:45)
+      at TestContext.<anonymous> (file://<repo>/test/postgres-authority.test.js:36:24)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/postgres-authority.test.js:42:1
+✖ PostgreSQL unit: close() drains the pool exactly once (0.876584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<repo>/test/postgres-authority.test.js:46:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:19:37
+✖ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (131.095625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  3 !== 2
+  
+      at file://<repo>/test/storage-contract/authority.test.js:271:14
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async file://<repo>/lib/storage/postgresAuthority.js:173:26
+      at async retryTransaction (file://<repo>/lib/storage/postgresAuthority.js:51:18)
+      at async transaction (file://<repo>/lib/storage/postgresAuthority.js:164:14)
+      at async file://<repo>/lib/storage/postgresAuthority.js:152:87 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/postgres-authority.test.js:74:3
+✖ PostgreSQL integration: independent adapters replay one idempotent request under contention (159.50475ms)
+  Error [StorageError]: Clinic storage could not commit the change
+      at storageWriteFailed (file://<repo>/lib/storage/errors.js:16:46)
+      at transaction (file://<repo>/lib/storage/postgresAuthority.js:186:91)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async file://<repo>/lib/storage/postgresAuthority.js:152:87 {
+    code: 'STORAGE_WRITE_FAILED',
+    status: 503,
+    expose: true,
+    [cause]: error: duplicate key value violates unique constraint "audit_events_event_id_key"
+        at <repo>/node_modules/pg/lib/client.js:694:17
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async query (file://<repo>/lib/storage/postgresAuthority.js:60:44)
+        at async one (file://<repo>/lib/storage/postgresAuthority.js:61:37)
+        at async insertEvent (file://<repo>/lib/storage/postgresAuthority.js:96:19)
+        at async Object.insertEvent (file://<repo>/lib/storage/postgresAuthority.js:171:182)
+        at async file://<repo>/test/postgres-authority.test.js:82:21
+        at async file://<repo>/lib/storage/postgresAuthority.js:173:26
+        at async retryTransaction (file://<repo>/lib/storage/postgresAuthority.js:51:18)
+        at async transaction (file://<repo>/lib/storage/postgresAuthority.js:164:14) {
+      length: 264,
+      severity: 'ERROR',
+      code: '23505',
+      detail: 'Key (event_id)=(shared-event) already exists.',
+      hint: undefined,
+      position: undefined,
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: 'vet_ea7a17fc0c6d4b51a06bf26efc7c494e',
+      table: 'audit_events',
+      column: undefined,
+      dataType: undefined,
+      constraint: 'audit_events_event_id_key',
+      file: 'nbtinsert.c',
+      line: '666',
+      routine: '_bt_check_unique'
+    }
+  }
+
+test at test/postgres-authority.test.js:120:3
+✖ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (87.290791ms)
+  TypeError: adapter.postgresHealth is not a function
+      at postgresHealth (file://<repo>/test/postgres-authority.test.js:6:45)
+      at TestContext.<anonymous> (file://<repo>/test/postgres-authority.test.js:122:28)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

@@ -260,6 +260,21 @@ export function authorityContract(name, factory) {
     assert.deepEqual(order, ['work', 'before', 'after', 'read']);
   });
 
+  // The archive (lib/archive/batch.js) halts on any audit sequence gap, so rolled-back writes must not consume sequences.
+  contract('rolled-back writes leave committed log sequences contiguous', async ({ authority }) => {
+    await authority.write(async tx => { await tx.insertEvent(event(1), 'fp'); await tx.insertAgentMessage(agent(1)); await tx.insertControlledSubstance(controlled(1)); await tx.insertRevision({ revisionId: 'r1', kind: 'change', entry: {} }); });
+    await assert.rejects(authority.write(async tx => {
+      await tx.insertEvent(event(2), 'fp'); await tx.insertAgentMessage(agent(2, 'agent-1')); await tx.insertControlledSubstance(controlled(2, 'controlled-1')); await tx.insertRevision({ revisionId: 'r2', kind: 'change', entry: {} });
+      throw new Error('abort sequence');
+    }), /abort sequence/);
+    await authority.write(async tx => {
+      assert.equal((await tx.insertEvent(event(3), 'fp')).sequence, 2);
+      assert.equal(await tx.insertAgentMessage(agent(3, 'agent-1')), 2);
+      assert.equal(await tx.insertControlledSubstance(controlled(3, 'controlled-1')), 2);
+      assert.equal(await tx.insertRevision({ revisionId: 'r3', kind: 'change', entry: {} }), 2);
+    });
+  });
+
   contract('beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work', async ({ authority, make }) => {
     const order = [];
     await assert.rejects(authority.write(async tx => { await tick(); await tx.setMeta('hook', 'before'); order.push('work'); }, { beforeCommit() { order.push('before'); throw new Error('crash before'); }, afterCommit() { order.push('after'); } }), /crash before/);
