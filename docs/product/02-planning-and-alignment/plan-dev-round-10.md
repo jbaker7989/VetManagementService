@@ -101,9 +101,9 @@
   - **Archive storage down:** batches queue in the database and an alert is raised. Retention deletes nothing.
   - **Mail or delivery down:** messages stay in the outbox.
   - **FDA source down:** the active catalog version stays, and catalog-age warnings apply.
-- **Targets**, written as proposed and needing product-owner sign-off in the PR:
-  - **Clinic service availability:** 99.9% monthly. Scheduled maintenance is excluded only when announced 48 hours ahead.
-  - **Clinic database:** RPO 5 minutes (continuous WAL archiving, #145); RTO 1 hour.
+- **Targets** (availability set by the product owner on 2026-12-25; the rest follow from it):
+  - **Clinic service availability:** 99.99% monthly, about 4 minutes 23 seconds of downtime a month. Maintenance is not excluded, so deploys and migrations must cause no downtime (HA-05, HA-06).
+  - **Clinic database:** RTO 5 minutes or less, through automatic primary failover (HA-07), because a 1-hour recovery would use 14 months of error budget. RPO 5 minutes (continuous WAL archiving, #145), and near zero for committed writes once a synchronous standby is in place (HA-07).
   - **Archive:** RPO 24 hours (daily batch); RTO 4 hours.
   - **Error budget policy:** when the monthly budget is spent, feature releases pause for reliability work.
 - **Story mapping:** for each HA-02 to HA-09 story, the property it delivers.
