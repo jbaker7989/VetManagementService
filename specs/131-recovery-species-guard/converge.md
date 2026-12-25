@@ -32,3 +32,17 @@ Base: `origin/main` `1b0ab46`. Governing plan: `docs/product/02-planning-and-ali
 ## Changed files
 
 `lib/speciesGuard.js` (new), `lib/store.js`, `scripts/restore.js`, `docs/devops/production-runbook.md`, `README.md`, `test/extra-label-retest3.test.js`, new `test/recovery-species-{unit,integration,e2e}.test.js`, `specs/131-recovery-species-guard/`, `docs/product/02-planning-and-alignment/plan-issues-138-142-131.md` (identical copy).
+
+## Codex review round (findings 1 and 2)
+
+- **Finding 1 (P2), fixed.** A visit whose post-operation patient is missing now always fails closed in `speciesRecoveryProblems`, even with a `withdrawalTime`. The refusal stays value-free and says "a visit whose patient is missing never meets them". An orphan the operation leaves unchanged is still not re-judged. The explicit, audited `--force-prescription --reason` override applies as before. Evidence: the unit orphan test, and a new e2e test where a checksum-valid crafted snapshot is refused through the real CLI with and without `--force`, with patients, visits, audit events, revisions and snapshots unchanged.
+- **Finding 2 (P3), fixed.** The safety snapshot is now written inside the recovery write transaction (`snapshotBefore(t, state)`, from `lib/backups.js` to the store), after the in-transaction guard and before applying. Its contents are the pre-operation state that transaction read. A refusal at either guard, or any failure in the transaction, leaves no snapshot. Trigger names, id ordering, pruning and the "nothing changed" rule are shared with scheduled snapshots (`insertSnapshotIn`). `lastKey` is updated only after commit. Evidence: a new integration scenario on SQLite and PostgreSQL 16 that uses the real backup callbacks for both revert and restore.
+- **Design note.** The per-directory in-process snapshot queue is no longer held across the store call. Holding it deadlocked any in-process caller that awaited a snapshot listing while a recovery was in flight. The database write transaction already orders the id, insert and pruning across processes, and `lastKey` remains only a "nothing changed" optimization. No invariant was weakened. The shared #52 rule, the force and reason path with its audit, the clinic, checksum, append-only and two-phase guard behavior are unchanged.
+- **Docs corrected.** The runbook (#90 refusal line, #131 section, recovery paragraph, #53 retention line), the README recovery summary, and the spec and plan now say that a refused operation commits no safety snapshot at either guard, and that a missing patient is always refused.
+
+### Review verification
+
+- RED: 13 tests, 8 pass, 4 fail, 1 skipped on SQLite. PostgreSQL: 12 tests, 10 pass, 2 fail. Details are in `tasks.md` and in `evidence/red-review*.log`.
+- GREEN: `node --test test/recovery-species-unit.test.js test/recovery-species-integration.test.js test/recovery-species-e2e.test.js test/extra-label-retest3.test.js` gave 18 tests, 17 pass, 0 fail, 1 skipped (PostgreSQL). `VET_PG_TEST_URL=… node --test test/recovery-species-integration.test.js` gave 12/12.
+- Full: `VET_PG_TEST_URL=<local postgres:16-alpine> npm test -- --test-concurrency=2 --test-timeout=120000` on Node v24.20.0 gave 1224 tests, 1224 pass, 0 fail, 0 skipped, 0 todo (`evidence/full-suite-review.summary.log`).
+- `git diff --check` on code and specs is clean. Additional changed file: `lib/backups.js`.

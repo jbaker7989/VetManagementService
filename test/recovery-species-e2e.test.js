@@ -10,6 +10,8 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
+import crypto from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { authorityFile, prescriptionStore } from "./helpers/retention.js";
 
 const repo = path.resolve(new URL("..", import.meta.url).pathname);
@@ -110,4 +112,45 @@ test("#131 e2e: the recovery CLI refuses an unsafe species revert/restore and on
   assert.equal(valid.status, 0, valid.stderr);
   assert.doesNotMatch(valid.stdout, /overrode/);
   assert.equal((await store.listPatients()).find((p) => p.id === patient.id).species, "dog");
+});
+
+// Review finding 1: a checksum-valid snapshot whose visit points at a patient missing after the restore is refused
+// even when the extra-label entry carries a withdrawal time (a missing patient fails closed), with no side effects.
+test("#131 e2e: restoring a valid snapshot that orphans an extra-label visit is refused and changes nothing", async (t) => {
+  const temp = await prescriptionStore({ visits: [] });
+  t.after(() => temp.close());
+  const dataDir = path.dirname(temp.patientsPath);
+  const ctx = (sessionId) => ({ source: "test", sessionId, actor: staff });
+  const { store } = temp;
+  const { record: patient } = await store.mutatePatient({ name: "SyntheticOrphanHerd", species: "cattle", owner: { name: "Synthetic Owner" } }, ctx("p"));
+  const { record: visit } = await store.mutateVisit({ patientId: patient.id, status: "checked-in", assignedVeterinarian: "Dr. Synthetic Vet" }, ctx("v"));
+  await store.mutateVisit({ id: visit.id, medications: [{ ...EXTRA, withdrawalTime: "Synthetic 28 day meat withdrawal" }] }, ctx("rx"));
+  const current = await store.readState();
+  // The snapshot keeps the visit exactly as saved (so #53's dropped check does not apply) but not its patient.
+  const createdAt = new Date(Date.now() + 1000).toISOString();
+  const id = `${createdAt.replace(/:/g, "-")}-abc131`;
+  const patients = current.patients.filter((p) => p.id !== patient.id);
+  const body = gzipSync(Buffer.from(JSON.stringify({ patients, visits: current.visits }), "utf8"));
+  const db = new DatabaseSync(authorityFile(temp));
+  const counts = () => ({
+    revisions: db.prepare("SELECT COUNT(*) AS n FROM revisions").get().n,
+    snapshots: db.prepare("SELECT COUNT(*) AS n FROM snapshots").get().n,
+  });
+  try {
+    db.prepare("INSERT INTO snapshots (id, created_at, trigger, patients, visits, clinic_id, sha256, quarantined, body) VALUES (?, ?, 'scheduled', ?, ?, NULL, ?, 0, ?)")
+      .run(id, createdAt, patients.length, current.visits.length, crypto.createHash("sha256").update(body).digest("hex"), body);
+  } catch (error) { db.close(); throw error; }
+  t.after(() => db.close());
+  const before = { ...current, events: (await store.listAuditEvents({ limit: 1000 })).map((e) => e.eventId), ...counts() };
+
+  for (const extra of [[], ["--force"]]) {
+    const refused = await runCli(dataDir, "restore", id, ...extra);
+    assert.equal(refused.status, 1, refused.stdout);
+    assert.equal(refused.stdout, "");
+    assert.match(refused.stderr, new RegExp(`^error: Restoring snapshot ${id} would leave visit ${visit.id} with an extra-label record`));
+    assert.match(refused.stderr, /a visit whose patient is missing never meets them/);
+    for (const value of [patient.id, "SyntheticOrphanHerd", "SyntheticCliDrug", "cattle", "Synthetic 28 day meat withdrawal"]) assert.ok(!refused.stderr.includes(value), value);
+  }
+  const after = { ...await store.readState(), events: (await store.listAuditEvents({ limit: 1000 })).map((e) => e.eventId), ...counts() };
+  assert.deepEqual(after, before, "patients, visits, audit events, revisions and snapshots unchanged");
 });

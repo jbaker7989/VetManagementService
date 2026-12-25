@@ -35,8 +35,15 @@ async function roster(t) {
 }
 
 // The recovery API exactly as scripts/restore.js builds it over the store.
+// store.race (tests only) runs after whatever the backups run between the precheck and the write transaction,
+// so a race can be injected while the real backup callbacks stay in place.
 function withRecovery(store, dir) {
-  store.recovery = createBackups({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json"), dir: path.join(dir, "backups"), store });
+  const raced = (options = {}) => ({ ...options, beforeApply: async () => { await options.beforeApply?.(); await store.race?.(); } });
+  const source = Object.assign(Object.create(store), {
+    revertChange: (id, options) => store.revertChange(id, raced(options)),
+    restoreState: (input, options) => store.restoreState(input, raced(options)),
+  });
+  store.recovery = createBackups({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json"), dir: path.join(dir, "backups"), store: source });
   return store;
 }
 
@@ -195,6 +202,49 @@ function scenarios(label, makeStore) {
     await assert.rejects(store.restoreState({ snapshotId: "race-snapshot", ...snap }, { beforeApply: correct }), { code: "PRESCRIPTION_SPECIES" });
     assert.equal((await store.listPatients()).find((p) => p.id === seeded.patient.id).species, "dog", "the restore committed nothing");
     assert.ok(!(await store.listAuditEvents({ limit: 1000 })).some((e) => e.action === "storage.restore"));
+  });
+
+  // Review finding 2: the real safety snapshot (lib/backups.js) is published only with a successful recovery. A race
+  // caught by the in-transaction guard leaves no snapshot, record, audit event or revision behind.
+  test(`#131 integration (${label}): a race refused inside the transaction commits no safety snapshot (revert and restore)`, async (t) => {
+    const store = await makeStore(t);
+    const { record: patient } = await store.mutatePatient({ name: "SyntheticRace", species: "cattle", owner: { name: "Synthetic Owner" } }, ctx("p"));
+    const { record: visit } = await store.mutateVisit({ patientId: patient.id, status: "checked-in", assignedVeterinarian: "Dr. Synthetic Vet" }, ctx("v"));
+    await store.mutatePatient({ id: patient.id, species: "dog" }, ctx("correct"));
+    const change = (await store.listChanges()).find((c) => c.type === "patient" && c.recordId === patient.id && c.before?.species === "cattle");
+    let mid = null;
+    const land = async () => { await store.mutateVisit({ id: visit.id, medications: [EXTRA] }, ctx("race")); mid = await state(store); };
+    let start = await state(store);
+    store.race = land;
+    await assert.rejects(store.recovery.revertChange(change.id, { actor: staff }), { code: "PRESCRIPTION_SPECIES" });
+    store.race = null;
+    assert.ok(mid, "the race landed between the precheck and the transaction");
+    assert.deepEqual(await state(store), { ...mid, snapshots: start.snapshots }, "revert: no safety snapshot, record, event or revision beyond the concurrent write");
+
+    // Restore: the snapshot equals the current (overridden) state; a concurrent correction lands before the write.
+    const seeded = await seed(store);
+    await store.recovery.revertChange(seeded.change.id, { actor: staff, forcePrescription: { reason: REASON } });
+    const bad = await store.snapshot("scheduled");
+    const correct = async () => { await store.mutatePatient({ id: seeded.patient.id, species: "dog" }, ctx("race-correct")); mid = await state(store); };
+    mid = null;
+    start = await state(store);
+    store.race = correct;
+    await assert.rejects(store.recovery.restoreSnapshot(bad), { code: "PRESCRIPTION_SPECIES" });
+    store.race = null;
+    assert.ok(mid);
+    assert.deepEqual(await state(store), { ...mid, snapshots: start.snapshots }, "restore: no safety snapshot, record, event or revision beyond the concurrent write");
+
+    // A successful operation still publishes the safety snapshot, holding exactly the pre-operation state.
+    const pre = await store.readState();
+    const safety = await store.recovery.restoreSnapshot(bad, { forcePrescription: { reason: REASON } });
+    const saved = await store.recovery.readSnapshot(safety);
+    assert.deepEqual([saved.trigger, saved.patients, saved.visits], ["before-restore", pre.patients, pre.visits]);
+    assert.equal((await store.recovery.listSnapshots()).length, start.snapshots + 1);
+    const preRevert = await store.readState();
+    const fix = (await store.listChanges()).findLast((c) => c.type === "patient" && c.recordId === seeded.patient.id && c.revertOf);
+    const revertSafety = await store.recovery.revertChange(fix.id, { actor: staff, force: true });
+    const savedRevert = await store.recovery.readSnapshot(revertSafety);
+    assert.deepEqual([savedRevert.trigger, savedRevert.patients, savedRevert.visits], ["before-revert", preRevert.patients, preRevert.visits]);
   });
 
   test(`#131 integration (${label}): a malformed or corrupt snapshot is refused before the species guard and changes nothing`, async (t) => {

@@ -273,11 +273,11 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
 
 - The same recovery transaction records `visit.revert_prescription_removed` (the change ID, the visit ID and the entry count; never the reason) next to the `visit.revert` event.
 - The reason and every removed entry, exactly as saved, go into a protected revision (kind `visit_revert_prescription`) that the event references. Revision history is append-only.
-- Every refusal happens before the safety snapshot, so a refused revert changes nothing and takes no snapshot.
+- A refused revert changes nothing and leaves no safety snapshot. Each guard runs before the recovery transaction and again inside it, and the safety snapshot is written in that same transaction (#131), so a refusal at either point commits nothing.
 
 **Revert and restore re-check extra-label records against the species they leave (#131).**
-- Before anything is written, `revert <change-id>` and `restore <snapshot-id>` build the patients and visits exactly as they would be afterwards and apply #52's extra-label rule to every visit whose species context or extra-label entries the operation changes. A food-animal species, or a missing or unrecorded species, needs a withdrawal time on each extra-label entry. Visits the operation does not change are not re-judged.
-- If any visit would break the rule, the command exits 1 with `error: Reverting change <id> would leave visit <visit-id> with an extra-label record that does not meet the rules ...` (or `Restoring snapshot <id> ...`). The message names only the visit IDs, up to five, then `and N more`. It never shows drug names, species, patient details or the reason. Nothing changes: no record, no audit event, no revision and no safety snapshot. The check runs again inside the write transaction, so a change that lands in between is also refused.
+- Before anything is written, `revert <change-id>` and `restore <snapshot-id>` build the patients and visits exactly as they would be afterwards and apply #52's extra-label rule to every visit whose species context or extra-label entries the operation changes. A food-animal or unrecorded species needs a withdrawal time on each extra-label entry. A visit whose patient would be missing afterwards (for example a snapshot that has the visit but not its patient) is always refused, even if its entries carry a withdrawal time. Visits the operation does not change are not re-judged.
+- If any visit would break the rule, the command exits 1 with `error: Reverting change <id> would leave visit <visit-id> with an extra-label record that does not meet the rules ...` (or `Restoring snapshot <id> ...`). The message names only the visit IDs, up to five, then `and N more`. It never shows drug names, species, patient details or the reason. Nothing changes: no record, no audit event, no revision and no safety snapshot. The check runs again inside the write transaction, so a change that lands in between is also refused, and that refusal also leaves no safety snapshot.
 - `--force` does not override it. Prefer fixing the cause (for example, record the withdrawal time on the visit through the normal app, or choose another snapshot). If the restored species is correct and the entry must stay as is, only a reasoned override proceeds, with the same `--reason` rule as #53 (10 to 500 characters after trimming):
 
 ```bash
@@ -291,7 +291,7 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
 - **Verify the evidence.** The same recovery transaction records one `prescription.force_species` event next to the `<type>.revert` or `storage.restore` event that caused it (`causationId`). The event has the change or snapshot ID as `target`, the visit IDs in `scope.recordIds`, and `metadata` `{ count, source: "recovery" }` only, never the reason. Its `protectedRevisionRef` names a protected revision (kind `prescription_force_species`) that keeps the trimmed reason and the affected extra-label entries. Check with `node scripts/restore.js export-events | grep prescription.force_species`.
 - If the same operation also drops a saved prescription, the one `--force-prescription --reason` covers both, and `prescription.force_removed` is recorded as well. Repeating a forced restore that changes no species context writes no second `prescription.force_species`.
 
-Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
+Each successful restore or revert saves the previous state as a new safety snapshot (`before-restore` or `before-revert`), so it can itself be undone. The snapshot is written in the same transaction as the recovery from the state that transaction read (#131), so it exists only if the recovery commits. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
 ## DEA registrations and the controlled-substance log (MA-09, #51)
 
@@ -367,7 +367,7 @@ GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<option
 - The archive copies rows. It never moves them.
 
 **Revert and restore cannot silently remove a prescription.**
-- `restore <snapshot-id>` and `revert <change-id>` are refused, and nothing changes and no snapshot is taken, if the result would remove or rewrite a saved medication entry (one with `prescribedAt`). `--force` does not override this.
+- `restore <snapshot-id>` and `revert <change-id>` are refused, and nothing changes and no safety snapshot is committed, if the result would remove or rewrite a saved medication entry (one with `prescribedAt`). `--force` does not override this.
 - Only a reasoned override proceeds:
 
 ```bash

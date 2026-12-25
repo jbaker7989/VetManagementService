@@ -58,8 +58,14 @@ test("#131 unit: new, moved, changed or orphaned visits are judged against their
   assert.deepEqual(ids(speciesRecoveryProblems(current, { patients: current.patients, visits: [visit("v1", "p2", [EXTRA])] })), ["v1"]);
   // A visit whose patient is missing after the operation fails closed (species unrecorded).
   assert.deepEqual(ids(speciesRecoveryProblems(current, { patients: [patient("p2", "cattle")], visits: current.visits })), ["v1"]);
-  // ... unless its entries carry a withdrawal time.
-  assert.deepEqual(speciesRecoveryProblems(current, { patients: [patient("p2", "cattle")], visits: [visit("v1", "p1", [WITHDRAWAL])] }), []);
+  // Review finding 1: a withdrawal time does not make a missing patient safe; it still fails closed.
+  const withdrawalOrphan = { patients: [patient("p2", "cattle")], visits: [visit("v1", "p1", [WITHDRAWAL])] };
+  assert.deepEqual(speciesRecoveryProblems({ ...current, visits: withdrawalOrphan.visits }, withdrawalOrphan), [{ visitId: "v1", patientId: "p1", entries: [WITHDRAWAL] }]);
+  // ... also when the restored visit points at a patient id that exists in neither state, or has no patient id.
+  assert.deepEqual(ids(speciesRecoveryProblems(current, { patients: current.patients, visits: [visit("v8", "p-none", [WITHDRAWAL]), { id: "v7", medications: [WITHDRAWAL] }] })), ["v8", "v7"]);
+  // An orphan the operation leaves exactly as it is today is not re-judged.
+  const orphan = { patients: [], visits: [visit("v1", "p-gone", [WITHDRAWAL])] };
+  assert.deepEqual(speciesRecoveryProblems(orphan, structuredClone(orphan)), []);
   // Changed extra-label entries on the same food-animal patient are re-checked.
   const cattle = { patients: [patient("p2", "cattle")], visits: [visit("v2", "p2", [WITHDRAWAL])] };
   assert.deepEqual(ids(speciesRecoveryProblems(cattle, { patients: cattle.patients, visits: [visit("v2", "p2", [EXTRA])] })), ["v2"]);
@@ -76,6 +82,7 @@ test("#131 unit: the refusal is value-free, names only the visits, is bounded, a
   assert.deepEqual([one.code, one.status, one.expose], ["PRESCRIPTION_SPECIES", 409, true]);
   assert.match(one.message, /^Reverting change abc123 would leave visit v-1 with an extra-label record/);
   assert.match(one.message, /Nothing was changed\./);
+  assert.match(one.message, /a visit whose patient is missing never meets them/);
   assert.match(one.message, /--force-prescription --reason "<why>" \(10 to 500 characters\)/);
   assert.match(one.message, /prescription\.force_species/);
   for (const value of ["SyntheticSecretDrugName", "p-secret-id", "cattle", "SyntheticName", "SyntheticOwnerName", "justification", "withdrawalTime"]) {

@@ -15,7 +15,9 @@ Read: `AGENTS.md`, `.specify/memory/constitution.md`, the batch plan section 6, 
   - `revertChange`: the existing `guard(t)` builds the proposed post-operation collections (current collection with the record replaced by `change.before`, or removed) and runs `speciesRecoveryProblems`. Refuses without a valid `forcePrescription.reason`. Runs before `beforeApply` and again inside the write.
   - `restoreState`: the precheck read and the in-transaction check both evaluate the snapshot's patients and visits against the current ones.
   - `recordForcedSpecies(t, …)`: one `prescription.force_species` event (target, visit scope, entry count, `source: "recovery"`, caused by the restore/revert event, same request id) and one protected revision with the reason and affected entries. Result carries `forcedSpeciesVisits`.
-- **`lib/backups.js`.** No change: it already passes `forcePrescription` and calls `onCommitted` only after commit.
+- **`lib/backups.js`** (revised after Codex review, finding 2). It adds `insertSnapshotIn(t, …)`, the one id/insert/prune routine shared with scheduled snapshots, and `withSafetySnapshot(trigger, run)`. That passes `snapshotBefore(t, state)` (the safety snapshot, written in the recovery transaction) and `beforeApply` (legacy file import) to the store. It returns the committed `safetySnapshotId` and updates `lastKey` only after commit. The per-directory queue is not held across the store call.
+- **`lib/store.js` hook.** `restoreState` and `revertChange` call `snapshotBefore(t, before)` inside the write after the in-transaction guard and before applying. The result carries `safetySnapshotId`.
+- **Finding 1.** In `speciesRecoveryProblems`, a missing post-operation patient is reported regardless of the entries. The refusal adds "a visit whose patient is missing never meets them".
 - **`scripts/restore.js`.** Usage text and the success note (`overrode the species check for N visit(s) (audited as prescription.force_species, kept in revision history)`). Argument rules are unchanged: `--force-prescription` already requires `--reason`.
 - **Docs.** Runbook recovery section and README recovery summary.
 

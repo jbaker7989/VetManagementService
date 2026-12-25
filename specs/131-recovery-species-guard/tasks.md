@@ -40,3 +40,27 @@ An earlier RED run failed because the fixture used the store's internal `backups
 ## Results (`evidence/green.log`, `evidence/green-postgres.log`, `evidence/full-suite.summary.log`)
 
 See `converge.md`.
+
+## Codex review round (two findings)
+
+- [x] R1 RED, finding 1 (P2): a checksum-valid snapshot with a visit linked to a missing post-restore patient was accepted when the extra-label entry had a `withdrawalTime`.
+  - **Unit** (`test/recovery-species-unit.test.js`): a missing patient with a withdrawal time is reported; so are an unknown patient id and an absent `patientId`; an untouched orphan is not re-judged; the refusal names the missing-patient rule.
+  - **E2E** (`test/recovery-species-e2e.test.js`, new test): a crafted, checksum-valid `scheduled` snapshot row restored through the real CLI is refused with and without `--force`. The message names only the visit. Patients, visits, audit events, revisions and snapshots are unchanged.
+- [x] R2 RED, finding 2 (P3): a race caught by the in-transaction guard left the safety snapshot committed.
+  - **Integration** (`test/recovery-species-integration.test.js`, new scenario on SQLite and PostgreSQL 16): the real `lib/backups.js` callbacks, with a race injected after them through a store wrapper (no product test seam). A refused revert and a refused restore leave no safety snapshot, record, event or revision beyond the concurrent write. A successful restore and revert publish a `before-restore`/`before-revert` snapshot whose contents equal the pre-operation state.
+- [x] R3 GREEN: `speciesRecoveryProblems` fails a missing patient closed. `lib/backups.js` writes the safety snapshot inside the recovery transaction through the store's new `snapshotBefore(t, state)` hook.
+- [x] R4 Spec, plan, runbook and README claims corrected ("no safety snapshot" now holds for in-transaction refusals; missing patient always refused).
+
+### Review RED (`evidence/red-review.log`, `evidence/red-review-postgres.log`)
+
+```
+node --test test/recovery-species-unit.test.js test/recovery-species-integration.test.js test/recovery-species-e2e.test.js
+ℹ tests 13  ℹ pass 8  ℹ fail 4  ℹ skipped 1
+✖ e2e orphan restore        -> "Restored snapshot …-abc131; previous state saved …" (the restore was accepted)
+✖ integration race (SQLite) -> snapshots: 1 (actual) vs 0 (expected): the safety snapshot leaked
+✖ unit orphan               -> [] (actual) vs [{ visitId: 'v1', … }]
+✖ unit refusal              -> message lacks "a visit whose patient is missing never meets them"
+VET_PG_TEST_URL=… node --test test/recovery-species-integration.test.js -> 12 tests, 10 pass, 2 fail (race, SQLite and PostgreSQL, snapshots: 1 vs 0)
+```
+
+Two test-construction mistakes were corrected before the recorded RED, and no product code changed for either. First, the race was injected through a `beforeApply` option that `backups.revertChange` does not forward, so no race happened; the race is now injected through a store wrapper. Second, the mid-state baseline was taken after the leaked snapshot. After the fix, two more test mistakes were corrected: a banned word ("withdrawal") that the new help text legitimately contains (the stored value is banned instead), and a deadlock from holding the directory queue across the store call. The second was fixed in the design: the queue is no longer held, and the database transaction already orders the id, insert and pruning.
