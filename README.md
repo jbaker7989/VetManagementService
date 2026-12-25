@@ -851,6 +851,8 @@ product (working name **VetScribe**) — and is organized into three categories:
   [release & rollout plan](docs/product/03-execution-and-launch/release-and-rollout-plan.md),
   and [risks, compliance & mitigations](docs/product/03-execution-and-launch/risks-compliance-and-mitigations.md).
 
+The latest [gap analysis](docs/product/02-planning-and-alignment/gap-analysis-2026-12-25.md) maps every process flow to the backlog, and [deprecations](docs/product/02-planning-and-alignment/deprecations.md) lists functionality being retired, with reasons and replacements.
+
 Every doc is grounded in the actual code, states its assumptions, and flags
 speculative content as `[ASSUMPTION]` / `[OPEN QUESTION]` rather than asserting
 it as fact. Start at the [documentation index](docs/product/README.md).

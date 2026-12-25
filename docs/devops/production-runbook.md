@@ -540,7 +540,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 
 ## Constraints
 
-- **Single replica.** State is one SQLite datastore on one named volume. Processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but never run two app containers on the same volume or scale the service.
+- **Single replica.** State is one SQLite datastore on one named volume. Processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but never run two app containers on the same volume or scale the service. Multiple replicas on PostgreSQL are planned under HA-001 ([#170](https://github.com/jbaker7989/VetManagementService/issues/170)); until HA-02 to HA-05 land, run one app replica on PostgreSQL as well. SQLite in production is deprecated ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
 - **Image size.** About 566 MB against a 650 MB budget, enforced by `npm run test:docker`. The original 200 MB target was dropped as unachievable with the `node:24-slim` base plus the app's production dependencies.
 - Downtime during a deploy is the container restart (a few seconds); `up -d --wait` returns once the healthcheck passes.
 
