@@ -1,0 +1,56 @@
+✖ SQLite contract: unit: every transaction operation returns a promise (11.70425ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (6.457917ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (6.969292ms)
+✖ SQLite contract: nested authority writes fail promptly rather than deadlock (4006.696542ms)
+✖ SQLite contract: transaction handles cannot execute after callback completion (7.06525ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (6.077167ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (10.819ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (4.600542ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (7.818209ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (5.142083ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (9.724375ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (6.747333ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4168.505209
+
+✖ failing tests:
+
+test at test/storage-contract/authority.test.js:13:37
+✖ SQLite contract: unit: every transaction operation returns a promise (11.70425ms)
+  AssertionError [ERR_ASSERTION]: listRecords must return a promise
+  + actual - expected
+
+  + 'undefined'
+  - 'function'
+
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/test/storage-contract/authority.test.js:32:16
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/storage/sqliteAuthority.js:316:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/storage/sqliteAuthority.js:399:16 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:13:37
+✖ SQLite contract: nested authority writes fail promptly rather than deadlock (4006.696542ms)
+  'test timed out after 2000ms'
+
+test at test/storage-contract/authority.test.js:13:37
+✖ SQLite contract: transaction handles cannot execute after callback completion (7.06525ms)
+  TypeError [ERR_INVALID_ARG_TYPE]: The "promiseFn" argument must be of type function or an instance of Promise. Received undefined
+      at waitForActual (node:assert:641:11)
+      at strict.rejects (node:assert:769:31)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/test/storage-contract/authority.test.js:82:18
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    code: 'ERR_INVALID_ARG_TYPE'
+  }

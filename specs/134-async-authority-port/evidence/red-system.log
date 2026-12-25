@@ -1,0 +1,34 @@
+✖ DB-01 e2e: normal store mutation and HTTP read work through delayed promise-only operations; retry is idempotent (148.444792ms)
+✖ DB-01 integration: a fenced-out lease owner cannot write through the converted async handle (27.054542ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3216.895792
+
+✖ failing tests:
+
+test at test/async-authority-e2e.test.js:17:1
+✖ DB-01 e2e: normal store mutation and HTTP read work through delayed promise-only operations; retry is idempotent (148.444792ms)
+  Error [StorageError]: This request ID was already used for a different operation
+      at requestConflict (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/storage/errors.js:17:38)
+      at replay (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/store.js:479:59)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/store.js:502:25
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/test/async-authority-e2e.test.js:12:36
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/storage/sqliteAuthority.js:386:24 {
+    code: 'REQUEST_CONFLICT',
+    status: 409,
+    expose: true
+  }
+
+test at test/async-authority-e2e.test.js:35:1
+✖ DB-01 integration: a fenced-out lease owner cannot write through the converted async handle (27.054542ms)
+  TypeError: Provided value cannot be bound to SQLite parameter 1.
+      at Object.putLease (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/storage/sqliteAuthority.js:186:68)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/test/async-authority-e2e.test.js:39:102
+      at async runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-134/lib/storage/sqliteAuthority.js:316:22) {
+    code: 'ERR_INVALID_ARG_TYPE'
+  }
