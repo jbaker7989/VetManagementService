@@ -10,6 +10,7 @@ import { importGreenBook } from "./importers/green-book.js";
 import { parseLabelerCodes, crossCheckGreenBook } from "../lib/rx/greenBook.js";
 import { importSafetyNotices } from "./importers/safety-notices.js";
 import { applySafetyNotices } from "../lib/rx/safetyNotices.js";
+import { artifactEntries } from "../lib/rx/catalogArtifacts.js";
 
 const DEFAULT_OUTPUT = fileURLToPath(new URL("../agent-home/rx/", import.meta.url));
 const json = (value) => JSON.stringify(value, null, 1) + "\n";
@@ -146,6 +147,14 @@ export async function buildCatalog({ outputDir = DEFAULT_OUTPUT, from, date, now
       ecfr: results.find((source) => source.name === "ecfr")?.importer ?? { status: "unknown", reason: "raw eCFR XML not retained" } } };
   const previousDrugs = new Map(previousCatalog.drugs.map((drug) => [drug.cfr, drug]));
   diff.removedDrugs = diff.removed.map((cfr) => ({ cfr, name: previousDrugs.get(cfr).name }));
+  // #138: the manifest lists the SHA-256 and size of every artefact the service loads into the database, including the
+  // reviewed hand-maintained lists already in the output directory; a load is refused when any of them differs.
+  const loaded = { "fda-approved-drugs.json": Buffer.from(json(catalog)), "catalog-diff.json": Buffer.from(json(diff)) };
+  for (const name of ["dea-controlled-names.json", "extra-label-drugs.json", "name-detection-exclusions.json"]) {
+    const bytes = await optionalRead(path.join(outputDir, name));
+    if (bytes) loaded[name] = bytes;
+  }
+  manifest.artifacts = artifactEntries(loaded);
   const outputs = { "fda-approved-drugs.json": json(catalog), "catalog-manifest.json": json(manifest),
     "catalog-diff.json": json(diff), "catalog-diff.md": renderCatalogDiff(diff) };
   await fs.mkdir(outputDir, { recursive: true });

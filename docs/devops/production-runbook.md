@@ -277,9 +277,54 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
 
 Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
+## Roster and reference data in the database (DB-05, #138)
+
+**Veterinarian roster.** The running service keeps the roster in the clinic database (`veterinarians` table), not in
+`agent-home/veterinarians.json`. On the first start after this release the service imports that file once, in one
+transaction, and records `clinic.veterinarian.imported`. A malformed file (bad JSON, a duplicate id or `staffId`, a
+bad DEA check digit, only one of the DEA pair) stops start-up with a message that names the row and the rule, never the
+value, and imports nothing: fix the file and start again. After a completed import the file is ignored, even if it
+changes; there is no second import. A clinic with no file starts with an empty roster.
+
+From then on clinic administrators manage the roster on the **Veterinarian roster** page (`/roster.html`, linked from
+the top bar for admins) or through `GET|POST /api/admin/veterinarians` and `POST /api/admin/veterinarians/:id`
+(send `expectedRevision`; a stale edit gets 409). Only staff with the OIDC role `admin` may use them; everyone else,
+and every machine client, gets 403 and a `clinic.veterinarian.admin` denial event. Veterinarians are never deleted:
+`DELETE` is refused (405), and the database rejects deletes and id changes. Deactivate instead (`active: false`); a
+deactivated vet cannot be assigned or sign prescriptions, and an admin can reactivate them.
+
+Every change records `clinic.veterinarian.created|updated|deactivated|reactivated` with the changed field names in
+`metadata.fields`. The before and after values are in a protected revision (`roster_change`) with the DEA number masked
+to its last two digits. The DEA number is never in audit events, revisions, errors, logs or the admin API.
+
+**Catalog artefacts.** The reviewed files in `agent-home/rx/` stay in git. Their manifest
+(`catalog-manifest.json`) lists the SHA-256 and size of every loaded file under `artifacts`; `scripts/build-catalog.js`
+writes that section. On start the service verifies every listed file against the manifest, loads that version into
+`catalog_versions` and its child tables (`catalog_drugs`, `dea_controlled_names`, `extra_label_drugs`,
+`name_exclusions`) in one transaction, activates it if this version has never been active, and then serves only the
+database's active version. A repeated load of the same version and manifest hash does nothing; the same version with
+different files is refused, and a file that does not match the manifest is refused before anything is written. In both
+cases start-up stops and the previously active version stays in the database.
+
+Operator commands (`node scripts/catalog.js`, with the app's `VET_STORAGE`, `DATABASE_URL` and `VET_CLINIC_ID`):
+
+| Command | What it does |
+|---|---|
+| `status` | Active version, loaded versions and every activation |
+| `load [--dir agent-home/rx]` | Verify and load a reviewed artefact directory (idempotent) |
+| `activate --version YYYY-MM` | Activate a loaded version in one audited transaction (`clinic.catalog.activated`) |
+| `rollback --version YYYY-MM` | Activate an earlier version; restarts do not undo it |
+
+Activation runs the database-relative gates of #101 against the active version: `large-removal` (more than 5% of
+sections removed or withdrawn) and `count-floor` (fewer than 500 sections). A tripped gate refuses the activation
+(exit 2) and changes nothing; after review, `--accept-gates` activates anyway and the event records
+`metadata.reason: "approved"`. Exit codes: `0` done, `1` usage or failure, `2` refused. Running services pick up an
+activation on their next recovery interval (`VET_RECOVERY_INTERVAL_MS`), and catalog age (#102), prescription flags
+(#103) and the detection lists follow that version. Catalog versions are never deleted.
+
 ## DEA registrations and the controlled-substance log (MA-09, #51)
 
-**Roster fields.** Each veterinarian in `agent-home/veterinarians.json` who prescribes controlled (DEA-scheduled) drugs needs both:
+**Roster fields.** Each veterinarian on the roster (the database roster since #138; `agent-home/veterinarians.json` is its one-time import source) who prescribes controlled (DEA-scheduled) drugs needs both:
 
 - `deaRegistration`: two capital letters then seven digits, for example `AN1234563`. The last digit is the DEA check digit and is validated.
 - `deaExpiresAt`: the registration's expiry date as `YYYY-MM-DD`.

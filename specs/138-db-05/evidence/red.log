@@ -1,0 +1,525 @@
+# #138 RED run, 2026-12-25T06:02:19Z, node v24.20.0, PostgreSQL 16 container (VET_PG_TEST_URL set), HEAD 1b0ab46 + new tests only
+$ node --test test/roster-domain-unit.test.js test/catalog-artifacts-unit.test.js test/roster-catalog-integration.test.js test/roster-catalog-e2e.test.js test/roster-ui.test.js test/storage-contract.test.js test/postgres-authority.test.js
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/rx/catalogArtifacts.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/catalog-artifacts-unit.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/rx/catalogArtifacts.js'
+}
+
+Node.js v24.20.0
+✖ test/catalog-artifacts-unit.test.js (60.20275ms)
+✔ PostgreSQL unit: bounded retry of 40001 (0.617834ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.082208ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.118958ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (0.778334ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (21.226ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.176292ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (200.409916ms)
+✖ PostgreSQL contract: every transaction operation returns a promise (127.642583ms)
+✖ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (152.4165ms)
+✖ PostgreSQL contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (309.685709ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (186.695041ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (260.378959ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (303.476667ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (316.400541ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (296.803584ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (236.899667ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (176.917167ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (151.45925ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (134.154125ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (126.108208ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (104.552042ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (89.81375ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (143.877083ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (76.687417ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (91.225791ms)
+✔ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (97.849375ms)
+✔ PostgreSQL contract: a state take is single use across two authorities on the same data (128.140333ms)
+✔ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (109.6525ms)
+✔ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (148.930209ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (103.960542ms)
+✔ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (91.61675ms)
+✔ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (92.919042ms)
+✔ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (94.50425ms)
+✔ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (111.782583ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (99.930291ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (117.120208ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (220.55825ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (95.2845ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (86.436083ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (274.00325ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (102.373625ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/rosterStore.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/roster-catalog-e2e.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/rosterStore.js'
+}
+
+Node.js v24.20.0
+✖ test/roster-catalog-e2e.test.js (1513.659708ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/rosterStore.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/roster-catalog-integration.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/rosterStore.js'
+}
+
+Node.js v24.20.0
+✖ test/roster-catalog-integration.test.js (129.0545ms)
+file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/roster-domain-unit.test.js:6
+  ROSTER_FIELDS, RosterValidationError, deaRegistrationProblem, maskDea, maskedRosterView, newVeterinarianId,
+  ^^^^^^^^^^^^^
+SyntaxError: The requested module '../lib/veterinarians.js' does not provide an export named 'ROSTER_FIELDS'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.20.0
+✖ test/roster-domain-unit.test.js (108.119625ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/public/roster.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/roster-ui.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/public/roster.js'
+}
+
+Node.js v24.20.0
+✖ test/roster-ui.test.js (68.8925ms)
+✔ SQLite contract: meta clinic_id is write-once (13.410791ms)
+✖ SQLite contract: every transaction operation returns a promise (5.567792ms)
+✖ SQLite contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (5.758375ms)
+✖ SQLite contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (4.543625ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (5.756541ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (5.791041ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (4.871ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (4.074292ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (7.745125ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (6.577458ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (8.615708ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (4.928458ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (4.945208ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (8.715292ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (4.317042ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (3.608959ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (8.247125ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (4.380709ms)
+✔ SQLite contract: rolled-back writes leave committed log sequences contiguous (3.923292ms)
+✔ SQLite contract: durable state rows expire, list in order by owner, update in place and take once (6.410208ms)
+✔ SQLite contract: a state take is single use across two authorities on the same data (6.12ms)
+✔ SQLite contract: rate windows count atomically, reset after the window and are shared (11.032375ms)
+✔ SQLite contract: the sweep removes expired rows except pending approvals, which expire through the gate (7.713209ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (4.600375ms)
+✔ SQLite contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (7.845916ms)
+✔ SQLite contract: archive checkpoints keep state and the pending body per scope and clinic (4.276708ms)
+✔ SQLite contract: the alerts outbox appends in order and tracks delivery state (4.988666ms)
+✔ SQLite contract: acquireLock is exclusive until release and validates its arguments (6.367166ms)
+ℹ tests 74
+ℹ suites 0
+ℹ pass 63
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5656.354583
+
+✖ failing tests:
+
+test at test/catalog-artifacts-unit.test.js:1:1
+✖ test/catalog-artifacts-unit.test.js (60.20275ms)
+  'test failed'
+
+test at test/storage-contract/authority.test.js:27:37
+✖ PostgreSQL contract: every transaction operation returns a promise (127.642583ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  ... Skipped lines
+
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+      'countState',
+      'deleteRecord',
+  ...
+      'findRevision',
+  -   'getActiveCatalog',
+      'getArchiveCheckpoint',
+  -   'getCatalogContent',
+  -   'getCatalogVersion',
+      'getEvent',
+      'getImportRow',
+      'getLease',
+      'getMeta',
+      'getRecord',
+  ...
+      'getState',
+  -   'getVeterinarian',
+      'hasCatalogFlagAck',
+      'hitRateWindow',
+      'importRowCount',
+      'insertAgentMessage',
+      'insertAlert',
+      'insertCatalogFlag',
+      'insertCatalogFlagAck',
+  -   'insertCatalogVersion',
+      'insertControlledSubstance',
+      'insertEvent',
+      'insertRevision',
+      'insertSnapshot',
+  -   'insertVeterinarian',
+      'lastAgentMessageHash',
+      'lastControlledSubstanceHash',
+      'listAgentConversations',
+      'listAgentMessages',
+      'listAlerts',
+  -   'listCatalogActivations',
+      'listCatalogFlags',
+  -   'listCatalogVersions',
+      'listControlledSubstances',
+      'listEvents',
+      'listFilteredAgentMessages',
+      'listLeases',
+      'listRecords',
+  ...
+      'listState',
+  -   'listVeterinarians',
+      'maxRevisionSeq',
+      'putArchiveCheckpoint',
+      'putArchivePendingBody',
+      'putImportRow',
+      'putLease',
+  ...
+      'replaceCollection',
+  -   'setActiveCatalog',
+      'setMeta',
+      'sweepState',
+      'takeExpiredState',
+      'takeState',
+      'updateAlertDelivery',
+      'updateState',
+  -   'updateVeterinarian',
+      'upsertAgentConversation'
+    ]
+
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/storage-contract/authority.test.js:71:14
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:507:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:528:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:454:60 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext',    'agentConversationsNeedRebuild',
+      'countState',                  'deleteRecord',
+      'deleteSnapshot',              'deleteState',
+      'eventStats',                  'findEventByRequest',
+      'findRevision',                'getArchiveCheckpoint',
+      'getEvent',                    'getImportRow',
+      'getLease',                    'getMeta',
+      'getRecord',                   'getRequest',
+      'getSnapshot',                 'getState',
+      'hasCatalogFlagAck',           'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',
+      'insertAlert',                 'insertCatalogFlag',
+      'insertCatalogFlagAck',        'insertControlledSubstance',
+      'insertEvent',                 'insertRevision',
+      'insertSnapshot',              'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',
+      'listAgentMessages',           'listAlerts',
+      'listCatalogFlags',            'listControlledSubstances',
+      'listEvents',                  'listFilteredAgentMessages',
+      'listLeases',                  'listRecords',
+      'listRevisions',               'listSnapshots',
+      'listState',                   'maxRevisionSeq',
+      'putArchiveCheckpoint',        'putArchivePendingBody',
+      'putImportRow',                'putLease',
+      'putRecord',                   'putRequest',
+      'putState',                    'quarantineSnapshot',
+      'quickCheck',                  'replaceCollection',
+      'setMeta',                     'sweepState',
+      'takeExpiredState',            'takeState',
+      'updateAlertDelivery',         'updateState',
+      'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext',    'agentConversationsNeedRebuild', 'countState',
+      'deleteRecord',                'deleteSnapshot',                'deleteState',
+      'eventStats',                  'findEventByRequest',            'findRevision',
+      'getActiveCatalog',            'getArchiveCheckpoint',          'getCatalogContent',
+      'getCatalogVersion',           'getEvent',                      'getImportRow',
+      'getLease',                    'getMeta',                       'getRecord',
+      'getRequest',                  'getSnapshot',                   'getState',
+      'getVeterinarian',             'hasCatalogFlagAck',             'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',            'insertAlert',
+      'insertCatalogFlag',           'insertCatalogFlagAck',          'insertCatalogVersion',
+      'insertControlledSubstance',   'insertEvent',                   'insertRevision',
+      'insertSnapshot',              'insertVeterinarian',            'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',        'listAgentMessages',
+      'listAlerts',                  'listCatalogActivations',        'listCatalogFlags',
+      'listCatalogVersions',         'listControlledSubstances',      'listEvents',
+      'listFilteredAgentMessages',   'listLeases',                    'listRecords',
+      'listRevisions',               'listSnapshots',                 'listState',
+      'listVeterinarians',           'maxRevisionSeq',                'putArchiveCheckpoint',
+      'putArchivePendingBody',       'putImportRow',                  'putLease',
+      'putRecord',                   'putRequest',                    'putState',
+      'quarantineSnapshot',          'quickCheck',                    'replaceCollection',
+      'setActiveCatalog',            'setMeta',                       'sweepState',
+      'takeExpiredState',            'takeState',                     'updateAlertDelivery',
+      'updateState',                 'updateVeterinarian',            'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:27:37
+✖ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (152.4165ms)
+  TypeError: tx.insertVeterinarian is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/storage-contract/authority.test.js:82:50
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:507:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:528:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:454:60
+
+test at test/storage-contract/authority.test.js:27:37
+✖ PostgreSQL contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (309.685709ms)
+  TypeError: tx.insertCatalogVersion is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/storage-contract/authority.test.js:96:50
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:507:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:82:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:528:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/postgresAuthority.js:454:60
+
+test at test/roster-catalog-e2e.test.js:1:1
+✖ test/roster-catalog-e2e.test.js (1513.659708ms)
+  'test failed'
+
+test at test/roster-catalog-integration.test.js:1:1
+✖ test/roster-catalog-integration.test.js (129.0545ms)
+  'test failed'
+
+test at test/roster-domain-unit.test.js:1:1
+✖ test/roster-domain-unit.test.js (108.119625ms)
+  'test failed'
+
+test at test/roster-ui.test.js:1:1
+✖ test/roster-ui.test.js (68.8925ms)
+  'test failed'
+
+test at test/storage-contract/authority.test.js:27:37
+✖ SQLite contract: every transaction operation returns a promise (5.567792ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  ... Skipped lines
+
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+      'countState',
+      'deleteRecord',
+  ...
+      'findRevision',
+  -   'getActiveCatalog',
+      'getArchiveCheckpoint',
+  -   'getCatalogContent',
+  -   'getCatalogVersion',
+      'getEvent',
+      'getImportRow',
+      'getLease',
+      'getMeta',
+      'getRecord',
+  ...
+      'getState',
+  -   'getVeterinarian',
+      'hasCatalogFlagAck',
+      'hitRateWindow',
+      'importRowCount',
+      'insertAgentMessage',
+      'insertAlert',
+      'insertCatalogFlag',
+      'insertCatalogFlagAck',
+  -   'insertCatalogVersion',
+      'insertControlledSubstance',
+      'insertEvent',
+      'insertRevision',
+      'insertSnapshot',
+  -   'insertVeterinarian',
+      'lastAgentMessageHash',
+      'lastControlledSubstanceHash',
+      'listAgentConversations',
+      'listAgentMessages',
+      'listAlerts',
+  -   'listCatalogActivations',
+      'listCatalogFlags',
+  -   'listCatalogVersions',
+      'listControlledSubstances',
+      'listEvents',
+      'listFilteredAgentMessages',
+      'listLeases',
+      'listRecords',
+  ...
+      'listState',
+  -   'listVeterinarians',
+      'maxRevisionSeq',
+      'putArchiveCheckpoint',
+      'putArchivePendingBody',
+      'putImportRow',
+      'putLease',
+  ...
+      'replaceCollection',
+  -   'setActiveCatalog',
+      'setMeta',
+      'sweepState',
+      'takeExpiredState',
+      'takeState',
+      'updateAlertDelivery',
+      'updateState',
+  -   'updateVeterinarian',
+      'upsertAgentConversation'
+    ]
+
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/storage-contract/authority.test.js:71:14
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:593:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:601:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:687:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:558:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:557:22) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext',    'agentConversationsNeedRebuild',
+      'countState',                  'deleteRecord',
+      'deleteSnapshot',              'deleteState',
+      'eventStats',                  'findEventByRequest',
+      'findRevision',                'getArchiveCheckpoint',
+      'getEvent',                    'getImportRow',
+      'getLease',                    'getMeta',
+      'getRecord',                   'getRequest',
+      'getSnapshot',                 'getState',
+      'hasCatalogFlagAck',           'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',
+      'insertAlert',                 'insertCatalogFlag',
+      'insertCatalogFlagAck',        'insertControlledSubstance',
+      'insertEvent',                 'insertRevision',
+      'insertSnapshot',              'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',
+      'listAgentMessages',           'listAlerts',
+      'listCatalogFlags',            'listControlledSubstances',
+      'listEvents',                  'listFilteredAgentMessages',
+      'listLeases',                  'listRecords',
+      'listRevisions',               'listSnapshots',
+      'listState',                   'maxRevisionSeq',
+      'putArchiveCheckpoint',        'putArchivePendingBody',
+      'putImportRow',                'putLease',
+      'putRecord',                   'putRequest',
+      'putState',                    'quarantineSnapshot',
+      'quickCheck',                  'replaceCollection',
+      'setMeta',                     'sweepState',
+      'takeExpiredState',            'takeState',
+      'updateAlertDelivery',         'updateState',
+      'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext',    'agentConversationsNeedRebuild', 'countState',
+      'deleteRecord',                'deleteSnapshot',                'deleteState',
+      'eventStats',                  'findEventByRequest',            'findRevision',
+      'getActiveCatalog',            'getArchiveCheckpoint',          'getCatalogContent',
+      'getCatalogVersion',           'getEvent',                      'getImportRow',
+      'getLease',                    'getMeta',                       'getRecord',
+      'getRequest',                  'getSnapshot',                   'getState',
+      'getVeterinarian',             'hasCatalogFlagAck',             'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',            'insertAlert',
+      'insertCatalogFlag',           'insertCatalogFlagAck',          'insertCatalogVersion',
+      'insertControlledSubstance',   'insertEvent',                   'insertRevision',
+      'insertSnapshot',              'insertVeterinarian',            'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',        'listAgentMessages',
+      'listAlerts',                  'listCatalogActivations',        'listCatalogFlags',
+      'listCatalogVersions',         'listControlledSubstances',      'listEvents',
+      'listFilteredAgentMessages',   'listLeases',                    'listRecords',
+      'listRevisions',               'listSnapshots',                 'listState',
+      'listVeterinarians',           'maxRevisionSeq',                'putArchiveCheckpoint',
+      'putArchivePendingBody',       'putImportRow',                  'putLease',
+      'putRecord',                   'putRequest',                    'putState',
+      'quarantineSnapshot',          'quickCheck',                    'replaceCollection',
+      'setActiveCatalog',            'setMeta',                       'sweepState',
+      'takeExpiredState',            'takeState',                     'updateAlertDelivery',
+      'updateState',                 'updateVeterinarian',            'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:27:37
+✖ SQLite contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (5.758375ms)
+  TypeError: tx.insertVeterinarian is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/storage-contract/authority.test.js:82:50
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:593:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:601:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:687:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:558:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:557:22)
+
+test at test/storage-contract/authority.test.js:27:37
+✖ SQLite contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (4.543625ms)
+  TypeError: tx.insertCatalogVersion is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/test/storage-contract/authority.test.js:96:50
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:593:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:601:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:687:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:558:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db05-138/lib/storage/sqliteAuthority.js:557:22)

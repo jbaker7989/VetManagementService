@@ -35,5 +35,23 @@
    "status": "disabled",
    "reason": "Bundled catalog not rebuilt with live safety data; run a reviewed refresh (#99)"
   }
+ },
+ "artifacts": {
+  "dea-controlled-names.json": {
+   "sha256": "0a0f3f32fe94357e4adab8179110fcf93627d289b3397b63f1feb250913dd222",
+   "bytes": 13343
+  },
+  "extra-label-drugs.json": {
+   "sha256": "54f579baedfa9f737d910788cc78043eb165898ed63219e97b0e9110bad4b35f",
+   "bytes": 50
+  },
+  "fda-approved-drugs.json": {
+   "sha256": "fabd99136ea1fa483edf90e6d290e5d0d71f681741bca44ef57e4608960f6163",
+   "bytes": 1016219
+  },
+  "name-detection-exclusions.json": {
+   "sha256": "d4e231e2f3975a9e6ca74ef5a6d44f0fae134de23a4dc9d2e66b5672066286c9",
+   "bytes": 27
+  }
  }
 }
