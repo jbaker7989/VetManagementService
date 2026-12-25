@@ -1,0 +1,17 @@
+{
+  "id": "clinic",
+  "displayName": "Clinic assistant",
+  "instructionFiles": ["AGENTS.md", "brain/brain.md"],
+  "allowedTools": ["list_patients", "find_patient", "upsert_patient", "list_visits", "upsert_visit"],
+  "toolContexts": {
+    "chat": ["list_patients", "find_patient", "upsert_patient", "list_visits", "upsert_visit"],
+    "intake": ["upsert_patient", "upsert_visit"]
+  },
+  "roles": ["admin", "veterinarian", "staff"],
+  "callees": [],
+  "triggers": [],
+  "outputSchema": "text",
+  "evalSuite": "clinical",
+  "timeoutMs": null,
+  "budget": { "maxTokens": null, "maxCostUsd": null }
+}
