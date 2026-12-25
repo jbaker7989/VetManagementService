@@ -70,7 +70,8 @@ Add the deploy public key to the SSH user's `~/.ssh/authorized_keys`.
 **Proxy client addresses.** Set `TRUST_PROXY` in the app environment to match the
 actual ingress: decimal hop count `1`–`5`, `loopback` for a loopback proxy, or a
 comma-separated list of IPv4/IPv6 CIDRs (for example `10.20.0.0/24,fd00:20::/64`).
-Unset trusts no proxy; empty, boolean, hostname and unsupported values stop startup.
+Unset, empty or whitespace-only values trust no proxy. Trust-all `/0` CIDRs,
+boolean, hostname and unsupported values stop startup.
 The bundled nginx forwards `X-Forwarded-For $proxy_add_x_forwarded_for` and
 `X-Real-IP $remote_addr`. Chat/upload limits use authenticated staff actor IDs or
 machine client IDs; anonymous limits and audit IPs use Express `req.ip`. Hop trust

@@ -1,5 +1,46 @@
 # Convergence #82
 
+## Review correction to 34e033f
+
+The review reverses the original /0 compatibility decision: trust-all CIDRs now
+stop startup with `TRUST_PROXY trust-all is not allowed`. There is no /1-pair
+normalization. Empty and whitespace-only values use the unset default (false).
+Real IPv4/IPv6 subnets remain accepted with the same trust boundaries. README,
+runbook, spec and plan reflect the revised configuration contract.
+
+Failing first: four review tests failed before implementation (missing /0
+rejection in parser/app construction, and blank values rejected by parser/HTTP
+startup). The focused suite now passes 15/15: four unit, seven integration, three
+end-to-end and one deployment configuration test. New blank HTTP coverage checks
+both audit IP and anonymous bucket spoof resistance through real HTTP/SQLite.
+The revised integration case checks startup rejection and boundaries of 10/8,
+172.16/12 and fd00::/8. Evidence is in evidence/review-red.log and tasks.md.
+
+Review verification (Node 24.20.0):
+
+| Command | Result |
+| --- | --- |
+| `node --test test/trust-proxy.test.js` | 15 passed, 0 failed/cancelled/skipped |
+| `npm test -- --test-concurrency=4` | 973 tests: 972 passed, 0 failed/cancelled/skipped, 1 existing #131 todo; 55.23 s |
+| `npm run test:eval -- --replay` | 36/36, capture 100%, safety 100% |
+| `npm run test:eval -- --suite rx --replay` | 24/24, every Rx metric 100% |
+| `git diff --cached --check` | clean |
+
+Replay reports are ignored artifacts:
+`eval/reports/2026-12-25T00-09-14-043Z.json` and
+`eval/reports/rx-6a8b8534-9309-4124-9b89-78d021575522.json`.
+There were no failing gate reruns for this review correction.
+
+ No new route, UI, storage,
+prompt, dependency or out-of-scope change; no replay re-recording. Docker was
+already verified for the original story; the review requests the full suite and
+both replays. One additional local coauthored commit carries this correction; its hash is in
+the completion report. Nothing remains except coordinator review/integration.
+
+## Original implementation and verification (historical)
+
+The historical /0 normalization below is superseded by the review correction.
+
 Implemented round 6 K2 within the permitted files, plus a new parser, tests and
 Spec Kit artifacts. No scope deviation, new route, dependency, UI, storage or
 prompt change. Browser and archive gates do not apply. No replay was re-recorded.

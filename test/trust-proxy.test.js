@@ -94,13 +94,13 @@ test("#82 unit: strict TRUST_PROXY allowlist", async () => {
   for (let hop = 1; hop <= 5; hop++) assert.equal(resolveTrustProxy({ TRUST_PROXY: String(hop) }), hop);
   assert.equal(resolveTrustProxy({ TRUST_PROXY: "loopback" }), "loopback");
   assert.deepEqual(resolveTrustProxy({ TRUST_PROXY: "10.0.0.0/8, 2001:db8::/32,127.0.0.1/32,::1/128" }), ["10.0.0.0/8", "2001:db8::/32", "127.0.0.1/32", "::1/128"]);
-  for (const value of ["", "0", "6", "-1", "1.5", "01", "true", "false", "*", "linklocal", "uniquelocal", "localhost", "127.0.0.1", "10.0.0.0/33", "::/129", "10.0.0.0/-1", "::/x", "10.0.0.0/8,", "loopback,10.0.0.0/8", "bad/24", " 1 "]) {
+  for (const value of ["0", "6", "-1", "1.5", "01", "true", "false", "*", "linklocal", "uniquelocal", "localhost", "127.0.0.1", "10.0.0.0/33", "::/129", "10.0.0.0/-1", "::/x", "10.0.0.0/8,", "loopback,10.0.0.0/8", "bad/24", " 1 "]) {
     assert.throws(() => resolveTrustProxy({ TRUST_PROXY: value }), /TRUST_PROXY/, value);
   }
 });
 
 test("#82 integration: invalid TRUST_PROXY prevents app startup", () => {
-  for (const TRUST_PROXY of ["true", "6", "10.0.0.0/99", ""]) {
+  for (const TRUST_PROXY of ["true", "6", "10.0.0.0/99"]) {
     assert.throws(() => createApp({ env: { TRUST_PROXY } }), /TRUST_PROXY/);
   }
 });
@@ -134,10 +134,46 @@ test("#82 deployment: nginx forwards both client address headers", async () => {
   assert.match(conf, /proxy_set_header X-Real-IP \$remote_addr;/);
 });
 
-test("#82 integration: valid zero-prefix IPv4/IPv6 CIDRs compile in Express", () => {
-  for (const TRUST_PROXY of ["0.0.0.0/0", "::/0"]) {
-    const app = createApp({ env: { TRUST_PROXY } });
-    const addresses = TRUST_PROXY === "::/0" ? ["2001:db8::1", "ffff::1"] : ["1.2.3.4", "198.51.100.1"];
-    for (const address of addresses) assert.equal(app.get("trust proxy fn")(address, 0), true);
+test("#82 review integration: trust-all CIDRs prevent startup and real subnets compile", () => {
+  for (const TRUST_PROXY of ["0.0.0.0/0", "::/0", "192.0.2.9/0", "fd00::/0", "10.0.0.0/8,::/0"]) {
+    assert.throws(() => createApp({ env: { TRUST_PROXY } }), /TRUST_PROXY.*trust-all is not allowed/i);
+  }
+  for (const [TRUST_PROXY, inside, outside] of [
+    ["10.0.0.0/8", "10.2.3.4", "11.2.3.4"],
+    ["172.16.0.0/12", "172.31.255.255", "172.32.0.1"],
+    ["fd00::/8", "fdff::1", "fc00::1"],
+  ]) {
+    const trust = createApp({ env: { TRUST_PROXY } }).get("trust proxy fn");
+    assert.equal(trust(inside, 0), true);
+    assert.equal(trust(outside, 0), false);
+  }
+});
+
+test("#82 review unit: every zero-prefix CIDR is refused, including within lists", async () => {
+  const { resolveTrustProxy } = await import("../lib/trustProxy.js");
+  for (const TRUST_PROXY of ["0.0.0.0/0", "::/0", "192.0.2.9/0", "fd00::/0", "10.0.0.0/8, ::/0", "0.0.0.0/0,fd00::/8"]) {
+    assert.throws(() => resolveTrustProxy({ TRUST_PROXY }), /TRUST_PROXY.*trust-all is not allowed/i);
+  }
+  assert.deepEqual(resolveTrustProxy({ TRUST_PROXY: "10.0.0.0/8,172.16.0.0/12,fd00::/8" }), ["10.0.0.0/8", "172.16.0.0/12", "fd00::/8"]);
+});
+
+test("#82 review unit: empty and whitespace-only configuration means no trust", async () => {
+  const { resolveTrustProxy } = await import("../lib/trustProxy.js");
+  for (const TRUST_PROXY of ["", " ", "\t\r\n "]) assert.equal(resolveTrustProxy({ TRUST_PROXY }), false);
+  assert.equal(resolveTrustProxy({}), false);
+});
+
+test("#82 review end-to-end: blank configuration ignores forged IPs in chat buckets and audit", async t => {
+  for (const TRUST_PROXY of ["", " \t\n "]) {
+    const seen = [];
+    const f = await startTestApp({ env: { TRUST_PROXY }, limits, audit: { screenText: event => seen.push(event) } });
+    t.after(() => f.close());
+    const post = ip => f.fetch("/api/chat", { method: "POST", headers: { ...jsonHeaders, "X-Requested-With": "vet-agent", "X-Forwarded-For": ip }, body: JSON.stringify({ sessionId: f.sessionId, message: "Synthetic greeting" }) });
+    const first = await post("198.51.100.1");
+    assert.equal(first.status, 200);
+    await first.text();
+    assert.equal(seen[0].ip, "127.0.0.1");
+    assert.equal((await post("203.0.113.1")).status, 429);
+    assert.equal((await f.store.listAuditEvents({ action: "request_rejected" })).at(-1).metadata.reason, "rate_limited");
   }
 });

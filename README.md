@@ -269,7 +269,7 @@ All routes validate the Host header. API calls require same-origin browser check
 |----------|---------|---------|
 | `HOST` | `127.0.0.1` | Bind address (loopback by default; set to private LAN IP or use reverse proxy) |
 | `PORT` | `3000` | HTTP server port |
-| `TRUST_PROXY` | unset (no trust) | Trusted proxy hops `1`–`5`, `loopback`, or comma-separated IPv4/IPv6 CIDRs; invalid values stop startup |
+| `TRUST_PROXY` | unset or blank (no trust) | Trusted proxy hops `1`–`5`, `loopback`, or comma-separated IPv4/IPv6 CIDRs; trust-all `/0` and invalid values stop startup |
 | `ALLOW_PUBLIC_BIND` | — | Set to `true` only if access is restricted upstream (e.g., reverse proxy) |
 | `ALLOWED_ORIGINS` | Local HTTP origins | Comma-separated browser origins required for a non-loopback bind |
 | `ALLOWED_HOSTS` | — | Legacy comma-separated HTTPS authorities |
