@@ -185,3 +185,23 @@ test('Ask Rx browser: blocked catalog disables button and explains why', {timeou
     },40);
   `);assert.match(dom,/data-rx-blocked="passed"/);
 });
+
+test('Ask Rx browser #75: cards show delivered mg, signed differences and closed reasons', { timeout: 30000 }, async (t) => {
+  const dom = await browserFixture(t, fixture + `
+    option.dose.phases=Array.from({length:5},()=>option.dose.phases[0]);
+    option.tabletSuggestions=[{strengthMg:11,count:1,deliveredMg:11,differencePct:10},{strengthMg:9,count:1,deliveredMg:9,differencePct:-10},{reason:'outside-tolerance'},{reason:'below-smallest-strength'},{reason:'no-strengths'}];
+    let step=0;const timer=setInterval(()=>{
+      if(step===0 && document.querySelector('.ask-rx-btn')) {document.querySelector('.ask-rx-btn').click();step++;}
+      const form=document.querySelector('.rx-context-form');
+      if(step===1 && form) {form.elements.question.value='Pain?';form.requestSubmit();step++;}
+      const item=document.querySelector('.rx-option');
+      if(step===2 && item) {
+        const text=item.textContent;
+        if(!['11 mg (+10% difference)','9 mg (-10% difference)','outside-tolerance','below-smallest-strength','no-strengths'].every(s=>text.includes(s)))return;
+        if(text.includes('undefined'))return;
+        document.body.dataset.rxTolerance='passed';clearInterval(timer);
+      }
+    },40);
+  `);
+  assert.match(dom, /data-rx-tolerance="passed"/);
+});

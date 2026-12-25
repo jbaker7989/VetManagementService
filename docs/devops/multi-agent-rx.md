@@ -253,7 +253,7 @@ The module exports:
   such as carprofen's once/twice-daily schedules have separate null-labeled
   phases: choose one regimen, never add them together.
 - `calculateDose({ section, labelAmountQuote, patient, now, maxAgeDays })`:
-  `{ kind: "calculated", phases: [{ label, minMg, maxMg, formula, frequencyText }] }`.
+  `{ kind: "calculated", phases: [{ label, minMg, maxMg, isRange, formula, frequencyText }] }`.
   All dose multiplication uses decimal rationals (BigInt), exactly 2.20462 lb/kg,
   and half-up rounding to 0.1 mg. Formulas display weight to 0.1 but calculate
   using its full precision: `2 mg/lb × 66.1 lb = 132.3 mg once daily`.
@@ -266,16 +266,24 @@ The module exports:
   other units, combinations, titration, dose caps, divided daily doses and
   infusions require manual calculation. Over-precise numeric literals that
   cannot round-trip through the numeric API are also refused.
-- `suggestTablets({ section, targetMg, minMg = targetMg, maxMg })`: a **suggestion**
-  `{ strengthMg, count, deliveredMg, differencePct }`, or `null`. Strengths come
-  only from `(a) Specifications` tablet, caplet or chewable text. It selects the
-  fewest tablets of one strength within the inclusive range, allowing halves
-  only for explicitly scored formulations, and never exceeding `maxMg`.
-  Supply `minMg` explicitly for a labeled range; the default treats the target
-  as the lower bound. Ties prefer the smallest absolute percentage difference
-  (rounded to 0.1%), then lower strength. `null` means invalid bounds, missing
-  or ambiguous/combination specifications, or no permitted count in range;
-  calculate manually. It never substitutes a strength from a dosing table.
+- `suggestTablets({ section, targetMg, minMg = targetMg, maxMg = targetMg, isRange = minMg !== maxMg })`:
+  returns `{ strengthMg, count, deliveredMg, differencePct }` or `{ reason }`.
+  Strengths come only from `(a) Specifications` tablet, caplet or chewable text;
+  halves require explicit scoring for that formulation. A single-value label
+  selects the nearest delivered dose within inclusive ±`RX_TABLET_TOLERANCE_PCT`%.
+  The default is **10**, signed off by the product owner on #75 before merge.
+  Empty/unset uses 10; the setting must be a finite positive number at most 25,
+  otherwise startup stops. Both over and under the calculated dose are permitted.
+  Tolerance comparisons use exact decimal rationals before display rounding.
+  Ties prefer fewer tablets, then lower strength. Range labels retain the inclusive
+  min/max bounds and fewest-tablet policy; `isRange` retains range semantics even
+  if display rounding collapses both bounds. Ties prefer smaller exact error, then
+  lower strength. Explicit labelled maximum doses remain manual-only: tolerance
+  never authorizes exceeding them. No strength is inferred from dosing tables.
+  No fit returns `outside-tolerance`, `below-smallest-strength` (target below the
+  smallest permitted whole/half strength and no tolerated fit), or `no-strengths`
+  (missing, ambiguous or combination specifications). The card shows delivered
+  mg, the signed percentage difference rounded to 0.1%, or the closed reason.
 
 `test/fixtures/rx-dose-cases.json` preserves exact quotes from 42 real dog/cat
 catalog sections, with independent expected rates or refusal reasons. Seeded

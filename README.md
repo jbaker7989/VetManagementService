@@ -287,6 +287,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `VET_RX_AGENT_ENABLED` | `false` | Turns on the prescription recommendation agent (`true` only; any other value except `false` stops startup). Keep off until its evaluation gate passes |
 | `RX_CONSULT_PER_HOUR` | `10` | Ask Rx consultations per veterinarian per hour (local mode uses IP); positive integer, excess returns 429 with Retry-After |
 | `RX_WEIGHT_MAX_AGE_DAYS` | `30` | How recent a pet's recorded weight must be for a dose calculation (inclusive, in days); an invalid value stops startup |
+| `RX_TABLET_TOLERANCE_PCT` | `10` | Inclusive ± tolerance for nearest whole/scored half tablet on single-value labels; finite positive number at most 25, otherwise startup stops. Range labels retain their bounds; explicit labelled maxima require manual calculation |
 | `VET_CLINIC_LOCATION` | — | Clinic location written on every prescription record (FDA record keeping). **Required to save any medication**; without it the change is refused |
 | `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` | — | Optional pin for both agents' model (set both or neither); unset, pi-coding-agent's default model applies |
 | `APPROVAL_TIMEOUT_MS` | `300000` (5 min) | How long a pending approval waits before being cancelled |

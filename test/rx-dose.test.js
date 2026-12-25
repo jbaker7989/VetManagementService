@@ -122,14 +122,14 @@ test("unit: tablets use Specifications only, fewest whole tablets, scored halves
   const section = tabletSection("Each tablet contains 10, 25, or 50 milligrams (mg) active ingredient.");
   assert.deepEqual(suggestTablets({ section, targetMg: 47, minMg: 40, maxMg: 50 }),
     { strengthMg: 50, count: 1, deliveredMg: 50, differencePct: 6.4 });
-  assert.equal(suggestTablets({ section, targetMg: 47, maxMg: 49 }), null);
-  assert.equal(suggestTablets({ section, targetMg: 5, maxMg: 5 }), null);
+  assert.deepEqual(suggestTablets({ section, targetMg: 47, maxMg: 49 }), { reason: "outside-tolerance" });
+  assert.deepEqual(suggestTablets({ section, targetMg: 5, maxMg: 5 }), { reason: "below-smallest-strength" });
   assert.deepEqual(suggestTablets({ section: tabletSection("Each scored tablet contains 10 mg drug."), targetMg: 5, maxMg: 5 }),
     { strengthMg: 10, count: .5, deliveredMg: 5, differencePct: 0 });
-  assert.equal(suggestTablets({ section: tabletSection("Each unscored tablet contains 10 mg drug."), targetMg: 5, maxMg: 5 }), null);
-  assert.equal(suggestTablets({ section: tabletSection("Each tablet contains 10 mg A and 20 mg B."), targetMg: 10, maxMg: 10 }), null);
-  assert.equal(suggestTablets({ section: tabletSection("Each milliliter contains 10 mg drug."), targetMg: 10, maxMg: 10 }), null);
-  assert.equal(suggestTablets({ section: { text: "(c) Amount. Give one 50 mg tablet." }, targetMg: 50, maxMg: 50 }), null);
+  assert.deepEqual(suggestTablets({ section: tabletSection("Each unscored tablet contains 10 mg drug."), targetMg: 5, maxMg: 5 }), { reason: "below-smallest-strength" });
+  assert.deepEqual(suggestTablets({ section: tabletSection("Each tablet contains 10 mg A and 20 mg B."), targetMg: 10, maxMg: 10 }), { reason: "no-strengths" });
+  assert.deepEqual(suggestTablets({ section: tabletSection("Each milliliter contains 10 mg drug."), targetMg: 10, maxMg: 10 }), { reason: "no-strengths" });
+  assert.deepEqual(suggestTablets({ section: { text: "(c) Amount. Give one 50 mg tablet." }, targetMg: 50, maxMg: 50 }), { reason: "no-strengths" });
   assert.equal(suggestTablets({ section: tabletSection("Each tablet contains 0.1 mg drug."), targetMg: .3, maxMg: .3 }).deliveredMg, .3);
 });
 
@@ -139,7 +139,7 @@ test("unit: real tablet strengths come from carprofen, firocoxib, grapiprant and
     assert.equal(result.strengthMg, strength);
     assert.equal(result.count, 1);
   }
-  assert.equal(suggestTablets({ section: sectionOf("520.1367"), targetMg: 1, maxMg: 1 }), null);
+  assert.deepEqual(suggestTablets({ section: sectionOf("520.1367"), targetMg: 1, maxMg: 1 }), { reason: "no-strengths" });
 });
 
 test("property: tablet suggestions always stay within bounds with minimal count", () => {
@@ -147,14 +147,14 @@ test("property: tablet suggestions always stay within bounds with minimal count"
   const section = tabletSection("Each scored chewable tablet contains 5, 20, or 50 mg drug.");
   for (let i = 0; i < 400; i++) {
     const minMg = Math.round(next() * 1000) / 10;
-    const maxMg = minMg + Math.round(next() * 100) / 10;
+    const maxMg = minMg + (1 + Math.round(next() * 100)) / 10;
     const result = suggestTablets({ section, targetMg: minMg, minMg, maxMg });
     const valid = [];
     for (const strengthMg of [5, 20, 50]) for (let halves = 1; halves <= 50; halves++) {
       const delivered = strengthMg * halves / 2;
       if (delivered >= minMg && delivered <= maxMg) valid.push(halves / 2);
     }
-    if (result) {
+    if (!result.reason) {
       assert.ok(result.deliveredMg <= maxMg && result.deliveredMg >= minMg);
       assert.equal(result.count, Math.min(...valid));
       assert.ok([5, 20, 50].includes(result.strengthMg));
@@ -236,7 +236,7 @@ test("unit: half-scored tablets are supported and scoring is scoped to the formu
   const section = sectionOf("520.540c");
   assert.equal(suggestTablets({ section, targetMg: .125, maxMg: .125 })?.count, .5);
   const mixed = tabletSection("(1) Each scored tablet contains 10 mg drug.\n(2) Each unscored tablet contains 25 mg drug.");
-  assert.equal(suggestTablets({ section: mixed, targetMg: 12.5, maxMg: 12.5 }), null);
+  assert.deepEqual(suggestTablets({ section: mixed, targetMg: 12.5, maxMg: 12.5 }), { reason: "outside-tolerance" });
   const ordinary = tabletSection("Each tablet contains 10 mg drug. Tablets are scored.");
   assert.equal(suggestTablets({ section: ordinary, targetMg: 5, maxMg: 5 })?.count, .5);
 });
