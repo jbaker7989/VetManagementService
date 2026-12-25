@@ -18,3 +18,6 @@ Red: `evidence/red.log` (the modules did not exist). Tests: `test/ma-autonomy.te
 - [ ] MA-36 (#167) bill, summary and reminder suites, required before a real clinic
 - [ ] MA-35 browser tests
 - [ ] PostgreSQL contract tests against a real server (CI)
+
+## PR #168 review fix (2026-12-25)
+- [x] A specialist turn that times out is now aborted before its session is disposed, as Rx turns are (#84). A missing registry timeout falls back to 120 s, the same default the job lease uses. Failing first: `evidence/specialist-timeout-red.log` (abort never called). Test: `test/ma-specialist-timeout.test.js`.
