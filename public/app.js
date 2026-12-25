@@ -917,6 +917,126 @@ let historyGeneration = 0;
 let historyOrder = "desc"; // History opens newest first; the API default (asc) is never relied on.
 let historyOpener;
 
+// Conversation tabs are built here so the History panel remains the single entry point.
+const historyEventsPanel = document.createElement("div");
+historyEventsPanel.id = "historyEventsPanel";
+for (const child of [...historyPanel.children].slice(1)) historyEventsPanel.append(child);
+historyPanel.append(historyEventsPanel);
+const historyTabs = document.createElement("div");
+historyTabs.setAttribute("role", "tablist");
+historyTabs.setAttribute("aria-label", "History views");
+historyTabs.innerHTML = `<button type="button" role="tab" id="historyEventsTab" aria-controls="historyEventsPanel" aria-selected="true">Events</button>
+  <button type="button" role="tab" id="conversationTab" aria-controls="conversationPanel" aria-selected="false" hidden>Agent conversations</button>`;
+historyPanel.insertBefore(historyTabs, historyEventsPanel);
+historyEventsPanel.setAttribute("role", "tabpanel");
+historyEventsPanel.setAttribute("aria-labelledby", "historyEventsTab");
+const conversationPanel = document.createElement("div");
+conversationPanel.id = "conversationPanel";
+conversationPanel.hidden = true;
+conversationPanel.setAttribute("role", "tabpanel");
+conversationPanel.setAttribute("aria-labelledby", "conversationTab");
+conversationPanel.innerHTML = `<form id="conversationFilters" class="history-filters">
+  <label>Patient ID <input name="patientId" maxlength="128"></label>
+  <label>Visit ID <input name="visitId" maxlength="128"></label>
+  <label>Agent <select name="agent"><option value="">All</option><option>clinic</option><option>rx-recommendation</option></select></label>
+  <label>Kind <select name="kind"><option value="">All</option><option>request</option><option>response</option><option>validation</option><option>error</option></select></label>
+  <label>From <input type="datetime-local" name="from"></label><label>To <input type="datetime-local" name="to"></label>
+  <button type="submit">Apply filters</button></form>
+  <p id="conversationChain" role="status"></p><p id="conversationStatus" role="status" aria-live="polite"></p>
+  <div id="conversationList"></div><button type="button" id="conversationMore" hidden>More conversations</button>
+  <button type="button" id="conversationBack" hidden>Back to conversations</button>
+  <div id="conversationMessages"></div><button type="button" id="conversationMessagesMore" hidden>More messages</button>`;
+historyPanel.append(conversationPanel);
+const conversationTab = document.getElementById("conversationTab");
+const eventsTab = document.getElementById("historyEventsTab");
+const conversationFilters = document.getElementById("conversationFilters");
+const conversationList = document.getElementById("conversationList");
+const conversationMessages = document.getElementById("conversationMessages");
+const conversationStatus = document.getElementById("conversationStatus");
+const conversationMore = document.getElementById("conversationMore");
+const conversationMessagesMore = document.getElementById("conversationMessagesMore");
+const conversationBack = document.getElementById("conversationBack");
+const conversationRequests = createRequestGate();
+let conversationCursor = null;
+let conversationSearch = {};
+let selectedConversation = null;
+let conversationAfter = 0;
+function chooseHistoryTab(conversations) {
+  historyRequests.cancel(); conversationRequests.cancel();
+  historyEventsPanel.hidden = conversations;
+  conversationPanel.hidden = !conversations;
+  conversationTab.setAttribute("aria-selected", String(conversations));
+  eventsTab.setAttribute("aria-selected", String(!conversations));
+}
+function conversationChain(chain) {
+  const banner = document.getElementById("conversationChain");
+  banner.textContent = chain.ok ? `Agent message chain intact · ${chain.count} messages checked.` : `Alert: agent message chain broken at row ${chain.brokenAt}: ${chain.reason}`;
+  banner.setAttribute("role", chain.ok ? "status" : "alert");
+}
+async function loadConversations(reset = false) {
+  if (reset) {
+    conversationCursor = null; selectedConversation = null; conversationAfter = 0;
+    conversationSearch = Object.fromEntries([...new FormData(conversationFilters)].filter(([, value]) => value));
+    for (const key of ["from", "to"]) if (conversationSearch[key]) conversationSearch[key] = new Date(conversationSearch[key]).toISOString();
+    conversationList.replaceChildren(); conversationMessages.replaceChildren();
+  }
+  conversationList.hidden = false; conversationFilters.hidden = false; conversationBack.hidden = true;
+  conversationMessagesMore.hidden = true;
+  const request = conversationRequests.begin();
+  conversationMore.disabled = true; conversationMore.hidden = true;
+  conversationStatus.textContent = "Loading conversations…";
+  try {
+    const query = new URLSearchParams({ ...conversationSearch, limit: "100", ...(conversationCursor ? { cursor: conversationCursor } : {}) });
+    const res = await fetch(`/api/audit/agent-conversations?${query}`, { headers: { "X-Requested-With": "vet-agent" }, signal: request.signal });
+    if (!res.ok) throw new Error(await historyFailure(res));
+    const page = await res.json(); if (!request.isCurrent()) return;
+    conversationChain(page.chain);
+    for (const row of page.items) {
+      const item = document.createElement("p");
+      const open = document.createElement("button"); open.type = "button";
+      open.dataset.conversationId = row.conversationId;
+      open.textContent = `${new Date(row.startedAt).toLocaleString()} · ${row.fromAgent} → ${row.toAgent} · Patient: ${row.patientId ?? "unknown"} · Visit: ${row.visitId ?? "unknown"} · Initiator: ${row.initiator.type} ${row.initiator.id ?? "unknown"} · ${row.outcome}`;
+      open.addEventListener("click", () => openConversation(row.conversationId));
+      item.append(open); conversationList.append(item);
+    }
+    conversationCursor = page.page.nextCursor; conversationMore.hidden = !conversationCursor;
+    conversationStatus.textContent = conversationList.children.length ? `${conversationList.children.length} conversations shown · newest first` : "No matching conversations.";
+  } catch (error) { if (request.isCurrent()) conversationStatus.textContent = error.message; }
+  finally { if (request.isCurrent()) conversationMore.disabled = false; }
+}
+async function openConversation(id, more = false) {
+  selectedConversation = id;
+  if (!more) { conversationAfter = 0; conversationMessages.replaceChildren(); }
+  conversationList.hidden = true; conversationFilters.hidden = true; conversationMore.hidden = true;
+  conversationBack.hidden = false; conversationMessagesMore.hidden = true;
+  conversationStatus.textContent = "Loading messages…";
+  const request = conversationRequests.begin();
+  try {
+    const query = new URLSearchParams({ conversationId: id, afterSeq: String(conversationAfter), limit: "100" });
+    const res = await fetch(`/api/audit/agent-messages?${query}`, { headers: { "X-Requested-With": "vet-agent" }, signal: request.signal });
+    if (!res.ok) throw new Error(await historyFailure(res));
+    const page = await res.json(); if (!request.isCurrent()) return;
+    conversationChain(page.chain);
+    for (const row of page.items) {
+      const article = document.createElement("article");
+      const heading = document.createElement("h3"); heading.textContent = `${row.seq} · ${row.kind} · ${row.fromAgent} → ${row.toAgent}`;
+      const identifiers = document.createElement("pre");
+      identifiers.textContent = `Message ID: ${row.messageId}\nHash: ${row.hash}\nPrevious hash: ${row.prevHash}`;
+      const text = document.createElement("pre"); text.textContent = row.content;
+      article.append(heading, identifiers, text); conversationMessages.append(article);
+    }
+    conversationAfter = page.page.nextAfterSeq;
+    conversationMessagesMore.hidden = page.items.length < 100;
+    conversationStatus.textContent = `${conversationMessages.children.length} messages shown in order.`;
+  } catch (error) { if (request.isCurrent()) conversationStatus.textContent = error.message; }
+}
+conversationTab.addEventListener("click", () => { if (staffRole !== "admin") return; chooseHistoryTab(true); loadConversations(true); });
+eventsTab.addEventListener("click", () => { chooseHistoryTab(false); startHistorySearch(); });
+conversationFilters.addEventListener("submit", (event) => { event.preventDefault(); loadConversations(true); });
+conversationMore.addEventListener("click", () => loadConversations());
+conversationBack.addEventListener("click", () => loadConversations(true));
+conversationMessagesMore.addEventListener("click", () => openConversation(selectedConversation, true));
+
 // The toggle is pressed when the panel shows oldest first.
 function setHistoryOrder(order) {
   historyOrder = order;
@@ -934,6 +1054,8 @@ function addHistoryButton(parent, recordId, label, accessibleLabel) {
   button.setAttribute("aria-label", accessibleLabel);
   button.addEventListener("click", () => {
     historyOpener = button;
+    conversationTab.hidden = staffRole !== "admin";
+    chooseHistoryTab(false);
     historyFilters.reset();
     historyFilters.elements.recordId.value = recordId;
     setHistoryOrder("desc");
@@ -994,6 +1116,8 @@ historyOrderButton.addEventListener("click", () => {
 });
 document.getElementById("closeHistory").addEventListener("click", () => {
   historyPanel.hidden = true;
+  conversationRequests.cancel();
+  conversationMessages.replaceChildren();
   historyRequests.cancel();
   historyGeneration++;
   historyEvents = [];
