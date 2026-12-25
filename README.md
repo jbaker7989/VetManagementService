@@ -269,6 +269,7 @@ All routes validate the Host header. API calls require same-origin browser check
 |----------|---------|---------|
 | `HOST` | `127.0.0.1` | Bind address (loopback by default; set to private LAN IP or use reverse proxy) |
 | `PORT` | `3000` | HTTP server port |
+| `TRUST_PROXY` | unset (no trust) | Trusted proxy hops `1`–`5`, `loopback`, or comma-separated IPv4/IPv6 CIDRs; invalid values stop startup |
 | `ALLOW_PUBLIC_BIND` | — | Set to `true` only if access is restricted upstream (e.g., reverse proxy) |
 | `ALLOWED_ORIGINS` | Local HTTP origins | Comma-separated browser origins required for a non-loopback bind |
 | `ALLOWED_HOSTS` | — | Legacy comma-separated HTTPS authorities |
@@ -388,12 +389,17 @@ probe-only internal authorities when the platform sends a different Host. Existi
   `/api/chat`, `/api/upload`, `/api/upload/confirm`, and `/api/actions*`
   routes reject requests with an unknown or expired session id (`403`).
   Sessions expire after 1 hour of inactivity.
-- **Rate limits** — `/api/chat` and `/api/upload` are limited per client IP
+- **Rate limits** — `/api/chat` and `/api/upload` are limited per authenticated staff
+  actor or machine client (anonymous callers use client IP)
   (20 and 10 requests/minute, respectively; returns `429` with `Retry-After`
   header). Chat messages are capped at 4000 characters, turns at 25 tool calls,
-  uploads at 1 MB and 500 rows, and filenames at 120 characters. Behind a
-  reverse proxy, all clients share the proxy's IP unless Express `trust proxy`
-  is explicitly configured.
+  uploads at 1 MB and 500 rows, and filenames at 120 characters. Set `TRUST_PROXY`
+  to the actual proxy topology to resolve anonymous client and audit IPs from
+  `X-Forwarded-For`; unset ignores that header. For a single nginx proxy, use `1`
+  only when every request passes through that proxy and the app cannot be reached
+  directly. Prefer explicit proxy CIDRs for networks with varying path lengths.
+  The bundled nginx config also forwards `X-Real-IP` for diagnostics; Express uses
+  `X-Forwarded-For`. Buckets are in memory and are not shared across processes.
 - **Structured data handling** — uploaded CSV/JSON is parsed and validated
   server-side before anything reaches the model; only ambiguous free-text is
   sent to the LLM. Tool results are wrapped in `CLINIC DATA — NOT INSTRUCTIONS`

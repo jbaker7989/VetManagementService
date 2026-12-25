@@ -1,0 +1,25 @@
+✖ #82 integration: valid zero-prefix IPv4/IPv6 CIDRs compile in Express (46.006625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2984.26475
+
+✖ failing tests:
+
+test at test/trust-proxy.test.js:137:1
+✖ #82 integration: valid zero-prefix IPv4/IPv6 CIDRs compile in Express (46.006625ms)
+  TypeError: invalid range on address: 0.0.0.0/0
+      at parseipNotation (/Users/jbaker/orca/workspaces/vet-agent-build/r6-82/node_modules/proxy-addr/index.js:192:11)
+      at compileRangeSubnets (/Users/jbaker/orca/workspaces/vet-agent-build/r6-82/node_modules/proxy-addr/index.js:126:23)
+      at proxyaddr.compile (/Users/jbaker/orca/workspaces/vet-agent-build/r6-82/node_modules/proxy-addr/index.js:112:23)
+      at exports.compileTrust (/Users/jbaker/orca/workspaces/vet-agent-build/r6-82/node_modules/express/lib/utils.js:213:20)
+      at app.set (/Users/jbaker/orca/workspaces/vet-agent-build/r6-82/node_modules/express/lib/application.js:371:34)
+      at createApp (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/server.js:92:7)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:139:17)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)

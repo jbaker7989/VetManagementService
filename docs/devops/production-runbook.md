@@ -67,6 +67,20 @@ Add the deploy public key to the SSH user's `~/.ssh/authorized_keys`.
 
 **Network exposure.** The app has no login. The compose file publishes it on `127.0.0.1:3000` only, so it is unreachable from the network until you put an **authenticating reverse proxy** on the VM (TLS plus basic auth, SSO, or an IP allowlist) that forwards to `127.0.0.1:3000`. Never publish port 3000 on `0.0.0.0`. Exposing patient data to the public internet is unsupported (see README, security section).
 
+**Proxy client addresses.** Set `TRUST_PROXY` in the app environment to match the
+actual ingress: decimal hop count `1`–`5`, `loopback` for a loopback proxy, or a
+comma-separated list of IPv4/IPv6 CIDRs (for example `10.20.0.0/24,fd00:20::/64`).
+Unset trusts no proxy; empty, boolean, hostname and unsupported values stop startup.
+The bundled nginx forwards `X-Forwarded-For $proxy_add_x_forwarded_for` and
+`X-Real-IP $remote_addr`. Chat/upload limits use authenticated staff actor IDs or
+machine client IDs; anonymous limits and audit IPs use Express `req.ip`. Hop trust
+is safe only when every request follows that many proxies: block direct access
+to the app and avoid shorter alternate ingress paths. Prefer explicit proxy
+CIDRs when path lengths vary, and ensure ingress appends the observed peer address
+so client-supplied forwarding headers cannot replace it. Verify audit IPs with a
+synthetic request after deployment; an unset configuration must ignore spoofed
+forwarded headers. Limit buckets remain process-local.
+
 **Proxy credentials.** Consume browser Basic credentials at ingress where possible. If the proxy forwards them, the app still applies its same-origin browser checks. Machine clients need an ingress route that preserves their Bearer header.
 
 **Host allowlist.** Include the exact `APP_URL` origin in `ALLOWED_ORIGINS` and preserve its external Host header at the proxy. Existing `ALLOWED_HOSTS` entries still work as exact legacy HTTPS authorities. A 403 from the smoke test means the request did not pass the boundary checks.

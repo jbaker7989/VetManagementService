@@ -17,6 +17,7 @@ import { buildTextIntakePrompt, commitIntake, MAX_UPLOAD_BYTES, parseUpload, pla
 import { summarizePatient } from "./lib/modelViews.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
+import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
@@ -76,6 +77,7 @@ export function createApp({
   allowLoopbackOIDCForTests = false,
   workflow,
 } = {}) {
+  const trustProxy = resolveTrustProxy(env);
   const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
   const currentCatalog = () => catalogAge({ manifest: catalogManifest, now, ...ageConfig });
@@ -87,6 +89,7 @@ export function createApp({
   // Loaded on first use so app construction (and tests that never ask Rx) do not read the catalog.
   const rxCatalogFor = () => (rxCatalog ??= createDrugCatalog());
   const app = express();
+  app.set("trust proxy", trustProxy);
   const api = express.Router();
   const identity = createClinicIdentity(env);
   // #25: the retained marker and SQL binding are checked even when VET_CLINIC_ID is absent, so a bound
@@ -188,12 +191,19 @@ export function createApp({
   const recordFailure = (res, fields) => record(eventFor(res, { outcome: "failure", ...fields }));
 
 
-  const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs });
+  const rateKeyFor = (req, res) => {
+    const actor = res.locals.actor;
+    if (actor?.type === "staff") return `actor:${actor.id}`;
+    if (res.locals.machineClient) return `client:${res.locals.machineClient.id}`;
+    return `ip:${req.ip}`;
+  };
+  const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs, keyFor: rateKeyFor });
   // lib/rateLimiter.js answers 429 itself; capture its decision so the refusal is recorded first.
   const recordedLimit = (limiter) => async (req, res, next) => {
     let allowed = false;
     const refusal = { headers: {} };
     limiter(req, {
+      locals: res.locals,
       set(name, value) { refusal.headers[name] = value; return this; },
       status(code) { refusal.status = code; return this; },
       json(body) { refusal.body = body; return this; },
