@@ -1,0 +1,24 @@
+✔ end-to-end: npm run migrate:sqlite-to-pg moves a clinic to PostgreSQL, re-runs idempotently and fails on tampering (2250.597167ms)
+✔ integration: a populated SQLite store round-trips; the PostgreSQL authority reads identical data and keeps its chains going (800.728084ms)
+✔ integration: a re-run is idempotent: it verifies and copies nothing (473.887458ms)
+✔ integration: a tampered target row fails verification with a value-free report naming the table and check (411.436583ms)
+✔ integration: an interrupted run resumes after verifying the rows already copied (612.500167ms)
+✔ integration: a resumed run refuses to continue when an already-copied row changed (241.056292ms)
+✔ integration: a dry run reports the plan and writes nothing to the target (290.661042ms)
+✔ integration: refusals: another clinic, a non-empty target, an older target schema and an unknown source table (883.0155ms)
+✔ integration: the clinic binding must match, and an archive verify failure fails the migration (477.213125ms)
+✔ unit: the registry lists every SQLite authority table, with key, order, append-only flag and chain (20.440417ms)
+✔ unit: unknown tables are named, SQLite internals are ignored (0.510625ms)
+✔ unit: canonical rows are identical for the SQLite and PostgreSQL shapes of the same data (1.056584ms)
+✔ unit: chain verifiers accept intact logs and name the first broken row (1.259166ms)
+✔ unit: meta keys owned by the tool and schema-version keys are recognised (0.203292ms)
+✔ unit: CLI arguments are validated without echoing the database URL (2.295292ms)
+✔ end-to-end: the CLI refuses a source with an unregistered table before touching the target, and leaves the source unchanged (116.263125ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5140.71275

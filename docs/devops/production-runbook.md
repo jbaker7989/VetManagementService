@@ -115,6 +115,53 @@ network. For `verify-full`, or a managed database, use a CA-issued certificate (
 `curl /health` then includes `"database":{"status":"ok","migrationVersion":...}`. To rotate the app password,
 `ALTER ROLE vetscribe_app PASSWORD ...` as the owner, update `.env`, then recreate the app container.
 
+## Cutover: move an existing SQLite clinic to PostgreSQL (#141)
+
+`npm run migrate:sqlite-to-pg` (`scripts/migrate-sqlite-to-pg.js`) copies every authority table from `vetscribe.sqlite`
+into a migrated PostgreSQL schema and proves that nothing was lost or altered. It opens the SQLite file read-only and
+never writes it, so that file remains the rollback point. Plan a short maintenance window: the clinic cannot record
+changes between steps 1 and 7.
+
+1. **Stop the service.** `docker compose -f docker-compose.deploy.yml stop app`. Stopping takes the shutdown snapshot,
+   and from then on nothing writes the SQLite file. Stop the MCP server and any recovery or archive job as well.
+2. **Take a final snapshot.** Copy the stopped volume's `vetscribe.sqlite` (plus `-wal` if it exists) somewhere safe
+   off the VM. Do not edit or delete the original: it is the rollback.
+3. **Prepare PostgreSQL.** Bring up the `postgres` service and run `npm run db:migrate` (the `migrate` service), as in
+   [PostgreSQL storage](#postgresql-storage-optional-136). The target schema must be empty, or hold an earlier
+   interrupted run of this tool for the same clinic.
+4. **Rehearse.** `--dry-run` reads both sides, applies every refusal and reports per-table row counts. It writes nothing:
+   ```bash
+   docker compose -f docker-compose.deploy.yml run --rm --no-deps -e DATABASE_URL app \
+     npm run migrate:sqlite-to-pg -- --from /app/agent-home/memory/vetscribe.sqlite --dry-run
+   ```
+   Export `DATABASE_URL` (the `vetscribe_app` URL) in the shell instead of passing `--to <url>`, so the password stays
+   out of the process list and shell history.
+5. **Migrate and verify.** Run the same command without `--dry-run`. Add `--archive-config <file>` when the clinic has an
+   archive (#18). The run then also calls `npm run archive -- verify` against it, and fails if the archive is broken
+   or holds audit events the target lacks. The JSON report lists every table with `count` and `checksum` set to
+   `match`, the chains (`audit_events`, `agent_messages`, `controlled_substance_log`, `chain_heads`) set to `ok`, and
+   `clinicBinding: "match"`. Exit codes: `0` verified, `1` usage, `2` refused, `3` verification failed,
+   `4` unavailable. The report names only tables and checks, never values or the URL.
+   - **Interrupted?** Run the same command again. Each batch commits with its progress, so a re-run first verifies the
+     rows already copied, then continues. After a completed migration, a re-run only verifies and copies nothing.
+   - **Refusals (exit 2):** `SOURCE_UNKNOWN_TABLE` means the source holds a table that `lib/storage/tables.js` does not
+     list; never bypass it. The others are `TARGET_OTHER_CLINIC`, `TARGET_NOT_EMPTY`, `TARGET_SCHEMA_OLDER` (run
+     `db:migrate` with this release first), `TARGET_SCHEMA_MISMATCH`, `TARGET_BUSY`, `SOURCE_INCOMPLETE` and
+     `SOURCE_INTEGRITY`.
+   - **Verification failed (exit 3):** do not switch. Fix the cause, then drop and recreate the target schema, and
+     migrate again.
+6. **Switch `VET_STORAGE`.** In `.env`, set `VET_STORAGE=postgres`, `DATABASE_URL` and `VET_PG_SSL`. Then
+   `COMPOSE_PROFILES=postgres docker compose -f docker-compose.deploy.yml up -d --wait`. `curl /health` must show
+   `"database":{"status":"ok",...}`.
+7. **Smoke-test, then reopen.** Run `scripts/smoke-prescription.js` in the app container (`--config-only` in
+   production, as in the deploy job). Check that a known patient and the audit history look right. Then reopen the
+   clinic.
+
+**Rollback.** Before any new writes reach PostgreSQL, set `VET_STORAGE=sqlite` (or remove it) and recreate the app. It
+reopens the untouched SQLite file exactly as it was at step 1. After PostgreSQL has taken writes, switching back would
+lose them, so treat it as a data recovery instead. Keep the SQLite file and the step 2 copy until the PostgreSQL
+backups (#145) cover the clinic.
+
 ## Deploy to production
 
 1. Pick the image: a `sha-<short>` tag already running on staging, or a release tag's semver image. Release `v1.2.3` is published as `1.2.3` (and `1.2`); the `v` is dropped.
