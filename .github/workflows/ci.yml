@@ -86,6 +86,22 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # #135: the PostgreSQL contract suite runs inside npm test when VET_PG_TEST_URL is set. The service is
+    # discarded with the job, so its password is a documented test-only value, never a deployment secret.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      VET_PG_TEST_URL: postgres://postgres:postgres-test-only@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
