@@ -26,7 +26,7 @@ test at test/recovery-species-integration.test.js:209:3
   AssertionError [ERR_ASSERTION]: revert: no safety snapshot, record, event or revision beyond the concurrent write
   + actual - expected
   ... Skipped lines
-  
+
     {
       events: [
         'ce4b62df-6fca-4fcf-a298-abb6f753a980',
@@ -41,7 +41,7 @@ test at test/recovery-species-integration.test.js:209:3
           assignedVeterinarian: 'Dr. Synthetic Vet',
           checkedInAt: '2026-12-25T06:12:45.035Z',
           costs: [],
-  
+
       at TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:222:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -58,7 +58,7 @@ test at test/recovery-species-integration.test.js:209:3
   AssertionError [ERR_ASSERTION]: revert: no safety snapshot, record, event or revision beyond the concurrent write
   + actual - expected
   ... Skipped lines
-  
+
     {
       events: [
         'ef3d4b2e-af07-4eb8-9532-45f29c60d900',
@@ -73,7 +73,7 @@ test at test/recovery-species-integration.test.js:209:3
           assignedVeterinarian: 'Dr. Synthetic Vet',
           checkedInAt: '2026-12-25T06:12:46.008Z',
           costs: [],
-  
+
       at TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:222:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)

@@ -45,7 +45,7 @@ test at test/extra-label-retest3.test.js:77:1
 test at test/recovery-species-e2e.test.js:34:1
 ✖ #131 e2e: the recovery CLI refuses an unsafe species revert/restore and only a reasoned override proceeds, audited (113.140167ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /prescription\.force_species/. Input:
-  
+
   'Usage: npm run restore -- <command> [--data-dir <dir>]\n' +
     '  list-snapshots                list point-in-time snapshots\n' +
     '  list-changes                  list recorded record changes with their audit event ids\n' +
@@ -64,7 +64,7 @@ test at test/recovery-species-e2e.test.js:34:1
     '                                stay in the protected revision history.\n' +
     '  export-events [--after <n>]   print committed audit events as NDJSON, ordered by sequence (dedupe by eventId)\n' +
     '  verify                        check datastore integrity, clinic binding and audit health\n'
-  
+
       at TestContext.<anonymous> (file://<repo>/test/recovery-species-e2e.test.js:51:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)

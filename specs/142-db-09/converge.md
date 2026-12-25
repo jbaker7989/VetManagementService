@@ -45,3 +45,9 @@ GREEN (`evidence/green.log`):
 
 The one full-suite failure is `durable-state-integration` "two processes cannot both settle one proposal" (#139,
 SQLite only, timing-sensitive). #142 does not touch it, and it passes 3/3 when run alone. `git diff --check` is clean.
+# Combined Codex validation
+
+See [the batch validation record](../integration-138-142-131/converge.md) for exact acceptance mappings, historical
+RED inspection, final 1273/1273 SQLite/PostgreSQL Node results, real combined migration-004/reader-grant replay and
+rollback tests, 384/384 integrated focused checks, local Object Lock archive 17/17, Docker 25/25 and safe provider
+boundaries. Publication and exact-head CI evidence are linked from the integration PR and issue #142.

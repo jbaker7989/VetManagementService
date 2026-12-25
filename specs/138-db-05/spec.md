@@ -78,7 +78,8 @@ changes an existing authorization rule.
     limitation, like SQLite for tests).
 13. **Gates (#101).** Build-time gates (source disagreement, unparseable rows) stay in the refresh PR. The
     database-relative gates (`large-removal`, `count-floor`) are evaluated at activation against the database's active
-    version. Tripped gates refuse activation (409) unless the operator passes `--accept-gates` with a reason. A rollback
+    version. Tripped gates refuse activation (409) unless the operator explicitly passes `--accept-gates`; the audited
+    approval uses the closed metadata reason `approved` (as documented in the runbook). A rollback
     is an activation of a previously active version.
 14. **Catalog immutability.** Catalog versions and their child rows are append-only (no update or delete). The active
     pointer is one row (`catalog_active`, id 1) that is updated, never deleted; each activation also appends a

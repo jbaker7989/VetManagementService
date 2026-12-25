@@ -5,36 +5,36 @@ $ node --test --test-name-pattern="redaction check" test/stale-proposal-integrat
 ℹ pass 1
 ℹ fail 0
 $ for i in 1..30: node --test test/stale-proposal-integration.test.js (SQLite + PostgreSQL)
-run 1: ℹ pass 17 ℹ fail 0 
-run 2: ℹ pass 17 ℹ fail 0 
-run 3: ℹ pass 17 ℹ fail 0 
-run 4: ℹ pass 17 ℹ fail 0 
-run 5: ℹ pass 17 ℹ fail 0 
-run 6: ℹ pass 17 ℹ fail 0 
-run 7: ℹ pass 17 ℹ fail 0 
-run 8: ℹ pass 17 ℹ fail 0 
-run 9: ℹ pass 17 ℹ fail 0 
-run 10: ℹ pass 17 ℹ fail 0 
-run 11: ℹ pass 17 ℹ fail 0 
-run 12: ℹ pass 17 ℹ fail 0 
-run 13: ℹ pass 17 ℹ fail 0 
-run 14: ℹ pass 17 ℹ fail 0 
-run 15: ℹ pass 17 ℹ fail 0 
-run 16: ℹ pass 17 ℹ fail 0 
-run 17: ℹ pass 17 ℹ fail 0 
-run 18: ℹ pass 17 ℹ fail 0 
-run 19: ℹ pass 17 ℹ fail 0 
-run 20: ℹ pass 17 ℹ fail 0 
-run 21: ℹ pass 17 ℹ fail 0 
-run 22: ℹ pass 17 ℹ fail 0 
-run 23: ℹ pass 17 ℹ fail 0 
-run 24: ℹ pass 17 ℹ fail 0 
-run 25: ℹ pass 17 ℹ fail 0 
-run 26: ℹ pass 17 ℹ fail 0 
-run 27: ℹ pass 17 ℹ fail 0 
-run 28: ℹ pass 17 ℹ fail 0 
-run 29: ℹ pass 17 ℹ fail 0 
-run 30: ℹ pass 17 ℹ fail 0 
+run 1: ℹ pass 17 ℹ fail 0
+run 2: ℹ pass 17 ℹ fail 0
+run 3: ℹ pass 17 ℹ fail 0
+run 4: ℹ pass 17 ℹ fail 0
+run 5: ℹ pass 17 ℹ fail 0
+run 6: ℹ pass 17 ℹ fail 0
+run 7: ℹ pass 17 ℹ fail 0
+run 8: ℹ pass 17 ℹ fail 0
+run 9: ℹ pass 17 ℹ fail 0
+run 10: ℹ pass 17 ℹ fail 0
+run 11: ℹ pass 17 ℹ fail 0
+run 12: ℹ pass 17 ℹ fail 0
+run 13: ℹ pass 17 ℹ fail 0
+run 14: ℹ pass 17 ℹ fail 0
+run 15: ℹ pass 17 ℹ fail 0
+run 16: ℹ pass 17 ℹ fail 0
+run 17: ℹ pass 17 ℹ fail 0
+run 18: ℹ pass 17 ℹ fail 0
+run 19: ℹ pass 17 ℹ fail 0
+run 20: ℹ pass 17 ℹ fail 0
+run 21: ℹ pass 17 ℹ fail 0
+run 22: ℹ pass 17 ℹ fail 0
+run 23: ℹ pass 17 ℹ fail 0
+run 24: ℹ pass 17 ℹ fail 0
+run 25: ℹ pass 17 ℹ fail 0
+run 26: ℹ pass 17 ℹ fail 0
+run 27: ℹ pass 17 ℹ fail 0
+run 28: ℹ pass 17 ℹ fail 0
+run 29: ℹ pass 17 ℹ fail 0
+run 30: ℹ pass 17 ℹ fail 0
 runs with failures: 0 of 30
 $ VET_PG_TEST_URL=… npm test -- --test-concurrency=2 (full run 1)
 ✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (919863.151542ms)

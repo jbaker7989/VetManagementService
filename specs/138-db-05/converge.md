@@ -150,3 +150,10 @@ Authorization stays server-side.
   - `QA_CHROME=… npm run test:browser`: 47/47.
   - Roster, catalog and route-inventory suites on SQLite: 26 pass, 3 PostgreSQL legs skipped.
   - With `VET_PG_TEST_URL` (PostgreSQL 16): roster-catalog integration, roster-catalog e2e and the storage contract, 42/42.
+# Combined Codex validation
+
+The final integration includes `7028446` (both independent roster UI findings fixed). See
+[the batch validation record](../integration-138-142-131/converge.md) for exact acceptance mappings, historical RED
+inspection, final 49/49 browser and 1273/1273 SQLite/PostgreSQL Node results, 384/384 integrated focused checks,
+Docker/archive/replay evidence and the diagnosed thermal-sleep interruption. Publication and exact-head CI evidence
+are linked from the integration PR and issue #138; no merge or deployment is performed.

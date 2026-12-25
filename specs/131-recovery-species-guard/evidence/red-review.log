@@ -25,10 +25,10 @@
 test at test/recovery-species-e2e.test.js:119:1
 ✖ #131 e2e: restoring a valid snapshot that orphans an extra-label visit is refused and changes nothing (69.208375ms)
   AssertionError [ERR_ASSERTION]: Restored snapshot 2026-12-25T06-12-36.024Z-abc131; previous state saved as snapshot 2026-12-25T06-12-36.025Z-6e2da9
-  
-  
+
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/recovery-species-e2e.test.js:148:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -46,7 +46,7 @@ test at test/recovery-species-integration.test.js:209:3
   AssertionError [ERR_ASSERTION]: revert: no safety snapshot, record, event or revision beyond the concurrent write
   + actual - expected
   ... Skipped lines
-  
+
     {
       events: [
         'd175f353-a461-490a-96ca-76f4972a0379',
@@ -61,7 +61,7 @@ test at test/recovery-species-integration.test.js:209:3
           assignedVeterinarian: 'Dr. Synthetic Vet',
           checkedInAt: '2026-12-25T06:12:34.191Z',
           costs: [],
-  
+
       at TestContext.<anonymous> (file://<repo>/test/recovery-species-integration.test.js:222:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -77,7 +77,7 @@ test at test/recovery-species-unit.test.js:53:1
 ✖ #131 unit: new, moved, changed or orphaned visits are judged against their post-operation patient (0.574167ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + []
   - [
   -   {
@@ -101,7 +101,7 @@ test at test/recovery-species-unit.test.js:53:1
   -     visitId: 'v1'
   -   }
   - ]
-  
+
       at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:63:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -120,9 +120,9 @@ test at test/recovery-species-unit.test.js:53:1
 test at test/recovery-species-unit.test.js:78:1
 ✖ #131 unit: the refusal is value-free, names only the visits, is bounded, and names the override (0.200375ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /a visit whose patient is missing never meets them/. Input:
-  
+
   `Reverting change abc123 would leave visit v-1 with an extra-label record that does not meet the rules for the patient's species after the operation (a food-animal or unrecorded species needs a withdrawal time). Nothing was changed. To proceed anyway, rerun with --force-prescription --reason "<why>" (10 to 500 characters). The override is audited as prescription.force_species and the entries are kept in the protected revision history.`
-  
+
       at TestContext.<anonymous> (file://<repo>/test/recovery-species-unit.test.js:85:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)

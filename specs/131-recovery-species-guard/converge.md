@@ -46,3 +46,10 @@ Base: `origin/main` `1b0ab46`. Governing plan: `docs/product/02-planning-and-ali
 - GREEN: `node --test test/recovery-species-unit.test.js test/recovery-species-integration.test.js test/recovery-species-e2e.test.js test/extra-label-retest3.test.js` gave 18 tests, 17 pass, 0 fail, 1 skipped (PostgreSQL). `VET_PG_TEST_URL=… node --test test/recovery-species-integration.test.js` gave 12/12.
 - Full: `VET_PG_TEST_URL=<local postgres:16-alpine> npm test -- --test-concurrency=2 --test-timeout=120000` on Node v24.20.0 gave 1224 tests, 1224 pass, 0 fail, 0 skipped, 0 todo (`evidence/full-suite-review.summary.log`).
 - `git diff --check` on code and specs is clean. Additional changed file: `lib/backups.js`.
+# Combined Codex validation
+
+See [the batch validation record](../integration-138-142-131/converge.md) for exact acceptance mappings, historical
+RED inspection and independent rechecks of missing-patient refusal, both recovery races, transactional snapshot
+publication, force/reason boundaries and unchanged append-only history. Final Node coverage passes 1273/1273 with
+PostgreSQL 16 and zero TODO/skips; integrated focused checks pass 384/384. Publication and exact-head CI evidence
+are linked from the integration PR and issue #131; parent #133 remains open.

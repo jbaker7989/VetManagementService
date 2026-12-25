@@ -92,7 +92,7 @@ ok 17 - retention-archive: run refuses when a retained table has rows but the po
 ℹ skipped 0
 ℹ todo 1
   the 1 failure: 'integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep' (test/durable-state-integration.test.js, #139, SQLite, timing). Not touched by #142; re-run in isolation 3/3 GREEN:
-ℹ pass 6 ℹ fail 0 
-ℹ pass 6 ℹ fail 0 
-ℹ pass 6 ℹ fail 0 
+ℹ pass 6 ℹ fail 0
+ℹ pass 6 ℹ fail 0
+ℹ pass 6 ℹ fail 0
 ### git diff --check: clean

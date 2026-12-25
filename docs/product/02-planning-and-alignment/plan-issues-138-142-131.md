@@ -1,10 +1,10 @@
 # Development plan: #138, #142, and #131
 
-**Status:** Ready for parallel implementation after baseline reconciliation  
-**Selected from:** current GitHub backlog on 2026-12-25  
-**Stories:** #138 DB-05 (P1, 8 points) and #142 DB-09 (P1, 3 points)  
-**Bug:** #131 recovery species / extra-label safety (P2, 2 points)  
-**Parent:** #133 PostgreSQL storage  
+**Status:** Ready for parallel implementation after baseline reconciliation
+**Selected from:** current GitHub backlog on 2026-12-25
+**Stories:** #138 DB-05 (P1, 8 points) and #142 DB-09 (P1, 3 points)
+**Bug:** #131 recovery species / extra-label safety (P2, 2 points)
+**Parent:** #133 PostgreSQL storage
 **Workflow:** GitHub Spec Kit SDD + RED/GREEN/REFACTOR TDD; Claude implements independently, Codex integrates, executes verification, and reviews edge cases.
 
 ## 1. Selection and dependency check
@@ -124,4 +124,3 @@ After all three Claude workers report settled:
 - Three isolated Claude implementation branches with test-first evidence.
 - One integrated Codex-validated branch/PR with exact test logs and security/edge-case review.
 - GitHub status updates only for stories whose entire completion gate has passed.
-
