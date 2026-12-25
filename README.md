@@ -127,23 +127,25 @@ flowchart TB
   subgraph agents["Agent layer · agent-home/agents/*.json via lib/agents/registry.js"]
     clinic["Clinic agent<br/>5 typed tools · reads redacted<br/>no filesystem or shell"]
     rx["Rx recommendation agent<br/>read-only · FDA catalog tools<br/>structured output"]
+    drafts["Draft agents ×4 · event-triggered<br/>triage · bill · visit summary · reminder<br/>no tools · off by default"]
   end
 
   subgraph det["Deterministic workflow layer: code, no model"]
     guard["Injection detector · output filter"]
-    validate["Rx validation<br/>citation · species · word-for-word quotes"]
+    validate["Rx validation + safety alerts<br/>citation · species · quotes<br/>MDR1 · NSAIDs · allergies"]
     dose["Dose calculator<br/>weight × label · tablet rounding ±10%"]
     gate["Approval gate<br/>before/after diff · stale-edit check"]
     rules["Clinical rules<br/>species guard · controlled substances (DEA)<br/>extra-label (AMDUCA) · billing"]
     signoff["Prescriber gate<br/>the prescribing vet's own approval"]
     wf["Workflow audit<br/>run · tool call · proposal · decision<br/>restart recovery · leases · outbox"]
+    jobs["Agent job worker<br/>lease · retry · per-clinic switch"]
   end
 
   subgraph data["Storage authority · lib/storage (SQLite default, PostgreSQL opt-in)"]
     records[("Patients · visits · prescriptions<br/>protected revisions")]
     auditdb[("Audit events<br/>append-only")]
     a2a[("Agent-to-agent messages<br/>hash-chained")]
-    state[("Durable state<br/>sessions · pending approvals · rate windows")]
+    state[("Durable state<br/>sessions · pending approvals<br/>agent jobs · rate windows")]
     ref[("Reference data<br/>FDA catalog versions · vet roster")]
   end
 
@@ -164,8 +166,10 @@ flowchart TB
   integ -- "proposal" --> gate
   gate --> rules --> signoff
   signoff -- "approved" --> records
+  records -- "check-in · visit closed · follow-up booked<br/>(job queued in the same transaction)" --> jobs
+  jobs --> drafts -- "draft for review" --> gate
   rx -- "every message" --> a2a
-  clinic & rx & gate --> wf --> auditdb
+  clinic & rx & drafts & gate --> wf --> auditdb
   auth --> state
   gate --> state
   records --- auditdb
@@ -175,7 +179,8 @@ flowchart TB
 
 *Solid arrows are built. The dotted arrow is a suggestion the clinic agent
 makes in chat. Every write, from an agent, an upload or an MCP client, passes
-through the approval gate. Nothing a model returns reaches a record without code
+through the approval gate. The draft agents are off unless the deployment and
+a clinic admin both turn them on. Nothing a model returns reaches a record without code
 checks and a person's approval.*
 
 **How an Ask Rx consultation runs.** Code handles every step except the Rx agent's answer:
@@ -238,7 +243,7 @@ sequenceDiagram
 
 ## Multi-agent workflows
 
-There are two multi-agent workflows here. The **runtime workflow** is how the
+There are two kinds of multi-agent workflow here. The **runtime workflow** is how the
 product's own agents cooperate inside a clinic. The **development workflow** is
 how the product itself is built by coordinated AI coding agents.
 
@@ -253,7 +258,20 @@ implementations and output schemas are code-owned references.
 | Agent | Started by | Tools | Output | Eval suite |
 |---|---|---|---|---|
 | **Clinic assistant** (`clinic`) | Any signed-in staff, in chat or a free-text upload | `list_patients`, `find_patient`, `list_visits`, `upsert_patient`, `upsert_visit` (upload sessions get only the two `upsert_*` tools) | Text, plus proposed changes | `clinical` (36 cases) |
-| **Prescription recommendation assistant** (`rx-recommendation`) | A veterinarian, through Ask Rx on a visit | `find_patient`, `list_visits`, `search_approved_drugs`, `get_approved_drug` (read-only) | Structured recommendation, validated in code | `rx` (catalog-grounded cases, scored on every option) |
+| **Prescription recommendation assistant** (`rx-recommendation`) | A veterinarian, through Ask Rx on a visit | `find_patient`, `list_visits`, `search_approved_drugs`, `get_approved_drug` (read-only; clinical data only, no owner or billing data). At most 20 tool calls per run | Structured recommendation, validated in code, with code-generated safety alerts | `rx` (24 cases) |
+| **Triage** (`triage`) | A pet checking in | None | Urgency and specialty draft; emergency red flags are decided by code | None yet (#163) |
+| **Bill draft** (`bill-draft`) | A visit closing | None | Bill lines; prices come from the fee schedule in code | None yet (#167) |
+| **Visit summary** (`visit-summary`) | A visit closing | None | Owner summary; code adds the medication list. A veterinarian approves | None yet (#167) |
+| **Owner reminder** (`owner-reminder`) | A follow-up being booked | None | Reminder text or a recheck date; code fills in the date and location. Saved, never sent | None yet (#167) |
+
+The last four are **draft-only agents** that start on their own from visit
+events. The job is queued in the same transaction as the change that caused
+it, a worker claims it under a lease, and the result waits in the review queue
+as **Automatic** for up to seven days. They are off by default: they need
+`VET_AUTONOMOUS_AGENTS=true` and a pinned model, and then a clinic admin turns
+each one on. They are not ready for a real clinic until their evaluation
+suites exist and a veterinarian reviews the red-flag list (#164). See
+[`docs/devops/autonomous-agents.md`](docs/devops/autonomous-agents.md).
 
 The rules every agent workflow follows:
 
@@ -262,9 +280,11 @@ The rules every agent workflow follows:
    callback, and the change waits for a staff click.
 2. **Code checks everything a model returns.** Rx options are checked against
    the FDA catalog; doses, tablet counts, bills, species rules, controlled
-   substances and extra-label use are worked out in deterministic code.
-3. **The right person signs.** Any FDA-cited, extra-label or DEA-scheduled
-   medication needs the prescribing veterinarian's own approval (`lib/prescriberGate.js`).
+   substances, extra-label use, known drug dangers and recorded allergies are
+   worked out in deterministic code.
+3. **The right person signs.** Every new medication needs the prescribing
+   veterinarian's own approval (`lib/prescriberGate.js`, #155), and an
+   owner-facing visit summary needs a veterinarian.
 4. **A stale proposal can't overwrite a newer edit.** The gate records the
    record version when the change is proposed and refuses it with a conflict if
    the record has changed since.
@@ -272,7 +292,7 @@ The rules every agent workflow follows:
    are written as causally linked audit events (`lib/workflowAudit.js`), and
    agent-to-agent messages are permanent and hash-chained.
 6. **Restarts lose nothing.** Sign-ins, pending approvals, pending uploads,
-   integration-proposal outcomes and rate-limit windows live in the database
+   integration-proposal outcomes, agent jobs and rate-limit windows live in the database
    (`lib/durableState.js`), so they survive a restart and are shared by every
    replica. Interrupted runs and deliveries are recovered at startup.
 
@@ -298,7 +318,7 @@ sequenceDiagram
   Agent->>WF: tool_result · run_end
   Gate-->>Staff: before/after diff, bill preview
   Gate->>Rules: species · DEA schedule · extra-label · billing
-  Rules-->>Gate: FDA-cited medication: the prescriber must sign
+  Rules-->>Gate: new medication: the prescriber must sign
   Staff->>Gate: Approve (not the prescriber)
   Gate->>WF: approval denied, still pending (any staff may reject)
   Vet->>Gate: Approve (roster link rechecked now)
@@ -314,9 +334,8 @@ sequenceDiagram
 The Ask Rx consultation diagram in [Architecture](#architecture) shows the
 agent-to-agent path. Further reading: [`docs/devops/multi-agent-rx.md`](docs/devops/multi-agent-rx.md),
 [`docs/devops/storage-authority.md`](docs/devops/storage-authority.md), and
-the MA-001 epic ([#64](https://github.com/jbaker7989/VetManagementService/issues/64)),
-which adds billing, summary, reminder and triage specialist agents on the same
-registry.
+[`docs/devops/autonomous-agents.md`](docs/devops/autonomous-agents.md), and the
+MA-001 epic ([#64](https://github.com/jbaker7989/VetManagementService/issues/64)).
 
 ### Development: how the product is built by agents
 
