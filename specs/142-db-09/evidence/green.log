@@ -1,0 +1,98 @@
+GREEN run 2026-12-25T06:07:01Z, node v24.20.0, PostgreSQL 16.15 (docker), VET_PG_TEST_URL set
+### node --test --test-reporter=tap test/archive-reader-unit.test.js
+# tests 6
+# pass 6
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/archive-reader-integration.test.js
+# tests 5
+# pass 5
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/archive-reader-e2e.test.js
+# tests 2
+# pass 2
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/retention-integration.test.js
+# tests 7
+# pass 7
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/retention-unit.test.js
+# tests 6
+# pass 6
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/retention-e2e.test.js
+# tests 1
+# pass 1
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/snapshots-archive-db-integration.test.js
+# tests 4
+# pass 4
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/snapshots-archive-db-e2e.test.js
+# tests 2
+# pass 2
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/storage-contract.test.js
+# tests 26
+# pass 26
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/postgres-authority.test.js
+# tests 39
+# pass 39
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/envExample.test.js
+# tests 2
+# pass 2
+# fail 0
+# skipped 0
+### node --test --test-reporter=tap test/runbook.test.js
+# tests 5
+# pass 5
+# fail 0
+# skipped 0
+### npm run test:archive (Object Lock fixture + PostgreSQL)
+[archive-fixture] docker server 29.10.2; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:49740 (container vetscribe-archive-fixture-38123961)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+ok 1 - archive-cli: operator archives, verifies and restores into isolated storage after the source is removed
+ok 2 - archive-cli: draft and test-in-production policies are refused before any object is written
+ok 3 - archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets
+ok 4 - archive-cli: a clinic migrated before binding with \#21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance
+ok 5 - archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes
+ok 6 - archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object
+ok 7 - archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions
+ok 8 - archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive
+ok 9 - archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up
+ok 10 - archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically
+ok 11 - archive-provider: version-aware verification flags new versions and delete markers and still reads the original
+ok 12 - archive-provider: legal holds and disposition follow approved synthetic cases and provider locks
+ok 13 - db09-archive: run and verify export the retained tables read through the archive-reader identity
+ok 14 - C3R archive-cli: a hold case cannot place or release a legal hold on another clinic's archived evidence in a shared bucket
+ok 15 - C3R archive-provider: an oversized object planted at the next batch key is reported from inventory size without being read, and reconcile quarantines
+ok 16 - retention-archive: agent messages and controlled-substance rows archive, verify and restore through the CLI
+ok 17 - retention-archive: run refuses when a retained table has rows but the policy has no five-year class for it
+# tests 17
+# pass 17
+# fail 0
+# skipped 0
+[archive-fixture] cleanup: container vetscribe-archive-fixture-38123961 removed (with anonymous volumes)
+### npm test (full, PostgreSQL legs enabled)
+ℹ tests 1219
+ℹ pass 1217
+ℹ fail 1
+ℹ skipped 0
+ℹ todo 1
+  the 1 failure: 'integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep' (test/durable-state-integration.test.js, #139, SQLite, timing). Not touched by #142; re-run in isolation 3/3 GREEN:
+ℹ pass 6 ℹ fail 0 
+ℹ pass 6 ℹ fail 0 
+ℹ pass 6 ℹ fail 0 
+### git diff --check: clean

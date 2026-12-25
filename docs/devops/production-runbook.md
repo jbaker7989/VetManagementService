@@ -350,6 +350,51 @@ GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<option
 - No purge job exists. Snapshot pruning only removes snapshot files in `backups/`.
 - The archive copies rows. It never moves them.
 
+**On PostgreSQL the database enforces it twice (#135, #142).** The `append_only` triggers abort `UPDATE`, `DELETE` and
+`TRUNCATE` on the retained tables, `audit_events`, `revisions`, `catalog_flags` and `catalog_flag_acks`, even for the
+schema owner. The app role has no `UPDATE`, `DELETE` or `TRUNCATE` grant on them, and the archive reader has only
+`SELECT`. `RETENTION_INVENTORY` in `lib/storage/retainedTables.js` classifies every append-only table, none with a purge
+rule, and a unit test fails if a new append-only table is not classified. The grep guard also scans the SQL migrations
+(`lib/storage/migrations/**/*.sql`).
+
+### Archive reader role on PostgreSQL (#142)
+
+The archive reads the five-year retained tables as its own read-only role. It has `USAGE` on the clinic schema and
+`SELECT` on `agent_messages`, `controlled_substance_log`, `audit_events`, `meta` (clinic binding) and
+`schema_migrations` (checksum check) only (`ARCHIVE_READER_TABLES`). It has no access to patients, visits, sessions,
+snapshots, archive state or alerts, and it cannot write anything. The audit lane, checkpoint, lock and alert outbox
+still use the app identity (`DATABASE_URL`).
+
+1. **Create the role once per cluster** (as an administrator; the migration job never creates roles or passwords):
+   ```sql
+   CREATE ROLE vetscribe_archive_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '<long random value>';
+   ```
+   Never grant it membership in `vetscribe_app` or the owner role.
+2. **Grant.** Run `npm run db:migrate`. After every migration the runner revokes everything the role holds in the schema
+   and grants exactly the allowlist, so a replay also removes drift. If the role does not exist yet, the runner skips it.
+3. **Configure the archiver host** with `VET_ARCHIVE_READER_DATABASE_URL=postgres://vetscribe_archive_reader:<password>@<host>/<db>`.
+   It is a secret, like `DATABASE_URL`, and the same `VET_PG_SSL` rules apply. `run`, `health` and `reconcile` need it
+   when `VET_STORAGE=postgres`.
+4. **Verify.** `npm run archive -- health --config archive.config.json` exits 0 and lists `retained.<class>.sourceLastSequence`.
+   Before reading a row the reader checks its own role and stops with exit 2 and one code on stderr:
+
+   | Code | Meaning | Fix |
+   |---|---|---|
+   | `ARCHIVE_READER_NOT_CONFIGURED` | `VET_ARCHIVE_READER_DATABASE_URL` is not set | Set it (step 3) |
+   | `ARCHIVE_READER_PRIVILEGED` | The role can write, create, owns the schema, is a superuser, or inherits such a role (for example the app URL was used) | Use the reader role; remove the extra grant or membership; rerun `db:migrate` |
+   | `ARCHIVE_READER_GRANT_MISSING` | No `USAGE` or no `SELECT` on an allowlisted table (revoked, or migrate never ran with the role present) | Rerun `npm run db:migrate` |
+   | `ARCHIVE_READER_GRANT_DRIFT` | The role can read a table outside the allowlist | Rerun `npm run db:migrate` (it revokes everything first) |
+   | `ARCHIVE_READER_SCHEMA_DRIFT` | Wrong schema, or a retained table or column is missing | Check the database and the migration state |
+   | `ARCHIVE_CLINIC_MISMATCH` | The URL points at another clinic's database or an unbound one | Fix the URL |
+
+   A login or query failure is `ARCHIVE_SOURCE_UNAVAILABLE` (exit 4). No output contains the URL, the password or record values.
+5. **Rotate** with `ALTER ROLE vetscribe_archive_reader PASSWORD '<new value>'`, then update the secret. **Revoke** with
+   `ALTER ROLE vetscribe_archive_reader NOLOGIN` (the archive stops with `ARCHIVE_SOURCE_UNAVAILABLE`), or
+   `REVOKE ALL ON ALL TABLES IN SCHEMA vetscribe FROM vetscribe_archive_reader` (which the next `db:migrate` restores).
+
+This is an application-side read-only capability. It does not configure provider-side Object Lock or complete the
+wider #18 archive activation, which stays blocked on its approval record.
+
 **Revert and restore cannot silently remove a prescription.**
 - `restore <snapshot-id>` and `revert <change-id>` are refused, and nothing changes and no snapshot is taken, if the result would remove or rewrite a saved medication entry (one with `prescribedAt`). `--force` does not override this.
 - Only a reasoned override proceeds:
@@ -379,7 +424,7 @@ npm run archive -- verify --config archive.config.json         # signatures, has
 npm run archive -- reconcile --config archive.config.json      # operator identity; also rebuilds a lost retained checkpoint
 ```
 
-- **Read-only source.** On SQLite, retained tables are read through a read-only connection to the authority file. On PostgreSQL they are read in read-only transactions through the app's connection. Each class has its own checkpoint (scope `retained/<class>` in `archive_checkpoints`), and its sequence is the table's `seq`.
+- **Read-only source.** On SQLite, retained tables are read through a read-only connection to the authority file. On PostgreSQL (#142) they are read in read-only transactions as the separate `vetscribe_archive_reader` role (`VET_ARCHIVE_READER_DATABASE_URL`), never the app's connection; see [Archive reader role on PostgreSQL](#archive-reader-role-on-postgresql-142). Each class has its own checkpoint (scope `retained/<class>` in `archive_checkpoints`), and its sequence is the table's `seq`.
 - **Archive state in the database (#140).** `npm run archive` uses the app's storage settings. It keeps the archiver's state in the clinic database instead of files: the checkpoint and the exact bytes of a pending batch in `archive_checkpoints` (one row per lane), and the lock as `authority.acquireLock`.
   - **The lock.** On SQLite it is a fenced lease row in `leases` (kind `exclusive-lock`), renewed every 20 s and taken over only after 60 s without renewal. On PostgreSQL it is a session advisory lock, which drops when the archiver exits.
   - **A second archiver** exits 4 with `ARCHIVE_LOCKED`. No stale lock file needs removing.

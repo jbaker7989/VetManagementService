@@ -98,12 +98,20 @@ test("retention-integration: no code path deletes, updates, drops or alters a re
     let info;
     try { info = statSync(entry); } catch { return; }
     if (info.isDirectory()) { for (const name of readdirSync(entry)) if (name !== "node_modules") walk(path.join(entry, name)); }
-    else if (/\.(c|m)?js$/.test(entry)) files.push(entry);
+    else if (/\.((c|m)?js|sql)$/.test(entry)) files.push(entry);
   };
   roots.forEach(walk);
   assert.ok(files.length > 20);
+  // #142 DB-09: the guard covers the SQL migrations too (lib/storage/migrations/**/*.sql).
+  assert.ok(files.filter((file) => file.endsWith(".sql")).length >= 3, "SQL migrations are scanned");
   const names = RETAINED_TABLES.map(({ table }) => table).join("|");
-  const forbidden = new RegExp(`\\b(DELETE\\s+FROM|UPDATE|DROP\\s+TABLE(\\s+IF\\s+EXISTS)?|ALTER\\s+TABLE|INSERT\\s+OR\\s+REPLACE\\s+INTO|REPLACE\\s+INTO)\\s+["'\`]?(${names})\\b`, "i");
+  const forbidden = new RegExp(`\\b(DELETE\\s+FROM|UPDATE|TRUNCATE(\\s+TABLE)?(\\s+ONLY)?|DROP\\s+TABLE(\\s+IF\\s+EXISTS)?|ALTER\\s+TABLE(\\s+IF\\s+EXISTS)?(\\s+ONLY)?|INSERT\\s+OR\\s+REPLACE\\s+INTO|REPLACE\\s+INTO|DROP\\s+TRIGGER(\\s+IF\\s+EXISTS)?\\s+\\w+\\s+ON)\\s+["'\`]?(\\w+\\.)?(${names})\\b`, "i");
+  // No grant of a destructive privilege on a retained table, in SQL or in a runner.
+  const grant = new RegExp(`\\bGRANT\\b[^;\\n]{0,80}\\b(UPDATE|DELETE|TRUNCATE|ALL)\\b[^;\\n]{0,80}\\bON\\b[^;\\n]{0,40}\\b(${names})\\b`, "i");
+  for (const planted of ["DELETE FROM vetscribe.agent_messages", "TRUNCATE TABLE controlled_substance_log", "DROP TRIGGER append_only ON agent_messages",
+    "ALTER TABLE ONLY controlled_substance_log DISABLE TRIGGER append_only", 'UPDATE "agent_messages" SET content = \'\'']) assert.match(planted, forbidden);
+  for (const planted of ["GRANT DELETE ON agent_messages TO vetscribe_app", "GRANT ALL PRIVILEGES ON TABLE vetscribe.controlled_substance_log TO x"]) assert.match(planted, grant);
+  assert.deepEqual(files.filter((file) => grant.test(readFileSync(file, "utf8"))).map((file) => path.relative(repo, file)), []);
   const offenders = files.filter((file) => forbidden.test(readFileSync(file, "utf8"))).map((file) => path.relative(repo, file));
   assert.deepEqual(offenders, []);
   // And no purge or retention job targets them: the only references outside storage are read-only.

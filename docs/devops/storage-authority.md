@@ -119,6 +119,11 @@ selection. Unset or `sqlite` leaves the SQLite authority exactly as described ab
 - **Readiness.** `/readyz` and `/health` add `database: { status, migrationVersion }`, from `postgresHealth`. They
   return 503 when the database is unreachable or unmigrated, with no host, user or error text. `/livez` never touches
   the database. SQLite responses are unchanged.
+- **Archive reader role (#142).** `migratePostgres` also grants the operator-created `vetscribe_archive_reader` role
+  `SELECT` on the archive-reader allowlist only, revoking everything else on each run
+  (`lib/storage/archiveReaderGrants.js`). The archive CLI reads the retained tables with that role
+  (`VET_ARCHIVE_READER_DATABASE_URL`, `lib/archive/archiveReader.js`). Setup and diagnostics:
+  [production-runbook.md](production-runbook.md#archive-reader-role-on-postgresql-142).
 - **Shutdown** closes the store after in-flight requests and the final snapshot, which drains the pool.
 - Backups, snapshots and the restore CLI still act on the SQLite-era files; PostgreSQL snapshots are #140.
 

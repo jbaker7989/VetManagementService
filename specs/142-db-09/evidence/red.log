@@ -1,0 +1,57 @@
+RED run 2026-12-25T05:59:53Z, node v24.20.0, PostgreSQL 16 (docker postgres:16), base 1b0ab46, no implementation yet
+### RED: node --test --test-reporter=tap test/archive-reader-unit.test.js
+#     throw new ERR_MODULE_NOT_FOUND(
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db09-142/lib/archive/archiveReader.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db09-142/test/archive-reader-unit.test.js
+#   code: 'ERR_MODULE_NOT_FOUND',
+not ok 1 - test/archive-reader-unit.test.js
+  error: 'test failed'
+# tests 1
+# pass 0
+# fail 1
+### RED: node --test --test-reporter=tap test/archive-reader-integration.test.js
+#     throw new ERR_MODULE_NOT_FOUND(
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db09-142/lib/archive/archiveReader.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/vetscribe-db09-142/test/archive-reader-integration.test.js
+#   code: 'ERR_MODULE_NOT_FOUND',
+not ok 1 - test/archive-reader-integration.test.js
+  error: 'test failed'
+# tests 1
+# pass 0
+# fail 1
+### RED: node --test --test-reporter=tap test/archive-reader-e2e.test.js
+not ok 1 - db09-e2e: archive health reads the retained tables through the archive-reader identity and fails closed without it
+  error: |-
+  expected: 2
+  actual: 0
+ok 2 - db09-e2e: mutations attempted with the archive-reader identity are denied, safely, and change nothing
+# tests 2
+# pass 1
+# fail 1
+### extended guard (regression, passes on main SQL): node --test --test-reporter=tap --test-name-pattern 'grep guard' test/retention-integration.test.js
+# pass 1
+# fail 0
+### RED (re-run after strengthening test 2): node --test --test-reporter=tap test/archive-reader-e2e.test.js
+not ok 1 - db09-e2e: archive health reads the retained tables through the archive-reader identity and fails closed without it
+  expected: 2
+  actual: 0
+not ok 2 - db09-e2e: mutations attempted with the archive-reader identity are denied, safely, and change nothing
+  expected: 2
+  actual: 4
+# tests 2
+# pass 0
+# fail 2
+### RED provider: npm run test:archive -- --test-reporter=tap --test-name-pattern db09
+[archive-fixture] docker server 29.10.2; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:63861 (container vetscribe-archive-fixture-45133304)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+ok 1 - test/archive/archive-cli.archive.test.js
+ok 2 - test/archive/archive-provider.archive.test.js
+not ok 3 - db09-archive: run and verify export the retained tables read through the archive-reader identity
+  expected: 2
+  actual: 0
+ok 4 - test/archive/cycle3-claude-review.archive.test.js
+ok 5 - test/archive/retention.archive.test.js
+# tests 5
+# pass 4
+# fail 1
+# skipped 0
+[archive-fixture] cleanup: container vetscribe-archive-fixture-45133304 removed (with anonymous volumes)
