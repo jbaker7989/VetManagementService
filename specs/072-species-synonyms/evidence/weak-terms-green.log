@@ -1,0 +1,54 @@
+✔ #72 eval integration: unsupported species passes only with a measured pre-model refusal (18.340042ms)
+✔ #72 eval unit: unknown and ambiguous species need no recording or model access (6.385458ms)
+✔ #72 eval unit: recognized species and synonyms retain the recorded-answer path (238.9495ms)
+✔ #72 unit regression: canine patient keeps the approved dog option (5.786458ms)
+✔ #72 unit: canonical species reuses vocabulary, synonyms, plurals and breed-plus-species (4.92ms)
+✔ #72 unit: validation compares canonical response and option forms and rejects ambiguous forms (2.995042ms)
+✔ #72 integration: canonical request precedes fake model and verified validation without rewriting patient (53.147833ms)
+✔ #72 integration: model patient tool receives canonical species (6.95075ms)
+✔ #72 integration: unknown and ambiguous species are refused before session creation or agent logging (12.024541ms)
+2026-12-25T00:11:31.622Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.632Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+✔ #72 end-to-end: canine patient receives a verified option through HTTP Ask Rx (34.453542ms)
+2026-12-25T00:11:31.646Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.648Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-25T00:11:31.650Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-25T00:11:31.657Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.659Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-25T00:11:31.661Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-25T00:11:31.669Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.671Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-25T00:11:31.674Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+✔ #72 end-to-end: invalid species 422 is distinct from ordinary unverifiable 422 (40.086041ms)
+2026-12-25T00:11:31.684Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.705Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-25T00:11:31.711Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.713Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-25T00:11:31.721Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.724Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-25T00:11:31.735Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.740Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-25T00:11:31.746Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.748Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-25T00:11:31.753Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.754Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ #72 integration: proposal species gate accepts synonyms and refuses unknown, ambiguous or wrong species (88.6515ms)
+✔ #72 review unit: weak livestock terms cannot identify a breed as another species (0.549084ms)
+✔ #72 review integration: bare bull breeds are refused before model creation and agent logging (12.846416ms)
+2026-12-25T00:11:31.787Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.788Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-25T00:11:31.789Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-25T00:11:31.795Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.798Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-25T00:11:31.799Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-25T00:11:31.807Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:11:31.811Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+✔ #72 review end-to-end: bull breed requires an explicit dog species for HTTP Ask Rx (38.169583ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 962.829792

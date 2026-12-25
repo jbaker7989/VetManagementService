@@ -1,0 +1,78 @@
+✖ #72 review unit: weak livestock terms cannot identify a breed as another species (1.492292ms)
+✖ #72 review integration: bare bull breeds are refused before model creation and agent logging (23.64425ms)
+2026-12-25T00:10:48.787Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T00:10:48.797Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-25T00:10:48.800Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+✖ #72 review end-to-end: bull breed requires an explicit dog species for HTTP Ask Rx (37.059ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 820.061917
+
+✖ failing tests:
+
+test at test/rx-species-synonyms.test.js:189:1
+✖ #72 review unit: weak livestock terms cannot identify a breed as another species (1.492292ms)
+  AssertionError [ERR_ASSERTION]: Pit bull
+  + actual - expected
+  
+    {
+  +   reason: null,
+  +   species: 'cattle'
+  -   reason: 'unrecognized',
+  -   species: null
+    }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-72/test/rx-species-synonyms.test.js:193:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { species: 'cattle', reason: null },
+    expected: { species: null, reason: 'unrecognized' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-species-synonyms.test.js:205:1
+✖ #72 review integration: bare bull breeds are refused before model creation and agent logging (23.64425ms)
+  AssertionError [ERR_ASSERTION]: Pit bull
+  + actual - expected
+  
+  + 'unverifiable'
+  - 'invalid_species'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-72/test/rx-species-synonyms.test.js:209:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'unverifiable',
+    expected: 'invalid_species',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-species-synonyms.test.js:216:1
+✖ #72 review end-to-end: bull breed requires an explicit dog species for HTTP Ask Rx (37.059ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'The prescription recommendation could not be verified.'
+  - "species not recognized; update the patient's species"
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-72/test/rx-species-synonyms.test.js:227:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'The prescription recommendation could not be verified.',
+    expected: "species not recognized; update the patient's species",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

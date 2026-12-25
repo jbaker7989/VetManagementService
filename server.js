@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, rxAgent as defaultRxAgent, workflow as agentWorkflow } from "./lib/agentSession.js";
-import { canConsultRx, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
+import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
@@ -34,6 +34,7 @@ import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.
 import { createDrugCatalog } from "./lib/rx/drugCatalog.js";
 import { attachDoses, clinicalContext, rxProposalSchema } from "./lib/rx/uiContracts.js";
 import { createIntegrationProposals, parseIntegrationProposal } from "./lib/integrationProposals.js";
+import { canonicalSpecies } from "./lib/rx/species.js";
 import { defaultScheduleOf } from "./lib/prescriberGate.js";
 import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
 
@@ -562,8 +563,9 @@ export function createApp({
     const { rxVisit: visit, rxPatient: patient } = res.locals;
     if (body.kind === "medication") {
       const section = rxCatalogFor().get(body.medication.fdaReference);
+      const patientSpecies = canonicalSpecies(patient.species).species;
       if (!section || section.status === "withdrawn" || section.name !== body.medication.name || section.route !== body.medication.route ||
-        !section.species.some((species) => species.toLowerCase() === patient.species?.toLowerCase())) {
+        !patientSpecies || !section.species.some((species) => canonicalSpecies(species).species === patientSpecies)) {
         return rejectRequest(res, 400, { error: "Drug, species and label route must match the approved catalog" }, "invalid");
       }
       // #50 is unchanged: the Rx recommendation path never prescribes a scheduled drug. #51 opens only manual recording.
@@ -667,7 +669,7 @@ export function createApp({
     const status = result.denied || result.code === "not_veterinarian" ? 403
       : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
       : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
-      : result.code === "unverifiable" ? 422 : 502;
+      : (result.code === "unverifiable" || result.code === "invalid_species") ? 422 : 502;
     const recorded = await record(eventFor(res, {
       action: "rx_consultation_result", outcome: status === 403 ? "denied" : "failure",
       target: { type: "visit", id: req.params.id }, runId: run.runId,
@@ -676,7 +678,7 @@ export function createApp({
     if (!recorded) return unavailable(res);
     return res.status(status).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: status === 409 ? "Prescription recommendations are switched off"
       : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found"
-      : status === 422 ? RX_UNVERIFIABLE : RX_FAILED });
+      : status === 422 ? (result.code === "invalid_species" ? INVALID_SPECIES : RX_UNVERIFIABLE) : RX_FAILED });
   });
 
   // --- Chat: streams NDJSON events from the pi agent session ---
