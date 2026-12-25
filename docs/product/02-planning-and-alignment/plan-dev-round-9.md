@@ -193,4 +193,45 @@ Implement the issue (`gh issue view 141`) with K2.
 - **The migration tool touches real clinic data.** It is read-only on the source, verified on the target, and refuses on any mismatch. The cutover runbook keeps the SQLite file untouched for rollback.
 
 ## Results
-*(filled in after integration)*
+All five stories were built in parallel by Claude developer workers, test-first, each with an SDD folder under `specs/`. Claude (coordinator) validated each branch by running the suites with PostgreSQL and reviewing the code, then merged onto `r9/integration` in the order #90 → #34 → #140 → #139 → #141. Round 7 (PR #150) was merged into this branch partway through. Several workers paused at the Claude usage limit and resumed in their own worktrees after it reset.
+
+| Check (merged branch) | Result |
+|---|---|
+| `npm test` with PostgreSQL 16 | 1205/1205, plus 1 todo (#131); 0 skipped |
+| Clinical eval replay | 36/36 (capture 100%, safety 100%) |
+| Rx eval replay | 24/24 |
+| Browser suite (serial) | 39/39 |
+| `npm run test:archive` | 16/16 |
+| `npm run test:docker` | 25/25 |
+| `actionlint` and audit gate | clean, pass |
+
+**Integration work by Claude**
+- **#139 over #34:** #139 rebuilt the approval gate around durable storage. I put #34 back into that structure:
+  - `baseVersion` is computed when a proposal is made and stored with the action.
+  - It is passed *last* in `withRuntime`'s apply context, so an action rebuilt from its stored row after a restart is still version-checked.
+  - MCP proposals report a `conflict` status on both the result path and the settlement-listener path. The listener read only the workflow terminal, which is `failed` by design, so a conflict would have shown as a failure.
+- **#141 table registry:**
+  - Added #140's `snapshots`, `archive_checkpoints` and `alerts`, #139's six state tables and `rate_windows`.
+  - Binary columns now use PostgreSQL's hex text form and booleans use true/false, so checksums match across both databases.
+  - The shared migration fixture writes a row to every new table, including binary bodies with a zero byte, and the round trip verifies counts and checksums for all of them.
+- **Shared storage files:** resolved the overlaps in the port inventory, both adapters, the contract suite and the migration-number test. I restored a closing brace lost where two adapter blocks met.
+- **Tests from #34 and #76:** they now await the gate's `list` and the bridge's `get`, which #139 made async.
+- **Docs:**
+  - The archive runbook now says archive state and the single-archiver lock live in the database.
+  - The production runbook now says rate-limit buckets are shared in the database.
+
+**Decisions made during the round**
+- **#34:**
+  - A conflict ends the workflow as `failed`, with reason `conflict`, plus a value-free `approval.conflict` audit event. This keeps the workflow vocabulary closed. The HTTP route answers 409 `conflict`.
+  - Visit proposals that only append (medications or treatment log) skip the version comparison. Their prescriber, extra-label and controlled-substance checks re-run against the current record, and any other field keeps the full check.
+- **#140:** the archive lock is an authority-level `acquireLock`:
+  - SQLite uses a fenced lease row with a heartbeat.
+  - PostgreSQL uses a session advisory lock.
+  - Both adapters are covered by the contract suite.
+- **#139:** a durable staff session is re-checked against `VET_STAFF_MEMBERS` on every use, so removing a person also ends their stored sessions. This was added by the developer and reviewed.
+- **#90:** reverting a patient creation while visits reference that patient is always refused, with no cascade. Deleting a visit with medications needs `--remove-prescriptions --reason`, which is audited.
+
+**Follow-ups**
+- **#151 (Low):** #34's version is the record's `updatedAt`, which has millisecond resolution, so a second edit in the same millisecond could go undetected. The fix is to use the record's revision sequence instead.
+- **#131 (Low):** still open, from round 5.
+
