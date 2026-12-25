@@ -275,6 +275,22 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
 - The reason and every removed entry, exactly as saved, go into a protected revision (kind `visit_revert_prescription`) that the event references. Revision history is append-only.
 - Every refusal happens before the safety snapshot, so a refused revert changes nothing and takes no snapshot.
 
+**Revert and restore re-check extra-label records against the species they leave (#131).**
+- Before anything is written, `revert <change-id>` and `restore <snapshot-id>` build the patients and visits exactly as they would be afterwards and apply #52's extra-label rule to every visit whose species context or extra-label entries the operation changes. A food-animal species, or a missing or unrecorded species, needs a withdrawal time on each extra-label entry. Visits the operation does not change are not re-judged.
+- If any visit would break the rule, the command exits 1 with `error: Reverting change <id> would leave visit <visit-id> with an extra-label record that does not meet the rules ...` (or `Restoring snapshot <id> ...`). The message names only the visit IDs, up to five, then `and N more`. It never shows drug names, species, patient details or the reason. Nothing changes: no record, no audit event, no revision and no safety snapshot. The check runs again inside the write transaction, so a change that lands in between is also refused.
+- `--force` does not override it. Prefer fixing the cause (for example, record the withdrawal time on the visit through the normal app, or choose another snapshot). If the restored species is correct and the entry must stay as is, only a reasoned override proceeds, with the same `--reason` rule as #53 (10 to 500 characters after trimming):
+
+```bash
+docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
+  node scripts/restore.js revert <change-id> --force-prescription --reason "Herd confirmed as cattle by the attending vet"
+docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
+  node scripts/restore.js restore <snapshot-id> --force-prescription --reason "Herd confirmed as cattle by the attending vet"
+```
+
+- The CLI then prints `; overrode the species check for N visit(s) (audited as prescription.force_species, kept in revision history)`.
+- **Verify the evidence.** The same recovery transaction records one `prescription.force_species` event next to the `<type>.revert` or `storage.restore` event that caused it (`causationId`). The event has the change or snapshot ID as `target`, the visit IDs in `scope.recordIds`, and `metadata` `{ count, source: "recovery" }` only, never the reason. Its `protectedRevisionRef` names a protected revision (kind `prescription_force_species`) that keeps the trimmed reason and the affected extra-label entries. Check with `node scripts/restore.js export-events | grep prescription.force_species`.
+- If the same operation also drops a saved prescription, the one `--force-prescription --reason` covers both, and `prescription.force_removed` is recorded as well. Repeating a forced restore that changes no species context writes no second `prescription.force_species`.
+
 Each restore or revert saves the previous state as a new snapshot first, so it can itself be undone. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
 ## DEA registrations and the controlled-substance log (MA-09, #51)
@@ -341,7 +357,7 @@ GET /api/controlled-substances/export?from=YYYY-MM-DD&to=YYYY-MM-DD&drug=<option
 |---|---|---|
 | Agent-to-agent messages, full text | `agent_messages` (hash-chained) | `agent-messages`, one record per row |
 | Controlled-substance log, one row per approved scheduled entry (#51) | `controlled_substance_log` (hash-chained) | `controlled-substances`, one record per row |
-| `agent.message`, `controlled_substance.export`, `prescription.force_removed` and every other audit event | `audit_events` | The audit class the policy's `classification` gives the action |
+| `agent.message`, `controlled_substance.export`, `prescription.force_removed`, `prescription.force_species` and every other audit event | `audit_events` | The audit class the policy's `classification` gives the action |
 | Medication entries (FDA prescription records) on visits | `records` and protected `revisions` | Covered through their `visit.*` audit events |
 
 **No early deletion.**

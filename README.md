@@ -576,6 +576,10 @@ npm run restore -- list-changes            # id, time, source, session, audit ev
 npm run restore -- restore <snapshot-id>   # replace both collections from a snapshot
 npm run restore -- revert <change-id>      # undo one change; refuses if the record
                                            # changed since, unless --force is added
+                                           # restore and revert refuse to remove a saved prescription
+                                           # or to leave an extra-label record the species no longer
+                                           # allows (#53, #131); only --force-prescription --reason
+                                           # "<text>" overrides, audited (see the production runbook)
 npm run restore -- export-events           # audit events as NDJSON (dedupe by eventId)
 npm run restore -- verify                  # integrity, clinic binding and audit health
 ```
