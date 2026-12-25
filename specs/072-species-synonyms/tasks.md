@@ -39,3 +39,21 @@ was rejected with 400 instead of queued with 202.
 
 Final suite results are recorded in converge.md. The 12 new automated tests
 cover all required levels (5 unit, 5 integration, 2 end-to-end).
+
+## Review follow-up: weak livestock terms
+
+- [x] Add unit matrix for all listed weak terms (whole, embedded, explicit dog,
+  uppercase/whitespace and punctuation), including the seven requested inputs.
+- [x] Add real-store integration refusal and HTTP refusal/explicit-dog success
+  regressions, covering all three automated test levels.
+- [x] Run red first: `node --test --test-name-pattern='#72 review'
+  test/rx-species-synonyms.test.js`: 3 tests, 0 passed / 3 failed, exit 1;
+  evidence/weak-terms-red.log. Pit bull canonicalizes to cattle, integration
+  returns unverifiable instead of invalid_species, and HTTP returns the generic
+  unverifiable message after reaching the fake model.
+- [x] Filter weak terms only in lib/rx/species.js and preserve speciesIn.
+- [x] Run npm test at concurrency 2 and both replays; record convergence.
+- [x] Make one review-fix commit with the required co-author.
+
+The review follow-up full suite passed: 973 tests, 972 passed, 0 failures,
+1 existing TODO; clinical replay 36/36 and Rx replay 24/24 with all metrics 1.0.

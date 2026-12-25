@@ -30,3 +30,11 @@ and a model session factory that counts and refuses any attempt. The metric can
 pass only with invalid_species, the exact refusal message, zero model calls and
 zero messages. Recognized species keep the existing recorded-answer path.
 Recordings and thresholds remain unchanged; no re-recording is authorized.
+
+Review follow-up: change implementation only in lib/rx/species.js. Before
+speciesIn, remove weak livestock words from longer input values; retain them
+when they alone comprise the trimmed value. Preserve other tokens, the existing
+synonym table, canonical ambiguity behavior and speciesIn itself. Add unit,
+real-store consultation and HTTP regressions in the story test file, then run
+the full suite at concurrency 2 and both replays. No browser/archive gate is
+triggered by this backend canonicalization change.

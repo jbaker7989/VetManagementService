@@ -23,3 +23,10 @@ Acceptance criteria:
 Clarify: accept breed text only when the catalog vocabulary identifies exactly
 one species; do not infer a species from a bare breed. Canonicalization is Rx-only
 and never rewrites the patient record. Food-animal detection stays unchanged.
+
+Review follow-up: livestock sex, age and production terms (bull, kid, layer,
+boar, sow, gilt, steer, heifer, pullet, poult, broiler, mare, stallion, foal,
+calf, lamb, ewe and their listed plurals) count only as the whole trimmed
+species value. Ignore them within longer values: Pit bull and Bull Terrier
+must be unrecognized and refused before a model call; Bull Terrier dog remains
+dog. Keep the catalog parser vocabulary unchanged.

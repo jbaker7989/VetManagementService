@@ -175,3 +175,58 @@ test("#72 integration: proposal species gate accepts synonyms and refuses unknow
     assert.deepEqual((await f.store.listVisits())[0].medications, []);
   }
 });
+
+const weakSpeciesTerms = [
+  ["cattle", ["bull", "bulls", "steer", "steers", "heifer", "heifers", "calf", "calves"]],
+  ["goat", ["kid", "kids"]],
+  ["chicken", ["layer", "layers", "pullet", "pullets", "broiler", "broilers"]],
+  ["swine", ["boar", "boars", "sow", "sows", "gilt", "gilts"]],
+  ["turkey", ["poult", "poults"]],
+  ["horse", ["mare", "mares", "stallion", "stallions", "foal", "foals"]],
+  ["sheep", ["lamb", "lambs", "ewe", "ewes"]],
+];
+
+test("#72 review unit: weak livestock terms cannot identify a breed as another species", async () => {
+  const { canonicalSpecies } = await import("../lib/rx/species.js");
+  for (const [input, species] of [["Pit bull", null], ["Bull Terrier", null], ["Bull Terrier dog", "dog"],
+    ["bull", "cattle"], ["Kids", "goat"], ["Labrador retriever dog", "dog"], ["Mare", "horse"]]) {
+    assert.deepEqual(canonicalSpecies(input), { species, reason: species ? null : "unrecognized" }, input);
+  }
+  for (const [species, terms] of weakSpeciesTerms) {
+    for (const term of terms) {
+      assert.deepEqual(canonicalSpecies(`  ${term.toUpperCase()}  `), { species, reason: null }, term);
+      assert.deepEqual(canonicalSpecies(`Synthetic ${term}`), { species: null, reason: "unrecognized" }, term);
+      assert.deepEqual(canonicalSpecies(`${term} dog`), { species: "dog", reason: null }, term);
+      assert.deepEqual(canonicalSpecies(`${term}.`), { species: null, reason: "unrecognized" }, term);
+    }
+  }
+});
+
+test("#72 review integration: bare bull breeds are refused before model creation and agent logging", async (t) => {
+  for (const species of ["Pit bull", "Bull Terrier"]) {
+    const f = await fixture(t, species);
+    const result = await f.rx.consult({ patientId: patient.id, question: "Options?", initiator });
+    assert.equal(result.code, "invalid_species", species);
+    assert.equal(result.message, refusal);
+    assert.equal(f.model.sessions, 0);
+    assert.deepEqual(await f.store.listAgentMessages(), []);
+  }
+});
+
+test("#72 review end-to-end: bull breed requires an explicit dog species for HTTP Ask Rx", async (t) => {
+  for (const species of ["Pit bull", "Bull Terrier", "Bull Terrier dog"]) {
+    const f = await httpFixture(t, species);
+    const result = await f.post(`/api/visits/${visit.id}/rx-consultations`, { question: "Options?" });
+    const body = await result.json();
+    if (species === "Bull Terrier dog") {
+      assert.equal(result.status, 200);
+      assert.equal(body.recommendation.species, "dog");
+      assert.equal(body.recommendation.options.length, 1);
+    } else {
+      assert.equal(result.status, 422);
+      assert.equal(body.error, refusal);
+      assert.equal(f.model.sessions, 0);
+      assert.deepEqual(await f.store.listAgentMessages(), []);
+    }
+  }
+});

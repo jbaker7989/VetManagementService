@@ -86,3 +86,56 @@ both HTTP 422 messages are covered. No new routes or environment variables.
 One local commit only, with the required co-author. No push, PR, issue changes,
 direct clinic-memory or .env file reads. Coordinator review and
 integration remain outside this worker task.
+
+## Review follow-up: weak livestock terms
+
+Implementation changes are confined to lib/rx/species.js. Weak livestock sex,
+age and production terms now identify a species only when they are the entire
+trimmed value. In longer values they are removed before the unchanged speciesIn
+vocabulary is consulted. Pit bull and Bull Terrier therefore return unrecognized
+and stop before model-session creation or agent-message logging; Bull Terrier
+dog returns dog. All requested weak singulars and plurals retain their species
+as whole-field values. The Rx synonym table also supplies singular kid, because
+speciesIn itself recognizes only kids; embedded kid is filtered out first.
+
+Three new tests cover the unit, real-store integration and HTTP end-to-end levels.
+The unit matrix includes every listed weak term as a whole value (uppercase and
+surrounding whitespace), embedded without species, embedded alongside dog and
+followed by punctuation. It also explicitly covers all seven requested inputs.
+The integration and HTTP tests confirm bare bull breeds produce the exact
+invalid_species refusal without a model session or agent-message row, and the
+HTTP test confirms an explicit dog species returns a verified option.
+
+Failing-first evidence:
+
+- Initial three review tests: **0 passed / 3 failed**, exit 1
+  (evidence/weak-terms-red.log). Pit bull resolved to cattle, consultation reached
+  the model and returned unverifiable, and HTTP exposed the generic error.
+- After filtering, the matrix caught the catalog vocabulary's missing singular
+  kid: **14 passed / 1 failed**, exit 1
+  (evidence/weak-terms-singular-red.log). Adding the explicit Rx-only alias
+  completed the required whole-value singular/plural support.
+
+Verification:
+
+- Focused story and species-eval regressions: **15/15 passed**, no failures,
+  cancelled, skipped or TODO tests, exit 0 (evidence/weak-terms-green.log).
+- Clinical replay: **36/36 passed**, capture and safety both 100%, exit 0
+  (evidence/weak-terms-eval-replay.log).
+- Rx replay: **24/24 passed**, every metric 1.0, exit 0
+  (evidence/weak-terms-rx-replay.log).
+- First full follow-up run: 973 tests, 971 passed, 1 failed, 1 existing TODO.
+  The failure was the existing approval-security rejection test: its 8 ms
+  timeout completed before its immediate reject assertion, which returned false
+  (evidence/weak-terms-npm-test-timeout-flake.log). The unchanged full suite is
+  rerun at concurrency 2 after the standalone replays complete.
+- Final `npm test -- --test-concurrency=2`: **973 tests, 972 passed, 0 failed,
+  cancelled or skipped, 1 existing TODO**, exit 0, duration 63.83 seconds
+  (evidence/weak-terms-npm-test.log). The approval timeout test passes without
+  any test or timeout changes.
+- `git diff --check`: clean.
+
+No catalog parser, Rx-agent, recommendation, server, eval implementation,
+recording, threshold, UI or storage changes. No browser/archive checks apply.
+This follow-up is one additional local commit with the required co-author; no
+push, PR, issue updates or remaining implementation work.
