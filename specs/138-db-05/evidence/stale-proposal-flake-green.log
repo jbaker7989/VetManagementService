@@ -1,0 +1,108 @@
+# #34 redaction check GREEN (structure-aware), 2026-12-25T09:12:04Z, node v24.20.0, PostgreSQL 16 (VET_PG_TEST_URL set)
+$ node --test --test-name-pattern="redaction check" test/stale-proposal-integration.test.js
+✔ unit: the redaction check ignores benign digits in identifiers and still refuses leaked cost values and item text (1.579125ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+$ for i in 1..30: node --test test/stale-proposal-integration.test.js (SQLite + PostgreSQL)
+run 1: ℹ pass 17 ℹ fail 0 
+run 2: ℹ pass 17 ℹ fail 0 
+run 3: ℹ pass 17 ℹ fail 0 
+run 4: ℹ pass 17 ℹ fail 0 
+run 5: ℹ pass 17 ℹ fail 0 
+run 6: ℹ pass 17 ℹ fail 0 
+run 7: ℹ pass 17 ℹ fail 0 
+run 8: ℹ pass 17 ℹ fail 0 
+run 9: ℹ pass 17 ℹ fail 0 
+run 10: ℹ pass 17 ℹ fail 0 
+run 11: ℹ pass 17 ℹ fail 0 
+run 12: ℹ pass 17 ℹ fail 0 
+run 13: ℹ pass 17 ℹ fail 0 
+run 14: ℹ pass 17 ℹ fail 0 
+run 15: ℹ pass 17 ℹ fail 0 
+run 16: ℹ pass 17 ℹ fail 0 
+run 17: ℹ pass 17 ℹ fail 0 
+run 18: ℹ pass 17 ℹ fail 0 
+run 19: ℹ pass 17 ℹ fail 0 
+run 20: ℹ pass 17 ℹ fail 0 
+run 21: ℹ pass 17 ℹ fail 0 
+run 22: ℹ pass 17 ℹ fail 0 
+run 23: ℹ pass 17 ℹ fail 0 
+run 24: ℹ pass 17 ℹ fail 0 
+run 25: ℹ pass 17 ℹ fail 0 
+run 26: ℹ pass 17 ℹ fail 0 
+run 27: ℹ pass 17 ℹ fail 0 
+run 28: ℹ pass 17 ℹ fail 0 
+run 29: ℹ pass 17 ℹ fail 0 
+run 30: ℹ pass 17 ℹ fail 0 
+runs with failures: 0 of 30
+$ VET_PG_TEST_URL=… npm test -- --test-concurrency=2 (full run 1)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (919863.151542ms)
+✖ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (916686.3455ms)
+ℹ cancelled 2
+ℹ fail 0
+✖ failing tests:
+ℹ pass 1237
+ℹ skipped 0
+ℹ tests 1240
+ℹ todo 1
+$ VET_PG_TEST_URL=… npm test -- --test-concurrency=2 (full run 2)
+✖ #86 integration: loading the agent session refuses an invalid APPROVAL_TIMEOUT_MS (1008891.046459ms)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (1038488.903416ms)
+✖ AC1/AC2: invalid storage settings stop server startup without printing the database URL (1006986.451042ms)
+✖ AUD-001 integration carries the initiator and approving staff into the persisted change record (479401.4115ms)
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (1012234.452416ms)
+ℹ cancelled 3
+ℹ fail 3
+✖ failing tests:
+✖ NH-037 end-to-end: spawned server pages newest-first across chunk boundaries, refuses opposite-order cursors and keeps export ascending (480396.505875ms)
+ℹ pass 1233
+ℹ skipped 0
+ℹ tests 1240
+ℹ todo 1
+$ npm test -- --test-concurrency=2 (SQLite only)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (980884.430083ms)
+✖ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (978736.744792ms)
+ℹ cancelled 2
+✖ e2e: MCP prescription cannot be approved by non-prescribing staff (961816.173125ms)
+ℹ fail 1
+✖ failing tests:
+ℹ pass 1171
+ℹ skipped 11
+ℹ tests 1186
+ℹ todo 1
+# The three full runs above overlapped a host sleep (per-test durations of 480000 to 1040000 ms; their failures and cancellations are timeouts, none in stale-proposal tests). Re-run awake, 2026-12-25T10:31:17Z:
+$ VET_PG_TEST_URL=… npm test -- --test-concurrency=2 (full run 3)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (934442.583292ms)
+✖ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (932587.802625ms)
+ℹ cancelled 3
+ℹ duration_ms 978555.177916
+✖ e2e: MCP prescription cannot be approved by non-prescribing staff (921299.0695ms)
+ℹ fail 1
+✖ failing tests:
+ℹ pass 1235
+✖ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (920901.104042ms)
+ℹ skipped 0
+ℹ tests 1240
+ℹ todo 1
+$ VET_PG_TEST_URL=… npm test -- --test-concurrency=2 (full run 4)
+✖ #127 e2e: scoped MCP refuses mismatched token identity before creating a workflow (326151.124041ms)
+✖ #86 end-to-end: node server.js refuses to start on -1, 0, abc or 1e999 for every timing and retention setting (746143.606041ms)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (340226.962791ms)
+✖ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (338500.997958ms)
+✖ AUD-016 integration: a real datastore audit outage blocks disclosure with a generic 503 and no protected bytes (749385.044333ms)
+ℹ cancelled 4
+ℹ duration_ms 1108528.944583
+ℹ fail 2
+✖ failing tests:
+ℹ pass 1233
+✖ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (326170.949334ms)
+ℹ skipped 0
+ℹ tests 1240
+ℹ todo 1
+$ VET_PG_TEST_URL=… node --test test/mcp-approval.test.js test/staff-access-audit.test.js test/strict-env.test.js  test/storage-contract.test.js test/stale-proposal-integration.test.js (timed-out tests rerun in isolation, 2026-12-25T11:06:16Z)
+ℹ cancelled 0
+ℹ duration_ms 2362.873834
+ℹ fail 0
+ℹ pass 45
+ℹ tests 45
