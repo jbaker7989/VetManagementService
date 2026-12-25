@@ -1,0 +1,235 @@
+{"ts":"2026-12-24T23:53:52.890Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"first","clinicId":"north","role":"staff"},"source":"oidc"}
+{"ts":"2026-12-24T23:53:52.894Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"second","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-24T23:53:52.895Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:53:52.901Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"first","clinicId":"north","role":"staff"},"source":"chat"}
+{"ts":"2026-12-24T23:53:52.902Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"first","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-24T23:53:52.903Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"second","clinicId":"north","role":"staff"},"source":"http"}
+✖ #82 end-to-end: two OIDC staff behind one IP have separate chat and upload buckets (87.243958ms)
+{"ts":"2026-12-24T23:53:52.934Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"first","clinicId":"north","role":"staff"},"source":"oidc"}
+{"ts":"2026-12-24T23:53:52.937Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"second","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-24T23:53:52.937Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:53:52.938Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"first","clinicId":"north","role":"staff"},"source":"chat"}
+{"ts":"2026-12-24T23:53:52.939Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"first","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-24T23:53:52.940Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"first","clinicId":"north","role":"integration","scopes":["chat","upload"]},"source":"http"}
+✖ #82 end-to-end: machine clients have independent buckets and cannot collide with staff IDs (35.391417ms)
+✖ #82 unit: keyFor receives req/res; independent keys expire and preserve Retry-After (0.159125ms)
+✖ #82 unit: strict TRUST_PROXY allowlist (0.235459ms)
+✖ #82 integration: invalid TRUST_PROXY prevents app startup (0.495917ms)
+2026-12-24T23:53:52.947Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #82 integration: anonymous bucket and audit IP — unset ignores spoofed forwarding (12.286834ms)
+2026-12-24T23:53:52.958Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ #82 integration: anonymous bucket and audit IP — one hop honours only nearest forwarded address (6.430208ms)
+2026-12-24T23:53:52.965Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ #82 integration: anonymous bucket and audit IP — loopback (6.563334ms)
+2026-12-24T23:53:52.971Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ #82 integration: anonymous bucket and audit IP — trusted CIDR (5.909709ms)
+2026-12-24T23:53:52.977Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #82 integration: anonymous bucket and audit IP — untrusted CIDR ignores spoofed forwarding (9.334125ms)
+✖ #82 deployment: nginx forwards both client address headers (0.606542ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 2
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 796.703667
+
+✖ failing tests:
+
+test at test/trust-proxy.test.js:47:1
+✖ #82 end-to-end: two OIDC staff behind one IP have separate chat and upload buckets (87.243958ms)
+  AssertionError [ERR_ASSERTION]: chat: actor gets its own bucket
+
+  429 !== 200
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:52:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 429,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:60:1
+✖ #82 end-to-end: machine clients have independent buckets and cannot collide with staff IDs (35.391417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  429 !== 200
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:65:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 429,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:72:1
+✖ #82 unit: keyFor receives req/res; independent keys expire and preserve Retry-After (0.159125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  429 !== 200
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:83:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 429,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:91:1
+✖ #82 unit: strict TRUST_PROXY allowlist (0.235459ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r6-82/lib/trustProxy.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/lib/trustProxy.js'
+  }
+
+test at test/trust-proxy.test.js:102:1
+✖ #82 integration: invalid TRUST_PROXY prevents app startup (0.495917ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:104:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /TRUST_PROXY/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:115:3
+✖ #82 integration: anonymous bucket and audit IP — one hop honours only nearest forwarded address (6.430208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + '127.0.0.1'
+  - '198.51.100.7'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:122:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '127.0.0.1',
+    expected: '198.51.100.7',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:115:3
+✖ #82 integration: anonymous bucket and audit IP — loopback (6.563334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + '127.0.0.1'
+  - '198.51.100.7'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:122:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '127.0.0.1',
+    expected: '198.51.100.7',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:115:3
+✖ #82 integration: anonymous bucket and audit IP — trusted CIDR (5.909709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + '127.0.0.1'
+  - '198.51.100.7'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:122:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '127.0.0.1',
+    expected: '198.51.100.7',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:131:1
+✖ #82 deployment: nginx forwards both client address headers (0.606542ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;/. Input:
+
+  'upstream vet_app {\n' +
+    '    zone vet_app 64k;\n' +
+    '    resolver 127.0.0.11 valid=5s ipv6=off;\n' +
+    '    server app:3000 resolve;\n' +
+    '}\n' +
+    '\n' +
+    'server {\n' +
+    '    listen 8443 ssl;\n' +
+    '    server_name localhost;\n' +
+    '    ssl_certificate /etc/nginx/vet-tls/localhost.pem;\n' +
+    '    ssl_certificate_key /etc/nginx/vet-tls/localhost-key.pem;\n' +
+    '\n' +
+    "    # Match the app's body limit even when Nginx receives a buffered request.\n" +
+    '    client_max_body_size 1m;\n' +
+    '\n' +
+    '    location / {\n' +
+    '        proxy_pass http://vet_app;\n' +
+    '        proxy_http_version 1.1;\n' +
+    '        proxy_set_header Host $http_host;\n' +
+    '        proxy_set_header Authorization $http_authorization;\n' +
+    '        proxy_set_header Forwarded "";\n' +
+    '        proxy_set_header X-Forwarded-Host "";\n' +
+    '        proxy_set_header X-Forwarded-Proto "";\n' +
+    '        proxy_buffering off;\n' +
+    '        proxy_read_timeout 180s;\n' +
+    '    }\n' +
+    '}\n'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:133:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `upstream vet_app {\n    zone vet_app 64k;\n    resolver 127.0.0.11 valid=5s ipv6=off;\n    server app:3000 resolve;\n}\n\nserver {\n    listen 8443 ssl;\n    server_name localhost;\n    ssl_certificate /etc/nginx/vet-tls/localhost.pem;\n    ssl_certificate_key /etc/nginx/vet-tls/localhost-key.pem;\n\n    # Match the app's body limit even when Nginx receives a buffered request.\n    client_max_body_size 1m;\n\n    location / {\n        proxy_pass http://vet_app;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n        proxy_set_header Authorization $http_authorization;\n        proxy_set_header Forwarded "";\n        proxy_set_header X-Forwarded-Host "";\n        proxy_set_header X-Forwarded-Proto "";\n        proxy_buffering off;\n        proxy_read_timeout 180s;\n    }\n}\n`,
+    expected: /proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;/,
+    operator: 'match',
+    diff: 'simple'
+  }

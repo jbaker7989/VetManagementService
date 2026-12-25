@@ -1,0 +1,62 @@
+✖ #82 review integration: trust-all CIDRs prevent startup and real subnets compile (10.660042ms)
+✖ #82 review unit: every zero-prefix CIDR is refused, including within lists (0.272125ms)
+✖ #82 review unit: empty and whitespace-only configuration means no trust (0.073ms)
+✖ #82 review end-to-end: blank configuration ignores forged IPs in chat buckets and audit (11.676833ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1171.333375
+
+✖ failing tests:
+
+test at test/trust-proxy.test.js:137:1
+✖ #82 review integration: trust-all CIDRs prevent startup and real subnets compile (10.660042ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:139:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /TRUST_PROXY.*trust-all is not allowed/i,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:152:1
+✖ #82 review unit: every zero-prefix CIDR is refused, including within lists (0.272125ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:155:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /TRUST_PROXY.*trust-all is not allowed/i,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test/trust-proxy.test.js:160:1
+✖ #82 review unit: empty and whitespace-only configuration means no trust (0.073ms)
+  Error: TRUST_PROXY must be unset, a hop count from 1 to 5, loopback, or a comma-separated list of IPv4/IPv6 CIDRs
+      at resolveTrustProxy (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/lib/trustProxy.js:26:9)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:162:64)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/trust-proxy.test.js:166:1
+✖ #82 review end-to-end: blank configuration ignores forged IPs in chat buckets and audit (11.676833ms)
+  Error: TRUST_PROXY must be unset, a hop count from 1 to 5, loopback, or a comma-separated list of IPv4/IPv6 CIDRs
+      at resolveTrustProxy (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/lib/trustProxy.js:26:9)
+      at createApp (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/server.js:80:22)
+      at startTestApp (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/helpers/app.js:71:15)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r6-82/test/trust-proxy.test.js:169:15)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
