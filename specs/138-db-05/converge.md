@@ -45,8 +45,8 @@ test/migrate-sqlite-to-pg-integration.test.js test/http-audit-unit.test.js` with
 
 An earlier PostgreSQL full run had one failure in `test/stale-proposal-integration.test.js` ("the conflict audit carries
 no field values"). It is a pre-existing flake unrelated to #138: the assertion `doesNotMatch(/200|300|Veterinarian/)`
-runs over an event JSON containing random UUIDs, so it fails whenever one contains "200" or "300" (3 of 4 isolated
-reruns passed; the final full run above passed). Reported, not changed here. Before the start-path fix, an intermediate
+runs over an event JSON containing random UUIDs, so it fails whenever one contains "200" or "300". Fixed in the follow-up
+commit (see "Follow-up: stale-proposal redaction flake" below). Before the start-path fix, an intermediate
 run also showed 4 `node server.js` readiness e2e failures (#21, #23, #25, #36); they drove the non-blocking start-up
 design above and pass now.
 
@@ -90,3 +90,22 @@ cutover copies and verifies all new tables.
    `scripts/smoke-prescription.js --config-only` still checks the legacy roster file and the bundled manifest (a
    pre-deploy check, not a runtime read).
 7. `git diff --check` flags only the copied batch plan (markdown hard line breaks), kept byte-identical to the source.
+
+## Follow-up: stale-proposal redaction flake (test-only)
+
+`test/stale-proposal-integration.test.js` replaced the whole-JSON `/200|300|Veterinarian/` check with
+`assertNoFieldValues()`. That helper checks the following. The envelope keys are allowlisted. `eventId`, `causationId`
+and `target.id` must be UUIDs, `requestId` must be `<target.id>.conflict`, and the timestamp must be an ISO instant, so
+no value can hide in an identifier. The metadata must be exactly the closed conflict set (`collection`, `reason`,
+`source`). No key anywhere names a cost field. No other leaf carries a confidential amount (100, 200 or 300, or their
+totals) or the cost item text. A new unit test feeds it a benign event with "200" and "300" inside UUIDs (accepted) and
+six leaking variants: a metadata amount, metadata text, a `costs` array, an amount in `requestId`, item text in
+`target.id`, and cost fields in metadata. All six are refused. No production code changed.
+
+- RED (`evidence/stale-proposal-flake-red.log`): the old regex rejects the benign event (pass 0, fail 1).
+- GREEN (`evidence/stale-proposal-flake-green.log`): the unit test passes. The file passes 30 of 30 repeated runs on
+  SQLite and PostgreSQL 16 (17 tests each).
+- Repeated full suites: the four full runs recorded overlapped host sleep. Per-test durations were 300,000 to
+  1,040,000 ms, against about 55,000 ms for a whole awake run. Their few failures and cancellations are timeouts in
+  long-running e2e and contract tests, none of them in the stale-proposal file. Those files rerun alone pass 45 of 45
+  (2.4 s). The last clean full run before this follow-up is the one recorded above (1239 tests, 0 fail).
