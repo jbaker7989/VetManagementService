@@ -226,7 +226,7 @@ test("17 integration AC2/AC3: delivery intent is durable before the side effect,
   const recording = {
     ...temp.store,
     appendAuditEvent: async (input, options) => { order.push(input.action); return temp.store.appendAuditEvent(input, options); },
-    leaseTransaction: (work) => temp.store.leaseTransaction((h) => work({ ...h, append: (input) => { order.push(input.action); return h.append(input); } })),
+    leaseTransaction: (work) => temp.store.leaseTransaction((h) => work({ ...h, append: async (input) => { order.push(input.action); return await h.append(input); } })),
   };
   transport.onSendHook = () => order.push("send");
   const outbox = createDeliveryOutbox({ dataStore: recording, actor: deliveryActor, transports: { synthetic: transport } });

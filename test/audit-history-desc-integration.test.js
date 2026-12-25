@@ -63,7 +63,7 @@ test("NH-037 integration: the real SQLite datastore answers bounded descending r
     await assert.rejects(store.listAuditEvents(options), (error) => error.code === "AUDIT_INVALID" && error.status === 400, JSON.stringify(options));
   }
   // The trusted transaction read exposes the same descending query with unchanged ascending defaults.
-  const inTx = await store.leaseTransaction((tx) => ({ asc: tx.events({ limit: 2 }), desc: tx.events({ order: "desc", throughSequence: 10, limit: 2 }) }));
+  const inTx = await store.leaseTransaction(async (tx) => ({ asc: await tx.events({ limit: 2 }), desc: await tx.events({ order: "desc", throughSequence: 10, limit: 2 }) }));
   assert.deepEqual(inTx.asc.map((e) => e.sequence), [1, 2]);
   assert.deepEqual(inTx.desc.map((e) => e.sequence), [10, 9]);
 });
@@ -126,7 +126,7 @@ test("NH-037 integration: the read's own self-audit and concurrent appends stay 
   assert.equal(seen[0], watermark, "newest first starts at the watermark itself");
   assert.deepEqual(seen, Array.from({ length: watermark }, (_, i) => watermark - i), "every snapshot event once, newest first");
   assert.ok(appended.length >= 2 && appended.every((s) => s > watermark && !seen.includes(s)), "concurrent appends never enter the snapshot");
-  const reads = (await temp.store.listAuditEvents({ action: "audit_history_read", limit: 100 }));
+  const reads = await temp.store.listAuditEvents({ action: "audit_history_read", limit: 100 });
   assert.equal(reads.length, pages.length, "every page read is self-audited");
   assert.ok(reads.every((r) => r.sequence > watermark && !seen.includes(r.sequence)), "self-audit never appears in the snapshot it reads");
   assert.deepEqual(reads.map((r) => r.scope.recordIds), pages.map((p) => p.items.map((e) => e.eventId)), "each read records exactly what it disclosed");

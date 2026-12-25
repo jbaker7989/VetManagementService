@@ -1,0 +1,48 @@
+✔ Rx unit: each metric fails independently and absent cohorts fail closed (4213.783041ms)
+✔ Rx integration: all recordings through real catalog/validator meet thresholds (1804.498625ms)
+✔ Rx cross-species quote expected-to-pass-after-#71 (54.918375ms)
+✔ Rx end-to-end: CLI suite writes hashed replay report and refuses to record replay for gate (10141.198167ms)
+✔ Rx unit: server loads dotenv before any other dependency (0.926959ms)
+✔ #72 eval integration: unsupported species passes only with a measured pre-model refusal (417.753333ms)
+✔ #72 eval unit: unknown and ambiguous species need no recording or model access (8.282209ms)
+✔ #72 eval unit: recognized species and synonyms retain the recorded-answer path (2995.156458ms)
+✔ #72 unit regression: canine patient keeps the approved dog option (9.065875ms)
+✔ #72 unit: canonical species reuses vocabulary, synonyms, plurals and breed-plus-species (1.116917ms)
+✔ #72 unit: validation compares canonical response and option forms and rejects ambiguous forms (3.258125ms)
+✔ #72 integration: canonical request precedes fake model and verified validation without rewriting patient (838.057833ms)
+✔ #72 integration: model patient tool receives canonical species (12.071917ms)
+✔ #72 integration: unknown and ambiguous species are refused before session creation or agent logging (309.774041ms)
+2026-12-24T23:59:29.021Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:29.033Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+✔ #72 end-to-end: canine patient receives a verified option through HTTP Ask Rx (457.377917ms)
+2026-12-24T23:59:29.277Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:29.287Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-24T23:59:29.292Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-24T23:59:29.436Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:29.473Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-24T23:59:29.475Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-24T23:59:29.596Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:29.602Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+{"ts":"2026-12-24T23:59:29.627Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+✔ #72 end-to-end: invalid species 422 is distinct from ordinary unverifiable 422 (391.517208ms)
+2026-12-24T23:59:29.726Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:29.912Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-24T23:59:29.947Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:29.951Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-24T23:59:30.040Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:30.044Z","level":"info","event":"api_activity","action":"rx_proposal","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"ui","recordId":"v-synonym"}
+2026-12-24T23:59:30.067Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:30.070Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-24T23:59:30.086Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:30.089Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+2026-12-24T23:59:30.129Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-24T23:59:30.131Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ #72 integration: proposal species gate accepts synonyms and refuses unknown, ambiguous or wrong species (799.708709ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21234.930375

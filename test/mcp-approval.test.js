@@ -274,3 +274,22 @@ test('#127 e2e: scoped MCP refuses mismatched token identity before creating a w
   });
   assert.deepEqual(await f.store.listAuditEvents({ action: 'workflow.run_start' }), before);
 });
+
+
+test('discount MCP schema rejects negative charges and missing reasons and preserves valid reasons', async t => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  const { client } = await mcp(t, temp, { VET_MCP_DIRECT_WRITES: 'true' });
+  const fee = { item: 'Exam', type: 'vet-fee', amount: 100 };
+  const discount = { item: 'Courtesy', type: 'discount', amount: -20, reason: 'Courtesy adjustment' };
+  for (const costs of [[{ ...fee, amount: -400 }], [fee, { ...discount, reason: undefined }], [fee, { ...discount, amount: -111 }]]) {
+    const result = await client.callTool({ name: 'upsert_visit', arguments: { patientId: 'p-test', costs } });
+    assert.equal(result.isError, true);
+  }
+  assert.equal((await temp.store.listVisits()).length, 0);
+  const result = await client.callTool({ name: 'upsert_visit', arguments: { patientId: 'p-test', costs: [fee, discount] } });
+  assert.ok(!result.isError, JSON.stringify(result));
+  const [saved] = await temp.store.listVisits();
+  assert.equal(saved.totalCost, 90);
+  assert.equal(saved.costs.find(c => c.type === 'discount').reason, discount.reason);
+});

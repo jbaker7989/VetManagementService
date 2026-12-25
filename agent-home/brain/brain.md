@@ -136,6 +136,8 @@ Only the veterinarian chooses. Add a medication only after they tell you the dru
 2. Give every entry a `type`. The veterinarian's professional fee is `vet-fee`; use `medication`, `procedure`, or `other` for everything else.
 3. **Office charge:** the server automatically adds one `office-charge` line equal to 10% of the total `vet-fee` amount (rounded to the cent). Never add, edit, or remove it yourself; any `office-charge` line you send is replaced. It is charged on the vet fee only, applies to every visit type (no exemptions), and is **not taxable**. A visit with no vet fee has no office charge.
 4. **Legacy bills:** older visits may have cost lines with no `type`. Do not change those bills unless asked. When you do need to update one, **ask staff which line(s) are the veterinarian fee** (never guess from the item name), then resend the full list with every line typed. No office charge is added until the lines are categorized.
+Use `discount` for negative adjustments with a reason of 3–200 characters; all other charges must be nonnegative, discounts do not reduce the office charge base, and the total cannot fall below zero.
+
 5. The server recomputes `totalCost` whenever the list changes; never set it yourself.
 
 ### 5. Follow-up scheduling

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, rxAgent as defaultRxAgent, workflow as agentWorkflow } from "./lib/agentSession.js";
-import { canConsultRx, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
+import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
@@ -17,6 +17,7 @@ import { buildTextIntakePrompt, commitIntake, MAX_UPLOAD_BYTES, parseUpload, pla
 import { summarizePatient } from "./lib/modelViews.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
+import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
@@ -33,6 +34,7 @@ import { auditPermission, registerAuditHistoryRoutes } from "./lib/auditHistory.
 import { createDrugCatalog } from "./lib/rx/drugCatalog.js";
 import { attachDoses, clinicalContext, rxProposalSchema } from "./lib/rx/uiContracts.js";
 import { createIntegrationProposals, parseIntegrationProposal } from "./lib/integrationProposals.js";
+import { canonicalSpecies } from "./lib/rx/species.js";
 import { defaultScheduleOf } from "./lib/prescriberGate.js";
 import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
 
@@ -76,6 +78,7 @@ export function createApp({
   allowLoopbackOIDCForTests = false,
   workflow,
 } = {}) {
+  const trustProxy = resolveTrustProxy(env);
   const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
   const currentCatalog = () => catalogAge({ manifest: catalogManifest, now, ...ageConfig });
@@ -87,6 +90,7 @@ export function createApp({
   // Loaded on first use so app construction (and tests that never ask Rx) do not read the catalog.
   const rxCatalogFor = () => (rxCatalog ??= createDrugCatalog());
   const app = express();
+  app.set("trust proxy", trustProxy);
   const api = express.Router();
   const identity = createClinicIdentity(env);
   // #25: the retained marker and SQL binding are checked even when VET_CLINIC_ID is absent, so a bound
@@ -188,12 +192,19 @@ export function createApp({
   const recordFailure = (res, fields) => record(eventFor(res, { outcome: "failure", ...fields }));
 
 
-  const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs });
+  const rateKeyFor = (req, res) => {
+    const actor = res.locals.actor;
+    if (actor?.type === "staff") return `actor:${actor.id}`;
+    if (res.locals.machineClient) return `client:${res.locals.machineClient.id}`;
+    return `ip:${req.ip}`;
+  };
+  const rateLimit = (limit) => createRateLimiter({ limit, windowMs: limits.rateWindowMs, keyFor: rateKeyFor });
   // lib/rateLimiter.js answers 429 itself; capture its decision so the refusal is recorded first.
   const recordedLimit = (limiter) => async (req, res, next) => {
     let allowed = false;
     const refusal = { headers: {} };
     limiter(req, {
+      locals: res.locals,
       set(name, value) { refusal.headers[name] = value; return this; },
       status(code) { refusal.status = code; return this; },
       json(body) { refusal.body = body; return this; },
@@ -552,8 +563,9 @@ export function createApp({
     const { rxVisit: visit, rxPatient: patient } = res.locals;
     if (body.kind === "medication") {
       const section = rxCatalogFor().get(body.medication.fdaReference);
+      const patientSpecies = canonicalSpecies(patient.species).species;
       if (!section || section.status === "withdrawn" || section.name !== body.medication.name || section.route !== body.medication.route ||
-        !section.species.some((species) => species.toLowerCase() === patient.species?.toLowerCase())) {
+        !patientSpecies || !section.species.some((species) => canonicalSpecies(species).species === patientSpecies)) {
         return rejectRequest(res, 400, { error: "Drug, species and label route must match the approved catalog" }, "invalid");
       }
       // #50 is unchanged: the Rx recommendation path never prescribes a scheduled drug. #51 opens only manual recording.
@@ -657,7 +669,7 @@ export function createApp({
     const status = result.denied || result.code === "not_veterinarian" ? 403
       : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
       : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
-      : result.code === "unverifiable" ? 422 : 502;
+      : (result.code === "unverifiable" || result.code === "invalid_species") ? 422 : 502;
     const recorded = await record(eventFor(res, {
       action: "rx_consultation_result", outcome: status === 403 ? "denied" : "failure",
       target: { type: "visit", id: req.params.id }, runId: run.runId,
@@ -666,7 +678,7 @@ export function createApp({
     if (!recorded) return unavailable(res);
     return res.status(status).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: status === 409 ? "Prescription recommendations are switched off"
       : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found"
-      : status === 422 ? RX_UNVERIFIABLE : RX_FAILED });
+      : status === 422 ? (result.code === "invalid_species" ? INVALID_SPECIES : RX_UNVERIFIABLE) : RX_FAILED });
   });
 
   // --- Chat: streams NDJSON events from the pi agent session ---

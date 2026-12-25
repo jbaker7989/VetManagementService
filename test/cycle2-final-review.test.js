@@ -35,15 +35,15 @@ const waitFor = async (check, label, tries = 500) => {
 // Completed delivery history (attempt + delivered outcome per operation), committed in one real
 // transaction through the store's public lease-transaction boundary. Shaped exactly like deliver() output.
 async function seedCompletedHistory(store, count) {
-  await store.leaseTransaction((h) => {
+  await store.leaseTransaction(async (h) => {
     for (let i = 0; i < count; i++) {
       const operationId = `done-${i}`;
       const target = { type: "delivery", id: operationId };
-      const intent = h.append({ action: "delivery.intent", outcome: "success", actor: deliveryActor, target, requestId: operationId,
+      const intent = await h.append({ action: "delivery.intent", outcome: "success", actor: deliveryActor, target, requestId: operationId,
         scope: { recordIds: ["r-1"], count: 1 }, metadata: { channel: "synthetic", source: "system" } });
-      h.append({ action: "delivery.attempt", outcome: "success", actor: deliveryActor, target, requestId: `${operationId}.a1`,
+      await h.append({ action: "delivery.attempt", outcome: "success", actor: deliveryActor, target, requestId: `${operationId}.a1`,
         causationId: intent.eventId, scope: { recordIds: ["r-1"], count: 1 }, metadata: { channel: "synthetic", attempt: 1, source: "system" } });
-      h.append({ action: "delivery.outcome", outcome: "success", actor: deliveryActor, target, requestId: `${operationId}.a1`,
+      await h.append({ action: "delivery.outcome", outcome: "success", actor: deliveryActor, target, requestId: `${operationId}.a1`,
         causationId: intent.eventId, scope: { recordIds: ["r-1"], count: 1 },
         metadata: { channel: "synthetic", attempt: 1, delivery: "delivered", deliveredCount: 1, failedCount: 0, source: "system" } });
     }
@@ -79,7 +79,7 @@ function countingStore(store) {
         return (work) => target.leaseTransaction((h) => work(new Proxy(h, {
           get(handle, key) {
             if (key !== "events") return handle[key];
-            return (query) => { const rows = handle.events(query); counter.read += rows.length; return rows; };
+            return async (query) => { const rows = await handle.events(query); counter.read += rows.length; return rows; };
           },
         })));
       }
