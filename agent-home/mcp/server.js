@@ -19,6 +19,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { createAudit } from "../../lib/audit.js";
+import { logError } from "../../lib/log.js";
+import { publicMessage } from "../../lib/publicError.js";
 import { createStore } from "../../lib/store.js";
 import { configuredAuthority } from "../../lib/storage/select.js";
 import { commitIntake, parseUpload, planIntake, sanitizeFilename } from "../../lib/intake.js";
@@ -79,8 +81,10 @@ function textResult(value) {
   return { content: [{ type: "text", text: toDataBlock(value) }] };
 }
 
+// #87 (K3): only exposed or allowlisted errors reach the MCP client; the detail goes to stderr with a reason code.
 function errorResult(err) {
-  return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
+  const message = publicMessage(err, "The request could not be completed. Nothing was saved.", { context: "mcp tool", log: logError });
+  return { content: [{ type: "text", text: `Error: ${message}` }], isError: true };
 }
 
 // The integration itself executes MCP operations; it is also the run's initiator. The run holds a
@@ -90,7 +94,7 @@ const workflow = createWorkflowAudit({ dataStore: store, executor: actor, diagno
 let mcpRun; // started once the clinic binding has been verified (below)
 let heartbeat;
 
-const inputError = (message) => Object.assign(new Error(message), { status: 400 });
+const inputError = (message) => Object.assign(new Error(message), { status: 400, expose: true });
 const leaseLost = () => Object.assign(new Error("Workflow lease lost; reconnect"), { code: "LEASE_FENCED" });
 
 // Durable tool call: start event first, then the operation; an unrecorded failure is recorded here.
@@ -109,7 +113,7 @@ async function traced(tool, fn) {
   try {
     if (!permissions.has(TOOL_PERMISSIONS[tool])) {
       await workflow.toolOutcome(mcpRun, operation, { outcome: "denied", reason: "permission_denied" });
-      throw Object.assign(new Error(`Permission ${TOOL_PERMISSIONS[tool]} required`), { workflowOutcomeRecorded: true });
+      throw Object.assign(new Error(`Permission ${TOOL_PERMISSIONS[tool]} required`), { workflowOutcomeRecorded: true, expose: true });
     }
     return await fn(operation);
   } catch (error) {
@@ -260,7 +264,7 @@ server.registerTool(
       try {
         upload = parseUpload(name, content);
       } catch (err) {
-        throw inputError(err.message);
+        throw inputError(err instanceof SyntaxError ? "Content is not valid JSON" : err.message); // JSON.parse text quotes the content
       }
       if (!upload.records) throw inputError("Content is not structured CSV or JSON patient data");
       if (upload.records.length === 0) throw inputError("No records found in file");
