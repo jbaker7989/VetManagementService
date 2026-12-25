@@ -1308,7 +1308,7 @@ export function start({
   setInterval(() => {
     sweepExpired().catch((error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`));
   }, recoveryIntervalMs).unref();
-  const agentWorker = defaultAgentJobs ? startAgentWorker(defaultAgentJobs, { diagnostics: logError }) : null;
+  const agentWorker = defaultAgentJobs ? startAgentWorker(defaultAgentJobs, { before: () => app.locals.ensureClinicBinding(), diagnostics: logError }) : null;
   const server = app.listen(port, host, () => {
     const address = server.address();
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;

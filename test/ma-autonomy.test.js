@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createDurableState } from "../lib/durableState.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createWorkflowAudit } from "../lib/workflowAudit.js";
-import { createAgentJobs, SPECIALIST_IDS } from "../lib/agents/jobs.js";
+import { createAgentJobs, SPECIALIST_IDS, startAgentWorker } from "../lib/agents/jobs.js";
 import { recordEvents } from "../lib/agents/events.js";
 import { SPECIALISTS, redFlags } from "../lib/agents/specialists.js";
 import { createTempStore } from "./helpers/app.js";
@@ -229,4 +229,15 @@ test("MA-15 integration: an instruction hidden in the record is sent as data, an
   assert.equal(rows.at(-1).kind, "error");
   assert.equal((await f.store.verifyAgentMessages()).ok, true);
   assert.equal((await f.store.listAuditEvents({ action: "workflow.run_end" })).at(-1).outcome, "failure");
+});
+
+test("MA-15 integration: the worker touches nothing until the clinic storage checks pass, and then carries on", async () => {
+  let ready = false; let ran = 0;
+  const worker = startAgentWorker({ runOnce: async () => { ran++; return false; } }, { intervalMs: 5, before: async () => { if (!ready) throw new Error("not ready"); } });
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(ran, 0);
+  ready = true;
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.ok(ran > 0);
+  await worker.stop();
 });
