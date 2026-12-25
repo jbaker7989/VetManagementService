@@ -1,0 +1,243 @@
+2026-12-25T01:35:32.538Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T01:35:32.555Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T01:35:32.565Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"13bd95b9-326d-4351-843c-3e19e973870d"}
+✖ e2e: a stale MCP visit proposal approved over HTTP gives 409 conflict, MCP status conflict, and the newer edit survives (59.29075ms)
+2026-12-25T01:35:32.577Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T01:35:32.582Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T01:35:32.590Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"cfb98bde-926b-43ab-b0f3-dea24de3c847"}
+✖ e2e: a stale MCP patient proposal conflicts the same way (22.583542ms)
+2026-12-25T01:35:32.598Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T01:35:32.602Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-25T01:35:32.605Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"25dc6acb-517b-4696-a0e3-b54b11dce83e"}
+{"ts":"2026-12-25T01:35:32.609Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http","recordId":"25dc6acb-517b-4696-a0e3-b54b11dce83e"}
+✔ e2e: an MCP proposal with no edit in between is approved over HTTP and saved (16.683459ms)
+✖ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (19.573792ms)
+✔ integration (SQLite): approving with no edit in between saves as before (14.667125ms)
+✔ integration (SQLite): a new-record proposal still saves, even after other records change (12.687791ms)
+✖ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (13.235542ms)
+✖ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (14.32875ms)
+﹣ integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run the stale proposal checks on PostgreSQL 16 (0.1025ms) # SKIP
+✖ unit: an update proposal records baseVersion from the record it was based on and applies with it (2.26725ms)
+✖ unit: a new-record proposal records baseVersion { id: null } (0.509ms)
+✖ unit: the gate turns a store conflict into a conflict outcome, approval.conflict and a failed/conflict terminal (0.825375ms)
+✖ unit: an audit outage while recording the conflict still settles the proposal as a conflict (0.567375ms)
+✖ unit: the store refuses a stale or mismatched baseVersion and saves with a current one (11.543209ms)
+✖ unit: the agent is told the record changed and to review it (2.537459ms)
+✖ unit: the MCP bridge reports conflict, and the polling client treats it as final (0.77975ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 3
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 813.678792
+
+✖ failing tests:
+
+test at test/stale-proposal-e2e.test.js:46:1
+✖ e2e: a stale MCP visit proposal approved over HTTP gives 409 conflict, MCP status conflict, and the newer edit survives (59.29075ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-e2e.test.js:53:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-e2e.test.js:74:1
+✖ e2e: a stale MCP patient proposal conflicts the same way (22.583542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 409
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-e2e.test.js:79:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-integration.test.js:42:3
+✖ integration (SQLite): issue #34 reproduction, a concurrent edit then approve conflicts and the newer edit survives (19.573792ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-integration.test.js:54:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-integration.test.js:98:3
+✖ integration (SQLite): a stale patient proposal conflicts and keeps the newer patient edit (13.235542ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-integration.test.js:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-integration.test.js:109:3
+✖ integration (SQLite): the agent's upsert tool reports the conflict through the real gate (14.32875ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-integration.test.js:117:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-unit.test.js:48:1
+✖ unit: an update proposal records baseVersion from the record it was based on and applies with it (2.26725ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient carries its baseVersion into the store
+  + actual - expected
+  
+  + undefined
+  - {
+  -   collection: 'patients',
+  -   id: 'p-0001',
+  -   updatedAt: '2026-12-01T10:00:00.000Z'
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-unit.test.js:57:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { collection: 'patients', id: 'p-0001', updatedAt: '2026-12-01T10:00:00.000Z' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-unit.test.js:61:1
+✖ unit: a new-record proposal records baseVersion { id: null } (0.509ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + undefined
+  - {
+  -   collection: 'patients',
+  -   id: null
+  - }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-unit.test.js:70:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { collection: 'patients', id: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-unit.test.js:74:1
+✖ unit: the gate turns a store conflict into a conflict outcome, approval.conflict and a failed/conflict terminal (0.825375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'conflict'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-unit.test.js:80:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'conflict',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-unit.test.js:94:1
+✖ unit: an audit outage while recording the conflict still settles the proposal as a conflict (0.567375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'conflict'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-unit.test.js:100:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'conflict',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-unit.test.js:104:1
+✖ unit: the store refuses a stale or mismatched baseVersion and saves with a current one (11.543209ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection: {"collection":"visits","id":"v-0001","updatedAt":"2026-11-30T00:00:00.000Z"}
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-unit.test.js:114:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-unit.test.js:130:1
+✖ unit: the agent is told the record changed and to review it (2.537459ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /current record/i. Input:
+  
+  'Change cancelled: the record changed since the proposal. Nothing was saved.'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-unit.test.js:136:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Change cancelled: the record changed since the proposal. Nothing was saved.',
+    expected: /current record/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/stale-proposal-unit.test.js:140:1
+✖ unit: the MCP bridge reports conflict, and the polling client treats it as final (0.77975ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'failed'
+  - 'conflict'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r9-34/test/stale-proposal-unit.test.js:148:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'conflict',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

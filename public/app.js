@@ -871,6 +871,10 @@ function renderPendingActions(actions, cardSession, generation) {
           } else if (res.status === 401 || res.status === 403) {
             clearReviewQueue();
             setReviewStatus("Access to the review queue was denied.");
+          } else if (res.status === 409 && (await res.json().catch(() => ({}))).code === "conflict") {
+            // #34: nothing was saved because the record changed after the proposal.
+            clearReviewQueue();
+            await pollPendingActions({ message: "This record changed since the proposal; review the current record." }, true);
           } else if (res.ok || res.status === 404) {
             clearReviewQueue();
             await pollPendingActions(res.ok ? {} : { message: "This proposal is no longer available." }, true);
