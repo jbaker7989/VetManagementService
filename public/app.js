@@ -810,6 +810,14 @@ function renderChangeValue(change, value) {
   return escapeHtml(formatValue(value));
 }
 
+function weightReconfirmationNotes(change) {
+  const notes = [...(change.notes ?? [])];
+  if (change.field === "weightKg" && typeof change.after === "number" && change.after > 0 && change.before === change.after && !notes.includes("weight re-confirmed")) {
+    notes.push("weight re-confirmed");
+  }
+  return notes;
+}
+
 function renderPendingActions(actions, cardSession, generation) {
   pendingActions.innerHTML = "";
   actions.forEach((action) => {
@@ -824,7 +832,7 @@ function renderPendingActions(actions, cardSession, generation) {
             <th>${escapeHtml(c.field)}${c.derived ? ' <span class="calculated-badge" title="Calculated by the server">calculated</span>' : ""}${c.highRisk ? ' <span class="risk-flag">⚠ high risk</span>' : ""}</th>
             <td class="before">${c.appended ? "(added to existing)" : renderChangeValue(c, c.before)}</td>
             <td class="after">${renderChangeValue(c, c.after)}</td>
-          </tr>${c.notes?.length ? `<tr class="diff-notes"><td colspan="3">${c.notes.map((note) => `<div>${escapeHtml(note)}</div>`).join("")}</td></tr>` : ""}`,
+          </tr>${weightReconfirmationNotes(c).length ? `<tr class="diff-notes"><td colspan="3">${weightReconfirmationNotes(c).map((note) => `<div>${escapeHtml(note)}</div>`).join("")}</td></tr>` : ""}`,
       )
       .join("");
     card.innerHTML = `
