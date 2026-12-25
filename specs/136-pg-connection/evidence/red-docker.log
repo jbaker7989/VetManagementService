@@ -1,0 +1,68 @@
+SKIP PostgreSQL Compose rehearsal: the #135 adapter (lib/storage/postgresAuthority.js and pg) is not on this branch.
+✖ AC6: docker-compose.yml stays on SQLite without the postgres profile (249.027375ms)
+✖ AC6: docker-compose.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (153.374875ms)
+✖ AC6: docker-compose.deploy.yml stays on SQLite without the postgres profile (172.993375ms)
+✖ AC6: docker-compose.deploy.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (164.287209ms)
+﹣ AC6/AC4/AC7: Compose rehearsal on PostgreSQL: migrate, ready, idempotent restart, graceful stop (0.392625ms) # SKIP
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1828.194416
+
+✖ failing tests:
+
+test at test/docker/postgres.docker.test.js:45:3
+✖ AC6: docker-compose.yml stays on SQLite without the postgres profile (249.027375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'sqlite'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r8-136/test/docker/postgres.docker.test.js:48:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'sqlite',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/docker/postgres.docker.test.js:53:3
+✖ AC6: docker-compose.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (153.374875ms)
+  TypeError: Cannot read properties of undefined (reading 'image')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r8-136/test/docker/postgres.docker.test.js:56:27)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/docker/postgres.docker.test.js:45:3
+✖ AC6: docker-compose.deploy.yml stays on SQLite without the postgres profile (172.993375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'sqlite'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r8-136/test/docker/postgres.docker.test.js:48:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'sqlite',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/docker/postgres.docker.test.js:53:3
+✖ AC6: docker-compose.deploy.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (164.287209ms)
+  TypeError: Cannot read properties of undefined (reading 'image')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r8-136/test/docker/postgres.docker.test.js:56:27)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

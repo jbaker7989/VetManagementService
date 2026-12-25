@@ -21,7 +21,8 @@
     "docker:up": "docker compose up --build",
     "test:docker": "node --test --test-concurrency=1 --test-timeout=300000 test/docker/*.docker.test.js",
     "test:archive": "node scripts/test-archive.js",
-    "archive": "node scripts/archive.js"
+    "archive": "node scripts/archive.js",
+    "db:migrate": "node scripts/db-migrate.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

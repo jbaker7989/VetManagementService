@@ -225,6 +225,11 @@ docker compose up                # Start app at http://127.0.0.1:3000 (reads .en
                                  # chat needs OPENROUTER_API_KEY in it)
 docker compose down -v           # Stop app and delete data volume (warning: deletes agent-home/memory)
 
+# PostgreSQL instead of SQLite (#136): postgres:16 + one-shot migrate job, then the app.
+# Set VET_PG_OWNER_PASSWORD, VET_PG_APP_PASSWORD, VET_PG_MIGRATE_URL and DATABASE_URL first (see .env.example).
+COMPOSE_PROFILES=postgres VET_STORAGE=postgres VET_PG_SSL=require docker compose up --build
+npm run db:migrate               # Run migrations by hand against DATABASE_URL (schema owner)
+
 # Hot-reload development:
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 docker logs -f <container>       # Stream logs from the running container
@@ -296,6 +301,12 @@ All routes validate the Host header. API calls require same-origin browser check
 | `BACKUP_MAX_CHANGES` | `5000` | Maximum entries in change log before rotation; integer from 1 to 1000000, an invalid value stops startup |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Grace period for in-flight requests after SIGTERM/SIGINT before forcing exit; integer from 100 to 600000, an invalid value stops startup |
 | `VET_RECOVERY_INTERVAL_MS` | `60000` (1 min) | How often the server sweeps expired MCP runs and delivery claims; integer from 100 to 2147483647, an invalid value stops startup |
+| `VET_STORAGE` | `sqlite` | Clinic storage: `sqlite` (one file on the memory volume) or `postgres`; any other value stops startup |
+| `DATABASE_URL` | — | PostgreSQL URL (`postgres://` or `postgresql://`), required for `postgres`; a secret, never logged |
+| `VET_PG_POOL_MAX` | `10` | PostgreSQL pool size, 1 to 100; an invalid value stops startup |
+| `VET_PG_STATEMENT_TIMEOUT_MS` | `30000` | PostgreSQL statement timeout, 100 to 600000 ms; an invalid value stops startup |
+| `VET_PG_IDLE_TIMEOUT_MS` | `30000` | Idle pooled connection lifetime, 1000 to 3600000 ms; an invalid value stops startup |
+| `VET_PG_SSL` | — | `require`, `verify-full` or `disable`; `require` or `verify-full` is mandatory when `VET_CLINIC_ID` is set |
 | `VET_EVAL_API_KEY`, `VET_EVAL_MODEL`, `EVAL_MAX_CASES` | — | Live clinical evaluation only (CI secret / pinned model / case cap); see [`docs/devops/eval-suite.md`](docs/devops/eval-suite.md) |
 
 Env vars are read via `dotenv/config` on startup. See `.env.example` for all variables.

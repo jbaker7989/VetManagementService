@@ -170,6 +170,8 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     safeConfig.services.app.ports = [{ target: 3000, published: "0", host_ip: "127.0.0.1" }];
     safeConfig.services.app.image = image;
     delete safeConfig.services.app.build;
+    // #136: the optional migrate dependency (postgres profile) is not rendered, so a flattened file drops it.
+    delete safeConfig.services.app.depends_on?.migrate;
     safeConfig.services.app.labels = { ...safeConfig.services.app.labels, "vet-agent-test": runId };
     safeConfig.volumes["vet-memory"].labels = {
       ...safeConfig.volumes["vet-memory"].labels,
