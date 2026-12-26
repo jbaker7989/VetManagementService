@@ -15,7 +15,7 @@ import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
 import { findInstructionLike } from "./lib/injectionDetector.js";
-import { buildTextIntakePrompt, commitIntake, MAX_UPLOAD_BYTES, parseUpload, planIntake, previewIntake, sanitizeFilename } from "./lib/intake.js";
+import { buildTextIntakePrompt, commitIntake, matchedPatientIds, MAX_UPLOAD_BYTES, parseUpload, planIntake, previewIntake, sanitizeFilename } from "./lib/intake.js";
 import { summarizePatient } from "./lib/modelViews.js";
 import { agentRegistry } from "./lib/agents/registry.js";
 import { BudgetExceeded, createBudgetMeter } from "./lib/agents/budget.js";
@@ -1082,7 +1082,7 @@ export function createApp({
       } catch {
         return internalError(res);
       }
-      const matched = plan.items.filter((item) => item.action === "updated").map((item) => item.record.id);
+      const matched = matchedPatientIds(plan);
       if (matched.length > MAX_SCOPE_IDS) {
         return rejectRequest(res, 413, { error: `An upload may update at most ${MAX_SCOPE_IDS} existing patients` }, "invalid_request");
       }
@@ -1136,6 +1136,8 @@ export function createApp({
   const CONFIRM_FAILED = "The upload could not be saved. Nothing more was changed; check the patient list and try again.";
   post("/upload/confirm", ["upload"], knownSession, async (req, res) => {
     const { sessionId, pendingId } = req.body;
+    // #88: the rows staff ticked as "I've checked these changes"; anything but an array of integers ticks nothing.
+    const checkedRows = Array.isArray(req.body.checkedRows) ? req.body.checkedRows.filter(Number.isInteger) : [];
     let plan;
     try { plan = typeof pendingId === "string" ? await pendingIntakes.take(sessionId, pendingId) : null; }
     catch { return unavailable(res); }
@@ -1148,7 +1150,7 @@ export function createApp({
 
     try {
       send({ type: "session", sessionId });
-      send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor, requestId: res.locals.requestId })) });
+      send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor, requestId: res.locals.requestId }, { checkedRows })) });
       send({ type: "done" });
     } catch (err) {
       send({ type: "error", message: publicMessage(err, CONFIRM_FAILED, { context: "upload confirm", log: logError }) });

@@ -12,6 +12,7 @@ const dropzone = document.getElementById("dropzone");
 const fileInput = document.getElementById("fileInput");
 const uploadStatus = document.getElementById("uploadStatus");
 const uploadActions = document.getElementById("uploadActions");
+const uploadPreview = document.getElementById("uploadPreview");
 const confirmBtn = document.getElementById("confirmBtn");
 const cancelBtn = document.getElementById("cancelBtn");
 const patientsList = document.getElementById("patientsList");
@@ -306,12 +307,49 @@ function setUploadStatus(text, kind) {
 function hideUploadActions() {
   pendingIntake = null;
   uploadActions.hidden = true;
+  uploadPreview.innerHTML = "";
 }
 
-function summaryText(headline, { created, updated, rejected }) {
-  const lines = [`${headline}: ${created} created, ${updated} updated, ${rejected.length} rejected.`];
+function summaryText(headline, { created, updated, rejected, skipped = [] }) {
+  const lines = [`${headline}: ${created} created, ${updated} updated, ${rejected.length} rejected${skipped.length ? `, ${skipped.length} skipped` : ""}.`];
   rejected.forEach((r) => lines.push(`Row ${r.row}: ${r.errors.join("; ")}`));
+  skipped.forEach((s) => lines.push(`Row ${s.row} skipped (${s.name}): high-risk changes to ${s.fields.join(", ")} were not ticked as checked`));
   return lines.join("\n");
+}
+
+// #88: one before/after table per previewed row (the same diff rows as an approval card); a row with high-risk
+// changes gets an "I've checked these changes" tick box, and only ticked rows' high-risk changes are saved.
+function uploadDiffTable(changes) {
+  if (!changes?.length) return `<div class="empty-hint">No field changes.</div>`;
+  const rows = changes.map((c) => `
+    <tr class="${c.highRisk ? "high-risk" : ""}">
+      <th>${escapeHtml(c.field)}${c.highRisk ? ' <span class="risk-flag">⚠ high risk</span>' : ""}</th>
+      <td class="before">${escapeHtml(formatValue(c.before))}</td>
+      <td class="after">${escapeHtml(formatValue(c.after))}</td>
+    </tr>${weightReconfirmationNotes(c).length ? `<tr class="diff-notes"><td colspan="3">${weightReconfirmationNotes(c).map((note) => `<div>${escapeHtml(note)}</div>`).join("")}</td></tr>` : ""}`).join("");
+  return `<table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderUploadPreview(preview) {
+  const refused = preview.rejected.filter((r) => r.changes);
+  uploadPreview.innerHTML = [
+    ...preview.patients.map((p) => `
+      <div class="upload-row" data-row="${Number(p.row)}">
+        <div class="upload-row-title">Row ${Number(p.row)}: ${p.action === "created" ? "New" : "Update"} ${escapeHtml(p.name ?? "")}</div>
+        ${uploadDiffTable(p.changes)}
+        ${p.highRisk ? `<label class="upload-row-confirm"><input type="checkbox" class="upload-row-check" data-row="${Number(p.row)}"> I've checked these changes</label>` : ""}
+      </div>`),
+    ...refused.map((r) => `
+      <div class="upload-row refused" data-row="${Number(r.row)}">
+        <div class="upload-row-title">Row ${Number(r.row)}: not imported${r.name ? ` (${escapeHtml(r.name)})` : ""}</div>
+        <div class="assign-status error">${escapeHtml(r.errors.join("; "))}</div>
+        ${uploadDiffTable(r.changes)}
+      </div>`),
+  ].join("");
+}
+
+function checkedUploadRows() {
+  return [...uploadPreview.querySelectorAll(".upload-row-check:checked")].map((box) => Number(box.dataset.row)).filter(Number.isInteger);
 }
 
 function showPreview(preview, previewSession) {
@@ -319,9 +357,8 @@ function showPreview(preview, previewSession) {
     setUploadStatus("Session changed. Upload the file again for a new preview.", "error");
     return;
   }
-  const lines = [summaryText("Preview", preview)];
-  preview.patients.forEach((p) => lines.push(`${p.action === "created" ? "New" : "Update"}: ${p.name}`));
-  setUploadStatus(lines.join("\n"));
+  setUploadStatus(summaryText("Preview", preview));
+  renderUploadPreview(preview);
   if (preview.pendingId) {
     pendingIntake = { pendingId: preview.pendingId, sessionId: previewSession };
     uploadActions.hidden = false;
@@ -375,8 +412,8 @@ async function handleFile(file) {
 }
 
 confirmBtn.addEventListener("click", async () => {
-  const confirmation = pendingIntake;
-  if (!confirmation) return;
+  if (!pendingIntake) return;
+  const confirmation = { ...pendingIntake, checkedRows: checkedUploadRows() };
   hideUploadActions();
   setUploadStatus("Importing…");
   let result = null;
