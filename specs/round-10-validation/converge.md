@@ -1,6 +1,6 @@
 # Round 10 integration validation
 
-**Current status:** see the fifth-pass section below: full suites, normal deployment probes and cumulative whitespace pass, but one important interrupted/failed-restore defect remains; round 10 has not converged. Earlier pass results below are historical.
+**Current status:** see the sixth-pass section below: all full-table commands, original deployment probes and cumulative whitespace pass; two important interpolation/input-processing defects remain, so round 10 has not converged. Earlier pass results below are historical.
 
 Result: **DO NOT CONVERGE**. Every required command passed, but review found **1 blocker, 2 important findings, and 2 nits**. No feature fixes were made. The coordinator should route F1/F4 to #190, F2/F5 to #178, and F3 to #87 before re-validation.
 
@@ -509,3 +509,93 @@ Ran the new N6 test in a disposable source copy excluding `agent-home/memory/`. 
 This closes the previous read-back test-coverage gap. The remaining untested recovery behavior is N7's interrupted/failed restoration, now covered by the validator fault probes.
 
 **Next:** route N7 to the #190 developer for a failure-safe recovery change and regression tests, then merge and re-validate. **Round 10 has not converged** while this important finding remains. No validator feature edits, push, PR, GitHub changes, committed passwords or edits to `agent-home/memory/*.json` were made.
+
+## Sixth pass — 2026-12-26
+
+**Round 10 has NOT converged.** The previous N7 interruption/restore defect is fixed: verification occurs before installation, HUP/TERM and failed `mv` preserve the old file, and candidates are removed. All requested commands and original deployment probes pass. Review found **two important remaining #190 defects (N8/N9)**: candidate verification and the final deployment can use different interpolation sources, and a source-processing failure can silently install incomplete preserved settings. No blocker or open nit was found at this head.
+
+### Sixth-pass integration and full command table
+
+Merged #190 `64d0afe` with `--no-ff`; the runbook auto-merged and no textual conflicts or validator feature edits were needed. Exact merged feature head: **`225cf452d5de5fa0390d111dde73c63d1f89c046`**. All prior validation commits are retained. [Merge ancestry](pass-6/integration-merges.log). The evidence-only commit on top is the final integration head in worker_done.
+
+All **11/11 full-table invocations plus the cumulative check passed**. Test/eval totals: **2,964 pass / 0 fail / 24 skip**, plus the four original non-test gates and cumulative whitespace. [Command exits/durations](pass-6/commands.json).
+
+| Command | Result | Pass | Fail | Skip | Log |
+|---|---|---:|---:|---:|---|
+| `npm ci` | PASS | 1 | 0 | 0 | [log](pass-6/npm-ci.log) |
+| `VET_PG_TEST_URL=<ephemeral> npm test` | PASS | 1447 | 0 | 0 | [log](pass-6/npm-test-postgres.log) |
+| `npm test` without PostgreSQL | PASS | 1360 | 0 | 23 | [log](pass-6/npm-test-no-postgres.log) |
+| `QA_CHROME=<local Chrome> npm run test:browser` | PASS | 53 | 0 | 0 | [log](pass-6/browser.log) |
+| `npm run test:docker` | PASS | 28 | 0 | 0 | [log](pass-6/docker.log) |
+| `npm run test:archive` | PASS | 16 | 0 | 1 | [log](pass-6/archive.log) |
+| `npm run test:eval -- --replay` | PASS, capture/safety 100% | 36 | 0 | 0 | [log](pass-6/eval.log) |
+| `npm run test:eval -- --suite rx --replay` | PASS, all thresholds 100% | 24 | 0 | 0 | [log](pass-6/eval-rx.log) |
+| `actionlint` | PASS | 1 | 0 | 0 | [log](pass-6/actionlint.log) |
+| `node scripts/audit-gate.js` | PASS | 1 | 0 | 0 | [log](pass-6/audit-gate.log) |
+| `git diff --check` | PASS | 1 | 0 | 0 | [log](pass-6/diff-check.log) |
+| `git diff --check origin/main...HEAD` | PASS | 1 | 0 | 0 | [log](pass-6/cumulative-diff-check.log) |
+
+PostgreSQL 16 again used a fresh throwaway `vet-pg-r10-validate`, a random 127.0.0.1 port and a fresh `openssl rand -hex 16` password held only in process environment, redacted from captured output if present, never written to disk. Container/anonymous volumes were removed before the no-PG run: [start](pass-6/postgres-start.log), [cleanup](pass-6/postgres-cleanup.log). The 23 no-PG root skips and one archive DB09 skip are the same explicit PostgreSQL-only cases as before. Docker/archive/fault fixtures were cleaned up; the unrelated pre-existing container was untouched. [Compose version](pass-6/compose-version.log) records the actual parser used for the new comparisons.
+
+Neither historical flake reproduced. Both full root suites passed, and isolated `open-race` passed 5/5 and `ma-autonomy-e2e` 4/4 with and without PG; #178 health passed 2/2 against PG: [open PG](pass-6/pg-alone-open-race.log), [open no-PG](pass-6/sqlite-alone-open-race.log), [MA PG](pass-6/pg-alone-ma-autonomy-e2e.log), [MA no-PG](pass-6/sqlite-alone-ma-autonomy-e2e.log), [health PG](pass-6/pg-alone-ha02-health-clock-e2e.log). No required suite failed; both new targeted defects below were rerun alone and reproduced.
+
+### Requested deployment and failure probes
+
+All five entries in [deploy-probes.json](pass-6/deploy-probes.json) pass. The earlier probe's output field `restored` is retained for comparison, but at this head it means the destination remained byte-for-byte unchanged; there is no restoration path.
+
+| Probe | Result | Evidence |
+|---|---|---|
+| N3 original target/environment-mode matrix, Linux Bash 5 | 28/28 pass | [program](pass-6/probe-deploy-mode.py), [log](pass-6/probe-deploy-mode.log) |
+| N4 old assignment forms, unset GitHub mode | 4/4 pass; production; copied Compose matches checkout | [program](pass-6/probe-deploy-env.py), [log](pass-6/probe-deploy-env.log) |
+| N6 BOM/BOM export/BOM spaced/CRLF/BOM+CRLF × three intended modes | 15/15 pass; intended mode, no BOM/CR or leftover candidate | [program](pass-6/probe-deploy-readback.py), [log](pass-6/probe-deploy-readback.log) |
+| VM login-mode conflicts, both directions | Both refused; original file unchanged | Same N6 program/log |
+| Delayed verifier mismatch, then HUP/TERM during verification | All keep original bytes; no candidate/backup remains | [program](pass-6/probe-deploy-interruption.py), [log](pass-6/probe-deploy-interruption.log) |
+| Injected install `mv` failure | Exit 66, original bytes remain; no candidate/backup remains | [program](pass-6/probe-deploy-install-failure.py), [log](pass-6/probe-deploy-install-failure.log) |
+
+The interruption and install-failure probes execute the exact remote script as a non-PID-1 Bash process in disposable Linux Bash 5 containers. During pending verification the destination is still the original file, and a candidate exists. Each probe checks the candidate and destination device IDs before completion and records **`sameFilesystem: true`**. HUP exits 129, TERM exits 143, mismatch exits 1, and the injected final rename failure exits 66; the destination exists and retains its original bytes in every case. The obsolete failing-restore scenario has been replaced by failing the single install rename, because no restore path exists at this head.
+
+### Review of the candidate design
+
+**Physical file presence/atomicity:** after `cd vet-agent`, both `.env` and `mktemp .env.candidate.XXXXXX` are directory entries in the same directory. No command changes that working directory. The candidate is private before content is written. The only replacement of `.env` is the final same-directory rename at workflow line 155; there are no writes through the destination path or remove/copy-back operations. EXIT/HUP/INT/TERM cleanup targets only the candidate. A signal between a successful rename and clearing the variable merely removes the now-absent old candidate path, not `.env`. The executed failure probes preserve the original destination. Thus N7's missing recovery copy and unchecked early install are fixed; the ordinary rename path does not expose a missing or physically torn `.env`.
+
+That physical safety is not sufficient to prove the candidate is semantically complete or checked against the deployment's actual input rules. N8 and N9 below demonstrate those separate problems. No power-loss/fsync guarantee is inferred from an atomic rename.
+
+**Interpolation comparison:** in the ordinary environment with neither alternate-source Compose flag, `--env-file <candidate>` and default `.env` after rename produce the same intended VET_MODE, and the existing probes pass. `environment: VET_MODE: ${VET_MODE:-production}` overrides `env_file: .env`, so old service-level values do not override the candidate's interpolated mode. But explicit `--env-file` also overrides Compose's default environment-file selection, while the later `pull`, `up` and rollback commands do not use that flag. The difference is observable under supported VM login variables, as N8 shows.
+
+**Candidate completeness:** only successfully retained source settings should be combined with managed values. The broad `|| true` on the source-processing pipeline treats source-read/normalization failures like grep's expected no-retained-line result. The current Compose preview still reads the old `.env` for the service's `env_file`, and only VET_MODE is compared, so it can approve an incomplete candidate missing the old file's unmanaged keys. N9 demonstrates this with a controlled source-processing failure.
+
+**Test adequacy:** the full root run includes the new N7 test with zero skips on PG; the existing CI Docker-service/host-test configuration is unchanged. A mutation that reinstalls the early-install order is detected by the new test, so the improved interruption coverage is effective for N7. The two new configuration-source/input-failure scenarios are not in that test's fault matrix.
+
+### N8 — important — #190: verification and deployment select different interpolation sources
+
+**Location:** `.github/workflows/deploy.yml:149` (explicit candidate `--env-file`) versus line 187 (`up` without an explicit environment file; `pull`/rollback likewise use defaults).
+
+**Concrete scenario:** the VM login environment exports `COMPOSE_ENV_FILES=alternate.env`, where that supported alternate source sets VET_MODE to development. The production GitHub variable is unset (intended production). Settings explicitly verifies the candidate, ignoring the alternate default source, returns 0 and installs it. The final `docker compose -f docker-compose.deploy.yml up ...` does not specify an environment file, so it uses `alternate.env`; actual interpolation selects **development**. The new file was checked for a mode different from the mode deployment will use. This can bypass the production startup mode policy on a fresh/unbound instance; it is not merely a cosmetic config comparison.
+
+A second supported flag, `COMPOSE_DISABLE_ENV_FILE=true`, gives the reverse mismatch on staging: a development candidate passes, then the final default-file invocation ignores it and resolves production. Both show that the asserted equivalence of preview and final interpolation is conditional.
+
+Evidence: [probe-compose-interpolation.py](pass-6/probe-compose-interpolation.py) executes the actual settings step through a fresh, joined-argument synthetic SSH fixture, passes the same Compose-source flags into that login environment, then resolves the exact later command's configuration with real Compose. It never launches application containers or prints configuration-file contents. [Helper](pass-6/deploy_probe_helpers.py).
+
+| VM Compose source setting | Intended | Settings exit | Final mode | Result |
+|---|---|---:|---|---|
+| Default source control | production | 0 | production | pass |
+| `COMPOSE_ENV_FILES=alternate.env` | production | 0 | **development** | fail |
+| `COMPOSE_DISABLE_ENV_FILE=true` | development | 0 | **production** | fail |
+
+Initial and isolated rerun both show 1 control pass / 2 failures: [initial](pass-6/probe-compose-interpolation.log), [rerun](pass-6/probe-compose-interpolation-rerun.log). The comparison uses the same configuration resolver as `up`; no real deployment was performed. Strict classification: **important**, because actual production mode can differ from the verified mode.
+
+### N9 — important — #190: a source-processing error is ignored and incomplete settings are installed
+
+**Location:** `.github/workflows/deploy.yml:141`, the `sed | grep ... > "$candidate" || true` pipeline.
+
+**Concrete scenario:** reading/normalizing the old configuration fails before or partway through its retained unmanaged values. The pipeline's nonzero status is unconditionally discarded. The step appends only the managed location/provider/model/mode settings and continues. Compose can still read the old `.env` via the service's `env_file`, and the intended mode comparison passes, so the candidate replaces the good old file even though it lost unrelated settings. In a real VM those keys include manually retained identity/credential/storage settings; losing them can leave the clinic unavailable on restart with no previous-file copy. This is a retained error-handling defect uncovered by the requested failure review, not a claim that this patch introduced the original `|| true` pattern.
+
+Evidence: [probe-deploy-read-error.py](pass-6/probe-deploy-read-error.py) injects exit 74 only into the old-file normalization `sed -e` call. The verifier's separate `sed -n` and Docker Compose remain real. The original synthetic file contains an unmanaged marker plus production mode. The step returns **0**, installs a different file, drops the unmanaged marker, and still resolves production. It fails the assertion that source-processing failure should preserve the old configuration. The program prints booleans/status/mode only, never file contents. Both runs reproduce: [initial](pass-6/probe-deploy-read-error.log), [isolated rerun](pass-6/probe-deploy-read-error-rerun.log).
+
+This is semantic loss of preserved configuration, not a torn physical rename. Strict classification: **important**, because a failed input-processing operation can silently destroy required unmanaged settings instead of aborting before install. Expected grep exit 1 when nothing remains must be distinguished from an actual source-processing failure.
+
+### New-test mutation spot check
+
+In a disposable source copy excluding `agent-home/memory/`, moved installation before verification. The new `N7 deploy verifies the candidate` test fails on the old-file preservation assertion, then passes when the original order is restored: **1 expected red / 1 restored pass**, no skip. [Exact command/exits](pass-6/mutations.json), [mutated](pass-6/mutation-190-n7-install-order-red.log), [restored](pass-6/mutation-190-n7-install-order-restored.log). Integration feature files were never mutated.
+
+**Next:** route N8/N9 to the #190 developer, merge the fixes and re-validate. N7 is closed and cumulative whitespace remains clean, but **round 10 has not converged** while these two important findings remain. No validator feature edits, push, PR, GitHub changes, committed passwords or edits to `agent-home/memory/*.json` were made.

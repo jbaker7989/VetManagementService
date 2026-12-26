@@ -1,0 +1,10 @@
+[
+  {
+    "item": "190-n7-install-order",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N7 deploy verifies the candidate",
+    "redExit": 1,
+    "restoredExit": 0
+  }
+]

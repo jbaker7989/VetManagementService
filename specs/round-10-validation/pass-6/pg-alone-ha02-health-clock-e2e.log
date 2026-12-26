@@ -1,0 +1,12 @@
+✔ HA-02 e2e (SQLite): one host decides on its own clock; /health is unchanged and a skewed host stays ready (411.396875ms)
+✔ HA-02 e2e (PostgreSQL): a host 5 minutes fast reports database time and its skew, warns once and stays ready (1921.932417ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2389.501042
+
+VALIDATOR_EXIT_CODE=0

@@ -1,0 +1,39 @@
+Mutation: .github/workflows/deploy.yml
+Command: node --test --test-name-pattern=N7 deploy verifies the candidate test/workflows.test.js
+✖ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (1640.655834ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2137.098834
+
+✖ failing tests:
+
+test at test/workflows.test.js:486:1
+✖ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (1640.655834ms)
+  AssertionError [ERR_ASSERTION]: HUP during verification: the old .env is untouched
+  + actual - expected
+
+  + 'OPENROUTER_API_KEY=sk-secret-value\n' +
+  +   'OTHER=1\n' +
+  +   'VET_CLINIC_LOCATION="Clinic, 1 Main St"\n' +
+  +   'VET_AGENT_PROVIDER=openrouter\n' +
+  +   'VET_AGENT_MODEL=minimax/minimax-m2.7\n' +
+  +   'VET_MODE=development\n'
+  - 'OPENROUTER_API_KEY=sk-secret-value\nVET_MODE=production\nOTHER=1\n'
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-uz3bn0k0/test/workflows.test.js:516:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'OPENROUTER_API_KEY=sk-secret-value\nOTHER=1\nVET_CLINIC_LOCATION="Clinic, 1 Main St"\nVET_AGENT_PROVIDER=openrouter\nVET_AGENT_MODEL=minimax/minimax-m2.7\nVET_MODE=development\n',
+    expected: 'OPENROUTER_API_KEY=sk-secret-value\nVET_MODE=production\nOTHER=1\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

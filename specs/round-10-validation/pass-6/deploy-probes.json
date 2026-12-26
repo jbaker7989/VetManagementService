@@ -1,0 +1,22 @@
+[
+  {
+    "probe": "deploy-mode",
+    "exit": 0
+  },
+  {
+    "probe": "deploy-env",
+    "exit": 0
+  },
+  {
+    "probe": "deploy-readback",
+    "exit": 0
+  },
+  {
+    "probe": "deploy-interruption",
+    "exit": 0
+  },
+  {
+    "probe": "deploy-install-failure",
+    "exit": 0
+  }
+]

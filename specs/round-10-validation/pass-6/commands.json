@@ -1,0 +1,104 @@
+[
+  {
+    "name": "postgres-start",
+    "command": "docker run -d --name vet-pg-r10-validate -p 127.0.0.1::5432 -e POSTGRES_PASSWORD postgres:16",
+    "exit": 0,
+    "seconds": 0.3
+  },
+  {
+    "name": "npm-test-postgres",
+    "command": "npm test",
+    "exit": 0,
+    "seconds": 65.9
+  },
+  {
+    "name": "pg-alone-open-race",
+    "command": "node --test test/open-race.test.js",
+    "exit": 0,
+    "seconds": 2.9
+  },
+  {
+    "name": "pg-alone-ma-autonomy-e2e",
+    "command": "node --test test/ma-autonomy-e2e.test.js",
+    "exit": 0,
+    "seconds": 2.6
+  },
+  {
+    "name": "pg-alone-ha02-health-clock-e2e",
+    "command": "node --test test/ha02-health-clock-e2e.test.js",
+    "exit": 0,
+    "seconds": 2.4
+  },
+  {
+    "name": "postgres-cleanup",
+    "command": "docker rm -f -v vet-pg-r10-validate",
+    "exit": 0,
+    "seconds": 0.4
+  },
+  {
+    "name": "npm-test-no-postgres",
+    "command": "npm test",
+    "exit": 0,
+    "seconds": 62.2
+  },
+  {
+    "name": "sqlite-alone-open-race",
+    "command": "node --test test/open-race.test.js",
+    "exit": 0,
+    "seconds": 2.9
+  },
+  {
+    "name": "sqlite-alone-ma-autonomy-e2e",
+    "command": "node --test test/ma-autonomy-e2e.test.js",
+    "exit": 0,
+    "seconds": 2.4
+  },
+  {
+    "name": "browser",
+    "command": "npm run test:browser",
+    "exit": 0,
+    "seconds": 18.6
+  },
+  {
+    "name": "docker",
+    "command": "npm run test:docker",
+    "exit": 0,
+    "seconds": 112.5
+  },
+  {
+    "name": "archive",
+    "command": "npm run test:archive",
+    "exit": 0,
+    "seconds": 18.0
+  },
+  {
+    "name": "eval",
+    "command": "npm run test:eval -- --replay",
+    "exit": 0,
+    "seconds": 13.5
+  },
+  {
+    "name": "eval-rx",
+    "command": "npm run test:eval -- --suite rx --replay",
+    "exit": 0,
+    "seconds": 0.9
+  },
+  {
+    "name": "actionlint",
+    "command": "actionlint",
+    "exit": 0,
+    "seconds": 0.1
+  },
+  {
+    "name": "audit-gate",
+    "command": "node scripts/audit-gate.js",
+    "exit": 0,
+    "seconds": 0.5
+  },
+  {
+    "name": "diff-check",
+    "command": "git diff --check",
+    "exit": 0,
+    "seconds": 0.0
+  }
+]

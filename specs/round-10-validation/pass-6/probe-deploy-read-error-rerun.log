@@ -1,0 +1,17 @@
+[
+  {
+    "normalizationExitInjected": 74,
+    "settingsExit": 0,
+    "oldFileUnchanged": false,
+    "unmanagedMarkerPreserved": false,
+    "finalMode": "production",
+    "candidateFiles": 0
+  }
+]
+Traceback (most recent call last):
+  File "/Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-6/probe-deploy-read-error.py", line 13, in <module>
+    assert p.returncode!=0 and after==before,'a source read/normalization failure must not replace the configuration with a partial candidate'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: a source read/normalization failure must not replace the configuration with a partial candidate
+
+VALIDATOR_EXIT_CODE=1

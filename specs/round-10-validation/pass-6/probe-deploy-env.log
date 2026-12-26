@@ -1,0 +1,28 @@
+[
+  {
+    "form": "canonical",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "composeMatchesCheckout": true
+  },
+  {
+    "form": "export",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "composeMatchesCheckout": true
+  },
+  {
+    "form": "leading-space",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "composeMatchesCheckout": true
+  },
+  {
+    "form": "spaced-equals",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "composeMatchesCheckout": true
+  }
+]
+
+VALIDATOR_EXIT_CODE=0
