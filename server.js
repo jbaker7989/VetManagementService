@@ -27,6 +27,7 @@ import { createTurnLocks } from "./lib/turnLocks.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
 import { createDurableState, createMemoryState } from "./lib/durableState.js";
+import { createClockMonitor } from "./lib/clockSkew.js";
 import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
@@ -103,6 +104,8 @@ export function createApp({
   // #136: PostgreSQL readiness ({ status, migrationVersion }, or null for SQLite). Defaults to the configured
   // process authority only for the process store; an injected store has no database of its own to report.
   databaseHealth = dataStore === store ? () => databaseReadiness(configuredAuthority()) : async () => null,
+  // #178 HA-02: which clock decides leases and expiries, and the sampled database-to-host skew (reported on /health).
+  clock = createClockMonitor({ authority: dataStore?.authority, env, log: logError }),
 } = {}) {
   // #190 K1: start() requires an explicit VET_MODE; an app built in-process without one is development.
   const mode = operatingMode(env, { fallback: "development" });
@@ -382,10 +385,13 @@ export function createApp({
     }
   };
   let checkingStorage;
-  app.get(["/health", "/readyz"], async (_req, res) => {
+  app.get(["/health", "/readyz"], async (req, res) => {
     res.set("Cache-Control", "no-store");
     // Only { status, migrationVersion } is ever added, and only for PostgreSQL; never details or error text.
-    const withDatabase = (body, database) => (database ? { ...body, database } : body);
+    // #178: /health also reports the database clock ({ source, skewMs }) on PostgreSQL; skew never fails readiness.
+    const clockStatus = req.path === "/health" ? clock.status() : null;
+    const withClock = (body) => (clockStatus?.source === "database" ? { ...body, clock: clockStatus } : body);
+    const withDatabase = (body, database) => withClock(database ? { ...body, database } : body);
     // #138: before the active database catalog is installed there is no catalog to report (and the probe is 503).
     const currentCatalog = () => { try { return currentCatalogAge(); } catch { return null; } };
     if (isDraining()) return res.status(503).json(withDatabase({ status: "unavailable", catalog: currentCatalog() }, unavailableDatabase()));
@@ -1214,6 +1220,7 @@ export function createApp({
     Boolean((runId && turnWorkflow.isActiveRun(runId)) || (proposalId && approvals.isLocal?.(proposalId)));
   // #139: the expiry sweep in start() uses the same durable state.
   app.locals.durableState = state;
+  app.locals.clock = clock;
   // #138: follow the database's active catalog version (an activation by another replica or the operator CLI). On a
   // change, catalog flags (#103) are processed for the new version; age (#102) and the readers follow automatically.
   app.locals.refreshCatalog = async () => {
@@ -1321,8 +1328,10 @@ export function start({
   })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
   // Lease-based recovery repeats: runs of crashed/stalled MCP connections and delivery attempts are only
   // recoverable once their persisted leases expire, which may be after this server started.
+  app.locals.clock.sample(); // #178 HA-02: database-to-host skew, sampled on start and on the recovery interval
   setInterval(() => {
     sweepExpired().catch((error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`));
+    app.locals.clock.sample();
   }, recoveryIntervalMs).unref();
   const agentWorker = defaultAgentJobs ? startAgentWorker(defaultAgentJobs, { before: ensureReferenceData, diagnostics: logError }) : null;
   const server = app.listen(port, host, () => {

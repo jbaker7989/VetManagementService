@@ -62,6 +62,8 @@ export function authorityContract(name, factory) {
         updateState: ['chat_sessions', 's', {}], takeState: ['chat_sessions', 's'], listState: ['chat_sessions'], countState: ['chat_sessions'],
         deleteState: ['chat_sessions', 's'], takeExpiredState: ['pending_approvals', { now: 1 }], sweepState: [{ now: 1 }],
         hitRateWindow: [{ key: 'k', windowMs: 10, now: 1 }],
+        // #178 HA-02 (K2) transaction time
+        now: [],
         // #138 roster and versioned catalog
         listVeterinarians: [], getVeterinarian: ['vet-1'], insertVeterinarian: [vetRow()], updateVeterinarian: [vetRow(2), { expectedRevision: 1 }],
         getCatalogVersion: ['2027-01'], listCatalogVersions: [], insertCatalogVersion: [catalogRow()], getCatalogContent: ['2027-01'],
@@ -340,6 +342,24 @@ export function authorityContract(name, factory) {
       assert.equal(await tx.insertControlledSubstance(controlled(3, 'controlled-1')), 2);
       assert.equal(await tx.insertRevision({ revisionId: 'r3', kind: 'change', entry: {} }), 2);
     });
+  });
+
+  // #178 HA-02 (K2): t.now() is epoch ms on the authority's clock, read once and constant for the whole transaction.
+  contract('#178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock', async ({ authority }) => {
+    assert.ok(['database', 'host'].includes(authority.clockSource), 'clockSource is "database" or "host"');
+    for (const run of [(work) => authority.read(work), (work) => authority.write(work)]) {
+      const before = Date.now();
+      const [first, second] = await run(async tx => {
+        const a = await tx.now();
+        await new Promise(resolve => setTimeout(resolve, 15));
+        await tx.getMeta('clinic_id');
+        return [a, await tx.now()];
+      });
+      const after = Date.now();
+      assert.ok(Number.isSafeInteger(first), 'an integer');
+      if (authority.clockSource === 'database') assert.equal(second, first, 'cached for the transaction');
+      assert.ok(first >= before - 60_000 && first <= after + 60_000, 'near the host clock in tests');
+    }
   });
 
   // #139 (K5): every durable-state table has expires_at; takes are single use; rate windows are one atomic upsert.
