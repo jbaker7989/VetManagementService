@@ -320,4 +320,38 @@ When Codex reports no blocker or important findings and every suite passes:
 - **Four items edit `server.js`.** The edits are kept local, and the merge order is fixed.
 
 ## Results
-_To be filled in after validation._
+**Developers:** five Claude developer workers built the five items in parallel, test-first, each with an SDD folder under `specs/`.
+
+**Validation:** the Codex validator integrated them onto `r11/integration`, wired #185 to #214's real provider pool, deduplicated the audit reasons, and validated in two passes. Each finding went back to the developer who owned it and was fixed test-first. Full evidence: `specs/round-11-validation/converge.md`.
+
+| Check (final merged head) | Result |
+|---|---|
+| `npm test` with PostgreSQL 16 (concurrency 2) | 1,561 pass, 0 fail, 0 skipped |
+| `npm test` without PostgreSQL | 1,458 pass, 0 fail, 29 skipped (PostgreSQL-only) |
+| Browser / Docker / archive | 60 / 29 / 16 pass and 1 skipped |
+| Clinical / Rx eval replay | 36 and 24 cases at 100% |
+| Real-server outage scenario (two stub providers) | Pass: chat fails over; with both down, approvals save, Ask Rx shows the unavailable message and draft jobs defer without using an attempt |
+| `actionlint`, audit gate, `git diff --check origin/main...HEAD` | Pass |
+| Story mutation checks | 7 of 7 fail without their fix, and pass restored |
+
+**Findings and fixes:**
+
+| ID | Severity | Item | Finding | Fix |
+|---|---|---|---|---|
+| N1 | Important | #214 | The runbook documented `VET_AGENT_MODELS` in GitHub, but the deploy never wrote it, so a secondary was never used | `deploy.yml` validates it and writes it as a managed key, with the round 10 hardening |
+| N2 | Important | #185 | Ask Rx showed "recommendation log unavailable" during a provider outage | The `PROVIDER_UNAVAILABLE` text is shown; browser test added |
+| N3 | Nit | #214 | An empty production model configuration skipped eligibility | Fails closed with reason `no_model` |
+| N4, N5 | Nit | #185 | Tests assumed the stub pool | They use the real error type and an explicit `providerPool: null` |
+| N6 | Nit | #208 | Fixtures clashed with #88's duplicate-row rule | Independent patients, plus a separate duplicate-file test |
+| N7–N10 | Nit | #74, #88, #185, #208 | Trailing whitespace in evidence logs | Stripped |
+
+**Found and fixed during development:**
+- **#74:** the store saved new prescriptions for patients recorded as deceased. It now refuses them on every path; history, revert and restore are unchanged.
+- **#208:** MCP bulk intake could change an existing patient's weight or owner contact without approval. Those changes now need a staff proposal, matching #88's high-risk fields.
+
+**Owner steps before enabling failover in any deployment:**
+1. Add `OPENAI_API_KEY` on the VM.
+2. Set `VET_AGENT_MODELS` in the GitHub environment.
+3. Record live clinical and Rx eval reports for every configured model (`npm run eval:record`). This release changes the Rx behaviour digest, so Ask Rx needs a new report, and production chat needs a clinical report for its current model.
+
+**Follow-ups:** the pre-existing `durable-state-integration` 50 ms timer flake (round 10 N11) didn't reproduce in this validation. Text already streamed before a chat failover stays on screen.
