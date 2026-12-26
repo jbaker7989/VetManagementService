@@ -41,7 +41,7 @@ export function authorityContract(name, factory) {
     await authority.write(async tx => {
       const calls = {
         listRecords: ['patients'], getRecord: ['patients', 'p'], putRecord: ['patients', { id: 'p' }], deleteRecord: ['patients', 'absent'], replaceCollection: ['visits', []],
-        insertRevision: [{ revisionId: 'rev', kind: 'change', entry: {} }], findRevision: ['rev'], listRevisions: [], maxRevisionSeq: [],
+        insertRevision: [{ revisionId: 'rev', kind: 'change', entry: {} }], findRevision: ['rev'], listRevisions: [], maxRevisionSeq: [], latestRevisionSeq: ['patients', 'p'],
         insertEvent: [event(1), 'fp'], findEventByRequest: ['r1', 'odd'], getEvent: ['e1'], listEvents: [], eventStats: [],
         getRequest: ['r1'], putRequest: [{ requestId: 'r1', fingerprint: 'fp', result: {}, eventId: 'e1', createdAt: stamp }],
         getLease: ['run', 'key'], putLease: [{ kind: 'run', key: 'key', owner: 'a', fence: 1, expiresAt: 1, state: 'held' }], listLeases: [{ kind: 'run', state: 'held', expiresAtOrBefore: 2 }],
@@ -204,6 +204,20 @@ export function authorityContract(name, factory) {
       assert.equal(await tx.findRevision('rev', ['legacy']), null);
       assert.equal((await tx.listRevisions({ afterSeq: 1 })).length, 1);
       assert.equal(await tx.maxRevisionSeq(), 2);
+      // #151: the latest revision sequence of one record (0 when it has none), unmoved by other records' revisions.
+      assert.equal(await tx.latestRevisionSeq('patients', 'b'), 0);
+      assert.equal(await tx.insertRevision({ revisionId: 'b1', kind: 'change', collection: 'patients', recordId: 'b', entry: {} }), 3);
+      await tx.insertRevision({ revisionId: 'c1', kind: 'change', collection: 'patients', recordId: 'c', entry: {} });
+      await tx.insertRevision({ revisionId: 'vb', kind: 'change', collection: 'visits', recordId: 'b', entry: {} });
+      assert.equal(await tx.latestRevisionSeq('patients', 'b'), 3);
+      await tx.insertRevision({ revisionId: 'b2', kind: 'revert', collection: 'patients', recordId: 'b', entry: {} });
+      assert.equal(await tx.latestRevisionSeq('patients', 'b'), 6);
+      assert.equal(await tx.latestRevisionSeq('visits', 'b'), 5);
+      // A whole-state restore replaces every record, so it moves every record's sequence; a legacy row does not.
+      await tx.insertRevision({ revisionId: 'restore', kind: 'restore', entry: {} });
+      await tx.insertRevision({ revisionId: 'legacy-null', kind: 'legacy', entry: {} });
+      assert.equal(await tx.latestRevisionSeq('patients', 'b'), 7);
+      assert.equal(await tx.latestRevisionSeq('visits', 'absent'), 7);
       await tx.setMeta('custom', 'one'); await tx.setMeta('custom', 'two');
       assert.equal(await tx.getMeta('custom'), 'two');
       await tx.putImportRow({ rowKey: 'row', payloadHash: 'fp', eventId: 'e1', batchId: 'batch', sourceRef: 'synthetic', importedAt: stamp });
