@@ -9,9 +9,14 @@
 ## Results
 - Targeted: 11/11 pass with PostgreSQL 16 (`evidence/green.log`).
 - `npm test` with `VET_PG_TEST_URL` set: 1573/1573 pass, 0 skipped.
-- `npm test` on SQLite only: 1468 pass, 30 skipped (PostgreSQL), 1 fail. The failure is `test/agent-workflow-integration.test.js` "approve-versus-expiry race" timing out under full-suite load. It passes 3/3 on its own. This is the timing-window test #217 replaces, and it does not touch metrics.
+- `npm test` on SQLite only: 1468 pass, 30 skipped (PostgreSQL), 1 fail. The failure is `test/agent-workflow-integration.test.js` "approve-versus-expiry race" ("timed out waiting for three proposals") under full-suite load. It passes 3/3 on its own and does not touch metrics. It is **distinct from #217**, whose scope is `test/durable-state-*.test.js` only. No open issue covers this agent-workflow expiry timing failure, so it needs its own issue.
 - `node scripts/audit-gate.js`: no findings. `git diff --check`: clean.
 - Red evidence: `evidence/red.log` (missing module and unknown scope before implementation; mutation red for the outage follow-up).
+
+## Review follow-up (Codex): clinic binding before durable gauges
+- Finding: the early machine scrape skipped clinic binding but read durable gauges from the live store, so a misbound volume could report another clinic's queue, job and snapshot counts.
+- Fix: `collectOperationalGauges({ binding })` runs `ensureClinicBinding` first under the per-source single flight and timeout (source `clinic_binding`). Until it succeeds, no clinic gauge is read and the approvals, jobs, snapshots, archive and database sources report 0. Process counters and catalog age are still served.
+- Tests: "a volume bound to another clinic serves process counters only, never its durable counts" (real HTTP, a synthetic volume bound to `south`, deployment configured for `north`, three scrapes) and "a hanging clinic binding check is bounded and coalesced across scrapes" (5 scrapes, each under 2 s, one binding call). Red: `evidence/red-binding.log`. Green: 13/13 targeted.
 
 ## Decisions and notes
 - The machine `metrics-read` scrape runs after the same request guard (`checkApi`: host, origin and bearer) but before the clinic binding, reference data and catalog middleware. It therefore still answers during a storage outage (coordinator follow-up). Staff, and machines without the scope, keep the full API chain and stay fail closed.

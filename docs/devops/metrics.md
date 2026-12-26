@@ -38,6 +38,10 @@ latency, tokens and cost by agent; archive backlog; and catalog and snapshot age
 
 Successful scrapes are not audited, because the page carries no records or identifiers. Refusals are audited.
 
+A `metrics-read` scrape skips the API's readiness middleware, so it still answers during a storage outage. Before any
+clinic gauge is read, it still checks that the volume belongs to the configured clinic (the same check the API runs).
+That check is shared across scrapes and bounded by `VET_METRICS_SOURCE_TIMEOUT_MS`.
+
 ## Metrics
 
 | Metric | Type | Labels | Source |
@@ -58,7 +62,7 @@ Successful scrapes are not audited, because the page carries no records or ident
 | `vet_archive_backlog_oldest_age_seconds` | gauge | | oldest unarchived audit event |
 | `vet_rx_catalog_age_days` | gauge | | active FDA catalog eCFR date (as `/health`) |
 | `vet_snapshot_age_seconds` | gauge | | newest snapshot |
-| `vet_metrics_source_up` | gauge | `source` = database, approvals, jobs, snapshots, archive, catalog | this scrape |
+| `vet_metrics_source_up` | gauge | `source` = clinic_binding, database, approvals, jobs, snapshots, archive, catalog | this scrape |
 
 The durable gauges are read on every scrape. Each source runs one read transaction and one aggregate (`count`/`min`
 with `GROUP BY`; rows are never listed into the process), and each has its own timeout. Scrape no more often than every
@@ -72,6 +76,7 @@ lines remain. Alerts should use `absent()` or `vet_metrics_source_up == 0`, not 
 | Case | What you see |
 | --- | --- |
 | A source failed or timed out | `vet_metrics_source_up{source="…"} 0` and that source's gauges are missing |
+| The volume is not verified for the configured clinic (misbound, unbound or binding check failed or timed out) | `clinic_binding` 0; no clinic gauge is read (approvals, jobs, snapshots, archive and the database pool are all 0 or absent); process counters and catalog age are still reported |
 | SQLite storage | no `vet_db_*` samples and no `database` source (no pool and no retries) |
 | No clinic bound (`VET_CLINIC_ID` unset), or no archiver has run (no checkpoint) | no `vet_archive_*` samples and no `archive` source |
 | No snapshot yet | `vet_snapshot_age_seconds` missing (`snapshots` source up) |

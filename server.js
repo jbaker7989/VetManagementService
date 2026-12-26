@@ -458,13 +458,17 @@ export function createApp({
   // exposition carries no records or identifiers, only bounded labels.
   // The machine path runs here, after the same request guard (host, origin and bearer checks) and before the clinic
   // binding and readiness middleware. A metrics-read client can still scrape during a storage outage and see the
-  // process counters and vet_metrics_source_up 0. Every other caller continues to the API chain and the staff path below.
+  // process counters and vet_metrics_source_up 0. Durable clinic gauges still wait for the clinic binding check
+  // (ensureClinicBinding, coalesced and bounded by the source timeout): a misbound volume reports none of its counts.
+  // Every other caller continues to the API chain and the staff path below.
   const metricsInflight = new Map(); // single flight per durable source across scrapes (lib/metrics.js)
   const scrapeMetrics = async (_req, res) => {
     let durable;
     try {
       durable = await collectOperationalGauges({ authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
-        catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight });
+        catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight,
+        // Durable clinic gauges only once this volume is verified for the configured clinic (bounded, coalesced).
+        binding: ensureClinicBinding });
     } catch {
       return res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" });
     }

@@ -186,6 +186,55 @@ test("OBS-01 integration AC1: during a storage outage the scrape credential stil
   assert.equal((await call(app.base, "/api/metrics", { headers: machine("wrongTokenSynthetic_0123456789abcdefghij") })).status, 401);
 });
 
+test("OBS-01 integration AC1/AC2: a volume bound to another clinic serves process counters only, never its durable counts", async (t) => {
+  const temp = await createTempStore({ patients: [{ id: "SYN-PATIENT-7781", name: "Rex Syntheticus", species: "dog" }] });
+  t.after(() => temp.close());
+  // A synthetic volume onboarded for clinic "south", with work in its queue, jobs and snapshots.
+  await temp.store.bindClinic("south");
+  const state = createDurableState({ authority: temp.store.authority });
+  await state.put("pending_approvals", { id: "syn-proposal-south", owner: "syn-session-4410", ttlMs: 600_000, data: { tool: "upsert_patient", proposedAt: Date.now() - 60_000 } });
+  await state.put("agent_jobs", { id: "job-south", owner: "open", ttlMs: 600_000, data: { agentId: "visit-summary", status: "queued", queuedAt: Date.now() } });
+  await temp.store.snapshot("scheduled");
+  // This deployment is configured for clinic "north" (clinicEnv), so the binding check fails closed.
+  const provider = await startOidcProvider({ subject: "oidc|admin-1" });
+  const app = await serve(createApp({ dataStore: temp.store, state, metrics: createMetrics(), catalogManifest: CATALOG, env: metricsEnv(provider.issuer), allowLoopbackOIDCForTests: true }));
+  t.after(async () => { await app.close(); await provider.close(); });
+
+  assert.equal((await call(app.base, "/api/patients", { headers: machine(TOKENS.read) })).status, 503, "the misbound volume is not served");
+  for (let i = 0; i < 3; i++) {
+    const scraped = await call(app.base, "/api/metrics", { headers: machine(METRICS_TOKEN) });
+    assert.equal(scraped.status, 200, "the scrape credential still sees process counters");
+    const text = scraped.body;
+    assert.ok(sample(text, 'vet_http_requests_total{method="GET",route="unmatched",status="503"}') >= 1, "the refusals are visible");
+    for (const family of ["vet_approval_queue_depth", "vet_approval_queue_oldest_age_seconds", "vet_agent_jobs", "vet_snapshot_age_seconds", "vet_archive_backlog_events"]) {
+      assert.ok(!new RegExp(`^${family}(\\{| )`, "m").test(text), `no ${family} from the other clinic's volume`);
+    }
+    assert.equal(sample(text, 'vet_metrics_source_up{source="clinic_binding"}'), 0);
+    for (const source of ["approvals", "jobs", "snapshots"]) assert.equal(sample(text, `vet_metrics_source_up{source="${source}"}`), 0, `${source} is not read`);
+    assert.doesNotMatch(text, /south|SYN-PATIENT-7781/);
+  }
+});
+
+test("OBS-01 integration AC1: a hanging clinic binding check is bounded and coalesced across scrapes", async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  let checks = 0;
+  const dataStore = { ...temp.store, bindClinic: () => { checks += 1; return new Promise(() => {}); } };
+  const provider = await startOidcProvider({ subject: "oidc|admin-1" });
+  const app = await serve(createApp({ dataStore, state: createMemoryState(), metrics: createMetrics(), catalogManifest: CATALOG,
+    env: { ...metricsEnv(provider.issuer), VET_METRICS_SOURCE_TIMEOUT_MS: "100" }, allowLoopbackOIDCForTests: true }));
+  t.after(async () => { await app.close(); await provider.close(); });
+  for (let i = 0; i < 5; i++) {
+    const started = Date.now();
+    const scraped = await call(app.base, "/api/metrics", { headers: machine(METRICS_TOKEN) });
+    assert.equal(scraped.status, 200);
+    assert.ok(Date.now() - started < 2000, "the binding check is bounded by the source timeout");
+    assert.equal(sample(scraped.body, 'vet_metrics_source_up{source="clinic_binding"}'), 0);
+    assert.ok(!/^vet_approval_queue_depth /m.test(scraped.body));
+  }
+  assert.equal(checks, 1, "one pending binding check is shared by every later scrape");
+});
+
 test("OBS-01 integration AC1 (PostgreSQL 16): stateStats aggregates, pool state and retry counters from the real authority", { skip: !process.env.VET_PG_TEST_URL && "VET_PG_TEST_URL not set" }, async (t) => {
   const { postgresFactory } = await import("./storage-contract/postgresFactory.js");
   const { authority } = await postgresFactory(t);

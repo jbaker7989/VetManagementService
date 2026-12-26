@@ -35,3 +35,7 @@ $ VET_PG_TEST_URL=<pg-url> npm test
 
 $ node scripts/audit-gate.js  -> no findings ("None.")
 $ git diff --check  -> clean
+
+# Review follow-up (clinic binding before durable gauges), 2026-12-26T17:53:37Z
+$ VET_PG_TEST_URL=<pg-url> node --test test/obs01-metrics-*.test.js  -> 13 tests, 13 pass, 0 fail, 0 skipped
+$ VET_PG_TEST_URL=<pg-url> npm test  -> 1575 tests, 1575 pass, 0 fail, 0 skipped
