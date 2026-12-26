@@ -62,3 +62,18 @@ The one full-suite failure was `open-race` #36. Under load, its lock-holder chil
   through that single env object. The Rx suite (`lib/eval/rx.js`) runs in-process and uses neither the gate nor the app.
 - RED: `evidence/red-validation.log` (4 integration failures, unit module missing `embeddedMode`). GREEN:
   `evidence/green-validation.log`.
+
+## Deploy: `vars.VET_MODE` (product owner: staging is development)
+- `.github/workflows/deploy.yml` (cleared for this change only) passes `VET_MODE: ${{ vars.VET_MODE }}`. The target step
+  validates it before any SSH: an unset value is skipped; anything other than `development` or `production` fails
+  ("VET_MODE must be development or production"); and `development` fails when `inputs.environment` is `production`.
+  The settings step sends it base64-encoded as a fourth argument. The `grep -v` filter now includes `VET_MODE`, and the
+  step writes a `VET_MODE=` line only when the value is set. An unset value therefore removes any old line, and the
+  image default (production) applies.
+- `docker-compose.deploy.yml` changed from the pinned `VET_MODE: production` to `VET_MODE: "${VET_MODE:-production}"`
+  (coordinator option A), so the VM `.env` written by the deploy takes effect. The Docker test now asserts: unset gives
+  production, a `.env` set to development gives development, and a `.env` set to production gives production. An
+  unknown value reaches the app, which refuses to start (the image test).
+- Test: `test/workflows.test.js` "#190 deploy passes, validates and writes vars.VET_MODE". RED against 9a3b79e is in
+  `evidence/red-deploy-mode.log`. Docs: a runbook Environment variable row, the `.env` note, the mode section and
+  table, the AUD-001 table, and `.env.example`.

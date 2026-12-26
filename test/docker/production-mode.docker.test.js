@@ -77,7 +77,7 @@ function composeConfig(file, env = {}) {
   return JSON.parse(result.stdout).services.app.environment;
 }
 
-test("#190 Docker: local Compose is explicitly development and the deploy Compose file pins production", { skip: !hasDaemon }, async (t) => {
+test("#190 Docker: local Compose is explicitly development and the deploy Compose file defaults to production", { skip: !hasDaemon }, async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "vet-mode-compose-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   for (const name of ["docker-compose.yml", "docker-compose.deploy.yml"]) {
@@ -85,10 +85,13 @@ test("#190 Docker: local Compose is explicitly development and the deploy Compos
   }
   await writeFile(path.join(dir, ".env"), "");
   assert.equal(composeConfig(path.join(dir, "docker-compose.yml")).VET_MODE, "development");
-  const deploy = composeConfig(path.join(dir, "docker-compose.deploy.yml"), { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-abc1234" });
-  assert.equal(deploy.VET_MODE, "production");
-  // A shell or .env VET_MODE cannot turn the deploy file into development mode.
+  const image = { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-abc1234" };
+  const deployFile = path.join(dir, "docker-compose.deploy.yml");
+  // Unset: production. The deploy workflow writes vars.VET_MODE into the VM's .env (development refused for the
+  // production environment there); an unknown value reaches the app, which refuses to start (image test above).
+  assert.equal(composeConfig(deployFile, image).VET_MODE, "production");
   await writeFile(path.join(dir, ".env"), "VET_MODE=development\n");
-  const overridden = composeConfig(path.join(dir, "docker-compose.deploy.yml"), { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-abc1234", VET_MODE: "development" });
-  assert.equal(overridden.VET_MODE, "production");
+  assert.equal(composeConfig(deployFile, image).VET_MODE, "development", "the VM .env sets the mode (staging)");
+  await writeFile(path.join(dir, ".env"), "VET_MODE=production\n");
+  assert.equal(composeConfig(deployFile, image).VET_MODE, "production");
 });
