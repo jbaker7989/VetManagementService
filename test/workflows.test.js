@@ -55,10 +55,22 @@ const NO_DOCKER = "needs a Docker daemon for docker compose config";
 const VM_IMAGE = { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-1a2b3c4" };
 // A stand-in VM. `ssh target CMD...` runs the joined command like a remote login shell: in VM_HOME, with a fresh
 // environment (VM_LOGIN_VET_MODE, when set, is a VET_MODE the VM's own login environment exports). `scp FILE target:DIR`
-// copies into VM_HOME.
+// copies into VM_HOME. Fault injection on the VM (N7): VM_FAKE_SIGNAL makes `docker` send that signal to the remote
+// shell while verification is pending; VM_FAKE_DOCKER_FAIL makes `docker` fail; VM_FAKE_MV_FAIL makes `mv` fail.
+const REAL_DOCKER = spawnSync("bash", ["-c", "command -v docker"], { encoding: "utf8" }).stdout.trim() || "docker";
 async function writeVmFakes(bin) {
-  await writeFile(path.join(bin, "ssh"), '#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec env -i PATH="$PATH" HOME="$HOME" ${VM_LOGIN_VET_MODE:+VET_MODE="$VM_LOGIN_VET_MODE"} bash -c "$*"\n', { mode: 0o755 });
+  const pass = ["VM_FAKE_SIGNAL", "VM_FAKE_DOCKER_FAIL", "VM_FAKE_MV_FAIL"].map((name) => `\${${name}:+${name}="$${name}"}`).join(" ");
+  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec env -i PATH="$PATH" HOME="$HOME" VM_SHELL_PID=$$ \${VM_LOGIN_VET_MODE:+VET_MODE="$VM_LOGIN_VET_MODE"} ${pass} bash -c "$*"\n`, { mode: 0o755 });
   await writeFile(path.join(bin, "scp"), '#!/usr/bin/env bash\ncp "$1" "$VM_HOME/${2#target:}"\n', { mode: 0o755 });
+  await writeFile(path.join(bin, "docker"), `#!/usr/bin/env bash
+if [ -n "\${VM_FAKE_SIGNAL:-}" ]; then kill -s "$VM_FAKE_SIGNAL" "$VM_SHELL_PID"; sleep 1; fi
+if [ -n "\${VM_FAKE_DOCKER_FAIL:-}" ]; then exit 1; fi
+exec ${JSON.stringify(REAL_DOCKER)} "$@"
+`, { mode: 0o755 });
+  await writeFile(path.join(bin, "mv"), `#!/usr/bin/env bash
+if [ -n "\${VM_FAKE_MV_FAIL:-}" ]; then exit 1; fi
+exec /bin/mv "$@"
+`, { mode: 0o755 });
 }
 
 function stepRun(source, id) {
@@ -467,6 +479,56 @@ test("#190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE
     assert.equal(await readFile(envPath, "utf8"), before, "the previous .env is restored");
     assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env", "docker-compose.deploy.yml"], "no backup left behind");
   }
+});
+
+// N7 (Codex pass 5): the candidate .env is verified before it is installed, so a hang-up, termination, failed check or
+// failed mv leaves either the old .env byte for byte or the verified new one, never an unchecked file or a leftover.
+test("#190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env", { skip: !hasDocker && NO_DOCKER }, async (t) => {
+  const script = stepRun(workflows.deploy, "settings");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-n7-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(bin, { recursive: true });
+  await writeVmFakes(bin);
+  const envPath = path.join(vmHome, "vet-agent", ".env");
+  await mkdir(path.dirname(envPath), { recursive: true });
+  const write = (VET_MODE, extra = {}) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { cwd: root, encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ...VM_IMAGE, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+    VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE, ...extra,
+  } });
+  const old = "OPENROUTER_API_KEY=sk-secret-value\nVET_MODE=production\nOTHER=1\n";
+  const verifiedNew = 'OPENROUTER_API_KEY=sk-secret-value\nOTHER=1\nVET_CLINIC_LOCATION="Clinic, 1 Main St"\n' +
+    "VET_AGENT_PROVIDER=openrouter\nVET_AGENT_MODEL=minimax/minimax-m2.7\nVET_MODE=development\n";
+  const leftovers = async () => (await readdir(path.dirname(envPath))).filter((name) => name !== ".env" && name !== "docker-compose.deploy.yml");
+  const cases = [
+    ["HUP during verification", { VM_FAKE_SIGNAL: "HUP" }],
+    ["TERM during verification", { VM_FAKE_SIGNAL: "TERM" }],
+    ["INT during verification", { VM_FAKE_SIGNAL: "INT" }],
+    ["verification command fails", { VM_FAKE_DOCKER_FAIL: "1" }],
+    ["verification disagrees (VM login VET_MODE)", { VM_LOGIN_VET_MODE: "production" }],
+    ["install mv fails", { VM_FAKE_MV_FAIL: "1" }],
+  ];
+  for (const [label, extra] of cases) {
+    await writeFile(envPath, old, { mode: 0o600 });
+    const result = write("development", extra);
+    assert.notEqual(result.status, 0, `${label}: the deploy step fails`);
+    assert.equal(await readFile(envPath, "utf8"), old, `${label}: the old .env is untouched`);
+    assert.equal((await stat(envPath)).mode & 0o777, 0o600, `${label}: .env stays private`);
+    assert.deepEqual(await leftovers(), [], `${label}: no candidate or backup is left`);
+    assert.doesNotMatch(`${result.stdout}${result.stderr}`, /sk-secret-value|OTHER=1|"services"/, `${label}: nothing from .env or the config is printed`);
+  }
+  // Success: the verified new file is installed, private, and nothing else remains.
+  await writeFile(envPath, old, { mode: 0o600 });
+  const ok = write("development");
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(await readFile(envPath, "utf8"), verifiedNew);
+  assert.equal((await stat(envPath)).mode & 0o777, 0o600);
+  assert.deepEqual(await leftovers(), []);
+  // The step verifies a candidate file before one atomic install and keeps no backup or restore path.
+  assert.match(script, /--env-file "\$candidate"/);
+  assert.match(script, /mv "\$candidate" \.env/);
+  assert.doesNotMatch(script, /backup|previous/);
 });
 
 test("Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure", async (t) => {

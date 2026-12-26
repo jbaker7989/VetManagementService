@@ -122,37 +122,38 @@ jobs:
           set -euo pipefail
           { cd vet-agent 2>/dev/null && [ -f .env ]; } || { echo "vet-agent/.env is missing on the VM; create it first (see the production runbook)" >&2; exit 1; }
           dec() { printf '%s' "${1#v}" | base64 -d; }
-          tmp=$(mktemp .env.XXXXXX)
-          backup=
-          trap 'rm -f "$tmp"; [ -z "$backup" ] || rm -f "$backup"' EXIT
+          # The new .env is built and verified as a candidate beside it, then installed with one atomic mv. Any
+          # interruption or failure only removes the candidate: .env is either the old file untouched or the new,
+          # verified one. The traps never touch .env, and nothing is ever copied back over it.
+          candidate=
+          cleanup() { [ -z "$candidate" ] || rm -f "$candidate"; }
+          trap cleanup EXIT
+          trap 'exit 129' HUP
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          candidate=$(mktemp .env.candidate.XXXXXX)
+          chmod 600 "$candidate"
           # A UTF-8 byte-order mark or CRLF line endings would hide an assignment from the filter below.
           bom=$(printf '\357\273\277')
           cr=$(printf '\r')
           # Every form Compose reads as an assignment: optional export, indentation, spaces around = or a YAML colon.
           keys='VET_CLINIC_LOCATION|VET_AGENT_PROVIDER|VET_AGENT_MODEL|VET_MODE'
-          LC_ALL=C sed -e "1s/^$bom//" -e "s/$cr\$//" .env | grep -v -E "^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]" > "$tmp" || true
-          printf 'VET_CLINIC_LOCATION="%s"\nVET_AGENT_PROVIDER=%s\nVET_AGENT_MODEL=%s\n' "$(dec "$1")" "$(dec "$2")" "$(dec "$3")" >> "$tmp"
+          LC_ALL=C sed -e "1s/^$bom//" -e "s/$cr\$//" .env | grep -v -E "^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]" > "$candidate" || true
+          printf 'VET_CLINIC_LOCATION="%s"\nVET_AGENT_PROVIDER=%s\nVET_AGENT_MODEL=%s\n' "$(dec "$1")" "$(dec "$2")" "$(dec "$3")" >> "$candidate"
           intended=$(dec "$4")
-          if [ -n "$intended" ]; then printf 'VET_MODE=%s\n' "$intended" >> "$tmp"; fi
-          chmod 600 "$tmp"
-          backup=$(mktemp .env.previous.XXXXXX)
-          cp -p .env "$backup"
-          mv "$tmp" .env
-          # Read the app service's effective VET_MODE from Compose itself (the same .env and VM environment that
-          # `up` will use). Anything but the intended mode restores the previous .env. Only the variable name and
-          # the two modes are printed, never .env or the config output.
+          if [ -n "$intended" ]; then printf 'VET_MODE=%s\n' "$intended" >> "$candidate"; fi
+          # Compose itself is the source of truth. --env-file makes the candidate the interpolation source, which is
+          # where the app's VET_MODE comes from (`environment:` overrides `env_file: .env`); with the VM's own
+          # environment this is what `up` resolves once the candidate is .env. Only the two modes are printed.
           want=${intended:-production}
-          effective=$(IMAGE_REPO=$5 IMAGE_TAG=$6 docker compose -f docker-compose.deploy.yml config --format json app 2>/dev/null |
+          effective=$(IMAGE_REPO=$5 IMAGE_TAG=$6 docker compose --env-file "$candidate" -f docker-compose.deploy.yml config --format json app 2>/dev/null |
             sed -n 's/^ *"VET_MODE": "\([a-z]*\)",\{0,1\}$/\1/p' | head -n 1) || effective=
           if [ "$effective" != "$want" ]; then
-            mv "$backup" .env
-            backup=
-            echo "VET_MODE: expected $want, got ${effective:-unreadable}; the previous .env was restored" >&2
+            echo "VET_MODE: expected $want, got ${effective:-unreadable}; .env was not changed" >&2
             exit 1
           fi
-          rm -f "$backup"
-          backup=
-          trap - EXIT
+          mv "$candidate" .env
+          candidate=
           REMOTE
 
       - if: steps.target.outputs.configured == 'true'
