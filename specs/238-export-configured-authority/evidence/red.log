@@ -261,3 +261,25 @@ test at test/export-authority-unit.test.js:1:1
 ✖ #238 unit (AC2, V-8): a leftover .clinic-id marker is refused; export writes no binding and leaves the marker alone (18.834584ms)
   AssertionError [ERR_ASSERTION]: Missing expected rejection.
     actual: undefined,
+
+## CI flake (PR #240, run 52003787433): 'terminating connection due to administrator command', red, on r14/integration 7bb4371
+# Stress: VET_PG_TEST_URL=<pg-url> specs/238-export-configured-authority/evidence/stress.sh 15
+#   (8 busy loops; each run is node --test on the export integration file plus ha02, snapshots-archive-db, archive-reader and bulk-upload-diff, at default concurrency)
+run 10 FAIL
+  error: terminating connection due to administrator command
+run 11 FAIL
+  error: terminating connection due to administrator command
+run 13 FAIL
+  error: terminating connection due to administrator command
+run 15 FAIL
+  error: terminating connection due to administrator command
+runs=15 failed_runs=7
+# Deterministic: VET_PG_TEST_URL=<pg-url> node --test --test-name-pattern='fixture' test/export-authority-integration.test.js
+✖ #238 integration (PostgreSQL, fixture): a late connection error on an ended fixture pool's client is not uncaught (203.54975ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ #238 integration (PostgreSQL, fixture): a late connection error on an ended fixture pool's client is not uncaught (203.54975ms)
+  AssertionError [ERR_ASSERTION]: Got unwanted exception: pg-pool re-emits on the pool; with no listener that is an uncaught error
+  Actual message: "terminating connection due to administrator command"

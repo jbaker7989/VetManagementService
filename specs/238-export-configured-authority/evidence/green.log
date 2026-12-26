@@ -164,3 +164,26 @@
 ℹ skipped 38
 ℹ todo 0
 # git diff --check: clean
+
+## CI flake fix, green
+# Export tests with PostgreSQL (the export unit, integration and e2e files plus no-json-copies)
+ℹ tests 36
+ℹ pass 36
+ℹ fail 0
+ℹ skipped 0
+# Stress after the fix: specs/238-export-configured-authority/evidence/stress.sh 15
+runs=15 failed_runs=0
+# VET_PG_TEST_URL=<pg-url> npm test, four runs (host load average about 21 from other workers):
+#  run 1: ℹ tests 1673 ℹ pass 1673 ℹ fail 0 ℹ skipped 0  failures:
+#  run 2: ℹ tests 1673 ℹ pass 1672 ℹ fail 1 ℹ skipped 0  failures: ✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss;
+#  run 3: ℹ tests 1673 ℹ pass 1671 ℹ fail 2 ℹ skipped 0  failures: ✖ #140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL;✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss;
+#  run 4: ℹ tests 1673 ℹ pass 1672 ℹ fail 1 ℹ skipped 0  failures: ✖ #140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL;
+#  No run had a #238 failure. The failures are HA-03 (a timing assertion; it passed 3/3 alone) and #140 snapshots-archive-db-e2e (the same terminating-connection mechanism in its own fixture), both outside #238.
+# npm test without PostgreSQL:
+ℹ tests 1586
+ℹ pass 1548
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 38
+ℹ todo 0
+# git diff --check: clean

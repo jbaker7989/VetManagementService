@@ -49,14 +49,24 @@ export async function throwawayPostgres(t, { migrate = true } = {}) {
   const { createPostgresAuthority, migratePostgres } = await import("../../lib/storage/postgresAuthority.js");
   const base = process.env.VET_PG_TEST_URL;
   const name = `vet_238_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
-  const admin = new pg.Pool({ connectionString: base, max: 1 });
+  // pool.end() resolves before each backend has gone, so the forced drop below can still terminate a closing client,
+  // whose late "terminating connection" error pg-pool re-emits on the pool. An ended pool's errors are expected and
+  // ignored; a live pool's errors still surface (rethrown, as with no listener).
+  const tolerant = (each) => each.on("error", (error) => { if (!each.ending) throw error; });
+  const admin = tolerant(new pg.Pool({ connectionString: base, max: 1 }));
   await admin.query(`CREATE DATABASE ${name}`);
   const url = new URL(base);
   url.pathname = `/${name}`;
   const pools = [];
-  const pool = () => { const each = new pg.Pool({ connectionString: url.href, max: 2 }); pools.push(each); return each; };
+  const pool = () => { const each = tolerant(new pg.Pool({ connectionString: url.href, max: 2 })); pools.push(each); return each; };
   t.after(async () => {
     for (const each of pools) if (!each.ending) await each.end();
+    // Wait (bounded) for the closing backends to leave, so the forced drop normally has nothing to terminate.
+    for (let i = 0; i < 100; i++) {
+      const { rows: [{ n }] } = await admin.query("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1", [name]);
+      if (n === 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
     await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
     await admin.end();
   });
@@ -72,6 +82,7 @@ export async function throwawayPostgres(t, { migrate = true } = {}) {
     port: url.port,
     database: name,
     sql,
+    pool,
     env: { VET_STORAGE: "postgres", DATABASE_URL: url.href, VET_PG_SSL: "disable" },
     // A store on this database's authority, in its own directory, as a server process would open it.
     store: (dir) => createStore({ ...storePaths(dir), authority: createPostgresAuthority({ pool: pool(), schema: "vetscribe" }) }),
