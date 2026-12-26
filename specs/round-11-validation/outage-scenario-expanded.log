@@ -1,0 +1,12 @@
+OUTAGE_RX 503 {"catalog":{"version":"2026-12","asOf":"2026-12-17","ageDays":9,"stale":false},"error":"The assistant is unavailable right now; nothing was sent to a model.","code":"PROVIDER_UNAVAILABLE"}
+OUTAGE_JOBS [{"id":"cec7f3ab1b05872c.bill-draft.visit.closed","agentId":"bill-draft","event":"visit.closed","status":"skipped","attempts":0,"queuedAt":"2026-12-26T09:09:32.521Z","reason":"agent_off"},{"id":"cec7f3ab1b05872c.visit-summary.visit.closed","agentId":"visit-summary","event":"visit.closed","status":"deferred","attempts":0,"queuedAt":"2026-12-26T09:09:32.521Z"}]
+OUTAGE_STATUS {"available":true,"providers":[{"provider":"openrouter","state":"closed","since":"2026-12-26T09:09:32.078Z"},{"provider":"openai","state":"closed","since":"2026-12-26T09:09:32.078Z"}]}
+✔ HA-10 e2e: kill the first provider and chat still answers; kill both and chat is unavailable while approvals save (9285.857167ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9904.90075

@@ -194,10 +194,10 @@ test("intake creates only without a match and updates only an exact pet and owne
   t.after(() => app.close());
   const preview = await upload(app, "name,species,owner.name\nMiso,cat,Ari\nMiso,cat,Bea\nPip,dog,\n");
 
-  assert.deepEqual(preview.events[2].patients, [
-    { action: "updated", name: "Miso" },
-    { action: "created", name: "Miso" },
-    { action: "created", name: "Pip" },
+  assert.deepEqual(preview.events[2].patients.map(({ row, action, name }) => ({ row, action, name })), [
+    { row: 1, action: "updated", name: "Miso" },
+    { row: 2, action: "created", name: "Miso" },
+    { row: 3, action: "created", name: "Pip" },
   ]);
   assert.deepEqual(
     (await storedPatients(app)).map((patient) => patient.id),
@@ -251,14 +251,13 @@ test("AUD-016 unit: commitIntake gives each row a deterministic operation ID lin
       return { id: `p-${seen.length}`, ...record };
     },
   };
-  const plan = {
-    items: [
-      { row: 1, action: "created", record: { name: "Pip", species: "dog" } },
-      { row: 2, action: "created", record: { name: "Moss", species: "cat" } },
-      { row: 4, action: "updated", record: { id: "p-9", name: "Fern", species: "cat" } },
-    ],
-    rejected: [{ row: 3, errors: ["species: Required"] }],
-  };
+  // #88: confirm re-plans each row, so the fake stores also answer findPatient (p-9 exists; the others are new).
+  const fern = { id: "p-9", name: "Fern", species: "cat", isActive: true, deathDate: null };
+  const findPatient = async ({ id }) => (id === "p-9" ? { ...fern } : null);
+  store.findPatient = findPatient;
+  const plan = await planIntake({ findPatient }, [
+    { name: "Pip", species: "dog" }, { name: "Moss", species: "cat" }, { name: "Nameless" }, { id: "p-9", name: "Fern", species: "cat" },
+  ]);
   const requestId = "0b6f3c1e-2a4d-4c8e-9f10-1234567890ab";
   const summary = await commitIntake(store, plan, { source: "upload-confirm", sessionId: "s", requestId });
   assert.equal(summary.created, 2);
@@ -269,16 +268,16 @@ test("AUD-016 unit: commitIntake gives each row a deterministic operation ID lin
 
   // Same request retried: same IDs, so the store can dedupe instead of duplicating.
   const retried = [];
-  await commitIntake({ upsertPatient: async (record, context) => { retried.push(context.requestId); return { id: "x", ...record }; } }, plan, { requestId });
+  await commitIntake({ findPatient, upsertPatient: async (record, context) => { retried.push(context.requestId); return { id: "x", ...record }; } }, plan, { requestId });
   assert.deepEqual(retried, seen.map(({ context }) => context.requestId));
 
   // An explicit parent causation is preserved rather than replaced.
   const linked = [];
-  await commitIntake({ upsertPatient: async (record, context) => { linked.push(context.causationId); return { id: "x", ...record }; } }, plan, { requestId, causationId: "parent-event" });
+  await commitIntake({ findPatient, upsertPatient: async (record, context) => { linked.push(context.causationId); return { id: "x", ...record }; } }, plan, { requestId, causationId: "parent-event" });
   assert.deepEqual(linked, ["parent-event", "parent-event", "parent-event"]);
 
   // Without a requestId (MCP/legacy callers) nothing is invented here; the store generates one per call.
   const legacy = [];
-  await commitIntake({ upsertPatient: async (record, context) => { legacy.push(context); return { id: "x", ...record }; } }, plan, { source: "upload-confirm" });
+  await commitIntake({ findPatient, upsertPatient: async (record, context) => { legacy.push(context); return { id: "x", ...record }; } }, plan, { source: "upload-confirm" });
   assert.ok(legacy.every((context) => context.requestId === undefined && context.causationId === undefined));
 });

@@ -1,0 +1,168 @@
+[
+  {
+    "name": "214-N1",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=#214 N1 deploy",
+      "test/workflows.test.js"
+    ]
+  },
+  {
+    "name": "214-N1",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=#214 N1 deploy",
+      "test/workflows.test.js"
+    ]
+  },
+  {
+    "name": "214-N3",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=#214 N3 production",
+      "test/ha10-provider-pool-unit.test.js"
+    ]
+  },
+  {
+    "name": "214-N3",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=#214 N3 production",
+      "test/ha10-provider-pool-unit.test.js"
+    ]
+  },
+  {
+    "name": "185-N2-browser",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=#185 browser",
+      "test/browser/rx-outage.browser.test.js"
+    ]
+  },
+  {
+    "name": "185-N2-browser",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=#185 browser",
+      "test/browser/rx-outage.browser.test.js"
+    ]
+  },
+  {
+    "name": "185-N4",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=AC3.*#214 provider pool",
+      "test/ha09-provider-outage-integration.test.js"
+    ]
+  },
+  {
+    "name": "185-N4",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=AC3.*#214 provider pool",
+      "test/ha09-provider-outage-integration.test.js"
+    ]
+  },
+  {
+    "name": "185-N5",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=GET /api/agents/status reports",
+      "test/ha09-provider-outage-integration.test.js"
+    ]
+  },
+  {
+    "name": "185-N5",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=GET /api/agents/status reports",
+      "test/ha09-provider-outage-integration.test.js"
+    ]
+  },
+  {
+    "name": "208-N6",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "test/mcp-bulk-sensitive-updates.test.js"
+    ]
+  },
+  {
+    "name": "208-N6",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "test/mcp-bulk-sensitive-updates.test.js"
+    ]
+  },
+  {
+    "name": "185-N2-unit",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=Ask Rx page shows the outage message",
+      "test/ha09-provider-outage-unit.test.js"
+    ]
+  },
+  {
+    "name": "185-N2-unit",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-concurrency=2",
+      "--test-name-pattern=Ask Rx page shows the outage message",
+      "test/ha09-provider-outage-unit.test.js"
+    ]
+  }
+]

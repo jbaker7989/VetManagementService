@@ -69,9 +69,11 @@ test("e2e AC2: production lists every missing staff-identity setting at once, by
   const server = await run({ ...env, VET_MODE: "production", VET_MCP_DIRECT_WRITES: "true",
     VET_OIDC_CLIENT_SECRET: "s3cr3t-client-secret-value", VET_STAFF_MEMBERS: "[]" }, { until: /running at/ });
   refused(server, "production without identity");
-  for (const name of ["VET_CLINIC_ID", "VET_OIDC_ISSUER", "VET_OIDC_CLIENT_ID", "VET_OIDC_REDIRECT_URI", "VET_STAFF_MEMBERS", "VET_MCP_DIRECT_WRITES"]) {
+  for (const name of ["VET_CLINIC_ID", "VET_OIDC_ISSUER", "VET_OIDC_CLIENT_ID", "VET_OIDC_REDIRECT_URI", "VET_STAFF_MEMBERS"]) {
     assert.match(server.stderr, new RegExp(name), name);
   }
+  // #208: the removed MCP variable is no longer a production startup problem (the MCP server ignores it).
+  assert.doesNotMatch(server.stderr, /VET_MCP_DIRECT_WRITES/);
   assert.ok(!server.stderr.includes("s3cr3t-client-secret-value"));
   // One startup refusal, one line: every reason is in the same message.
   assert.equal(server.stderr.split("\n").filter((line) => /production/i.test(line)).length, 1, server.stderr);

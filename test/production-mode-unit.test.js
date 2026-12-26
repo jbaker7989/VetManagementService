@@ -49,16 +49,18 @@ test("unit AC2: a fully configured production environment has no problems", () =
   const { VET_OIDC_CLIENT_SECRET: _secret, ...publicClient } = READY;
   assert.deepEqual(productionProblems(publicClient), []);
   assert.equal(assertOperatingMode(READY), "production");
-  for (const value of ["", "false"]) assert.deepEqual(productionProblems({ ...READY, VET_MCP_DIRECT_WRITES: value }), []);
+  // #208: the MCP server can no longer honour VET_MCP_DIRECT_WRITES, so it is not a production problem at any value.
+  for (const value of ["", "false", "true"]) assert.deepEqual(productionProblems({ ...READY, VET_MCP_DIRECT_WRITES: value }), []);
 });
 
 test("unit AC2: every production problem is listed at once, by variable name only", () => {
   const problems = productionProblems({ VET_MODE: "production", VET_MCP_DIRECT_WRITES: "true" });
   assert.deepEqual(problems.map((problem) => problem.variable), [
-    "VET_CLINIC_ID", "VET_OIDC_ISSUER", "VET_OIDC_CLIENT_ID", "VET_OIDC_REDIRECT_URI", "VET_STAFF_MEMBERS", "VET_MCP_DIRECT_WRITES",
+    "VET_CLINIC_ID", "VET_OIDC_ISSUER", "VET_OIDC_CLIENT_ID", "VET_OIDC_REDIRECT_URI", "VET_STAFF_MEMBERS",
   ]);
   assert.throws(() => assertOperatingMode({ VET_MODE: "production", VET_MCP_DIRECT_WRITES: "true" }), (error) => {
-    for (const name of ["VET_CLINIC_ID", "VET_OIDC_ISSUER", "VET_OIDC_CLIENT_ID", "VET_OIDC_REDIRECT_URI", "VET_STAFF_MEMBERS", "VET_MCP_DIRECT_WRITES"]) {
+    assert.doesNotMatch(error.message, /VET_MCP_DIRECT_WRITES/);
+    for (const name of ["VET_CLINIC_ID", "VET_OIDC_ISSUER", "VET_OIDC_CLIENT_ID", "VET_OIDC_REDIRECT_URI", "VET_STAFF_MEMBERS"]) {
       assert.match(error.message, new RegExp(name));
     }
     assert.equal(error.expose, true);
@@ -78,9 +80,9 @@ test("unit AC2: invalid or empty staff maps and blank values are refused without
   const badClinic = productionProblems({ ...READY, VET_CLINIC_ID: "north clinic!" });
   assert.deepEqual(badClinic.map((problem) => problem.variable), ["VET_CLINIC_ID"]);
   valueFree(badClinic.map((problem) => problem.message).join("\n"));
-  assert.throws(() => assertOperatingMode({ ...READY, VET_OIDC_CLIENT_ID: "", VET_MCP_DIRECT_WRITES: "yes" }), (error) => {
+  assert.throws(() => assertOperatingMode({ ...READY, VET_OIDC_CLIENT_ID: "" }), (error) => {
     valueFree(error.message);
-    return /VET_OIDC_CLIENT_ID/.test(error.message) && /VET_MCP_DIRECT_WRITES/.test(error.message);
+    return /VET_OIDC_CLIENT_ID/.test(error.message);
   });
 });
 

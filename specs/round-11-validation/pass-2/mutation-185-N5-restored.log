@@ -1,0 +1,14 @@
+{"ts":"2026-12-26T09:29:29.030Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-26T09:29:29.120Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-26T09:29:29.126Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-26T09:29:29.129Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-26T09:29:29.176Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ HA-09 integration AC1: GET /api/agents/status reports the pool value-free; staff see no reasons, admins do (318.645209ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1588.188334

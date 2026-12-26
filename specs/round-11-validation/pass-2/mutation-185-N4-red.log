@@ -1,0 +1,35 @@
+✖ HA-09 integration AC3 (#214 provider pool): a draft agent with evalSuite "none" never uses the secondary provider (12.972958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 919.2805
+
+✖ failing tests:
+
+test at test/ha09-provider-outage-integration.test.js:138:3
+✖ HA-09 integration AC3 (#214 provider pool): a draft agent with evalSuite "none" never uses the secondary provider (12.972958ms)
+  AssertionError [ERR_ASSERTION]: with the primary open, a draft agent has no model, even though the secondary is up
+  + actual - expected
+
+  + [
+  +   {
+  +     id: 'primary',
+  +     provider: 'openrouter'
+  +   }
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r11-fix-mutations-vds408y7/test/ha09-provider-outage-integration.test.js:144:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { provider: 'openrouter', id: 'primary' } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

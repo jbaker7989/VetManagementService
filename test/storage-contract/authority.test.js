@@ -401,6 +401,25 @@ export function authorityContract(name, factory) {
 
   // A second authority stands in for another process on the same data. The calls are sequential because a
   // node:sqlite connection waits for the file lock synchronously; the write lock itself is what makes a take single use.
+  // #185 HA-09 (K3): a deferred agent job is ordinary durable-state data; it waits, resumes and survives a reopen.
+  contract('agent jobs hold a deferred state through claim, transition and reopen', async ({ authority, make }) => {
+    const { createDurableState } = await import('../../lib/durableState.js');
+    const { claimJob, deferredPatch } = await import('../../lib/agents/jobs.js');
+    const state = createDurableState({ authority });
+    const at = await state.clock();
+    await state.put('agent_jobs', { id: 'j1', owner: 'open', ttlMs: 60_000, data: { agentId: 'visit-summary', visitId: 'v1', status: 'deferred', attempts: 0, queuedAt: at, nextAt: at, deferredAt: at } });
+    assert.equal(await state.claim('agent_jobs', 'open', (job, now) => claimJob(job, now, 1000, { available: false })), null, 'no provider: not claimed');
+    const claimed = await state.claim('agent_jobs', 'open', (job, now) => claimJob(job, now, 1000, { available: true }));
+    assert.deepEqual([claimed.data.status, claimed.data.attempts], ['running', 1]);
+    assert.equal(await state.transition('agent_jobs', 'j1', (job, now) => ({ data: { ...job, claim: null, leaseUntil: null, ...deferredPatch(job, now, { digest: 'd' }) }, owner: 'open' })), true);
+    await authority.close();
+    const reopened = make();
+    try {
+      const row = await createDurableState({ authority: reopened }).get('agent_jobs', 'j1');
+      assert.deepEqual([row.owner, row.data.status, row.data.attempts, row.data.deferredAt, row.data.sourceDigest], ['open', 'deferred', 0, at, 'd']);
+    } finally { await reopened.close(); }
+  });
+
   contract('a state take is single use across two authorities on the same data', async ({ authority, make }) => {
     await authority.write(async tx => { await tx.putState('pending_intakes', { id: 'p1', owner: 's', data: { plan: 1 }, expiresAt: Date.now() + 60000 }); });
     const other = make();

@@ -1,0 +1,21 @@
+# #214 red run: new tests before any implementation (base 16d0db9 + tests only)
+# 2026-12-26T08:38:19Z
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r11-214/lib/eval/clinicalReport.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r11-214/test/helpers/clinicalReportFixture.js
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r11-214/lib/eval/clinicalReport.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r11-214/test/helpers/clinicalReportFixture.js
+  code: 'ERR_MODULE_NOT_FOUND',
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r11-214/lib/agents/providerPool.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r11-214/test/ha10-provider-pool-unit.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+✖ test/ha10-provider-failover-e2e.test.js (308.9805ms)
+✖ test/ha10-provider-failover-integration.test.js (306.27675ms)
+✖ test/ha10-provider-pool-unit.test.js (98.202875ms)
+ℹ tests 3
+ℹ pass 0
+ℹ fail 3
+✖ failing tests:
+✖ test/ha10-provider-failover-e2e.test.js (308.9805ms)
+✖ test/ha10-provider-failover-integration.test.js (306.27675ms)
+✖ test/ha10-provider-pool-unit.test.js (98.202875ms)

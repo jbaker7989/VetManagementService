@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "case": "default",
+      "intended": "production",
+      "settingsExit": 0,
+      "switchExit": 0,
+      "finalMode": "production"
+    },
+    {
+      "case": "alternate-file",
+      "intended": "production",
+      "settingsExit": 0,
+      "switchExit": 0,
+      "finalMode": "production"
+    },
+    {
+      "case": "disable-default",
+      "intended": "development",
+      "settingsExit": 0,
+      "switchExit": 0,
+      "finalMode": "development"
+    },
+    {
+      "case": "file-project-redirect",
+      "intended": "production",
+      "settingsExit": 0,
+      "switchExit": 0,
+      "finalMode": "production"
+    }
+  ],
+  "allFiveComposeEntrypointsExplicit": true
+}

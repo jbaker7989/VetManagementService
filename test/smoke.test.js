@@ -8,7 +8,7 @@ test("GET /api/patients reads patients from the temporary store", async (t) => {
 
   const response = await app.fetch(`/api/patients`);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), [{ id: "p-0001", name: "Miso", species: "cat", flagged: false }]);
+  assert.deepEqual(await response.json(), [{ id: "p-0001", name: "Miso", species: "cat", flagged: false, isActive: true }]);
 });
 
 test("POST /api/chat streams the stub session response", async (t) => {

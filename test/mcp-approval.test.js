@@ -121,10 +121,12 @@ test('e2e: scoped API unreachable refuses startup without writing',async t=>{
   assert.equal((await temp.store.listPatients()).length,0);
   assert.equal((await temp.store.listAuditEvents({action:'workflow.run_start'})).length,0);
 });
-test('e2e: explicit local opt-in retains direct writes and startup warning',async t=>{
+// #208 DEP-03: the former local opt-in is removed; it logs the replacement and the write is still refused.
+test('e2e: the removed local opt-in no longer allows direct writes and logs the replacement',async t=>{
   const temp=await createTempStore();t.after(()=>temp.close());const f=await mcp(t,temp,{VET_MODE:'development',VET_MCP_DIRECT_WRITES:'true'});
-  assert.equal((await f.client.callTool({name:'upsert_patient',arguments:{name:'Dev Dog',species:'dog'}})).isError,undefined);
-  assert.match(f.stderr(),/development.only/i);assert.equal((await temp.store.listPatients()).length,1);
+  const result=await f.client.callTool({name:'upsert_patient',arguments:{name:'Dev Dog',species:'dog'}});
+  assert.equal(result.isError,true);assert.match(result.content[0].text,/clinic identity/);
+  assert.match(f.stderr(),/VET_MCP_DIRECT_WRITES has been removed and is ignored/);assert.equal((await temp.store.listPatients()).length,0);
 });
 
 test('unit: permissions validate and intake retains original sensitive row numbers',()=>{
@@ -276,20 +278,24 @@ test('#127 e2e: scoped MCP refuses mismatched token identity before creating a w
 });
 
 
+// #208: through the clinic-scoped approval path (direct writes are removed). Invalid costs never reach the queue;
+// a valid discount is proposed, saved only on staff approval, and keeps its reason.
 test('discount MCP schema rejects negative charges and missing reasons and preserves valid reasons', async t => {
-  const temp = await createTempStore();
-  t.after(() => temp.close());
-  const { client } = await mcp(t, temp, { VET_MODE: 'development', VET_MCP_DIRECT_WRITES: 'true' });
+  const f = await scopedFixture(t);
   const fee = { item: 'Exam', type: 'vet-fee', amount: 100 };
   const discount = { item: 'Courtesy', type: 'discount', amount: -20, reason: 'Courtesy adjustment' };
   for (const costs of [[{ ...fee, amount: -400 }], [fee, { ...discount, reason: undefined }], [fee, { ...discount, amount: -111 }]]) {
-    const result = await client.callTool({ name: 'upsert_visit', arguments: { patientId: 'p-test', costs } });
+    const result = await f.client.callTool({ name: 'upsert_visit', arguments: { id: 'v', costs } });
     assert.equal(result.isError, true);
   }
-  assert.equal((await temp.store.listVisits()).length, 0);
-  const result = await client.callTool({ name: 'upsert_visit', arguments: { patientId: 'p-test', costs: [fee, discount] } });
+  assert.deepEqual(await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json(), []);
+  assert.equal((await f.store.listVisits())[0].costs ?? undefined, undefined);
+  const response = f.client.callTool({ name: 'upsert_visit', arguments: { id: 'v', costs: [fee, discount] } });
+  const action = await waitFor(async () => (await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json())[0]);
+  assert.equal((await f.browser(`/api/actions/${action.id}/approve`, { sessionId: f.sessionId })).status, 200);
+  const result = await response;
   assert.ok(!result.isError, JSON.stringify(result));
-  const [saved] = await temp.store.listVisits();
+  const [saved] = await f.store.listVisits();
   assert.equal(saved.totalCost, 90);
   assert.equal(saved.costs.find(c => c.type === 'discount').reason, discount.reason);
 });

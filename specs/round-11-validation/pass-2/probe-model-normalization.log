@@ -1,0 +1,200 @@
+[
+  {
+    "form": "bom",
+    "listSet": false,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom-export",
+    "listSet": false,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom-export",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom-export",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "spaces",
+    "listSet": false,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "spaces",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "spaces",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "colon",
+    "listSet": false,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "colon",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "colon",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "crlf",
+    "listSet": false,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "crlf",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "crlf",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom-crlf",
+    "listSet": false,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom-crlf",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  },
+  {
+    "form": "bom-crlf",
+    "listSet": true,
+    "exit": 0,
+    "modelListMatches": true,
+    "mode": "production",
+    "retained": true,
+    "singleAssignment": true,
+    "normalized": true,
+    "noCandidate": true
+  }
+]

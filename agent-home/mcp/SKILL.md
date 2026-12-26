@@ -7,8 +7,9 @@ description: Local MCP (Model Context Protocol) server exposing the clinic's pat
 
 `server.js` in this folder is a local stdio MCP server that exposes the clinic's
 patient and visit tools to MCP-speaking clients. Reads and structured bulk intake
-use the same SQLite storage authority as the Express app. In clinic-scoped mode,
-upserts go over HTTP to the running app's staff approval gate and wait for a decision.
+use the same storage authority as the Express app. Every write needs a clinic
+identity (`VET_CLINIC_ID`), in every mode: upserts go over HTTP to the running
+app's staff approval gate and wait for a decision. There is no direct-write mode.
 
 ## What this is
 
@@ -18,8 +19,8 @@ upserts go over HTTP to the running app's staff approval gate and wait for a dec
   MCP client's config. It deliberately exposes no free-form chat tool, only the
   deterministic tools below. Do not wrap it in an HTTP/SSE transport without
   adding authentication first. Every tool checks its configured permission.
-- Clinic-scoped upserts require `server.js` (the Express app) running so staff
-  can review them. API failures return tool errors and never cause a direct write.
+- Upserts require `server.js` (the Express app) running so staff can review them.
+  API failures return tool errors and never cause a direct write.
 
 ## Tools exposed
 
@@ -72,8 +73,12 @@ Use HTTPS when it is not a local/private transport. Redirects are refused.
 
 Missing permissions produce tool errors and durable `denied` workflow outcomes
 with reason `permission_denied`. Scoped bulk intake skips any row supplying
-`isActive`, `deathDate`, `medications` or `costs`, and reports the original row
-number as needing a staff proposal. Submit those changes using an upsert tool.
+`isActive`, `deathDate`, `medications` or `costs`. It also skips a row that updates
+an existing patient and changes its `weightKg` (weight drives Rx dosing) or the
+owner's `phone`, `email` or `address`, compared with the current record: re-sending
+the current value is not a change, and a new patient may supply them. Skipped rows
+are reported by original row number as needing a staff proposal. Submit those
+changes using an upsert tool.
 
 The app retains terminal outcomes for ten minutes after settlement and caps the
 outcome cache at 1,000 entries. The client polls with capped backoff for at most
@@ -82,12 +87,55 @@ authoritative; check the staff queue before retrying a change. Pending proposals
 are in-process: restarting the web app loses their HTTP outcome lookup; no
 unapproved write is applied.
 
-## Local development opt-in
+## No clinic identity: writes are refused
 
-Without `VET_CLINIC_ID`, upserts are refused by default. For development only,
-`VET_MCP_DIRECT_WRITES=true` enables direct upserts and logs a startup warning to
-stderr. It has no effect in clinic-scoped mode. Reads and ordinary structured
-intake remain available according to their tool permissions.
+Without `VET_CLINIC_ID`, `upsert_patient`, `upsert_visit` and `bulk_intake` are
+refused in every `VET_MODE` (development included), with a tool error naming the
+replacement and a durable `denied` workflow outcome (reason `unauthenticated`).
+Nothing is saved, and bulk content is not parsed. Reads keep working.
+
+`VET_MCP_DIRECT_WRITES` was removed in round 11 (DEP-03,
+[#208](https://github.com/jbaker7989/VetManagementService/issues/208)). If it is
+set, the MCP server logs one startup error to stderr naming the replacement and
+ignores it. Remove it from your environment.
+
+## Local development
+
+Local development uses the same path as a clinic: clinic-scoped proposals with a
+local machine credential, approved by a signed-in staff member. Use synthetic
+data only.
+
+1. **Pick a local clinic ID and data directory**, for example
+   `VET_CLINIC_ID=local-dev` and an absolute `VET_DATA_DIR`. The web app and the
+   MCP server must use the same values (the first start binds the volume to that
+   clinic; an unscoped process then refuses to start on it).
+2. **Make a local machine credential.** Generate a token and its digest, and keep
+   the token out of git and shell history files:
+
+   ```bash
+   token=$(openssl rand -hex 32)
+   printf %s "$token" | shasum -a 256 | cut -d' ' -f1   # the sha256 for VET_API_CLIENTS
+   ```
+
+3. **Start the web app** with `VET_MODE=development`, the clinic ID and data
+   directory, a development OIDC issuer (`VET_OIDC_ISSUER`, `VET_OIDC_CLIENT_ID`,
+   `VET_OIDC_REDIRECT_URI`), a `VET_STAFF_MEMBERS` entry for yourself, and
+   `VET_API_CLIENTS` with the digest and the `propose` scope:
+
+   ```json
+   [{"id":"local-mcp","sha256":"<digest from step 2>","permissions":["propose"]}]
+   ```
+
+   A clinic-scoped web app always needs staff sign-in, in development too.
+4. **Configure the MCP client's environment** for `agent-home/mcp/server.js`:
+   `VET_MODE=development`, the same `VET_CLINIC_ID` and `VET_DATA_DIR`,
+   `VET_MCP_INTEGRATION_ID=local-mcp`, `VET_MCP_API_URL=http://127.0.0.1:3000`
+   and `VET_MCP_API_TOKEN` set to the token. The server checks the token's
+   identity against the app at startup.
+5. **Sign in to the web app** as the staff member. MCP upserts appear in the
+   review queue with `source: integration`; the tool call returns once you
+   approve or reject. Ordinary bulk intake commits validated rows directly under
+   the `upload` permission, as in a clinic.
 
 ## Requirements
 
@@ -130,7 +178,8 @@ Add an entry to `claude_desktop_config.json`'s `mcpServers`:
 
 - Launch only from a trusted local client and protect the host's storage and
   environment. Permissions are host configuration, never model-supplied identity.
-- Staff must review scoped upserts before records change. Ordinary structured
-  intake still commits validated rows directly, excluding the sensitive fields above.
+- Staff must review every upsert before records change. Clinic-scoped structured
+  intake still commits validated rows directly, excluding the sensitive fields above;
+  without a clinic identity it is refused.
 - IDs are stable and never reused, even for inactive/deceased patients — see
   `brain.md`.

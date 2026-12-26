@@ -1,0 +1,302 @@
+# #74 red run: 2026-12-26T08:34:10Z on 16d0db9 + the new tests and lib/patientStatus.js (constants only, not wired), before implementation. SQLite; the PostgreSQL scenarios are skipped here and run green later.
+# Expected: every defect test fails; the 'revert and snapshot restore' guard and the constant/revival unit tests pass (they guard behaviour that must not change).
+✖ #74 browser: no Ask Rx button for a deceased patient; a live patient keeps it (2309.641459ms)
+✖ #74 browser: a stale page that still shows the button shows the 409 deceased message (695.284875ms)
+{"ts":"2026-12-26T08:34:12.243Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+{"ts":"2026-12-26T08:34:12.262Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-26T08:34:13.939Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-26T08:34:13.948Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:34:13.959Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-26T08:34:13.990Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✖ #74 end-to-end: Ask Rx works, is refused once the patient is recorded deceased, and works again after revival (2060.052875ms)
+{"ts":"2026-12-26T08:34:12.374Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T08:34:12.379Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:34:12.401Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✔ #74 integration: an active patient gets 200 and reaches the Rx model (991.66025ms)
+{"ts":"2026-12-26T08:34:13.245Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T08:34:13.248Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:34:13.252Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✖ #74 integration: an inactive patient gets 409 before any A2A row, model call or workflow run, audited denied/patient_deceased (761.846917ms)
+{"ts":"2026-12-26T08:34:13.992Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T08:34:13.995Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:34:13.997Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✖ #74 integration: a patient revived after death (isActive true again) gets 200 (228.566334ms)
+{"ts":"2026-12-26T08:34:14.095Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T08:34:14.096Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:34:14.114Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✖ #74 integration: defence in depth — a death recorded between the route's check and the Rx agent's lookup still refuses with 409 (121.885709ms)
+{"ts":"2026-12-26T08:34:14.210Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T08:34:14.212Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:34:14.214Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✖ #74 integration: the staff patient list carries isActive and still no contact details (83.927209ms)
+{"ts":"2026-12-26T08:34:14.253Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T08:34:14.254Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:34:14.269Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✖ #74 integration: an Ask Rx prescription proposal and an MCP proposal for a deceased patient are refused before queueing (53.224959ms)
+✖ #74 integration (sqlite): no new prescription for a deceased patient; history and other visit changes are unchanged; revival restores prescribing (20.444042ms)
+✔ #74 integration (sqlite): revert and snapshot restore of existing prescription history are not blocked by the rule (21.725875ms)
+✖ #74 integration (sqlite): the approval gate and the chat tool refuse a new prescription for a deceased patient (18.671541ms)
+﹣ #74 integration (postgres): skipped without VET_PG_TEST_URL (0.173ms) # set VET_PG_TEST_URL
+✔ #74 unit: only isActive false is deceased; the message is fixed and value-free (4.417375ms)
+✖ #74 unit: the Rx agent refuses an inactive patient before any A2A row or model session (18.63975ms)
+✔ #74 unit: a revived patient (isActive true again) reaches the Rx session (16.599041ms)
+✖ #74 unit: both closed audit vocabularies keep reason patient_deceased (3.111167ms)
+✔ #74 unit: the store's refusal is a public, value-free prescription error (0.157709ms)
+✖ #74 unit (UI): no Ask Rx for an inactive patient, and the 409 refusal text is shown as sent (0.492542ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 5
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3437.146334
+
+✖ failing tests:
+
+test at test/browser/rx-deceased.browser.test.js:53:1
+✖ #74 browser: no Ask Rx button for a deceased patient; a live patient keeps it (2309.641459ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-rx-deceased="passed"/. Input:
+
+    '\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    expected: /data-rx-deceased="passed"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/browser/rx-deceased.browser.test.js:70:1
+✖ #74 browser: a stale page that still shows the button shows the 409 deceased message (695.284875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-rx-stale="passed"/. Input:
+
+    '\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+    '\n' +
+
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    expected: /data-rx-stale="passed"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-e2e.test.js:67:1
+✖ #74 end-to-end: Ask Rx works, is refused once the patient is recorded deceased, and works again after revival (2060.052875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - true
+
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-integration.test.js:69:1
+✖ #74 integration: an inactive patient gets 409 before any A2A row, model call or workflow run, audited denied/patient_deceased (761.846917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  200 !== 409
+
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-integration.test.js:86:1
+✖ #74 integration: a patient revived after death (isActive true again) gets 200 (228.566334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  200 !== 409
+
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-integration.test.js:96:1
+✖ #74 integration: defence in depth — a death recorded between the route's check and the Rx agent's lookup still refuses with 409 (121.885709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  200 !== 409
+
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-integration.test.js:107:1
+✖ #74 integration: the staff patient list carries isActive and still no contact details (83.927209ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      {
+        flagged: false,
+        id: 'p-0001',
+  -     isActive: false,
+        name: 'Synthetic Dog',
+        ownerFirstName: 'Synthetic',
+        species: 'dog'
+      }
+    ]
+
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { id: 'p-0001', name: 'Synthetic Dog', species: 'dog', ownerFirstName: 'Synthetic', flagged: false } ],
+    expected: [ { id: 'p-0001', name: 'Synthetic Dog', species: 'dog', ownerFirstName: 'Synthetic', flagged: false, isActive: false } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-integration.test.js:113:1
+✖ #74 integration: an Ask Rx prescription proposal and an MCP proposal for a deceased patient are refused before queueing (53.224959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'Prescription record incomplete: no prescribing veterinarian for "Carprofen" (pass prescribedBy or assign a veterinarian to the visit). Nothing was saved.'
+  - 'This patient is recorded as deceased'
+
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Prescription record incomplete: no prescribing veterinarian for "Carprofen" (pass prescribedBy or assign a veterinarian to the visit). Nothing was saved.',
+    expected: 'This patient is recorded as deceased',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-integration.test.js:162:3
+✖ #74 integration (sqlite): no new prescription for a deceased patient; history and other visit changes are unchanged; revival restores prescribing (20.444042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + null
+  - 'This patient is recorded as deceased'
+
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 'This patient is recorded as deceased',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-integration.test.js:204:3
+✖ #74 integration (sqlite): the approval gate and the chat tool refuse a new prescription for a deceased patient (18.671541ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'Change cancelled: undefined. Nothing was saved.'
+  - 'This patient is recorded as deceased'
+
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Change cancelled: undefined. Nothing was saved.',
+    expected: 'This patient is recorded as deceased',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-unit.test.js:36:1
+✖ #74 unit: the Rx agent refuses an inactive patient before any A2A row or model session (18.63975ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'log_unavailable'
+  - 'patient_deceased'
+
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'log_unavailable',
+    expected: 'patient_deceased',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-unit.test.js:53:1
+✖ #74 unit: both closed audit vocabularies keep reason patient_deceased (3.111167ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(METADATA_REASONS.includes("patient_deceased"))
+
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/rx-deceased-unit.test.js:74:1
+✖ #74 unit (UI): no Ask Rx for an inactive patient, and the 409 refusal text is shown as sent (0.492542ms)
+  TypeError: patientCanAskRx is not a function
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

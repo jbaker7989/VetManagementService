@@ -1,0 +1,652 @@
+# #88 RED, 2026-12-26T08:32:14Z, base 16d0db9 + interface names only (constants in lib/intake.js, patientMatches extracted from findPatient in lib/store.js; no behaviour change)
+# An earlier run, before those names existed, failed all four files at import (missing exports).
+✖ #88 browser: the upload preview shows the diff, flags high risk, and confirm sends the ticked rows (1637.891458ms)
+2026-12-26T08:32:15.126Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:32:15.142Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✖ #88 e2e AC1/AC2: the deceased flag previews as high-risk, the row is refused and the patient stays active (66.517166ms)
+2026-12-26T08:32:15.161Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ #88 e2e AC2: a weight change without the tick is skipped; with the tick it saves; values stay out of audit and logs (18.485042ms)
+2026-12-26T08:32:15.174Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:32:15.176Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0002 (row 1)
+✖ #88 e2e AC3: a patient created between preview and confirm is updated, never duplicated (14.207125ms)
+2026-12-26T08:32:15.189Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:32:15.191Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: updated patient p-0001 (row 1)
+✖ #88 e2e AC3: a row whose patient changed since preview is rejected and nothing is saved for it (12.088875ms)
+2026-12-26T08:32:15.200Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:32:15.202Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✖ #88 e2e AC3: duplicate rows for one patient in a file are both rejected, naming the rows (9.776458ms)
+✖ #88 integration (SQLite): baseVersion.match refuses a matching create in the transaction; without it creates are unchanged (38.884875ms)
+intake: created patient p-0002 (row 1)
+✖ #88 integration (SQLite): a patient created between preview and confirm becomes an update, not a duplicate (10.317291ms)
+intake: created patient p-0002 (row 1)
+✖ #88 integration (SQLite): a create racing confirm's own re-plan is caught in the write transaction, never duplicated (10.682041ms)
+intake: updated patient p-0001 (row 1)
+✖ #88 integration (SQLite): an update racing confirm is re-planned and rejected when its diff no longer matches (13.901708ms)
+﹣ #88 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.21875ms) # SKIP
+intake: updated patient p-0001 (row 1)
+intake: created patient p-0002 (row 2)
+intake: updated patient p-0001 (row 1)
+intake: updated patient p-0001 (row 1)
+intake: created patient p-0002 (row 2)
+intake: created patient p-0003 (row 3)
+intake: created patient p-0002 (row 1)
+✖ #88 AC1 unit: an update row previews a buildDiff before/after with the bulk high-risk fields flagged (3.214959ms)
+✖ #88 AC1 unit: a re-confirmed weight and a new patient's fields are shown but not high-risk (0.796666ms)
+✖ #88 AC1/AC2 unit: marking deceased shows isActive as high-risk and is refused; reviving and creating deceased are refused too (0.91525ms)
+✖ #88 AC3 unit: two or more rows for the same patient in one file are all rejected, naming the rows (0.282584ms)
+✖ #88 AC2 unit: an unticked high-risk row is skipped with field names only; ticked, it saves (1.456834ms)
+✖ #88 AC3 unit: confirm re-plans; a row whose record changed since preview is rejected and nothing is written (0.447917ms)
+✖ #88 AC3 unit: an update is written with the re-planned record version; a create with an owner carries the match (0.36375ms)
+✖ #88 AC3 unit: a create whose patient now exists becomes an update only if staff saw every change (0.132083ms)
+✖ #88 AC3 unit: an in-transaction conflict re-plans the row, and a persistent conflict rejects it (0.3315ms)
+✔ #88 AC3 unit: patientMatches is the findPatient rule (case-insensitive pet name; owner only when given) (0.098459ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 1
+ℹ fail 19
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1736.627584
+
+✖ failing tests:
+
+test at test/browser/bulk-upload-diff.browser.test.js:49:1
+✖ #88 browser: the upload preview shows the diff, flags high risk, and confirm sends the ticked rows (1637.891458ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-bulk-diff="passed"/. Input:
+
+  '<!DOCTYPE html>\n' +
+    '<html lang="en"><head>\n' +
+    '    <meta charset="UTF-8">\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '    <title>Willow Creek Veterinary — Front Desk Agent</title>\n' +
+    '    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n' +
+    '    \n' +
+    '    \n' +
+    '    \n' +
+    '    <link rel="stylesheet" href="/styles.css">\n' +
+    '  </head>\n' +
+    '  <body>\n' +
+    '    <div class="app">\n' +
+    '      <!-- #190: shown only when GET /api/config reports development mode. -->\n' +
+    '      <div class="rx-catalog-warning dev-mode-banner" id="devModeBanner" role="status" hidden="">Development mode: not for real clinic data</div>\n' +
+    '      <header class="topbar">\n' +
+    '        <div class="brand">\n' +
+    '          <span class="brand-mark">🐾</span>\n' +
+    '          <div class="brand-text">\n' +
+    '            <span class="brand-name">Willow Creek Veterinary</span>\n' +
+    '            <span class="brand-sub">Front-desk agent — live demo</span>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '        <div class="topbar-meta">\n' +
+    '          <a class="roster-link" id="rosterLink" href="/roster.html" hidden="">Veterinarian roster</a>\n' +
+    '          <span class="pulse-dot ready" id="statusDot"></span>\n' +
+    '          <span id="statusLabel">ready</span>\n' +
+    '        </div>\n' +
+    '      </header>\n' +
+    '\n' +
+    '      <main class="layout">\n' +
+    '        <section class="panel chat-panel">\n' +
+    '          <div class="panel-head">\n' +
+    '            <h1>Talk to the agent</h1>\n' +
+    '            <p>\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '            </p>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="chat-scroll" id="chatScroll">\n' +
+    '            <div class="msg msg-agent">\n' +
+    '              <div class="msg-avatar">🐾</div>\n' +
+    '              <div class="msg-bubble">\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '                owners, log visits and treatment, and answer questions about patients on file.\n' +
+    '                What can I help with?\n' +
+    '              </div>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div id="reviewStatus" class="assign-status" role="status"></div>\n' +
+    '          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n' +
+    '          <div class="pending-actions" id="pendingActions"></div>\n' +
+    '\n' +
+    '          <form class="composer" id="composer">\n' +
+    '            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n' +
+    '            <button type="submit" id="sendBtn" aria-label="Send">\n' +
+    '              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '            </button>\n' +
+    '          </form>\n' +
+    '        </section>\n' +
+    '\n' +
+    '        <aside class="panel side-panel">\n' +
+    '          <div class="card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Bulk intake</h2>\n' +
+    '              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n' +
+    '            </div>\n' +
+    '            <label class="dropzone" id="dropzone" for="fileInput">\n' +
+    '              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n' +
+    '              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n' +
+    '            </label>\n' +
+    '            <div class="upload-status" id="uploadStatus">Preview: 0 created, 3 updated, 0 rejected.\n' +
+    'Update: Biscuit\n' +
+    'Update: Moss\n' +
+    'Update: Moss</div>\n' +
+    '            <div class="upload-actions" id="uploadActions">\n' +
+    '              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n' +
+    '              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="card" id="agentSwitches" hidden=""></div>\n' +
+    '\n' +
+    '          <div class="card records-card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Patients on file</h2>\n' +
+    '              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n' +
+    '            </div>\n' +
+    '            <section class="catalog-flags"><h2>Catalog changes affecting your patients</h2><label><input class="catalog-clinic-toggle" type="checkbox"> Whole clinic</label><div class="catalog-flags-list" aria-live="polite">No catalog changes affecting these prescriptions.</div></section><div class="records-list" id="patientsList"><p class="empty-hint">No patients on file yet.</p></div>\n' +
+    '          </div>\n' +
+    '        </aside>\n' +
+    '      </main>\n' +
+    '\n' +
+    '      <section class="panel history-panel" id="historyPanel" aria-labelledby="historyTitle" hidden="">\n' +
+    '        <div class="card-head">\n' +
+    '          <h2 id="historyTitle" tabindex="-1">History</h2>\n' +
+    '          <button class="ghost-btn" id="closeHistory" type="button">Close history</button>\n' +
+    '        </div>\n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '      <div role="tablist" aria-label="History views"><button type="button" role="tab" id="historyEventsTab" aria-controls="historyEventsPanel" aria-selected="true">Events</button>\n' +
+    '  <button type="button" role="tab" id="conversationTab" aria-controls="conversationPanel" aria-selected="false" hidden="">Agent conversations</button></div><div id="historyEventsPanel" role="tabpanel" aria-labelledby="historyEventsTab"><p><span id="historyOrderText">Newest first</span> (audit sequence order). Up to 100 events per page. Dates use your local time. Exports are always oldest first.</p><button class="ghost-btn" id="historyOrder" type="button" aria-pressed="false" aria-describedby="historyOrderText">Oldest first</button><form id="historyFilters" class="history-filters">\n' +
+    '          <label>From <input type="datetime-local" name="from"></label>\n' +
+    '          <label>To <input type="datetime-local" name="to"></label>\n' +
+    '          <label>Action <input name="action" maxlength="100" placeholder="patient.update"></label>\n' +
+    '          <label>Actor ID <input name="actorId" maxlength="128"></label>\n' +
+    '          <label>Outcome <select name="outcome"><option value="">All</option><option>success</option><option>denied</option><option>failure</option></select></label>\n' +
+    '          <label>Record ID <input name="recordId" maxlength="128"></label>\n' +
+    '          <button class="ghost-btn" type="submit">Apply filters</button>\n' +
+    '        </form><div class="history-exports" id="historyExports" hidden="">\n' +
+    '          <button class="ghost-btn" type="button" data-history-format="csv">Export CSV</button>\n' +
+    '          <button class="ghost-btn" type="button" data-history-format="json">Export JSON</button>\n' +
+    '        </div><p id="historyStatus" role="status" aria-live="polite"></p><div class="history-table-wrap">\n' +
+    '          <table class="history-table"><thead><tr><th>Time (UTC)</th><th>Actor (type / ID)</th><th>Action</th><th>Record</th><th>Outcome</th><th>Redacted event</th></tr></thead><tbody id="historyRows"></tbody></table>\n' +
+    '        </div><button class="ghost-btn" id="historyMore" type="button" hidden="">Load more</button></div><div id="conversationPanel" hidden="" role="tabpanel" aria-labelledby="conversationTab"><form id="conversationFilters" class="history-filters">\n' +
+    '  <label>Patient ID <input name="patientId" maxlength="128"></label>\n' +
+    '  <label>Visit ID <input name="visitId" maxlength="128"></label>\n' +
+    '  <label>Agent <select name="agent"><option value="">All</option><option>clinic</option><option>rx-recommendation</option></select></label>\n' +
+    '  <label>Kind <select name="kind"><option value="">All</option><option>request</option><option>response</option><option>validation</option><option>error</option></select></label>\n' +
+    '  <label>From <input type="datetime-local" name="from"></label><label>To <input type="datetime-local" name="to"></label>\n' +
+    '  <button type="submit">Apply filters</button></form>\n' +
+    '  <p id="conversationChain" role="status"></p><p id="conversationStatus" role="status" aria-live="polite"></p>\n' +
+    '  <div id="conversationList"></div><button type="button" id="conversationMore" hidden="">More conversations</button>\n' +
+    '  <button type="button" id="conversationBack" hidden="">Back to conversations</button>\n' +
+    '  <div id="conversationMessages"></div><button type="button" id="conversationMessagesMore" hidden="">More messages</button></div></section>\n' +
+    '\n' +
+    '      <section class="panel rx-panel" id="rxPanel" aria-label="Ask Rx consultation" hidden=""></section>\n' +
+    '\n' +
+    '      <footer class="footer">\n' +
+    '        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n' +
+    '        <span>Demo data only — not a real clinic</span>\n' +
+    '      </footer>\n' +
+    '    </div>\n' +
+    '\n' +
+    '    <script>\n' +
+    '   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status});\n' +
+    "   const stream=(events)=>new Response(events.map((e)=>JSON.stringify(e)).join('\\n')+'\\n',{status:200,headers:{'Content-Type':'application/x-ndjson'}});\n" +
+    '   const confirms=[];\n' +
+    '   window.fetch=async(url,options={})=>{\n' +
+    "    if(url==='/api/me')return reply({role:'veterinarian',capabilities:{}});\n" +
+    "    if(url==='/api/session')return reply({sessionId:'s'});\n" +
+    `    if(url==='/api/upload')return stream([{type:'session',sessionId:'s'},{type:'parsed',count:3},{"type":"preview","pendingId":"pend-88","created":0,"updated":3,"rejected":[],"patients":[{"action":"updated","name":"Biscuit"},{"action":"updated","name":"Moss"},{"action":"updated","name":"Moss"}]},{type:'done'}]);\n` +
+    "    if(url==='/api/upload/confirm'){confirms.push(JSON.parse(options.body));return stream([{type:'session',sessionId:'s'},{type:'summary',created:0,updated:1,rejected:[],skipped:[{row:2,name:'Moss',fields:['breed']}],patients:[]},{type:'done'}]);}\n" +
+    ' '... 1544 more characters
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/browser/bulk-upload-diff.browser.test.js:81:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Front Desk Agent</title>\n    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n    \n    \n    \n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body>\n    <div class="app">\n      <!-- #190: shown only when GET /api/config reports development mode. -->\n      <div class="rx-catalog-warning dev-mode-banner" id="devModeBanner" role="status" hidden="">Development mode: not for real clinic data</div>\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Willow Creek Veterinary</span>\n            <span class="brand-sub">Front-desk agent — live demo</span>\n          </div>\n        </div>\n        <div class="topbar-meta">\n          <a class="roster-link" id="rosterLink" href="/roster.html" hidden="">Veterinarian roster</a>\n          <span class="pulse-dot ready" id="statusDot"></span>\n          <span id="statusLabel">ready</span>\n        </div>\n      </header>\n\n      <main class="layout">\n        <section class="panel chat-panel">\n          <div class="panel-head">\n            <h1>Talk to the agent</h1>\n            <p>\n              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n              covered by the clinic's intake workflow.\n            </p>\n          </div>\n\n          <div class="chat-scroll" id="chatScroll">\n            <div class="msg msg-agent">\n              <div class="msg-avatar">🐾</div>\n              <div class="msg-bubble">\n                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n                owners, log visits and treatment, and answer questions about patients on file.\n                What can I help with?\n              </div>\n            </div>\n          </div>\n\n          <div id="reviewStatus" class="assign-status" role="status"></div>\n          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n          <div class="pending-actions" id="pendingActions"></div>\n\n          <form class="composer" id="composer">\n            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n            <button type="submit" id="sendBtn" aria-label="Send">\n              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n              </svg>\n            </button>\n          </form>\n        </section>\n\n        <aside class="panel side-panel">\n          <div class="card">\n            <div class="card-head">\n              <h2>Bulk intake</h2>\n              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n            </div>\n            <label class="dropzone" id="dropzone" for="fileInput">\n              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n              </svg>\n              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n            </label>\n            <div class="upload-status" id="uploadStatus">Preview: 0 created, 3 updated, 0 rejected.\nUpdate: Biscuit\nUpdate: Moss\nUpdate: Moss</div>\n            <div class="upload-actions" id="uploadActions">\n              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n            </div>\n          </div>\n\n          <div class="card" id="agentSwitches" hidden=""></div>\n\n          <div class="card records-card">\n            <div class="card-head">\n              <h2>Patients on file</h2>\n              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n            </div>\n            <section class="catalog-flags"><h2>Catalog changes affecting your patients</h2><label><input class="catalog-clinic-toggle" type="checkbox"> Whole clinic</label><div class="catalog-flags-list" aria-live="polite">No catalog changes affecting these prescriptions.</div></section><div class="records-list" id="patientsList"><p class="empty-hint">No patients on file yet.</p></div>\n          </div>\n        </aside>\n      </main>\n\n      <section class="panel history-panel" id="historyPanel" aria-labelledby="historyTitle" hidden="">\n        <div class="card-head">\n          <h2 id="historyTitle" tabindex="-1">History</h2>\n          <button class="ghost-btn" id="closeHistory" type="button">Close history</button>\n        </div>\n        \n        \n        \n        \n        \n        \n        \n      <div role="tablist" aria-label="History views"><button type="button" role="tab" id="historyEventsTab" aria-controls="historyEventsPanel" aria-selected="true">Events</button>\n  <button type="button" role="tab" id="conversationTab" aria-controls="conversationPanel" aria-selected="false" hidden="">Agent conversations</button></div><div id="historyEventsPanel" role="tabpanel" aria-labelledby="historyEventsTab"><p><span id="historyOrderText">Newest first</span> (audit sequence order). Up to 100 events per page. Dates use your local time. Exports are always oldest first.</p><button class="ghost-btn" id="historyOrder" type="button" aria-pressed="false" aria-describedby="historyOrderText">Oldest first</button><form id="historyFilters" class="history-filters">\n          <label>From <input type="datetime-local" name="from"></label>\n          <label>To <input type="datetime-local" name="to"></label>\n          <label>Action <input name="action" maxlength="100" placeholder="patient.update"></label>\n          <label>Actor ID <input name="actorId" maxlength="128"></label>\n          <label>Outcome <select name="outcome"><option value="">All</option><option>success</option><option>denied</option><option>failure</option></select></label>\n          <label>Record ID <input name="recordId" maxlength="128"></label>\n          <button class="ghost-btn" type="submit">Apply filters</button>\n        </form><div class="history-exports" id="historyExports" hidden="">\n          <button class="ghost-btn" type="button" data-history-format="csv">Export CSV</button>\n          <button class="ghost-btn" type="button" data-history-format="json">Export JSON</button>\n        </div><p id="historyStatus" role="status" aria-live="polite"></p><div class="history-table-wrap">\n          <table class="history-table"><thead><tr><th>Time (UTC)</th><th>Actor (type / ID)</th><th>Action</th><th>Record</th><th>Outcome</th><th>Redacted event</th></tr></thead><tbody id="historyRows"></tbody></table>\n        </div><button class="ghost-btn" id="historyMore" type="button" hidden="">Load more</button></div><div id="conversationPanel" hidden="" role="tabpanel" aria-labelledby="conversationTab"><form id="conversationFilters" class="history-filters">\n  <label>Patient ID <input name="patientId" maxlength="128"></label>\n  <label>Visit ID <input name="visitId" maxlength="128"></label>\n  <label>Agent <select name="agent"><option value="">All</option><option>clinic</option><option>rx-recommendation</option></select></label>\n  <label>Kind <select name="kind"><option value="">All</option><option>request</option><option>response</option><option>validation</option><option>error</option></select></label>\n  <label>From <input type="datetime-local" name="from"></label><label>To <input type="datetime-local" name="to"></label>\n  <button type="submit">Apply filters</button></form>\n  <p id="conversationChain" role="status"></p><p id="conversationStatus" role="status" aria-live="polite"></p>\n  <div id="conversationList"></div><button type="button" id="conversationMore" hidden="">More conversations</button>\n  <button type="button" id="conversationBack" hidden="">Back to conversations</button>\n  <div id="conversationMessages"></div><button type="button" id="conversationMessagesMore" hidden="">More messages</button></div></section>\n\n      <section class="panel rx-panel" id="rxPanel" aria-label="Ask Rx consultation" hidden=""></section>\n\n      <footer class="footer">\n        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n        <span>Demo data only — not a real clinic</span>\n      </footer>\n    </div>\n\n    <script>\n   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status});\n   const stream=(events)=>new Response(events.map((e)=>JSON.stringify(e)).join('\\n')+'\\n',{status:200,headers:{'Content-Type':'application/x-ndjson'}});\n   const confirms=[];\n   window.fetch=async(url,options={})=>{\n    if(url==='/api/me')return reply({role:'veterinarian',capabilities:{}});\n    if(url==='/api/session')return reply({sessionId:'s'});\n    if(url==='/api/upload')return stream([{type:'session',sessionId:'s'},{type:'parsed',count:3},{"type":"preview","pendingId":"pend-88","created":0,"updated":3,"rejected":[],"patients":[{"action":"updated","name":"Biscuit"},{"action":"updated","name":"Moss"},{"action":"updated","name":"Moss"}]},{type:'done'}]);\n    if(url==='/api/upload/confirm'){confirms.push(JSON.parse(options.body));return stream([{type:'session',sessionId:'s'},{type:'summary',created:0,updated:1,rejected:[],skipped:[{row:2,name:'Moss',fields:['breed']}],patients:[]},{type:'done'}]);}\n `... 1544 more characters,
+    expected: /data-bulk-diff="passed"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-e2e.test.js:36:1
+✖ #88 e2e AC1/AC2: the deceased flag previews as high-risk, the row is refused and the patient stays active (66.517166ms)
+  AssertionError [ERR_ASSERTION]: nothing is left to confirm
+  + actual - expected
+
+  + '21382d8e-dfbf-46fc-90c3-21525a7d455b'
+  - null
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:39:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '21382d8e-dfbf-46fc-90c3-21525a7d455b',
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-e2e.test.js:49:1
+✖ #88 e2e AC2: a weight change without the tick is skipped; with the tick it saves; values stay out of audit and logs (18.485042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   undefined,
+  -   1,
+      'updated',
+  +   undefined
+  -   true
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:55:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ undefined, 'updated', undefined ],
+    expected: [ 1, 'updated', true ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-e2e.test.js:75:1
+✖ #88 e2e AC3: a patient created between preview and confirm is updated, never duplicated (14.207125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   1,
+      0,
+  -   1
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:81:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 1, 0 ],
+    expected: [ 0, 1 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-e2e.test.js:85:1
+✖ #88 e2e AC3: a row whose patient changed since preview is rejected and nothing is saved for it (12.088875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   {
+  -     errors: [
+  -       'changed since preview; upload the file again to review the current record'
+  -     ],
+  -     row: 1
+  -   }
+  - ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:90:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { row: 1, errors: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-e2e.test.js:94:1
+✖ #88 e2e AC3: duplicate rows for one patient in a file are both rejected, naming the rows (9.776458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   1,
+  -   3
+  - ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:97:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 1, 3 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-integration.test.js:48:3
+✖ #88 integration (SQLite): baseVersion.match refuses a matching create in the transaction; without it creates are unchanged (38.884875ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-integration.test.js:51:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-integration.test.js:71:3
+✖ #88 integration (SQLite): a patient created between preview and confirm becomes an update, not a duplicate (10.317291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-integration.test.js:77:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-integration.test.js:82:3
+✖ #88 integration (SQLite): a create racing confirm's own re-plan is caught in the write transaction, never duplicated (10.682041ms)
+  AssertionError [ERR_ASSERTION]: the stale create was not saved
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-integration.test.js:87:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-integration.test.js:91:3
+✖ #88 integration (SQLite): an update racing confirm is re-planned and rejected when its diff no longer matches (13.901708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   {
+  -     errors: [
+  -       'changed since preview; upload the file again to review the current record'
+  -     ],
+  -     row: 1
+  -   }
+  - ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-integration.test.js:96:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { row: 1, errors: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:43:1
+✖ #88 AC1 unit: an update row previews a buildDiff before/after with the bulk high-risk fields flagged (3.214959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  undefined !== 1
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:46:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:56:1
+✖ #88 AC1 unit: a re-confirmed weight and a new patient's fields are shown but not high-risk (0.796666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - false
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:59:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:66:1
+✖ #88 AC1/AC2 unit: marking deceased shows isActive as high-risk and is refused; reviving and creating deceased are refused too (0.91525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + [
+  +   {
+  +     action: 'updated',
+  +     name: 'Biscuit',
+  +     record: {
+  +       id: 'p-0001',
+  +       isActive: false
+  +     },
+  +     row: 1
+  +   },
+  +   {
+  +     action: 'updated',
+  +     name: 'Moss',
+  +     record: {
+  +       id: 'p-0002',
+  +       isActive: true
+  +     },
+  +     row: 2
+  +   },
+  +   {
+  +     action: 'created',
+  +     name: 'Pip',
+  +     record: {
+  +       isActive: false,
+  +       name: 'Pip',
+  +       species: 'cat'
+  +     },
+  +     row: 3
+  +   },
+  +   {
+  +     action: 'updated',
+  +     name: 'Biscuit',
+  +     record: {
+  +       deathDate: '2026-02-01',
+  +       id: 'p-0001'
+  +     },
+  +     row: 4
+  +   }
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:74:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { row: 1, action: 'updated', name: 'Biscuit', record: [Object] }, { row: 2, action: 'updated', name: 'Moss', record: [Object] }, { row: 3, action: 'created', name: 'Pip', record: [Object] }, { row: 4, action: 'updated', name: 'Biscuit', record: [Object] } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:81:1
+✖ #88 AC3 unit: two or more rows for the same patient in one file are all rejected, naming the rows (0.282584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   1,
+  +   2,
+  +   3,
+  +   4,
+      5
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:89:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 1, 2, 3, 4, 5 ],
+    expected: [ 5 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:97:1
+✖ #88 AC2 unit: an unticked high-risk row is skipped with field names only; ticked, it saves (1.456834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - [
+  -   {
+  -     fields: [
+  -       'weightKg',
+  -       'owner.address'
+  -     ],
+  -     name: 'Biscuit',
+  -     row: 1
+  -   }
+  - ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:101:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ { row: 1, name: 'Biscuit', fields: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:114:1
+✖ #88 AC3 unit: confirm re-plans; a row whose record changed since preview is rejected and nothing is written (0.447917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:119:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:124:1
+✖ #88 AC3 unit: an update is written with the re-planned record version; a create with an owner carries the match (0.36375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   undefined,
+  +   undefined,
+  +   undefined
+  -   {
+  -     collection: 'patients',
+  -     id: 'p-0001',
+  -     updatedAt: '2026-01-01T00:00:00.000Z'
+  -   },
+  -   {
+  -     collection: 'patients',
+  -     id: null,
+  -     match: {
+  -       name: 'Rex',
+  -       ownerName: 'Ann Synthetic'
+  -     }
+  -   },
+  -   {
+  -     collection: 'patients',
+  -     id: null
+  -   }
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:128:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ undefined, undefined, undefined ],
+    expected: [ { collection: 'patients', id: 'p-0001', updatedAt: '2026-01-01T00:00:00.000Z' }, { collection: 'patients', id: null, match: [Object] }, { collection: 'patients', id: null } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:135:1
+✖ #88 AC3 unit: a create whose patient now exists becomes an update only if staff saw every change (0.132083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:140:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/bulk-upload-diff-unit.test.js:153:1
+✖ #88 AC3 unit: an in-transaction conflict re-plans the row, and a persistent conflict rejects it (0.3315ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  0 !== 1
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:167:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

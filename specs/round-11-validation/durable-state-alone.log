@@ -1,0 +1,19 @@
+✔ integration: the process store exposes its authority read-only for durable state (2.661167ms)
+2026-12-26T09:08:23.748Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-26T09:08:23.758Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T09:08:23.764Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+{"ts":"2026-12-26T09:08:23.771Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ integration: a chat session survives a restart, and a pending upload is single use across two processes (42.40825ms)
+✔ integration: a pending approval survives a restart, is listed and approved by the new process, and recovery leaves it open (11.579125ms)
+✔ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (91.488125ms)
+✔ integration: an MCP proposal outcome is durable and readable after a restart (22.768709ms)
+✔ integration: server shutdown no longer cancels pending approvals; the sweep runs on the recovery interval (2.671ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 709.677791

@@ -1,0 +1,30 @@
+✖ HA-09 unit AC1: the Ask Rx page shows the outage message for a PROVIDER_UNAVAILABLE 503, and log outages keep theirs (1.088292ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.77675
+
+✖ failing tests:
+
+test at test/ha09-provider-outage-unit.test.js:94:1
+✖ HA-09 unit AC1: the Ask Rx page shows the outage message for a PROVIDER_UNAVAILABLE 503, and log outages keep theirs (1.088292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'The recommendation log is unavailable. Nothing can be returned or proposed.'
+  - 'The assistant is unavailable right now; nothing was sent to a model.'
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r11-fix-mutations-rvc633em/test/ha09-provider-outage-unit.test.js:97:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'The recommendation log is unavailable. Nothing can be returned or proposed.',
+    expected: 'The assistant is unavailable right now; nothing was sent to a model.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

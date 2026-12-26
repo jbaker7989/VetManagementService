@@ -1,0 +1,30 @@
+✖ #74 unit: the Rx agent refuses an inactive patient before any A2A row or model session (12.394083ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 398.741958
+
+✖ failing tests:
+
+test at test/rx-deceased-unit.test.js:36:1
+✖ #74 unit: the Rx agent refuses an inactive patient before any A2A row or model session (12.394083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'log_unavailable'
+  - 'patient_deceased'
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r11-mutations-jsu16k5g/test/rx-deceased-unit.test.js:40:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'log_unavailable',
+    expected: 'patient_deceased',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

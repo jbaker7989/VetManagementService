@@ -1,0 +1,20 @@
+AC3 real primary open; secondary not used
+✔ real-pool AC3 corrected fault: an unevaluated draft agent never uses the secondary (1.154333ms)
+MCP stale high-risk row refused [{"row":1,"errors":["changed since preview; upload the file again to review the current record"]}]
+✔ MCP race: a staff weight change after sensitive-update preflight cannot be overwritten (26.168667ms)
+Rx displayed: The assistant is unavailable right now; nothing was sent to a model.
+✔ MCP race: a new patient appearing after preview does not receive an unchecked weight update (5.895209ms)
+✔ finding: Rx UI must retain the provider-unavailable error text (0.089792ms)
+Reconstructed production pools and eligibility refresh: zero default-model prompts
+✔ finding: documented GitHub VET_AGENT_MODELS setting must be consumed by deployment (0.212708ms)
+✔ fixed N3: empty production pools fail closed across reconstruction and wrapper reinstall (0.258209ms)
+Deferred real-pool job skipped after switch-off, zero model calls
+✔ real pool deferred job: switch-off while deferred prevents any later model call (12.119334ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 928.15725

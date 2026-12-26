@@ -1,0 +1,62 @@
+AC3 real primary open; secondary not used
+✔ real-pool AC3 corrected fault: an unevaluated draft agent never uses the secondary (1.257416ms)
+MCP stale high-risk row refused [{"row":1,"errors":["changed since preview; upload the file again to review the current record"]}]
+✔ MCP race: a staff weight change after sensitive-update preflight cannot be overwritten (25.763833ms)
+Rx displayed: The recommendation log is unavailable. Nothing can be returned or proposed.
+✔ MCP race: a new patient appearing after preview does not receive an unchecked weight update (10.539958ms)
+✖ finding: Rx UI must retain the provider-unavailable error text (0.4795ms)
+Empty config: direct prompt called despite unavailable production pool
+✖ finding: documented GitHub VET_AGENT_MODELS setting must be consumed by deployment (0.531833ms)
+✔ nit proof: empty production pool leaves a session prompt ungated (0.180083ms)
+Deferred real-pool job skipped after switch-off, zero model calls
+✔ real pool deferred job: switch-off while deferred prevents any later model call (15.41175ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 712.533167
+
+✖ failing tests:
+
+test at specs/round-11-validation/review-probes.test.js:47:1
+✖ finding: Rx UI must retain the provider-unavailable error text (0.4795ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'The recommendation log is unavailable. Nothing can be returned or proposed.'
+  - 'The assistant is unavailable right now; nothing was sent to a model.'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-codex-validate/specs/round-11-validation/review-probes.test.js:50:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'The recommendation log is unavailable. Nothing can be returned or proposed.',
+    expected: 'The assistant is unavailable right now; nothing was sent to a model.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at specs/round-11-validation/review-probes.test.js:53:1
+✖ finding: documented GitHub VET_AGENT_MODELS setting must be consumed by deployment (0.531833ms)
+  AssertionError [ERR_ASSERTION]: deploy does not consume vars.VET_AGENT_MODELS
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-codex-validate/specs/round-11-validation/review-probes.test.js:55:9)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

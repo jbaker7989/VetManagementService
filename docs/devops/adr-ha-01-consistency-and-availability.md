@@ -100,7 +100,7 @@ As a clinic, I want chat, intake, Ask Rx and draft agents to keep working when o
 | HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)) | A primary failover is a short write pause that recovers by itself within the 2-minute RTO, through an asynchronous standby in another zone, proven by a drill. |
 | HA-08 ([#184](https://github.com/jbaker7989/VetManagementService/issues/184)) | The per-dependency outage contract above, implemented and proven by fault-injection tests. |
 | HA-09 ([#185](https://github.com/jbaker7989/VetManagementService/issues/185)) | Draft jobs survive a model-provider outage longer than the current 1- and 5-minute backoff. |
-| HA-10 ([#214](https://github.com/jbaker7989/VetManagementService/issues/214)) | AI features meet 99.99% through automatic failover across at least two model providers or regions, and only models that pass their live evaluation serve. |
+| HA-10 ([#214](https://github.com/jbaker7989/VetManagementService/issues/214)) | AI features meet 99.99% through automatic failover across at least two model providers or regions, and only models that pass their live evaluation serve. **Delivered in round 11** (`lib/agents/providerPool.js`; runbook "AI model providers and failover"); live reports for each configured model are an owner step. |
 
 ## Consequences
 

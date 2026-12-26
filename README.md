@@ -236,10 +236,17 @@ sequenceDiagram
   running Express app's approval gate with `VET_MCP_API_URL` and
   `VET_MCP_API_TOKEN` (an existing machine credential with explicit `propose`
   scope). Tool permissions default to `read,upload,propose`, overridable by
-  `VET_MCP_PERMISSIONS`; sensitive bulk rows need a staff proposal. Local unscoped
-  upserts require the development-only `VET_MCP_DIRECT_WRITES=true` opt-in. See
-  [`agent-home/mcp/SKILL.md`](agent-home/mcp/SKILL.md) for setup and tool
-  docs.
+  `VET_MCP_PERMISSIONS`; sensitive bulk rows need a staff proposal. Every MCP
+  write needs a clinic identity (`VET_CLINIC_ID`) in every mode, local
+  development included: without one, `upsert_patient`, `upsert_visit` and
+  `bulk_intake` are refused and nothing is saved. The former
+  `VET_MCP_DIRECT_WRITES` opt-in was removed in round 11
+  ([#208](https://github.com/jbaker7989/VetManagementService/issues/208)); setting
+  it logs one startup error and changes nothing. For local development, run the
+  app in development mode with a clinic ID, a development OIDC issuer and a
+  local machine credential, and point the MCP server at it. See
+  [`agent-home/mcp/SKILL.md`](agent-home/mcp/SKILL.md) ("Local development")
+  for those steps and the tool docs.
 
 ## Multi-agent workflows
 

@@ -1,0 +1,11 @@
+[
+  {
+    "trigger": "install-mv-command-failure",
+    "remoteExit": 66,
+    "envExists": true,
+    "restored": true,
+    "backupFiles": 0,
+    "candidateFiles": 0,
+    "sameFilesystem": true
+  }
+]
