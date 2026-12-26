@@ -1,0 +1,4 @@
+{"hostSkewMs":-300000,"expectedRetryAfter":60,"Retry-After":"60","status":429,"body":{"error":"Too many requests; slow down and try again shortly"}}
+{"hostSkewMs":300000,"expectedRetryAfter":60,"Retry-After":"60","status":429,"body":{"error":"Too many requests; slow down and try again shortly"}}
+
+VALIDATOR_EXIT_CODE=0

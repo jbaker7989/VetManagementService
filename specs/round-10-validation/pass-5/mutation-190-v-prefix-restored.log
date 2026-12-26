@@ -1,0 +1,11 @@
+✔ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (4162.373ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4297.477
+
+VALIDATOR_EXIT_CODE=0

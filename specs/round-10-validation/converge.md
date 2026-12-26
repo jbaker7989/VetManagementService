@@ -1,6 +1,6 @@
 # Round 10 integration validation
 
-**Current status:** see the fourth-pass section below: full suites, earlier probes and cumulative whitespace pass, but one important BOM/parser deployment defect remains; round 10 has not converged. Earlier pass results below are historical.
+**Current status:** see the fifth-pass section below: full suites, normal deployment probes and cumulative whitespace pass, but one important interrupted/failed-restore defect remains; round 10 has not converged. Earlier pass results below are historical.
 
 Result: **DO NOT CONVERGE**. Every required command passed, but review found **1 blocker, 2 important findings, and 2 nits**. No feature fixes were made. The coordinator should route F1/F4 to #190, F2/F5 to #178, and F3 to #87 before re-validation.
 
@@ -422,3 +422,90 @@ Mutation checks used a disposable source copy excluding `agent-home/memory/`; th
 The first two checks prove the new guard/filter tests fail without their protections. The third deliberately documents the uncovered read-back behavior; it is not mislabeled as a successful red test. The concrete N6 probe remains red on the unmodified merged head and needs a developer fix plus a new regression test.
 
 **Next:** route N6 to the #190 developer and re-validate the resulting head. All other earlier findings are closed at this head, but the remaining important production-mode defect means **round 10 has not converged**. No feature edits, push, PR, GitHub changes, committed passwords or edits to `agent-home/memory/*.json` were made by this validator.
+
+## Fifth pass — 2026-12-26
+
+**Round 10 has NOT converged.** All full-table commands and cumulative whitespace pass, N6's BOM/read-back defect is fixed, and both requested mutation checks detect removal of their fixes. Review found **one important remaining #190 recovery defect, N7**: failure or interruption after installing the candidate can discard the only backup and leave the unchecked file installed. No blocker or whitespace nit is open at this head.
+
+### Fifth-pass integration and command table
+
+Merged #190 `51aee1d` with `--no-ff`, preserving all previous validation commits. Merge commit and exact feature head exercised: **`06781d1e1311b25385b5d08ba4508be3e38fce23`**. The runbook auto-merged; there were no textual conflicts or manual resolutions, and no validator feature edits. [Merge ancestry](pass-5/integration-merges.log). The evidence-only commit on top is the final integration head in worker_done.
+
+All **11/11 full-table invocations plus the cumulative check passed**. Test/eval totals are **2,962 passes / 0 failures / 24 skips**; the four original non-test gates and cumulative whitespace also passed. [Command exits/durations](pass-5/commands.json).
+
+| Command | Result | Pass | Fail | Skip | Log |
+|---|---|---:|---:|---:|---|
+| `npm ci` | PASS | 1 | 0 | 0 | [log](pass-5/npm-ci.log) |
+| `VET_PG_TEST_URL=<ephemeral> npm test` | PASS | 1446 | 0 | 0 | [log](pass-5/npm-test-postgres.log) |
+| `npm test` without PostgreSQL | PASS | 1359 | 0 | 23 | [log](pass-5/npm-test-no-postgres.log) |
+| `QA_CHROME=<local Chrome> npm run test:browser` | PASS | 53 | 0 | 0 | [log](pass-5/browser.log) |
+| `npm run test:docker` | PASS | 28 | 0 | 0 | [log](pass-5/docker.log) |
+| `npm run test:archive` | PASS | 16 | 0 | 1 | [log](pass-5/archive.log) |
+| `npm run test:eval -- --replay` | PASS, capture/safety 100% | 36 | 0 | 0 | [log](pass-5/eval.log) |
+| `npm run test:eval -- --suite rx --replay` | PASS, all thresholds 100% | 24 | 0 | 0 | [log](pass-5/eval-rx.log) |
+| `actionlint` | PASS | 1 | 0 | 0 | [log](pass-5/actionlint.log) |
+| `node scripts/audit-gate.js` | PASS | 1 | 0 | 0 | [log](pass-5/audit-gate.log) |
+| `git diff --check` | PASS | 1 | 0 | 0 | [log](pass-5/diff-check.log) |
+| `git diff --check origin/main...HEAD` | PASS | 1 | 0 | 0 | [log](pass-5/cumulative-diff-check.log) |
+
+Again used PostgreSQL 16 in a fresh `vet-pg-r10-validate` with a random loopback port and a new `openssl rand -hex 16` password held only in process environment, redacted from output if present, never written to disk. Container/anonymous volumes were removed before the no-PG run: [start](pass-5/postgres-start.log), [cleanup](pass-5/postgres-cleanup.log). The 23 no-PG root skips and one DB09 archive skip are the same explicit PostgreSQL-only cases as before. Docker/archive/interruption fixtures were removed, and the unrelated pre-existing container was untouched.
+
+Neither historical flake reproduced. Isolated `open-race` passed 5/5 and `ma-autonomy-e2e` 4/4 with and without PG, and #178 health passed 2/2 against PG: [open PG](pass-5/pg-alone-open-race.log), [open no-PG](pass-5/sqlite-alone-open-race.log), [MA PG](pass-5/pg-alone-ma-autonomy-e2e.log), [MA no-PG](pass-5/sqlite-alone-ma-autonomy-e2e.log), [health PG](pass-5/pg-alone-ha02-health-clock-e2e.log). No required suite failed; each new targeted failure below was rerun alone.
+
+### N3/N4/N6 and earlier probes
+
+All deployment regression probes pass on the unmodified merged head: [deploy-probes.json](pass-5/deploy-probes.json).
+
+| Probe | Result | Evidence |
+|---|---|---|
+| N3 original environment/mode matrix under Linux Bash 5 | 28/28 pass | [program](pass-5/probe-deploy-mode.py), [log](pass-5/probe-deploy-mode.log) |
+| N4 canonical/export/indentation/spaced-equals old assignments with GitHub mode unset | 4/4 pass; each resolves production; copied Compose bytes match checkout | [program](pass-5/probe-deploy-env.py), [log](pass-5/probe-deploy-env.log) |
+| N6 BOM, BOM export, BOM spaced, CRLF and BOM+CRLF × unset/production/development | 15/15 pass; no BOM/CR remains; actual Compose resolves intended mode; no backup remains on success | [program](pass-5/probe-deploy-readback.py), [log](pass-5/probe-deploy-readback.log) |
+| N6 VM login-mode conflicts, both directions | 2/2 correctly refused; old file restored byte-for-byte; diagnostics omit synthetic file/config contents; no backup residue | Same N6 program/log |
+
+The shared [temporary-VM helper](pass-5/deploy_probe_helpers.py) mocks both SSH and SCP, joins SSH arguments like the real client and runs a fresh login-like environment. This is needed for the new v-prefix and early copy behavior; the older argv-preserving mock would miss an empty argument disappearing. It reads/writes only disposable synthetic files and never prints the user's configuration or Compose output.
+
+All eight other rerun probe programs pass: F1–F5, N1 actual-host-clock skew and its no-skew control, plus cached JWKS rotation: [earlier-probes.json](pass-5/earlier-probes.json), their `probe-*.log` files. No OIDC feature code changed in this head; previous large-skew coverage remains recorded in passes 3/4.
+
+### Review of 51aee1d
+
+**BOM/CRLF and source-of-truth read-back:** normalization now removes a leading UTF-8 BOM before matching assignments and strips CR line endings. Real Compose reads the candidate's actual mode, including the VM login environment's precedence. Ordinary mode mismatch or unreadable/failed Compose output produces a nonmatching/empty `effective` value and reaches the explicit restore branch. N6's original mismatch and BOM cases are closed by executed probes and the passing real-Compose Docker test.
+
+**Compose file identity:** settings first copies checkout `docker-compose.deploy.yml` to `target:vet-agent/` (workflow line 120), and verification uses that file in the same VM directory (line 145). The later pull step copies the same checkout file to the same destination (line 164); no intervening step changes the local checkout file. Both `pull` and `up` explicitly use `-f docker-compose.deploy.yml` (lines 170/186). Thus the reviewed normal path verifies the same file content that deployment runs. The standalone N4 probe also confirms the mock VM file is byte-identical to the checkout. This does not claim protection against an unrelated operator modifying the VM file concurrently.
+
+**v-prefix encoding:** base64 contains no argument-separating whitespace after newline removal, but an empty encoding would be an empty SSH argument. Prefix `v` makes even empty mode a nonempty remote token; `${1#v}` removes exactly the transport prefix before decoding. Repo and tag remain in positions 5/6 and are already restricted by the target step. Empty-mode success in all N4/N6 fixtures with joined SSH arguments confirms the previously missed deploy failure is fixed. Removing the prefix makes the new test fail, as recorded below. The receiver is an internal workflow protocol; no new external mode parser was introduced.
+
+**Backup/restore failure paths:** before candidate installation, normal `set -e` errors in creation/chmod/copy/rename leave the original destination untouched; same-directory replacement is atomic. After installation, ordinary Compose failure or mismatch explicitly renames the backup over the candidate, and the executed mismatch controls pass. But the EXIT trap at line 127 always deletes any remaining backup: it does not restore it. Therefore an interrupted verification, or a failed explicit restore command under `set -e`, loses the retained old copy while leaving the candidate installed. This is N7 below. The tested paths leave an existing file, not an absent file; the demonstrated defect is the **unchecked new file**, rather than a transient rename gap or a claim that every SSH disconnect necessarily terminates its remote child.
+
+**CI skip check:** the new skip condition is based only on `docker info`. `.github/workflows/ci.yml:86` defines the root test job on `ubuntu-latest`, with a PostgreSQL 16 Docker service and host-port mapping before steps; it is not a container job without host Docker. That job executes `npm ci` then `npm test`, whose root glob includes `test/workflows.test.js`. No intervening step stops the daemon or changes Docker endpoints/permissions. A healthy configured hosted test job therefore has the Docker daemon already required to create its PostgreSQL service and is configured to execute, not intentionally skip, these settings tests. Locally the full PG run has zero skips, and its log explicitly records the settings, N4 and new N6 cases as passing. The no-PG run's skips are only the known PG cases; settings tests pass there too. No remote CI run was started or claimed here, since no push/PR/GitHub changes are authorized. The separate Docker CI job also runs the extended Compose acceptance case through `npm run test:docker`.
+
+### N7 — important — #190: EXIT cleanup deletes the recovery copy without restoring it on interruption/failure
+
+**Location:** `.github/workflows/deploy.yml:127`, after candidate installation at line 140; explicit restore at line 148 is also subject to `set -e`.
+
+**Concrete failure scenario:** settings has copied the old file into `.env.previous.*` and atomically installed the candidate, then waits for Compose verification. The remote shell receives SIGHUP or SIGTERM before that verification completes (for example session termination or cancellation). Its EXIT trap removes the backup and temporary path, without putting the backup back over the candidate. The remote command fails, so deployment stops before switching containers, but the VM keeps the new **unchecked** settings and has lost the workflow's old copy. A later restart/manual `compose up` can use those unverified settings. Similarly, if the explicit restore `mv` itself fails, `set -e` invokes the same cleanup and deletes the backup that could have been retained for recovery. No hard-kill guarantee is demanded by this finding; both catchable signals execute the current EXIT cleanup.
+
+**Signal evidence:** [probe-deploy-interruption.py](pass-5/probe-deploy-interruption.py) extracts the exact remote script, runs it as a non-PID-1 Bash child in a disposable Linux Bash 5 container, and pauses a controlled verifier only after the candidate has been installed. The verifier would return the wrong mode, so uninterrupted execution must restore the old file; that control does. It then signals that real remote Bash process with HUP or TERM. The resulting file is compared byte-for-byte with the original without printing either file. Every container and volume is removed. This is an isolated remote-shell failure test, not an actual network disconnect or a production deployment.
+
+| Run/trigger | Remote exit | File exists | Restored | Backup remains |
+|---|---:|---|---|---:|
+| Uninterrupted mode-mismatch control | 1 | yes | yes | 0 |
+| HUP while verification pending | 129 | yes | **no** | 0 |
+| TERM while verification pending | 143 | yes | **no** | 0 |
+
+The signal probe fails its restoration assertion on both signals and reproduces identically alone: [initial](pass-5/probe-deploy-interruption.log), [isolated rerun](pass-5/probe-deploy-interruption-rerun.log).
+
+**`set -e` restore-failure evidence:** [probe-deploy-restore-failure.py](pass-5/probe-deploy-restore-failure.py) uses the same Linux/exact-script fixture, with a controlled `mv` failure only when renaming `.env.previous.*` back over the candidate. The initial install still succeeds and the verifier returns a mismatch. The restore command exits 66; the remote shell exits 66, the candidate remains, and the backup count is zero. Both runs fail the restoration assertion: [initial](pass-5/probe-deploy-restore-failure.log), [isolated rerun](pass-5/probe-deploy-restore-failure-rerun.log). This does not assert that a filesystem refusing restoration can always be repaired in-process; it shows the script additionally destroys the retained recovery copy on that failure.
+
+### New mutation checks
+
+Ran the new N6 test in a disposable source copy excluding `agent-home/memory/`. Both protection removals now produce the intended failure, and both restored runs pass: **2 expected reds / 2 restored passes**, with no skip. [Exact commands/exits](pass-5/mutations.json); each `mutation-*-red.log` / `mutation-*-restored.log` retains its assertion result.
+
+| Removed fix | Selected new test | Mutated | Restored |
+|---|---|---|---|
+| Disable `effective != want` refusal/restoration | N6 BOM/CRLF + real Compose/login-mode mismatch test | 1 fail | 1 pass |
+| Remove `v` prefix from SSH transport encoding | Same new test, including unset-mode joined SSH call | 1 fail | 1 pass |
+
+This closes the previous read-back test-coverage gap. The remaining untested recovery behavior is N7's interrupted/failed restoration, now covered by the validator fault probes.
+
+**Next:** route N7 to the #190 developer for a failure-safe recovery change and regression tests, then merge and re-validate. **Round 10 has not converged** while this important finding remains. No validator feature edits, push, PR, GitHub changes, committed passwords or edits to `agent-home/memory/*.json` were made.

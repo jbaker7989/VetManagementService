@@ -1,0 +1,18 @@
+[
+  {
+    "item": "190-n6-readback",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N6 deploy strips a BOM",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-v-prefix",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N6 deploy strips a BOM",
+    "redExit": 1,
+    "restoredExit": 0
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "signal": "none-readback-mismatch",
+    "remoteExit": 1,
+    "envExists": true,
+    "restored": true,
+    "backupFiles": 0
+  },
+  {
+    "signal": "HUP",
+    "remoteExit": 129,
+    "envExists": true,
+    "restored": false,
+    "backupFiles": 0
+  },
+  {
+    "signal": "TERM",
+    "remoteExit": 143,
+    "envExists": true,
+    "restored": false,
+    "backupFiles": 0
+  }
+]
+Traceback (most recent call last):
+  File "/Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-5/probe-deploy-interruption.py", line 30, in <module>
+    assert all(r['restored'] for r in rows),'every failed/interrupted settings step must restore the previous file'
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: every failed/interrupted settings step must restore the previous file
+
+VALIDATOR_EXIT_CODE=1
