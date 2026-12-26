@@ -48,7 +48,7 @@ test at test/ambiguous-patient-names-e2e.test.js:32:1
 ✖ #89 e2e AC2/AC3.b/AC3.d: an upload row matching two Max patients of one owner is refused with the reason; nothing is proposed or saved (40.491625ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + []
   - [
   -   {
@@ -58,7 +58,7 @@ test at test/ambiguous-patient-names-e2e.test.js:32:1
   -     row: 1
   -   }
   - ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r14-89/test/ambiguous-patient-names-e2e.test.js:37:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -75,7 +75,7 @@ test at test/ambiguous-patient-names-e2e.test.js:57:1
 ✖ #89 e2e AC1/AC3.a: an HTTP chat turn's find_patient gets redacted candidates for two Max patients, and every candidate is audited (15.405417ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     {
   +   breed: 'Beagle',
   +   id: 'p-0001',
@@ -107,7 +107,7 @@ test at test/ambiguous-patient-names-e2e.test.js:57:1
   -     }
   -   ]
     }
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r14-89/test/ambiguous-patient-names-e2e.test.js:89:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -148,3 +148,41 @@ $ node --test test/ambiguous-patient-names-integration.test.js
 ℹ pass 2
 ℹ skipped 1
 ℹ tests 5
+
+## Follow-up (coordinator task_7d98addc0981): MCP find_patient disclosure ids, before the server.js fix, 2026-12-26T20:00:12Z
+$ node --test test/ambiguous-patient-names-mcp-e2e.test.js
+✖ failing tests:
+
+test at test/ambiguous-patient-names-mcp-e2e.test.js:26:1
+✖ #89 MCP e2e AC1/AC3.a/AC3.d: an ambiguous MCP find_patient returns redacted candidates and records every candidate id as disclosed (145.136125ms)
+  AssertionError [ERR_ASSERTION]: every returned candidate is a disclosed record
+  + actual - expected
+
+    [
+  +   [],
+  +   [],
+      [
+  -     'p-0001',
+  -     'p-0002',
+        'p-0003'
+      ],
+  -   [
+  -     'p-0001',
+  -     'p-0002'
+  -   ],
+  -   [
+  -     'p-0003'
+  -   ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r14-89/test/ambiguous-patient-names-mcp-e2e.test.js:58:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ [], [], [ 'p-0003' ] ],
+    expected: [ [ 'p-0001', 'p-0002', 'p-0003' ], [ 'p-0001', 'p-0002' ], [ 'p-0003' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

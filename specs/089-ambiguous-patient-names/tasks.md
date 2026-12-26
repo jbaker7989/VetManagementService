@@ -36,3 +36,4 @@ Legend: [x] done. Each test task names the AC it proves (constitution III).
 
 ## Green and gates
 - [x] T14 Targeted tests, neighbouring suites, full `npm test` without and with PostgreSQL, both eval replays, digests, `git diff --check` (`evidence/green.log`, `converge.md`).
+- [x] T15 Follow-up: **End-to-end (MCP)** `test/ambiguous-patient-names-mcp-e2e.test.js` → `#89 MCP e2e AC1/AC3.a/AC3.d: an ambiguous MCP find_patient returns redacted candidates and records every candidate id as disclosed`. Written red first (red.log), then `agent-home/mcp/server.js` passes `patientViewIds` and its description explains the ambiguous result.

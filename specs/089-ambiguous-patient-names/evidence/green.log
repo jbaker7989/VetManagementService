@@ -82,3 +82,38 @@ exit=0
 ## Behaviour digests (lib/eval/clinicalReport.js clinicalBehaviorDigest, lib/rx/behavior.js rxBehaviorDigest)
 base r14/plan: {"clinical":"63a7648e8422e650190942e79cf2dd006b49c2fec87dca36d3956baafae06355","rx":"67b8f6cb1e906b4e195e2a21e2cb865c8b4c43dd1278406c4759182ba6b792b6"}
 this branch:   {"clinical":"a721937eb76214e7efa9fc2f4d0e50d75ee7723ec7b833fc4419cf8e998b02fe","rx":"780e24609339e252723b02f446909706d5db3d2409b0701973643e2bf3292407"}
+
+## Follow-up (coordinator task_7d98addc0981): MCP find_patient discloses every candidate id, 2026-12-26T20:02:15Z
+$ node --test test/ambiguous-patient-names-*.test.js
+✔ #89 e2e AC2/AC3.b/AC3.d: an upload row matching two Max patients of one owner is refused with the reason; nothing is proposed or saved (62.022041ms)
+✔ #89 e2e AC2.a/AC3.c: a row naming the other owner updates its single match, and an id row is unaffected (25.379708ms)
+✔ #89 e2e AC1/AC3.a: an HTTP chat turn's find_patient gets redacted candidates for two Max patients, and every candidate is audited (30.155375ms)
+✔ #89 integration (SQLite) AC1/AC3.a/AC3.c: find_patient returns ambiguous candidates for two Max patients; one match is the record (46.090083ms)
+✔ #89 integration (SQLite) AC3.d/AC2.b: same name and owner is ambiguous; findPatient and findVersion refuse instead of picking (13.304167ms)
+✔ #89 integration (SQLite) AC2/AC3.b: planIntake rejects the ambiguous row; id rows and a single match still plan and commit (13.48975ms)
+✔ #89 integration (SQLite) C5: a new row that becomes ambiguous between preview and confirm is rejected at confirm; nothing saved (9.653334ms)
+﹣ #89 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.089083ms) # SKIP
+✔ #89 MCP e2e AC1/AC3.a/AC3.d: an ambiguous MCP find_patient returns redacted candidates and records every candidate id as disclosed (156.902458ms)
+✔ #89 unit AC1/AC3.a: two Max patients give an ambiguous, redacted candidate list (0.695542ms)
+✔ #89 unit AC3.d: the same name and the same owner is ambiguous too (0.095875ms)
+✔ #89 unit AC3.c: a single match is the redacted record, as before; no match is null (0.098834ms)
+✔ #89 unit AC1: findPatients returns every match up to MAX_PATIENT_MATCHES (39.058291ms)
+✔ #89 unit AC2/AC3.b: planIntake rejects an ambiguous row with a clear reason; id rows and single matches are unaffected (1.8275ms)
+✔ #89 unit C3: at the cap, the reason says 'at least' (0.275708ms)
+ℹ tests 15
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+$ node --test test/mcp-approval.test.js test/mcp-bulk-sensitive-updates.test.js test/mcp-direct-writes-removed.test.js test/agent-workflow-e2e.test.js test/public-error-e2e.test.js test/zod4-e2e.test.js test/dependency-compatibility.test.js test/dependency-entrypoints.test.js test/audit-identity.test.js test/approval-security.test.js test/ambiguous-patient-names-mcp-e2e.test.js
+ℹ tests 92
+ℹ pass 92
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+$ npm test
+ℹ tests 1552
+ℹ pass 1516
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 36
