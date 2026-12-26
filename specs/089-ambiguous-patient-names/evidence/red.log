@@ -1,0 +1,150 @@
+# #89 red evidence: new tests on r14/plan production code (lib/ unchanged), 2026-12-26T19:51:27Z, node v24.20.0
+$ node --test test/ambiguous-patient-names-unit.test.js test/ambiguous-patient-names-integration.test.js test/ambiguous-patient-names-e2e.test.js
+2026-12-26T19:51:28.328Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T19:51:28.340Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✖ #89 e2e AC2/AC3.b/AC3.d: an upload row matching two Max patients of one owner is refused with the reason; nothing is proposed or saved (40.491625ms)
+2026-12-26T19:51:28.358Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T19:51:28.360Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: updated patient p-0003 (row 1)
+intake: updated patient p-0002 (row 2)
+✔ #89 e2e AC2.a/AC3.c: a row naming the other owner updates its single match, and an id row is unaffected (16.910584ms)
+2026-12-26T19:51:28.374Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T19:51:28.376Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✖ #89 e2e AC1/AC3.a: an HTTP chat turn's find_patient gets redacted candidates for two Max patients, and every candidate is audited (15.405417ms)
+file:///Users/jbaker/orca/workspaces/vet-agent-build/r14-89/test/ambiguous-patient-names-integration.test.js:8
+import { AmbiguousPatientError, createStore } from "../lib/store.js";
+         ^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: The requested module '../lib/store.js' does not provide an export named 'AmbiguousPatientError'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.20.0
+✖ test/ambiguous-patient-names-integration.test.js (601.965916ms)
+file:///Users/jbaker/orca/workspaces/vet-agent-build/r14-89/test/ambiguous-patient-names-unit.test.js:6
+import { MAX_PATIENT_MATCHES, patientMatches } from "../lib/store.js";
+         ^^^^^^^^^^^^^^^^^^^
+SyntaxError: The requested module '../lib/store.js' does not provide an export named 'MAX_PATIENT_MATCHES'
+    at #asyncInstantiate (node:internal/modules/esm/module_job:455:21)
+    at async ModuleJob.run (node:internal/modules/esm/module_job:553:5)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.20.0
+✖ test/ambiguous-patient-names-unit.test.js (601.233333ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 836.209375
+
+✖ failing tests:
+
+test at test/ambiguous-patient-names-e2e.test.js:32:1
+✖ #89 e2e AC2/AC3.b/AC3.d: an upload row matching two Max patients of one owner is refused with the reason; nothing is proposed or saved (40.491625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     errors: [
+  -       'matches 2 existing patients; add id'
+  -     ],
+  -     row: 1
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r14-89/test/ambiguous-patient-names-e2e.test.js:37:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { row: 1, errors: [Array] } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ambiguous-patient-names-e2e.test.js:57:1
+✖ #89 e2e AC1/AC3.a: an HTTP chat turn's find_patient gets redacted candidates for two Max patients, and every candidate is audited (15.405417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   breed: 'Beagle',
+  +   id: 'p-0001',
+  +   name: 'Max',
+  +   owner: {
+  +     name: 'Ann Synthetic'
+  +   },
+  +   species: 'dog',
+  +   weightKg: 20
+  -   ambiguous: true,
+  -   candidates: [
+  -     {
+  -       breed: 'Beagle',
+  -       id: 'p-0001',
+  -       ownerFirstName: 'Ann',
+  -       species: 'dog'
+  -     },
+  -     {
+  -       breed: 'Lop',
+  -       id: 'p-0002',
+  -       ownerFirstName: 'Ann',
+  -       species: 'rabbit'
+  -     },
+  -     {
+  -       breed: 'Tabby',
+  -       id: 'p-0003',
+  -       ownerFirstName: 'Bob',
+  -       species: 'cat'
+  -     }
+  -   ]
+    }
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r14-89/test/ambiguous-patient-names-e2e.test.js:89:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { id: 'p-0001', name: 'Max', species: 'dog', breed: 'Beagle', weightKg: 20, owner: { name: 'Ann Synthetic' } },
+    expected: { ambiguous: true, candidates: [ [Object], [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ambiguous-patient-names-integration.test.js:1:1
+✖ test/ambiguous-patient-names-integration.test.js (601.965916ms)
+  'test failed'
+
+test at test/ambiguous-patient-names-unit.test.js:1:1
+✖ test/ambiguous-patient-names-unit.test.js (601.233333ms)
+  'test failed'
+
+## Behavioural reproduction on unchanged lib/ (the unit and integration files cannot load yet: findPatients, MAX_PATIENT_MATCHES and AmbiguousPatientError do not exist)
+$ node specs/089-ambiguous-patient-names/evidence/reproduce.mjs
+findPatient({name:'Max'}) -> {"id":"p-0001","name":"Max","species":"dog","owner":{"name":"Ann Synthetic","phone":"555-0100"}}
+findPatient({name:'Max', ownerName:'Ann Synthetic'}) -> {"id":"p-0001","name":"Max","species":"dog","owner":{"name":"Ann Synthetic","phone":"555-0100"}}
+findVersion('patients',{name:'Max', ownerName:'Ann Synthetic'}) -> "p-0001"
+find_patient model view {name:'max'} -> {"id":"p-0001","name":"Max","species":"dog","owner":{"name":"Ann Synthetic"}}
+planIntake Max/Ann Synthetic row -> {"items":[{"action":"updated","id":"p-0001"}],"rejected":[]}
+findPatients exists -> "undefined"
+
+## Mutation check after green: findVersion's name path reverted to the old first-match .find (everything else fixed)
+$ node --test test/ambiguous-patient-names-integration.test.js
+✔ #89 integration (SQLite) AC1/AC3.a/AC3.c: find_patient returns ambiguous candidates for two Max patients; one match is the record (185.83125ms)
+✔ #89 integration (SQLite) AC2/AC3.b: planIntake rejects the ambiguous row; id rows and a single match still plan and commit (27.606792ms)
+✖ #89 integration (SQLite) AC3.d/AC2.b: same name and owner is ambiguous; findPatient and findVersion refuse instead of picking (39.935ms)
+✖ #89 integration (SQLite) C5: a new row that becomes ambiguous between preview and confirm is rejected at confirm; nothing saved (33.202125ms)
+ℹ fail 2
+✖ failing tests:
+ℹ pass 2
+ℹ skipped 1
+ℹ tests 5
