@@ -1,0 +1,9 @@
+✔ K2: an unevaluated model is never a candidate, not even as a failover; production needs the primary evaluated too (2.995291ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 590.123916

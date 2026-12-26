@@ -1,0 +1,29 @@
+intake: updated patient p-0001 (row 1)
+✖ #88 AC3 unit: confirm re-plans; a row whose record changed since preview is rejected and nothing is written (2.3145ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73.444125
+
+✖ failing tests:
+
+test at test/bulk-upload-diff-unit.test.js:117:1
+✖ #88 AC3 unit: confirm re-plans; a row whose record changed since preview is rejected and nothing is written (2.3145ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r11-mutations-jsu16k5g/test/bulk-upload-diff-unit.test.js:122:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,9 @@
+{
+  "specs/074-rx-deceased/evidence/red.log": 24,
+  "specs/088-bulk-upload-diff/evidence/red.log": 36,
+  "specs/185-ha09-provider-outage/evidence/red.log": 34,
+  "specs/208-dep03-remove-direct-writes/evidence/mutation-bulk-sensitive.log": 12,
+  "specs/208-dep03-remove-direct-writes/evidence/mutation.log": 12,
+  "specs/208-dep03-remove-direct-writes/evidence/red-bulk-sensitive.log": 4,
+  "specs/208-dep03-remove-direct-writes/evidence/red.log": 10
+}

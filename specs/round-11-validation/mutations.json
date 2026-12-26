@@ -1,0 +1,112 @@
+[
+  {
+    "issue": "214",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=K2: an unevaluated model",
+      "test/ha10-provider-pool-unit.test.js"
+    ]
+  },
+  {
+    "issue": "214",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=K2: an unevaluated model",
+      "test/ha10-provider-pool-unit.test.js"
+    ]
+  },
+  {
+    "issue": "185",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=deferring gives the attempt back",
+      "test/ha09-provider-outage-unit.test.js"
+    ]
+  },
+  {
+    "issue": "185",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=deferring gives the attempt back",
+      "test/ha09-provider-outage-unit.test.js"
+    ]
+  },
+  {
+    "issue": "208",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=integration AC1",
+      "test/mcp-direct-writes-removed.test.js"
+    ]
+  },
+  {
+    "issue": "208",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=integration AC1",
+      "test/mcp-direct-writes-removed.test.js"
+    ]
+  },
+  {
+    "issue": "88",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=confirm re-plans;",
+      "test/bulk-upload-diff-unit.test.js"
+    ]
+  },
+  {
+    "issue": "88",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=confirm re-plans;",
+      "test/bulk-upload-diff-unit.test.js"
+    ]
+  },
+  {
+    "issue": "74",
+    "state": "red",
+    "exit": 1,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=Rx agent refuses an inactive patient",
+      "test/rx-deceased-unit.test.js"
+    ]
+  },
+  {
+    "issue": "74",
+    "state": "restored",
+    "exit": 0,
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=Rx agent refuses an inactive patient",
+      "test/rx-deceased-unit.test.js"
+    ]
+  }
+]

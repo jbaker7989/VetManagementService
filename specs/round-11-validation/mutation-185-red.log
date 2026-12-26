@@ -1,0 +1,39 @@
+✖ HA-09 unit AC2: deferring gives the attempt back, keeps the first deferral time and source digest (3.214667ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 125.387875
+
+✖ failing tests:
+
+test at test/ha09-provider-outage-unit.test.js:27:1
+✖ HA-09 unit AC2: deferring gives the attempt back, keeps the first deferral time and source digest (3.214667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   attempts: 2,
+  -   attempts: 1,
+      deferredAt: 1800000000010,
+      nextAt: 1800000000010,
+      sourceDigest: 'd1',
+  +   status: 'queued'
+  -   status: 'deferred'
+    }
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r11-mutations-jsu16k5g/test/ha09-provider-outage-unit.test.js:30:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { status: 'queued', attempts: 2, deferredAt: 1800000000010, nextAt: 1800000000010, sourceDigest: 'd1' },
+    expected: { status: 'deferred', attempts: 1, deferredAt: 1800000000010, nextAt: 1800000000010, sourceDigest: 'd1' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,27 @@
+[
+  {
+    "command": "node --test specs/round-11-validation/outage-scenario.test.js",
+    "exit": 0,
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  },
+  {
+    "command": "node --test specs/round-11-validation/review-probes.test.js",
+    "exit": 1,
+    "pass": 5,
+    "fail": 2,
+    "skip": 0,
+    "note": "Two expected assertion failures reproduce N1/N2"
+  },
+  {
+    "command": "python3 specs/round-11-validation/mutations.py",
+    "exit": 0,
+    "note": "All five expected red and restored selections captured in mutations.json"
+  },
+  {
+    "command": "git diff --cached --check",
+    "exit": 0,
+    "note": "Final validator evidence is whitespace-clean; imported story errors remain in cumulative check"
+  }
+]
