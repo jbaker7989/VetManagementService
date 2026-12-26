@@ -317,6 +317,26 @@ docker compose -f docker-compose.deploy.yml run --rm --no-deps app \
 
 Each successful restore or revert saves the previous state as a new safety snapshot (`before-restore` or `before-revert`), so it can itself be undone. The snapshot is written in the same transaction as the recovery from the state that transaction read (#131), so it exists only if the recovery commits. Both run as one recovery transaction in the datastore and record `storage.restore` or `<type>.revert` audit events; no prior event is removed. `node scripts/restore.js verify` checks integrity and audit health, and `node scripts/restore.js export-events` prints committed audit events as NDJSON (dedupe by `eventId`). Compose needs `IMAGE_REPO` and `IMAGE_TAG` exported as above.
 
+## AI model providers and failover (HA-10, #214)
+
+**Configuration.** `VET_AGENT_MODELS` is the ordered list of models every agent may use, comma-separated `provider/model-id` (the first slash separates the provider), for example `openrouter/minimax/minimax-m2.7,openai/gpt-5.1`. Unset, `VET_AGENT_PROVIDER`/`VET_AGENT_MODEL` is a one-item list, so an existing deployment behaves as before. A malformed list stops startup and names the entry's position, never its text. Keys: `OPENROUTER_API_KEY` for `openrouter` and `OPENAI_API_KEY` for `openai`, both in the VM's `.env` only (like the OpenRouter key, never in GitHub or the image). `VET_AGENT_STALL_TIMEOUT_MS` (default 30 000) is how long an attempt may send nothing, while no tool runs, before it counts as a timeout.
+
+**What fails over.** A model request that times out, gets a 5xx or a 429, or cannot connect moves to the next listed model within the request's time budget. A 4xx (including authentication) or a refusal does not. A chat turn restarts on the next model from the staff member's message, never after a write was proposed in that turn. Each provider has a circuit breaker: 5 consecutive failures, or more than half of at least 10 calls in 60 s, open it; it is retried with one trial call after 15 s, doubling to 5 minutes, and closes when the trial succeeds. Breaker state is per process.
+
+**Only evaluated models serve (K2).** A model serves the clinic agent (chat and intake) only with a recorded, passing, live **clinical** report for that exact model, and Ask Rx only with its own passing live **Rx** report, both bound to the current agent behaviour. That holds for failover models too: an unevaluated model is never selected. The draft agents use only the first listed model and never fail over. In production, the clinic agent with no evaluated model shows "The assistant is unavailable right now; nothing was sent to a model." and the provider status reason is `not_evaluated`. Development may use an unevaluated first model and logs a warning saying so.
+
+**Record a report (paid; owner step).** For each listed model, with that model's key in the environment and the clinic's absolute `VET_DATA_DIR` (and `VET_CLINIC_ID` when bound):
+1. Run the full live clinical suite for that model: `VET_EVAL_MODEL=<provider>/<id> VET_EVAL_API_KEY=<key> npm run test:eval -- --report clinical.json`. A capped run (`EVAL_MAX_CASES`) cannot be recorded.
+2. Record it: `npm run eval:record -- --suite clinical clinical.json`. It prints `Recorded clinical report <id> for <provider>/<id>`; an incomplete, failing, replayed or edited report is refused.
+3. For Ask Rx: `npm run test:eval -- --suite rx --report rx.json` with that model in `VET_AGENT_MODELS`, then `npm run eval:record -- --suite rx rx.json`. The clinic admin's Rx switch is unchanged and still decides whether Ask Rx is on.
+4. A running service reads new reports within 30 seconds. Any change to the agent's instructions or tools needs new reports.
+
+**Upgrade step (before deploying this release).** An existing production deployment must record a live clinical report for its current model first (step 1 and 2 above, against the current `VET_AGENT_PROVIDER`/`VET_AGENT_MODEL`). Without one, chat and intake are unavailable after the upgrade. This release also changes the Rx agent's behaviour digest, so record a new Rx report and re-approve the Rx switch.
+
+**Add a provider.** Add the key to the VM's `.env`, record clinical and Rx reports for the new model (above), then append it to `VET_AGENT_MODELS` in the GitHub environment and deploy. Only then is it a failover.
+
+**Watch.** Each failover logs `agent provider failover: agent=<id> provider=<p> toProvider=<q> reason=<code>`. When nothing can serve, one `agent providers: all providers down (agent=<id> reason=<code>)` line is logged per outage and one `agent_providers_down` (critical) row is written to the alert outbox (paging arrives with OBS-03, #188). The run's `workflow.run_end` audit event records the `provider` and `model` that served each turn, and reason `provider_unavailable` when none did. Readiness (`/health`) never depends on a model provider: approvals and the deterministic screens keep working during an outage.
+
 ## Roster and reference data in the database (DB-05, #138)
 
 **Veterinarian roster.** The running service keeps the roster in the clinic database (`veterinarians` table), not in

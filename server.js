@@ -292,14 +292,17 @@ export function createApp({
     const stats = { toolCalls: 0 };
     let outcome = "success";
     let reason;
+    let session;
     try {
-      await streamTurn(await getTurnSession(), prompt, send, audited, stats);
+      session = await getTurnSession();
+      await streamTurn(session, prompt, send, audited, stats);
     } catch (err) {
       outcome = "failure";
-      reason = err.code === "TOOL_LIMIT" ? "tool_limit" : "agent_error";
+      reason = err.code === "TOOL_LIMIT" ? "tool_limit" : err.code === "PROVIDER_UNAVAILABLE" ? "provider_unavailable" : "agent_error";
       throw err;
     } finally {
-      await turnWorkflow.endRun(run, { outcome, ...(reason ? { reason } : {}), toolCount: stats.toolCalls })
+      // #214: the model that served the turn (provider and model ids only), when one did.
+      await turnWorkflow.endRun(run, { outcome, ...(reason ? { reason } : {}), toolCount: stats.toolCalls, served: session?.servedModel ?? null })
         .catch((error) => logError(`workflow: run end not recorded (${reasonFor(error)})`));
     }
   }

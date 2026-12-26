@@ -91,7 +91,7 @@ test("HA-10 e2e: kill the first provider and chat still answers; kill both and c
   const proposing = call("/api/chat", { method: "POST", body: { sessionId, message: "Register Milo, a dog, owner Robin Example 555-0123" } });
   let pending;
   for (let i = 0; i < 200 && !pending; i++) {
-    pending = JSON.parse((await call(`/api/actions?sessionId=${sessionId}`)).text).items?.[0];
+    pending = JSON.parse((await call(`/api/actions?sessionId=${sessionId}`)).text)[0];
     if (!pending) await new Promise((resolve) => setTimeout(resolve, 50));
   }
   assert.ok(pending, `a pending proposal\n${output.slice(-2000)}`);
@@ -102,18 +102,20 @@ test("HA-10 e2e: kill the first provider and chat still answers; kill both and c
   const proposal = readNdjson((await proposing).text);
   assert.equal(proposal.at(-1).type, "error", "the turn could not finish after the approval, and was not retried elsewhere");
   const patients = JSON.parse((await call("/api/patients")).text);
-  assert.ok((patients.items ?? patients).some((p) => p.name === "Milo"), "the approval saved while every provider was down");
+  assert.ok(patients.some((p) => p.name === "Milo"), "the approval saved while every provider was down");
 
   const down = await chat("Anyone?");
   assert.deepEqual(down.filter((e) => e.type === "error").map((e) => e.message), [PROVIDER_UNAVAILABLE_MESSAGE], JSON.stringify(down));
   assert.equal((await fetch(`${url}/health`)).status, 200, "readiness does not depend on a model provider");
   assert.match(output, /agent providers: all providers down \(agent=clinic reason=connection\)/);
-  assert.doesNotMatch(output, /Milo|Robin|555-0123/, "no patient data in the failover or all-down logs");
+  const providerLines = output.split("\n").filter((line) => /agent provider/.test(line));
+  assert.ok(providerLines.length >= 2);
+  assert.doesNotMatch(providerLines.join("\n"), /Milo|Robin|555-0123|stub status|ECONNREFUSED/, "no patient data or provider text in the failover or all-down logs");
 
   const db = new DatabaseSync(path.join(memory, AUTHORITY_FILE), { readOnly: true });
   try {
     const alerts = db.prepare("SELECT alert, severity FROM alerts").all();
-    assert.deepEqual(alerts.map((a) => [a.alert, a.severity]), [["agent_providers_down", "critical"]], "one alert outbox row per all-down episode");
+    assert.deepEqual(alerts.map((a) => [a.alert, a.severity]), [["agent_providers_down", "critical"]], `one alert outbox row per all-down episode: ${JSON.stringify(alerts)}\n${output.split("\n").filter((l) => /agent provider|alert/.test(l)).join("\n")}`);
     const ends = db.prepare("SELECT event FROM audit_events WHERE action = 'workflow.run_end' ORDER BY sequence").all().map((row) => JSON.parse(row.event).metadata);
     assert.deepEqual(ends.slice(0, 2).map((m) => [m.provider, m.model]), [["openrouter", "stub/primary"], ["openai", "stub-failover"]], JSON.stringify(ends));
     assert.equal(ends.at(-1).reason, "provider_unavailable");

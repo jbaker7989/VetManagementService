@@ -1,0 +1,36 @@
+# Converge: #214 HA-10 provider failover with eval gating
+
+## AC → test
+| AC | Unit (`test/ha10-provider-pool-unit.test.js`) | Integration (`test/ha10-provider-failover-integration.test.js`) | End-to-end / Docker |
+|---|---|---|---|
+| AC1 failover on timeout/5xx/429/connection, not 4xx/refusal; restart the turn; budget | "K1 errors", "K1 candidates … run() fails over", "K1 run: a 4xx validation error or a refusal", "K1 run: a final attempt error", "K1 run: the request time budget" | "the primary times out and the turn completes on OpenAI" (one user message, no half-finished attempt in history) | e2e: kill the first provider, chat still answers |
+| AC2 eval gating (clinical, rx, none; prod vs dev) | "K2: an unevaluated model is never a candidate", "K2: development may use an unevaluated first model", "K2: an evalSuite \"none\" agent", "K2: eligibility results are cached", "K2 clinical: only a complete, passing, live report…" | "an unevaluated OpenAI model is never selected", "an Rx consultation fails over only to a model with its own passing Rx report" | e2e: failover model's report recorded via `scripts/eval-record.js`; a missing report is refused |
+| AC3 per-provider breaker, backoff, half-open, recovery | "K1 breaker: opens after 5 consecutive…", "…doubles the backoff up to 5 minutes", "…more than 50% of at least 10 calls" | "after the primary recovers its breaker goes half-open, then closed" | — |
+| AC4 all down: public unavailable error; approvals and deterministic screens work; status | "K1 all down", "K2 …" (status `not_evaluated`, `available: false`) | "an unevaluated OpenAI model is never selected" (ProviderUnavailableError) | e2e: both down → unavailable message; a pending proposal is approved and saved; `/api/patients` and `/health` work. Docker: unavailable message, `/health` 200 |
+| AC5 failover log, all-down log and alert, served model in run metadata | "K1 candidates" (log fields), "K1 all down" (one alert, one log), "AC5: run metadata accepts…" | "the primary times out…" (`servedModel`) | e2e: log lines without patient data or provider text, one `agent_providers_down` outbox row, `workflow.run_end` `provider`/`model`, reason `provider_unavailable` |
+| AC6 tests inject outages | all of the above (stub provider servers on 127.0.0.1, no paid call) | | `test/docker/ha10-providers.docker.test.js` |
+| AC7 config, keys, docs | "K1 config", "K1: with no model configured…" | | Docker: a malformed list stops startup; runbook section, ADR row, `.env.example` |
+
+## Decisions and notes
+- `candidates()` and `status()` are async (they read recorded reports, cached 30 s); #185 was told by the coordinator. `status()` also returns `failovers` (a count), additive to K1's shape.
+- Timeout = a stall of `VET_AGENT_STALL_TIMEOUT_MS` (default 30 s) with no model event while no tool runs; registry budgets (Rx 180 s, specialists 120 s) stop further candidates.
+- A write tool in an attempt makes its failure final: no repeat on another model, so no second proposal. Read-only tools do not.
+- 401/403 do not fail over (K1 lists only timeout, 5xx, 429, connection).
+- pi's transient auto-retry is cancelled per retry (`abortRetry`) when another model can serve. `setAutoRetryEnabled` was rejected: it writes `agent-home/settings.json`, which is in the Rx behaviour digest. The integration test asserts the file is unchanged.
+- With no model configured at all, sessions keep pi's default model (unchanged).
+- The clinical behaviour digest covers `agent-home/AGENTS.md`, `agent-home/brain/*`, the clinic `agent.json`, `agent-home/settings.json`, `lib/tools.js`, `lib/schema.js`, `lib/modelViews.js`, `lib/agents/tools.js`, `lib/agents/budget.js`. Session lifecycle and model selection are excluded (the report records its model).
+- Stored clinical evidence is compact (per-case counts and flags, no field names or values) to fit the 64 000-character agent-message limit; it is re-checked against the current suite, thresholds and behaviour on every eligibility read.
+- This release changes `lib/agentModel.js` and `lib/rxAgent.js`, both in the Rx behaviour digest, so existing Rx reports no longer match: the runbook upgrade step says to record new ones.
+- The alert outbox needs a clinic id; an unbound local clinic records `""`.
+- A chat failover restarts the turn; text already streamed from the failed attempt stays on screen ahead of the restarted answer (no UI change in this item).
+- Eval sessions (`lib/eval/worker.js`) call their model directly (`removeFailover`), so an evaluation always measures the model it names.
+
+## Files outside the plan's list (coordinator-approved, msg_cc2de40ef608)
+- `scripts/eval.js`: live clinical reports get `suite`, `id`, `suiteSha256`, `behaviorSha256`, `sha256` from `lib/eval/clinicalReport.js` (replay output unchanged, verified: no `suiteSha256` in the replay report); the Rx live check accepts any configured model.
+- `lib/rx/enablement.js`: `isEligible(model)`; the clinic switch and CLI-only recording are unchanged.
+- `lib/auditEvents.js`: `provider` and `model` metadata keys (pattern-checked ids), reasons `provider_unavailable` and `not_evaluated`.
+- `lib/workflowAudit.js`: `endRun` passes `served` through.
+- `lib/archive/alerts.js`: `agent_providers_down` (critical).
+
+## Results
+See the worker report; recorded below after the final run.

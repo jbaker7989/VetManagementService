@@ -56,7 +56,7 @@ test("HA-10 Docker: starts with VET_AGENT_MODELS; all providers down gives the u
   let logs = "";
   for (let attempt = 0; attempt < 60 && !/running at/.test(logs); attempt++) { await sleep(1000); logs = spawnSync("docker", ["logs", name], { encoding: "utf8" }).stdout ?? ""; }
   assert.match(logs, /running at/, logs);
-  docker(["exec", "-u", "0", name, "sh", "-c", "mkdir -p /tmp/pi && cp /tmp/pi-models.json /tmp/pi/models.json && chmod -R a+rX /tmp/pi"]);
+  docker(["exec", "-u", "0", name, "sh", "-c", "mkdir -p /tmp/pi && cp /tmp/pi-models.json /tmp/pi/models.json && chmod -R a+rwX /tmp/pi"]); // pi keeps its credential store there
   const result = JSON.parse(docker(["exec", name, "node", "--input-type=module", "-e", PROBE]).trim().split("\n").at(-1));
   const events = result.chat.trim().split("\n").map((line) => JSON.parse(line));
   assert.deepEqual(events.filter((e) => e.type === "error").map((e) => e.message), [PROVIDER_UNAVAILABLE_MESSAGE], result.chat);

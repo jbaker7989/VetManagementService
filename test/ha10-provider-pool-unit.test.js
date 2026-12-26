@@ -258,6 +258,14 @@ test("K2 clinical: only a complete, passing, live report for the current suite a
   assert.equal(await changed.isEligible(OPENAI), false, "a behaviour change invalidates the evidence");
 });
 
+test("K1: with no model configured the session keeps pi's own default model and prompt (unchanged behaviour)", async () => {
+  const { installFailover } = await import("../lib/agents/failoverSession.js");
+  const prompt = async () => "direct";
+  const session = { prompt };
+  installFailover(session, { pool: pool({ env: {} }), agentId: "clinic" });
+  assert.equal(session.prompt, prompt);
+});
+
 test("AC5: run metadata accepts the served provider and model ids only, and the new reason codes", () => {
   assert.deepEqual(validateMetadata({ provider: "openai", model: "vendor/model-a:free" }), { provider: "openai", model: "vendor/model-a:free" });
   assert.throws(() => validateMetadata({ provider: "open ai" }), /Invalid audit metadata/);

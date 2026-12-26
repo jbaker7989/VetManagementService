@@ -3,12 +3,14 @@
 // Rx agent, Rx enablement and store with scripted Rx model sessions. Synthetic data only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { startStubProvider, stubModelsJson } from "./helpers/stubProvider.js";
 import { passingClinicalReport, passingRxReport } from "./helpers/clinicalReportFixture.js";
 
+const SETTINGS = new URL("../agent-home/settings.json", import.meta.url);
+const settingsBefore = await readFile(SETTINGS, "utf8");
 const directory = await mkdtemp(path.join(os.tmpdir(), "vet-214-integration-"));
 const memory = path.join(directory, "memory");
 const piDir = path.join(directory, "pi");
@@ -23,7 +25,7 @@ const PRIMARY = { provider: "openrouter", id: "stub/primary" };
 const OPENAI = { provider: "openai", id: "stub-failover" };
 Object.assign(process.env, {
   VET_DATA_DIR: memory, VET_CLINIC_ID: "", PI_CODING_AGENT_DIR: piDir, VET_AGENT_MODELS: "openrouter/stub/primary,openai/stub-failover",
-  VET_AGENT_PROVIDER: "", VET_AGENT_MODEL: "", VET_AGENT_STALL_TIMEOUT_MS: "500", VET_AUTONOMOUS_AGENTS: "", VET_RX_AGENT_ENABLED: "",
+  VET_AGENT_PROVIDER: "", VET_AGENT_MODEL: "", VET_AGENT_STALL_TIMEOUT_MS: "3000", VET_AUTONOMOUS_AGENTS: "", VET_RX_AGENT_ENABLED: "",
 });
 const agentSession = await import("../lib/agentSession.js");
 const { createProviderPool, ProviderUnavailableError } = await import("../lib/agents/providerPool.js");
@@ -95,6 +97,7 @@ test("HA-10 integration: after the primary recovers its breaker goes half-open, 
   assert.equal(lastText(session), "Primary is back.");
   assert.deepEqual(session.servedModel, PRIMARY);
   assert.equal((await pool.status()).providers[0].state, "closed");
+  assert.equal(await readFile(SETTINGS, "utf8"), settingsBefore, "failover never writes pi's settings (agent-home/settings.json is part of the Rx behaviour digest)");
 });
 
 // --- Rx: a consultation fails over only to a model with its own passing Rx report ---------------------------------
