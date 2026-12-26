@@ -1,0 +1,22 @@
+# Mutation: read-back skipped (if false) in the settings step, 2026-12-26T07:24:12Z
+✔ Story 4: CI triggers and required check names match the runbook (2.761333ms)
+✔ 29: eval CI always replays and gates capped live mode on PR agent paths and a secret (0.167916ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (0.732334ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (11.372083ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.3405ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (43.641166ms)
+✔ Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys (410.532167ms)
+✔ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (375.37975ms)
+✔ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (323.259792ms)
+✔ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (4076.877125ms)
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (3858.449458ms)
+✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (164.726584ms)
+✔ 70: CI audit job runs Node 24 production gate (0.121959ms)
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (0.284709ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (0.373333ms)
+ℹ tests 15
+ℹ pass 14
+ℹ fail 1
+✖ failing tests:
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (3858.449458ms)
+  AssertionError [ERR_ASSERTION]: the read-back refuses development when production is intended

@@ -49,6 +49,18 @@ function runBlocks(source) {
   return blocks;
 }
 
+// The deploy settings step verifies the VM's .env with real `docker compose config` (N6), so its tests need Docker.
+const hasDocker = spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0;
+const NO_DOCKER = "needs a Docker daemon for docker compose config";
+const VM_IMAGE = { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-1a2b3c4" };
+// A stand-in VM. `ssh target CMD...` runs the joined command like a remote login shell: in VM_HOME, with a fresh
+// environment (VM_LOGIN_VET_MODE, when set, is a VET_MODE the VM's own login environment exports). `scp FILE target:DIR`
+// copies into VM_HOME.
+async function writeVmFakes(bin) {
+  await writeFile(path.join(bin, "ssh"), '#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec env -i PATH="$PATH" HOME="$HOME" ${VM_LOGIN_VET_MODE:+VET_MODE="$VM_LOGIN_VET_MODE"} bash -c "$*"\n', { mode: 0o755 });
+  await writeFile(path.join(bin, "scp"), '#!/usr/bin/env bash\ncp "$1" "$VM_HOME/${2#target:}"\n', { mode: 0o755 });
+}
+
 function stepRun(source, id) {
   const lines = source.split(/\r?\n/);
   const index = lines.findIndex((line) => line.trim() === `- id: ${id}`);
@@ -237,7 +249,7 @@ test("Story 6: deploy target script validates its tag and reports configured sta
   assert.match(configured.env, /^IMAGE_REPO=owner\/repo$/m);
 });
 
-test("Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys", async (t) => {
+test("Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys", { skip: !hasDocker && NO_DOCKER }, async (t) => {
   const script = stepRun(workflows.deploy, "settings");
   const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-settings-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -245,11 +257,11 @@ test("Deploy writes the app settings from the GitHub Environment into the VM's .
   const bin = path.join(dir, "bin");
   const vmHome = path.join(dir, "vm");
   await mkdir(bin, { recursive: true });
-  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  await writeVmFakes(bin);
   const run = (overrides = {}) => spawnSync(process.env.BASH ?? "bash", ["-c", script], {
-    encoding: "utf8",
+    cwd: root, encoding: "utf8",
     env: {
-      ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome,
+      ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ...VM_IMAGE,
       VET_CLINIC_LOCATION: "St. Mary's Vet Clinic, #4, 12 Main St, Springfield, IL",
       VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", ...overrides,
     },
@@ -279,12 +291,12 @@ test("Deploy writes the app settings from the GitHub Environment into the VM's .
   assert.equal(rewritten.match(/^VET_AGENT_MODEL=/gm).length, 1, "re-deploys replace, never duplicate");
   assert.match(rewritten, /^VET_AGENT_MODEL=anthropic\/claude-sonnet-4\.5$/m);
   assert.match(rewritten, /^OPENROUTER_API_KEY=sk-test$/m);
-  assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env"], "no temporary file is left behind");
+  assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env", "docker-compose.deploy.yml"], "no temporary or backup file is left behind");
 });
 
 // #190: vars.VET_MODE is optional. It is validated, development is refused for the production environment, and it is
 // written into the VM's .env only when set (unset leaves the image default, production).
-test("#190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing", async (t) => {
+test("#190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing", { skip: !hasDocker && NO_DOCKER }, async (t) => {
   const deploy = workflows.deploy;
   assert.match(deploy, /^      VET_MODE: \$\{\{ vars\.VET_MODE \}\}$/m, "VET_MODE comes from the GitHub Environment");
   const target = stepRun(deploy, "target");
@@ -312,12 +324,12 @@ test("#190 deploy passes, validates and writes vars.VET_MODE, and an unset value
   const bin = path.join(dir, "bin");
   const vmHome = path.join(dir, "vm");
   await mkdir(bin, { recursive: true });
-  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  await writeVmFakes(bin);
   const envPath = path.join(vmHome, "vet-agent", ".env");
   await mkdir(path.dirname(envPath), { recursive: true });
   await writeFile(envPath, "OPENROUTER_API_KEY=sk-test\nVET_MODE=production\n", { mode: 0o600 });
-  const write = (VET_MODE) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { encoding: "utf8", env: {
-    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+  const write = (VET_MODE) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { cwd: root, encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ...VM_IMAGE, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
     VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE,
   } });
   const set = write("development");
@@ -370,18 +382,18 @@ const COMPOSE_FORMS = ["VET_MODE=development", "export VET_MODE=development", " 
   'export  VET_MODE = "development"'];
 // Lines Compose would read as an assignment to VET_MODE (comments are not assignments).
 const composeAssignments = (text) => text.split("\n").filter((line) => /^\s*(export\s+)?VET_MODE\s*[=:]/.test(line));
-test("#190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none", async (t) => {
+test("#190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none", { skip: !hasDocker && NO_DOCKER }, async (t) => {
   const script = stepRun(workflows.deploy, "settings");
   const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-forms-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const bin = path.join(dir, "bin");
   const vmHome = path.join(dir, "vm");
   await mkdir(bin, { recursive: true });
-  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  await writeVmFakes(bin);
   const envPath = path.join(vmHome, "vet-agent", ".env");
   await mkdir(path.dirname(envPath), { recursive: true });
-  const write = (VET_MODE) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { encoding: "utf8", env: {
-    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+  const write = (VET_MODE) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { cwd: root, encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ...VM_IMAGE, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
     VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE,
   } });
   for (const form of COMPOSE_FORMS) {
@@ -395,6 +407,65 @@ test("#190 N4 deploy replaces every Compose form of an old VET_MODE line; unset 
       assert.match(written, /^OTHER=1$/m);
       assert.match(written, /^# VET_MODE=development \(a comment stays\)$/m);
     }
+  }
+});
+
+// N6 (Codex pass 4): a UTF-8 byte-order mark or CRLF line endings must not hide an old assignment, and the deploy
+// trusts real Compose, not its own parser: after installing .env it reads the app service's effective VET_MODE with
+// `docker compose config` and restores the previous .env when that is not the intended mode (production when unset).
+test("#190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config", { skip: !hasDocker && NO_DOCKER }, async (t) => {
+  const script = stepRun(workflows.deploy, "settings");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-n6-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(bin, { recursive: true });
+  await writeVmFakes(bin);
+  const envPath = path.join(vmHome, "vet-agent", ".env");
+  await mkdir(path.dirname(envPath), { recursive: true });
+  const write = (VET_MODE, extra = {}) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { cwd: root, encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ...VM_IMAGE, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+    VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE, ...extra,
+  } });
+  // What real Compose resolves for the app service on the fake VM (never printed beyond the mode).
+  const resolved = () => {
+    const config = spawnSync("docker", ["compose", "-f", "docker-compose.deploy.yml", "config", "--format", "json", "app"], {
+      cwd: path.dirname(envPath), encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME, ...VM_IMAGE } });
+    assert.equal(config.status, 0, "compose config");
+    return JSON.parse(config.stdout).services.app.environment.VET_MODE;
+  };
+  const BOM = "﻿";
+  const forms = [
+    ["BOM", `${BOM}VET_MODE=development\nOTHER=1\n`], ["BOM export", `${BOM}export VET_MODE=development\nOTHER=1\n`],
+    ["BOM spaced", `${BOM}  VET_MODE = development\nOTHER=1\n`], ["CRLF", "OTHER=1\r\nVET_MODE=development\r\n"],
+    ["CRLF export", "OTHER=1\r\nexport VET_MODE=development\r\n"], ["CRLF spaced", "OTHER=1\r\n VET_MODE = development \r\n"],
+    ["BOM CRLF", `${BOM}VET_MODE=development\r\nOTHER=1\r\n`],
+  ];
+  const failures = [];
+  for (const [label, content] of forms) {
+    for (const [mode, expected] of [["", "production"], ["production", "production"], ["development", "development"]]) {
+      await writeFile(envPath, content, { mode: 0o600 });
+      const result = write(mode);
+      const written = await readFile(envPath, "utf8");
+      const actual = result.status === 0 ? resolved() : `exit ${result.status}`;
+      if (actual !== expected) failures.push(`${label} with ${mode || "unset"}: ${actual}`);
+      if (written.includes(BOM) || written.includes("\r")) failures.push(`${label} with ${mode || "unset"}: BOM or CR kept`);
+      if (!/^OTHER=1$/m.test(written)) failures.push(`${label} with ${mode || "unset"}: other settings lost`);
+    }
+  }
+  assert.deepEqual(failures, []);
+
+  // The read-back is the source of truth: a VET_MODE the VM's login environment exports outranks .env in Compose, so
+  // no .env filter can fix it. The deploy must fail, name only the variable and the two modes, and restore .env.
+  const before = "OPENROUTER_API_KEY=sk-secret-value\nOTHER=1\n";
+  for (const [mode, login, expected, got] of [["", "development", "production", "development"], ["development", "production", "development", "production"]]) {
+    await writeFile(envPath, before, { mode: 0o600 });
+    const refused = write(mode, { VM_LOGIN_VET_MODE: login });
+    assert.notEqual(refused.status, 0, `the read-back refuses ${login} when ${expected} is intended`);
+    assert.match(refused.stderr, new RegExp(`VET_MODE: expected ${expected}, got ${got}`));
+    assert.doesNotMatch(`${refused.stdout}${refused.stderr}`, /sk-secret-value|OTHER=1|"services"|vet-agent_default/, "no .env or config output");
+    assert.equal(await readFile(envPath, "utf8"), before, "the previous .env is restored");
+    assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env", "docker-compose.deploy.yml"], "no backup left behind");
   }
 });
 

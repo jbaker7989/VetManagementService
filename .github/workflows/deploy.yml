@@ -110,41 +110,48 @@ jobs:
         if: steps.target.outputs.configured == 'true'
         name: Write app settings into the VM's .env
         run: |
-          # Values travel base64-encoded so no character is interpreted by either shell. The VM's .env must
-          # already exist (it holds OPENROUTER_API_KEY); only these keys are replaced, atomically. An unset
-          # VET_MODE writes no line (and removes an old one), so the image default, production, applies.
-          enc() { printf '%s' "$1" | base64 | tr -d '\n'; }
-          ssh target bash -s -- "$(enc "$VET_CLINIC_LOCATION")" "$(enc "$VET_AGENT_PROVIDER")" "$(enc "$VET_AGENT_MODEL")" "$(enc "$VET_MODE")" <<'REMOTE'
+          # Values travel base64-encoded so no character is interpreted by either shell. ssh joins its arguments
+          # with spaces, so an empty value would vanish: each one carries a "v" prefix. The VM's .env must already
+          # exist (it holds OPENROUTER_API_KEY); only these keys are replaced. An unset VET_MODE writes no line (and
+          # removes old ones), so the image default, production, applies.
+          enc() { printf 'v%s' "$(printf '%s' "$1" | base64 | tr -d '\n')"; }
+          # Compose itself is the source of truth for the mode, so the deploy file must be on the VM first.
+          ssh target 'mkdir -p vet-agent'
+          scp docker-compose.deploy.yml target:vet-agent/
+          ssh target bash -s -- "$(enc "$VET_CLINIC_LOCATION")" "$(enc "$VET_AGENT_PROVIDER")" "$(enc "$VET_AGENT_MODEL")" "$(enc "$VET_MODE")" "$IMAGE_REPO" "$IMAGE_TAG" <<'REMOTE'
           set -euo pipefail
           { cd vet-agent 2>/dev/null && [ -f .env ]; } || { echo "vet-agent/.env is missing on the VM; create it first (see the production runbook)" >&2; exit 1; }
-          dec() { printf '%s' "$1" | base64 -d; }
+          dec() { printf '%s' "${1#v}" | base64 -d; }
           tmp=$(mktemp .env.XXXXXX)
-          trap 'rm -f "$tmp"' EXIT
+          backup=
+          trap 'rm -f "$tmp"; [ -z "$backup" ] || rm -f "$backup"' EXIT
+          # A UTF-8 byte-order mark or CRLF line endings would hide an assignment from the filter below.
+          bom=$(printf '\357\273\277')
+          cr=$(printf '\r')
           # Every form Compose reads as an assignment: optional export, indentation, spaces around = or a YAML colon.
           keys='VET_CLINIC_LOCATION|VET_AGENT_PROVIDER|VET_AGENT_MODEL|VET_MODE'
-          grep -v -E "^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]" .env > "$tmp" || true
+          LC_ALL=C sed -e "1s/^$bom//" -e "s/$cr\$//" .env | grep -v -E "^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]" > "$tmp" || true
           printf 'VET_CLINIC_LOCATION="%s"\nVET_AGENT_PROVIDER=%s\nVET_AGENT_MODEL=%s\n' "$(dec "$1")" "$(dec "$2")" "$(dec "$3")" >> "$tmp"
           intended=$(dec "$4")
           if [ -n "$intended" ]; then printf 'VET_MODE=%s\n' "$intended" >> "$tmp"; fi
-          # Read the result back as Compose would (last assignment wins; quotes and trailing comments dropped) and
-          # refuse to install it unless the effective mode is the intended one (production when unset).
-          effective=production
-          assignment='^[[:space:]]*(export[[:space:]]+)?VET_MODE[[:space:]]*[=:][[:space:]]*(.*)$'
-          while IFS= read -r line || [ -n "$line" ]; do
-            [[ "$line" =~ $assignment ]] || continue
-            value=${BASH_REMATCH[2]}
-            value=${value%%[[:space:]]#*}
-            value=${value%"${value##*[![:space:]]}"}
-            value=${value#[\"\']}
-            value=${value%[\"\']}
-            effective=${value:-production}
-          done < "$tmp"
-          if [ "$effective" != "${intended:-production}" ]; then
-            echo "VET_MODE in vet-agent/.env would resolve to an unexpected mode; .env was not changed" >&2
+          chmod 600 "$tmp"
+          backup=$(mktemp .env.previous.XXXXXX)
+          cp -p .env "$backup"
+          mv "$tmp" .env
+          # Read the app service's effective VET_MODE from Compose itself (the same .env and VM environment that
+          # `up` will use). Anything but the intended mode restores the previous .env. Only the variable name and
+          # the two modes are printed, never .env or the config output.
+          want=${intended:-production}
+          effective=$(IMAGE_REPO=$5 IMAGE_TAG=$6 docker compose -f docker-compose.deploy.yml config --format json app 2>/dev/null |
+            sed -n 's/^ *"VET_MODE": "\([a-z]*\)",\{0,1\}$/\1/p' | head -n 1) || effective=
+          if [ "$effective" != "$want" ]; then
+            mv "$backup" .env
+            backup=
+            echo "VET_MODE: expected $want, got ${effective:-unreadable}; the previous .env was restored" >&2
             exit 1
           fi
-          chmod 600 "$tmp"
-          mv "$tmp" .env
+          rm -f "$backup"
+          backup=
           trap - EXIT
           REMOTE
 
