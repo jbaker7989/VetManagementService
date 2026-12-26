@@ -156,5 +156,6 @@ test("integration: an MCP proposal outcome is durable and readable after a resta
 test("integration: server shutdown no longer cancels pending approvals; the sweep runs on the recovery interval", async () => {
   const source = await readFile(new URL("../server.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /cancelAll\(/);
-  assert.match(source, /const sweepExpired = async \(\) => \{[\s\S]*?durableState\.sweep\(\);\s*await approvalGate\.sweepExpired\(\);[\s\S]*?setInterval\(\(\) => \{\s*sweepExpired\(\)/);
+  // #179: the sweep now runs on the recovery interval under its clinic-scoped schedule lease (lib/scheduledWork.js).
+  assert.match(source, /const sweepExpired = async \(claim\) => \{[\s\S]*?durableState\.sweep\(\);\s*await approvalGate\.sweepExpired\(\);[\s\S]*?scheduler\.every\("expired-sweep", recoveryIntervalMs, sweepExpired/);
 });

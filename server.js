@@ -37,6 +37,7 @@ import { publicMessage } from "./lib/publicError.js";
 import { isProviderUnavailable, PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE } from "./lib/agents/providerOutage.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
+import { catalogRefreshJob, createScheduler, isFenced } from "./lib/scheduledWork.js";
 import { intSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
 import { DEVELOPMENT_WARNING, assertOperatingMode, assertPrescriberLinks, assertSafeAgentSettings, embeddedMode, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
@@ -1267,7 +1268,9 @@ export function createApp({
   app.locals.clock = clock;
   // #138: follow the database's active catalog version (an activation by another replica or the operator CLI). On a
   // change, catalog flags (#103) are processed for the new version; age (#102) and the readers follow automatically.
-  app.locals.refreshCatalog = async () => {
+  // #179: start() follows the version on every replica with { processFlags: false } and processes the durable flags
+  // once per interval for the clinic, under the "catalog-refresh" schedule lease.
+  app.locals.refreshCatalog = async ({ processFlags = true } = {}) => {
     if (!isDatabaseCatalogRequired() || !dataStore?.authority) return activeCatalog();
     const before = activeCatalog();
     const after = await refreshActiveCatalog({ authority: dataStore.authority });
@@ -1275,7 +1278,7 @@ export function createApp({
       flagsStartup = undefined;
       flagsDiff = catalogDiff;
       flagsDiagnosticLogged = false;
-      await ensureCatalogFlags().catch(() => logError("catalog flags: processing for the new catalog version unavailable"));
+      if (processFlags) await ensureCatalogFlags().catch(() => logError("catalog flags: processing for the new catalog version unavailable"));
     }
     return after;
   };
@@ -1323,9 +1326,14 @@ export function start({
       logError(`audit: ${input.action} not recorded (${reasonFor(error)})`);
     }
   };
-  const snapshot = async (trigger = "scheduled") => {
+  // #179 HA-03: scheduled snapshots, expired-work sweeps and the catalog refresh check each run under their own
+  // clinic-scoped schedule lease, once per interval across replicas (lib/scheduledWork.js); other replicas skip.
+  const scheduler = createScheduler({ authority: store.authority, clinicId: identity.clinicId, diagnostics: logError,
+    before: () => app.locals.ensureClinicBinding() });
+  // claim: the scheduled tick's lease, fenced inside the snapshot's write; the shutdown snapshot has none.
+  const snapshot = async (trigger = "scheduled", claim = null) => {
     try {
-      const result = await store.snapshot(trigger);
+      const result = await store.snapshot(trigger, claim ? { fence: (t) => scheduler.fence(t, claim) } : undefined);
       audit.systemEvent({ action: "scheduled_backup", outcome: "success", actor: systemActor });
       await recordSystem({
         action: "system.snapshot", outcome: "success", actor: systemActor, target: { type: "snapshot", ...(result ? { id: result } : {}) },
@@ -1333,6 +1341,7 @@ export function start({
       });
       return result;
     } catch (error) {
+      if (isFenced(error)) throw error; // the interval belongs to another replica now: no snapshot and no evidence
       audit.systemEvent({ action: "scheduled_backup", outcome: "failure", actor: systemActor });
       await recordSystem({
         action: "system.snapshot", outcome: "failure", actor: systemActor, target: { type: "snapshot" },
@@ -1345,16 +1354,29 @@ export function start({
   const recoveryActor = identity.system("recovery");
   // #139: the same interval runs the one durable-state expiry sweep and the approval gate's expiry.
   const { durableState } = app.locals;
-  const sweepExpired = async () => {
+  // #179: the leased expired-work sweep. Each step arbitrates its own rows; the claim is checked before each step, so
+  // a holder that stalled past its interval stops at the next boundary.
+  const sweepExpired = async (claim) => {
     await app.locals.ensureClinicBinding();
+    await scheduler.check(claim);
     await recoverExpiredRuns({ dataStore: store, actor: recoveryActor });
+    await scheduler.check(claim);
     await createDeliveryOutbox({ dataStore: store, actor: identity.system("delivery"), transports: {} }).recoverUnknown({ actor: recoveryActor });
+    await scheduler.check(claim);
     await durableState.sweep();
     await approvalGate.sweepExpired();
-    // #138: retried until ready, then the database's active catalog version is followed.
-    try { await ensureReferenceData(); await app.locals.refreshCatalog(); }
+  };
+  // #179: the leased catalog refresh check: the winner syncs this process's catalog pointer (no flags), then processes
+  // the durable catalog flags for the database's active version (idempotent per version).
+  const refreshCatalogFlags = catalogRefreshJob({ check: (claim) => scheduler.check(claim),
+    syncPointer: () => app.locals.refreshCatalog({ processFlags: false }), processFlags: () => app.locals.ensureCatalogFlags() });
+  // Per process on EVERY replica (never leased): the readiness bootstrap and this process's catalog view.
+  // #138: retried until ready, then the database's active catalog version is followed.
+  const followCatalog = async () => {
+    try { await ensureReferenceData(); await app.locals.refreshCatalog({ processFlags: false }); }
     catch (error) { logError(`reference data: not ready (${reasonFor(error)})`); }
   };
+  const sweepFailed = (error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`);
   const recovered = (async () => {
     await app.locals.ensureClinicBinding();
     // Durable pending approvals (and their runs) are still open work: restart recovery never cancels them.
@@ -1368,13 +1390,17 @@ export function start({
     const liveJobs = await defaultAgentJobs?.liveRunIds() ?? new Set();
     await recoverInterruptedWorkflows({ dataStore: store, actor: recoveryActor, sources: ["workflow"], diagnostics: logError,
       isLive: (work) => Boolean(work.runId && (agentWorkflow.isActiveRun(work.runId) || liveJobs.has(work.runId))) || pending.proposalIds.has(work.proposalId) });
-    await sweepExpired();
+    await scheduler.tick("expired-sweep", recoveryIntervalMs, sweepExpired).catch(sweepFailed);
+    await followCatalog();
   })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
   // Lease-based recovery repeats: runs of crashed/stalled MCP connections and delivery attempts are only
   // recoverable once their persisted leases expire, which may be after this server started.
   app.locals.clock.sample(); // #178 HA-02: database-to-host skew, sampled on start and on the recovery interval
+  scheduler.every("expired-sweep", recoveryIntervalMs, sweepExpired, { onError: sweepFailed });
+  scheduler.every("catalog-refresh", recoveryIntervalMs, refreshCatalogFlags,
+    { onError: () => logError("catalog flags: scheduled refresh check unavailable") });
   setInterval(() => {
-    sweepExpired().catch((error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`));
+    followCatalog();
     app.locals.clock.sample();
   }, recoveryIntervalMs).unref();
   const agentWorker = defaultAgentJobs ? startAgentWorker(defaultAgentJobs, { before: ensureReferenceData, diagnostics: logError }) : null;
@@ -1382,7 +1408,8 @@ export function start({
     const address = server.address();
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
     log(`Vet clinic agent front end running at http://${hostname}:${address.port}`);
-    setInterval(() => snapshot().catch((err) => logError(`backup: scheduled snapshot failed: ${err.message}`)), snapshotIntervalMs).unref();
+    scheduler.every("scheduled-snapshot", snapshotIntervalMs, (claim) => snapshot("scheduled", claim),
+      { onError: (err) => logError(`backup: scheduled snapshot failed: ${err.message}`) });
   });
   server.once("error", (err) => {
     logError(`Could not listen on configured HOST and PORT ${port}: ${err.code ?? "listener error"}`);
@@ -1395,6 +1422,7 @@ export function start({
     snapshot: async () => {
       try {
         await recovered;
+        await scheduler.stop(); // #179: no scheduled tick runs (or is still running) once the shutdown snapshot starts
         return await snapshot("shutdown");
       } finally {
         await store.close().catch((error) => {
@@ -1406,6 +1434,7 @@ export function start({
     timeoutMs: shutdownTimeoutMs,
     onDrain: () => {
       draining = true;
+      scheduler.stop().catch(() => {});
       agentWorker?.stop();
       approvalGate.releaseLocal().catch(() => logError("shutdown: waiting agent turns not released"));
     },

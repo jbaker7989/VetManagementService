@@ -1,0 +1,21 @@
+# #179 HA-03 red evidence (sanitized): new tests run against base 57f4870 (no implementation)
+# command: VET_PG_TEST_URL=<redacted> node --test test/ha03-scheduled-work-unit.test.js test/ha03-scheduled-work-integration.test.js test/ha03-scheduled-work-e2e.test.js
+# Node v24.20.0, PostgreSQL 16 (throwaway database / isolated schema per test)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (11498.575334ms)
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<base-checkout>/lib/scheduledWork.js' imported from <base-checkout>/test/ha03-scheduled-work-integration.test.js
+✖ test/ha03-scheduled-work-integration.test.js (97.701167ms)
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<base-checkout>/lib/scheduledWork.js' imported from <base-checkout>/test/ha03-scheduled-work-unit.test.js
+✖ test/ha03-scheduled-work-unit.test.js (47.515208ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11890.322
+✖ failing tests:
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (11498.575334ms)
+  AssertionError [ERR_ASSERTION]: 15 scheduled snapshot events over 5 intervals (not one per replica)
+✖ test/ha03-scheduled-work-integration.test.js (97.701167ms)
+✖ test/ha03-scheduled-work-unit.test.js (47.515208ms)
