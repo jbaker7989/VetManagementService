@@ -6,6 +6,9 @@ import path from "node:path";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createTempStore, startTestApp } from "./helpers/app.js";
@@ -167,4 +170,44 @@ test("integration AC4 regression: VET_MODE=development keeps the explicit direct
   const result = await f.client.callTool({ name: "upsert_patient", arguments: { name: "Dev Dog", species: "dog" } });
   assert.equal(result.isError, undefined);
   assert.equal((await temp.store.listPatients()).length, 1);
+});
+
+// F1 (Codex round 10): bulk_intake is an MCP write entry point too; without a clinic it must refuse unless development.
+for (const [label, env] of [
+  ["VET_MODE=production", { VET_MODE: "production" }],
+  ["VET_MODE=production and the direct-write opt-in", { VET_MODE: "production", VET_MCP_DIRECT_WRITES: "true" }],
+  ["no VET_MODE (fails closed)", {}],
+]) {
+  test(`integration AC4: the MCP server refuses unscoped bulk_intake with ${label}; the patient count is unchanged`, async (t) => {
+    const temp = await createTempStore({ patients: [{ id: "p-existing", name: "Existing Cat", species: "cat" }] });
+    t.after(() => temp.close());
+    const f = await mcp(t, temp, env);
+    const result = await f.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nProd Dog,dog\n" } });
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /development mode/i);
+    assert.deepEqual((await temp.store.listPatients()).map((patient) => patient.id), ["p-existing"]);
+  });
+}
+
+test("integration AC4 regression: development keeps unscoped bulk_intake", async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  const f = await mcp(t, temp, { VET_MODE: "development" });
+  const result = await f.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nDev Dog,dog\n" } });
+  assert.equal(result.isError, undefined);
+  assert.equal((await temp.store.listPatients()).length, 1);
+});
+
+// F4 (Codex round 10): outside the Node test runner a missing VET_MODE is never development, for any embedder.
+test("integration AC3/AC5: a separate launcher embedding createApp and the gate with env {} gets production behaviour", async () => {
+  const launcher = fileURLToPath(new URL("./helpers/embedded-launcher.js", import.meta.url));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("VET_") && key !== "NODE_TEST_CONTEXT"));
+  const { stdout } = await promisify(execFile)(process.execPath, [launcher], { env, timeout: 30000 });
+  const result = JSON.parse(stdout.trim().split("\n").at(-1));
+  assert.equal(result.testRunner, false);
+  assert.equal(result.app, "refused", "no anonymous app is built without a mode");
+  assert.match(result.appMessage, /Production mode refuses to start/);
+  assert.match(result.appMessage, /VET_OIDC_ISSUER/);
+  assert.equal(result.approveCode, "STAFF_REQUIRED", "anonymous approval is refused");
+  assert.equal(result.breed, null, "nothing was saved");
 });
