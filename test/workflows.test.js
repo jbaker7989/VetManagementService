@@ -282,6 +282,56 @@ test("Deploy writes the app settings from the GitHub Environment into the VM's .
   assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env"], "no temporary file is left behind");
 });
 
+// #190: vars.VET_MODE is optional. It is validated, development is refused for the production environment, and it is
+// written into the VM's .env only when set (unset leaves the image default, production).
+test("#190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing", async (t) => {
+  const deploy = workflows.deploy;
+  assert.match(deploy, /^      VET_MODE: \$\{\{ vars\.VET_MODE \}\}$/m, "VET_MODE comes from the GitHub Environment");
+  const target = stepRun(deploy, "target");
+  const check = (overrides) => spawnSync(process.env.BASH ?? "bash", ["-c", target], { encoding: "utf8", env: {
+    ...process.env, IMAGE_TAG: "sha-1a2b3c4", DEPLOY_HOST: "vm.example", DEPLOY_USER: "deploy", APP_URL: "https://clinic.internal",
+    VET_CLINIC_LOCATION: "Clinic, 1 Main St", VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7",
+    GITHUB_REPOSITORY: "owner/repo", GITHUB_OUTPUT: "/dev/null", GITHUB_ENV: "/dev/null", ...overrides,
+  } });
+  for (const VET_MODE of ["staging", "Production", "dev", "production;rm -rf /"]) {
+    const invalid = check({ ENVIRONMENT: "staging", VET_MODE });
+    assert.notEqual(invalid.status, 0, `accepted VET_MODE=${VET_MODE}`);
+    assert.match(invalid.stdout, /::error::VET_MODE must be development or production/);
+  }
+  const guarded = check({ ENVIRONMENT: "production", VET_MODE: "development" });
+  assert.notEqual(guarded.status, 0, "development is refused for the production environment");
+  assert.match(guarded.stdout, /::error::VET_MODE=development is not allowed in the production environment/);
+  for (const [ENVIRONMENT, VET_MODE] of [["staging", "development"], ["staging", "production"], ["production", "production"], ["production", ""]]) {
+    const ok = check({ ENVIRONMENT, VET_MODE });
+    assert.doesNotMatch(ok.stdout, /VET_MODE/, `${ENVIRONMENT}/${VET_MODE || "unset"}: ${ok.stdout}`);
+  }
+
+  const script = stepRun(deploy, "settings");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-mode-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(bin, { recursive: true });
+  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  const envPath = path.join(vmHome, "vet-agent", ".env");
+  await mkdir(path.dirname(envPath), { recursive: true });
+  await writeFile(envPath, "OPENROUTER_API_KEY=sk-test\nVET_MODE=production\n", { mode: 0o600 });
+  const write = (VET_MODE) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+    VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE,
+  } });
+  const set = write("development");
+  assert.equal(set.status, 0, set.stderr);
+  let written = await readFile(envPath, "utf8");
+  assert.equal(written.match(/^VET_MODE=/gm).length, 1, "replaced, never duplicated");
+  assert.match(written, /^VET_MODE=development$/m);
+  const unset = write("");
+  assert.equal(unset.status, 0, unset.stderr);
+  written = await readFile(envPath, "utf8");
+  assert.doesNotMatch(written, /VET_MODE/, "an unset VET_MODE writes nothing, so the image default (production) applies");
+  assert.match(written, /^OPENROUTER_API_KEY=sk-test$/m);
+});
+
 test("Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure", async (t) => {
   const deploy = workflows.deploy;
   assert.ok(deploy.indexOf("- id: rx_smoke") > deploy.indexOf("id: smoke"), "runs after the health smoke test");
