@@ -1,0 +1,37 @@
+# #186 green run (Node v24.20.0, PostgreSQL 16 disposable service; URL omitted)
+2026-12-26T17:49:15Z
+$ VET_PG_TEST_URL=<pg-url> node --test test/obs01-metrics-*.test.js
+✔ OBS-01 end-to-end AC1/AC2: a spawned server exposes operational metrics to the scrape credential only, without identifiers (747.140625ms)
+✔ OBS-01 integration AC1/AC2: HTTP, queue, job and provider activity is scraped by operators only, with bounded labels (538.784459ms)
+✔ OBS-01 integration AC1: during a storage outage the scrape credential still sees process counters and down sources; staff stay fail closed; slow scrapes do not queue queries (195.500375ms)
+✔ OBS-01 integration AC1 (PostgreSQL 16): stateStats aggregates, pool state and retry counters from the real authority (1129.767167ms)
+✔ OBS-01 AC2 unit: HTTP labels are bounded to methods, status codes and route templates; anything else is a fixed bucket (6.070584ms)
+✔ OBS-01 AC1/AC2 unit: provider attempts use registry agents, configured-shape providers and closed outcomes; cost only when measured (0.267125ms)
+✔ OBS-01 AC1 unit: exposition prints a measured zero, omits a missing value and escapes label values (0.145125ms)
+✔ OBS-01 AC1 unit: metrics are off unless VET_METRICS_ENABLED is exactly true; the scrape scope is explicit (0.344625ms)
+✔ OBS-01 AC1 unit: a durable source that hangs or fails is down within its timeout and its gauges are missing, never zero (52.15175ms)
+✔ OBS-01 AC1 unit: job states outside the vocabulary are counted as other (1.32975ms)
+✔ OBS-01 AC1 unit: retryTransaction reports each serialization or deadlock retry by closed reason (0.708167ms)
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+ℹ skipped 0
+
+$ npm test   (SQLite only, VET_PG_TEST_URL unset)
+ℹ tests 1499
+ℹ pass 1468
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 30
+# 1 failure: test/agent-workflow-integration.test.js 'approve-versus-expiry race' timed out waiting for three proposals under full-suite load; 3/3 isolated reruns pass (6/6 each). This is the timing-window test #217 replaces.
+# An earlier full run also showed one load flake in test/mcp-approval.test.js 'stays pending until expire' (3/3 isolated reruns pass) and an eval CLI replay timeout; neither recurred in the run above.
+
+$ VET_PG_TEST_URL=<pg-url> npm test
+ℹ tests 1573
+ℹ pass 1573
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+$ node scripts/audit-gate.js  -> no findings ("None.")
+$ git diff --check  -> clean

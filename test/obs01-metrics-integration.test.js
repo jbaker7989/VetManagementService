@@ -9,7 +9,9 @@ import { createApprovalGate } from "../lib/approvalGate.js";
 import { createDurableState } from "../lib/durableState.js";
 import { createWorkflowAudit } from "../lib/workflowAudit.js";
 import { ProviderAttemptError, createProviderPool } from "../lib/agents/providerPool.js";
+import { createMemoryState } from "../lib/durableState.js";
 import { collectOperationalGauges, createMetrics, renderExposition } from "../lib/metrics.js";
+import { databaseCheckpoints, initialState, openCheckpoint } from "../lib/archive/checkpoint.js";
 import { createTempStore } from "./helpers/app.js";
 import { ORIGIN, TOKENS, call, clinicEnv, machine, serve, sha256, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
@@ -124,10 +126,64 @@ test("OBS-01 integration AC1/AC2: HTTP, queue, job and provider activity is scra
   assert.ok(sample(text, "vet_snapshot_age_seconds") >= 0);
   for (const source of ["approvals", "jobs", "snapshots", "catalog"]) assert.equal(sample(text, `vet_metrics_source_up{source="${source}"}`), 1, source);
   assert.ok(!/^vet_db_pool_connections/m.test(text), "SQLite has no pool: the series is missing, not zero");
+  assert.ok(!/^vet_archive_backlog_events/m.test(text), "no archiver has run: the backlog is missing, not zero");
+  assert.ok(!/source="archive"/.test(text));
   assertNoSynthetic(text);
   assert.doesNotMatch(text, /Bearer|metricsScrape|readToken|cookie/i);
   const routes = [...text.matchAll(/route="([^"]*)"/g)].map((m) => m[1]);
   for (const route of routes) assert.match(route, /^(unmatched|other|invalid|\/[A-Za-z0-9_\-/:.|]*)$/);
+
+  // Once an archiver has a checkpoint, the backlog is every committed audit event it has not acknowledged.
+  const checkpoint = await openCheckpoint(databaseCheckpoints(temp.store.authority), { clinicId: "north" });
+  await checkpoint.commit(initialState("north"));
+  await checkpoint.release();
+  const archived = (await call(admin.app.base, "/api/metrics", { headers: machine(METRICS_TOKEN) })).body;
+  const committed = (await temp.store.getAuditHealth()).lastSequence;
+  assert.ok(committed > 0);
+  assert.ok(sample(archived, "vet_archive_backlog_events") >= committed - 1, "the backlog counts the unarchived events");
+  assert.ok(sample(archived, "vet_archive_backlog_oldest_age_seconds") >= 0);
+  assert.equal(sample(archived, 'vet_metrics_source_up{source="archive"}'), 1);
+  assertNoSynthetic(archived);
+});
+
+test("OBS-01 integration AC1: during a storage outage the scrape credential still sees process counters and down sources; staff stay fail closed; slow scrapes do not queue queries", async (t) => {
+  const temp = await createTempStore({ patients: [{ id: "SYN-PATIENT-7781", name: "Rex Syntheticus", species: "dog" }] });
+  t.after(() => temp.close());
+  // The clinic authority hangs on every read and the store cannot verify its binding or readiness (a stuck disk/database).
+  let reads = 0;
+  const stuck = { clockSource: "host", read: () => { reads += 1; return new Promise(() => {}); }, write: () => new Promise(() => {}), acquireLock: async () => null };
+  const outage = async () => { throw Object.assign(new Error("SQLITE_IOERR: SYN-PATIENT-7781 disk I/O error"), { code: "STORAGE_UNAVAILABLE" }); };
+  const dataStore = { ...temp.store, authority: stuck, bindClinic: outage, checkReady: outage, getClinicBinding: outage, listPatients: outage, appendAuditEvent: outage, getAuditHealth: outage };
+  const metrics = createMetrics();
+  const provider = await startOidcProvider({ subject: "oidc|admin-1" });
+  const state = createMemoryState();
+  const app = await serve(createApp({ dataStore, state, metrics, catalogManifest: CATALOG, env: { ...metricsEnv(provider.issuer), VET_METRICS_SOURCE_TIMEOUT_MS: "100" }, allowLoopbackOIDCForTests: true }));
+  t.after(async () => { await app.close(); await provider.close(); });
+
+  assert.equal((await call(app.base, "/api/patients", { headers: machine(TOKENS.read) })).status, 503, "the clinic API is unavailable");
+  const scrapes = [];
+  for (let i = 0; i < 5; i++) {
+    const started = Date.now();
+    scrapes.push(await call(app.base, "/api/metrics", { headers: machine(METRICS_TOKEN) }));
+    assert.ok(Date.now() - started < 2000, "a scrape answers within its source timeouts");
+  }
+  for (const scraped of scrapes) assert.equal(scraped.status, 200);
+  const text = scrapes.at(-1).body;
+  assert.ok(sample(text, 'vet_http_requests_total{method="GET",route="unmatched",status="503"}') >= 1 || sample(text, 'vet_http_requests_total{method="GET",route="/api/patients",status="503"}') >= 1,
+    "the outage's 503s are visible");
+  for (const source of ["approvals", "jobs", "snapshots", "archive"]) assert.equal(sample(text, `vet_metrics_source_up{source="${source}"}`), 0, source);
+  assert.equal(sample(text, 'vet_metrics_source_up{source="catalog"}'), 1);
+  assert.ok(!/^vet_approval_queue_depth /m.test(text), "an unmeasured queue is missing, not zero");
+  assert.ok(reads <= 4, `repeated scrapes keep at most one stuck query per source (${reads} reads)`);
+  assertNoSynthetic(text);
+  assert.doesNotMatch(text, /SQLITE_IOERR/);
+
+  // Staff and other machine clients keep the full API chain: no data, no exposition.
+  assert.equal((await call(app.base, "/api/metrics", { headers: machine(TOKENS.read) })).status, 503);
+  const browser = await call(app.base, "/api/metrics", { headers: { Origin: ORIGIN, "X-Requested-With": "vet-agent" } });
+  assert.notEqual(browser.status, 200);
+  assert.doesNotMatch(browser.body, /vet_/);
+  assert.equal((await call(app.base, "/api/metrics", { headers: machine("wrongTokenSynthetic_0123456789abcdefghij") })).status, 401);
 });
 
 test("OBS-01 integration AC1 (PostgreSQL 16): stateStats aggregates, pool state and retry counters from the real authority", { skip: !process.env.VET_PG_TEST_URL && "VET_PG_TEST_URL not set" }, async (t) => {

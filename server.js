@@ -56,6 +56,7 @@ import { createIntegrationProposals, parseIntegrationProposal } from "./lib/inte
 import { canonicalSpecies } from "./lib/rx/species.js";
 import { defaultScheduleOf } from "./lib/prescriberGate.js";
 import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
+import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, collectOperationalGauges, metrics as processMetrics, metricsEnabled, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -111,12 +112,17 @@ export function createApp({
   databaseHealth = dataStore === store ? () => databaseReadiness(configuredAuthority()) : async () => null,
   // #178 HA-02: which clock decides leases and expiries, and the sampled database-to-host skew (reported on /health).
   clock = createClockMonitor({ authority: dataStore?.authority, env, log: logError }),
+  // #186 OBS-01: the operational metrics recorder (one per process; tests inject their own).
+  metrics = processMetrics,
 } = {}) {
   // #190 K1: start() requires an explicit VET_MODE. Built in-process without one, the app is development only under the
   // Node test runner and production for any other embedder (F4), which then needs the full staff identity.
   const mode = embeddedMode(env);
   if (mode === "production") assertOperatingMode({ ...env, VET_MODE: mode });
   const trustProxy = resolveTrustProxy(env);
+  // #186: refuses an invalid switch or timeout at construction, before anything listens.
+  const metricsOn = metricsEnabled(env);
+  const metricsTimeoutMs = sourceTimeoutMs(env);
   const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
   const manifestNow = () => catalogManifest ?? readCatalogManifest();
@@ -368,6 +374,18 @@ export function createApp({
   }
 
   app.use((_req, res, next) => { res.locals.requestId = randomUUID(); next(); });
+  // #186 OBS-01: every finished response is counted by its registered route template (req.route after dispatch),
+  // never by its raw path or query; a request no route matched is the fixed "unmatched" bucket.
+  app.use((req, res, next) => {
+    const started = performance.now();
+    res.once("finish", () => {
+      const template = req.route ? (Array.isArray(req.route.path) ? req.route.path.join("|") : req.route.path) : null;
+      const route = typeof template === "string" ? `${req.baseUrl ?? ""}${template}` : null;
+      try { metrics.observeHttp({ method: req.method, route, status: res.statusCode, durationMs: performance.now() - started }); }
+      catch { /* metrics never change a response */ }
+    });
+    next();
+  });
   app.use(checkHost);
   app.get("/livez", (_req, res) => res.set("Cache-Control", "no-store").json({ status: "ok" }));
 
@@ -433,6 +451,28 @@ export function createApp({
     app.get("/auth/login", (req, res) => staffOidc.login(req, res));
     app.get("/auth/callback", (req, res) => staffOidc.callback(req, res));
     app.get("/", async (req, res, next) => (await staffOidc.actorFor(req)).type === "staff" ? next() : res.redirect(302, "/auth/login"));
+  }
+
+  // #186 OBS-01: GET /api/metrics, the Prometheus scrape (docs/devops/metrics.md). It is registered only when
+  // VET_METRICS_ENABLED=true; otherwise it is an unknown route (404). Successful scrapes are not audited because the
+  // exposition carries no records or identifiers, only bounded labels.
+  // The machine path runs here, after the same request guard (host, origin and bearer checks) and before the clinic
+  // binding and readiness middleware. A metrics-read client can still scrape during a storage outage and see the
+  // process counters and vet_metrics_source_up 0. Every other caller continues to the API chain and the staff path below.
+  const metricsInflight = new Map(); // single flight per durable source across scrapes (lib/metrics.js)
+  const scrapeMetrics = async (_req, res) => {
+    let durable;
+    try {
+      durable = await collectOperationalGauges({ authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
+        catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight });
+    } catch {
+      return res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" });
+    }
+    res.set({ "Cache-Control": "no-store", "Content-Type": EXPOSITION_CONTENT_TYPE, "X-Content-Type-Options": "nosniff" });
+    return res.send(renderExposition([...metrics.families(), ...durable]));
+  };
+  if (metricsOn) {
+    app.get("/api/metrics", checkApi, (req, res, next) => (res.locals.machineClient?.permissions?.has(METRICS_SCOPE) ? scrapeMetrics(req, res) : next()));
   }
 
   api.use(checkApi);
@@ -1240,6 +1280,20 @@ export function createApp({
     });
     return res.send(controlledLogCsv(rows));
   });
+
+  // #186 OBS-01: the staff path of the scrape (the machine path is registered before the API middleware, above). A
+  // staff administrator passes; any other actor is refused and the refusal is audited. This path keeps the full API
+  // chain (clinic binding, readiness, OIDC), so staff access stays fail closed during a storage outage.
+  if (metricsOn) {
+    const metricsOperator = async (_req, res, next) => {
+      const actor = actorFor(res);
+      if (res.locals.machineClient?.permissions?.has(METRICS_SCOPE)) return next();
+      if (actor?.type === "staff" && actor.role === "admin") return next();
+      await httpAudit.record(eventFor(res, { action: "metrics.read", outcome: "denied", target: { type: "feature", id: "metrics" } })).catch(() => null);
+      return res.set("Cache-Control", "no-store").status(403).json({ error: "Administrator or metrics credential required" });
+    };
+    get("/metrics", [METRICS_SCOPE], metricsOperator, scrapeMetrics);
+  }
 
   // Unknown API routes are refused (and recorded) rather than falling through to static files.
   api.use((_req, res) => rejectRequest(res, 404, { error: "Not found" }, "not_found"));
