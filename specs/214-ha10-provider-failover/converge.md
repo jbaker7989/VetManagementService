@@ -32,5 +32,12 @@
 - `lib/workflowAudit.js`: `endRun` passes `served` through.
 - `lib/archive/alerts.js`: `agent_providers_down` (critical).
 
-## Results
-See the worker report; recorded below after the final run.
+## Results (2026-12-26, head 5926afd plus this file)
+- Red: `evidence/red.log`. The 3 new test files failed (modules missing) before implementation (commit f1d4ae8).
+- `npm test -- --test-concurrency=2` with PostgreSQL 16 (`vet-pg-r11-214`, generated password, not committed): **1470 tests, 1470 pass, 0 fail**.
+  - An earlier run at concurrency 4 had 4 failures. Two were fixed in code: the no-model case and the integration stall headroom. `cycle2-lease` and `mcp-approval` are timing tests this item doesn't touch, and they passed when rerun alone.
+- New tests: unit 17/17, integration 4/4, e2e 1/1.
+- `npm run test:eval -- --replay`: PASS, capture 100.00%, safety 100.00%, 36 cases. The replay report has no new fields.
+- `npm run test:eval -- --suite rx --replay`: PASS, 24 cases.
+- `npm run test:docker`: **29 tests, 29 pass**, including `ha10-providers.docker.test.js`. That test failed once: its root-owned `/tmp/pi` stopped pi opening its credential store. The test setup was fixed.
+- `npm run test:browser`: not run. This item changes no UI.
