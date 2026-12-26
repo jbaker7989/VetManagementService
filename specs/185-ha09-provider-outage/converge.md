@@ -49,3 +49,23 @@
 - **Where the source digest comes from:** it's taken at the first deferral, not when the job was queued. A source change between queueing and the first deferral isn't detected; the draft still conflicts at approval through the existing base digest.
 - **A model call that throws `PROVIDER_UNAVAILABLE`** while the pool reports candidates is re-checked every 15 s with no attempt used. It's bounded by the 24-hour staleness limit. In a real outage, the breaker keeps `candidates()` empty, so the pre-check stops it before any call.
 - **A deferred job whose agent was switched off** waits until a provider is back or it goes stale. It's then closed as `agent_off` or `too_old` and never run.
+
+## Round 11 validation fixes (Codex N2, N4, N5, N9), branch `r11/fix-185` from `b6667e9`
+The failing-first run is in `evidence/red-codex-fixes.log`.
+
+| Finding | Fix | Test |
+|---|---|---|
+| N2 (important): Ask Rx showed "The recommendation log is unavailable…" during a provider outage | `public/rx.js` `failureMessage` shows the server's message for code `PROVIDER_UNAVAILABLE`. A 503 without the code keeps the log text. | Unit: `ha09-provider-outage-unit` "the Ask Rx page shows the outage message for a PROVIDER_UNAVAILABLE 503…". Browser: `browser/rx-outage` "an Ask Rx provider outage shows the outage message, not the log-unavailable text". |
+| N2: chat and intake | Already correct. Both NDJSON streams show the server's `message` (`onError(evt.message)` in `public/app.js`), which is the outage text; covered by the existing integration test. | (existing) "chat and text intake show the unavailable message with its code…" |
+| N4 (nit): the real-pool AC3 test injected a plain `Error` | It injects `ProviderAttemptError("server_error")` from `lib/agents/providerPool.js`, and asserts that the primary's breaker is `open` and the secondary's is `closed`. With the old plain `Error`, the strengthened test fails. | `ha09-provider-outage-integration` AC3 (#214 provider pool) |
+| N5 (nit): the "no pool" case relied on the old `null` default | `providerPool: null` is passed explicitly, also in the chat and Ask Rx fixtures. | `ha09-provider-outage-integration` status route test |
+| N9 (nit): trailing whitespace in `evidence/*.log` | Stripped; the content is otherwise unchanged. | `git diff --check` |
+
+**Results on `r11/fix-185`:**
+
+| Command | Result |
+|---|---|
+| `node --test --test-concurrency=2 test/*.test.js` with PostgreSQL 16 | 1557 tests: 1552 pass, 5 fail. All five are in `test/mcp-bulk-sensitive-updates.test.js`: Codex N6, owned by #208. The file is not touched here and fails the same way alone. |
+| Clinical eval replay | PASS, 36 cases at 100% |
+| Rx eval replay | PASS, 24 cases |
+| `npm run test:browser` with `QA_CHROME` | 60/60 pass |

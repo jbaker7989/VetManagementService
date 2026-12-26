@@ -88,3 +88,13 @@ test("HA-09 unit AC1: GET /api/agents/status is in the route inventory, open to 
   assert.equal(route.kind, "none");
   assert.deepEqual(route.audit, ["request_guard"]);
 });
+
+// Codex N2: during a provider outage Ask Rx's 503 carries PROVIDER_UNAVAILABLE and must show the server's message,
+// not the recommendation-log text that every other 503 maps to.
+test("HA-09 unit AC1: the Ask Rx page shows the outage message for a PROVIDER_UNAVAILABLE 503, and log outages keep theirs", async () => {
+  const { failureMessage, rxMessage } = await import("../public/rx.js");
+  const outage = Object.assign(new Error(PROVIDER_UNAVAILABLE_MESSAGE), { status: 503, code: PROVIDER_UNAVAILABLE });
+  assert.equal(failureMessage(outage), PROVIDER_UNAVAILABLE_MESSAGE);
+  const log = Object.assign(new Error("anything"), { status: 503 });
+  assert.equal(failureMessage(log), rxMessage(503), "a 503 without the code is still the log-unavailable text");
+});
