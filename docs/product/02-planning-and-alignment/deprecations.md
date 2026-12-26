@@ -61,7 +61,7 @@ The store still checks for `patients.json`, `visits.json` and a `.clinic-id` mar
 
 - **Why deprecate it:**
   - Startup should read only the database. Otherwise a replica's behaviour depends on files in its working directory.
-  - The tracked example files under `agent-home/memory/` also don't belong in the repository.
+  - Clinic data files under `agent-home/memory/` don't belong in the repository. `patients.json` and `visits.json` were untracked and added to `.gitignore` on 2026-12-26. Earlier commits still contain them.
 - **Replacement:** the same import, with its retained-source copies and audit events, runs as an explicit one-time command. Test data moves to `test/fixtures`.
 
 ### 5. Roster file
