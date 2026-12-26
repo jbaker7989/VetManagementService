@@ -2,6 +2,7 @@
 // samples the database-to-host skew on PostgreSQL, logs one warning above VET_CLOCK_SKEW_WARN_MS and stays ready.
 // The PostgreSQL case needs VET_PG_TEST_URL (a throwaway database is created and dropped). Synthetic data only.
 import test from "node:test";
+import { devServerEnv } from "./helpers/serverEnv.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -34,7 +35,7 @@ async function startServer(t, env) {
   await mkdir(memory);
   const port = await freePort();
   const child = spawn(process.execPath, ["--import", SKEW_HOOK, path.join(ROOT, "server.js")], { cwd: directory, stdio: ["ignore", "pipe", "pipe"],
-    env: { ...cleanEnv(), VET_DATA_DIR: memory, HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000", VET_RECOVERY_INTERVAL_MS: "200", ...env } });
+    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: memory, HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000", VET_RECOVERY_INTERVAL_MS: "200", ...env }) });
   const server = { output: "", url: `http://127.0.0.1:${port}` };
   child.stdout.on("data", (chunk) => { server.output += chunk; });
   child.stderr.on("data", (chunk) => { server.output += chunk; });

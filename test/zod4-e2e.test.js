@@ -4,6 +4,7 @@
 // - AC4: 100,000 cost lines to upsert_visit and 100,000 rows to bulk_intake are refused by their limits within 2 s,
 //   nothing is written, and the server keeps answering.
 import test from "node:test";
+import { devServerEnv } from "./helpers/serverEnv.js";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,7 +25,7 @@ const text = (result) => result.content.map((c) => c.text).join("\n");
 async function mcp(t) {
   const temp = await createTempStore(seed);
   const transport = new StdioClientTransport({ command: process.execPath, args: [MCP_SERVER], cwd: temp.directory, stderr: "pipe",
-    env: { ...cleanEnv(), VET_MODE: "development", VET_DATA_DIR: path.dirname(temp.patientsPath) } });
+    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath) }) });
   let stderr = "";
   transport.stderr.on("data", (chunk) => { stderr += chunk; });
   const client = new Client({ name: "zod4-e2e", version: "1" });

@@ -2,6 +2,7 @@
 // client sees only fixed text; the operator log (stderr) gets the reason code. Deliberate client-facing errors
 // (bad upload content, missing permission, local-mode refusal) still reach the client, value-free.
 import test from "node:test";
+import { devServerEnv } from "./helpers/serverEnv.js";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +21,7 @@ const text = (result) => result.content.map((part) => part.text).join("");
 async function connect(t, temp, env = {}) {
   const transport = new StdioClientTransport({
     command: process.execPath, args: ["--import", HOOKS, MCP_SERVER], cwd: ROOT, stderr: "pipe",
-    env: { ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath), ...env },
+    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath), ...env }),
   });
   let stderr = "";
   transport.stderr.on("data", (chunk) => { stderr += chunk; });
