@@ -14,7 +14,7 @@ Nothing here deletes clinical data. Records, protected revisions, audit events a
 | # | Item | Status | Replacement | Removal story |
 |---|---|---|---|---|
 | 1 | `backups/changes.jsonl` revision projection | Deprecated 2026-12-25 | Protected revisions in the database; `npm run export` | DEP-01 [#206](https://github.com/jbaker7989/VetManagementService/issues/206) |
-| 2 | `agent-home/skills/send-email` and `web-fetch` | Deprecated 2026-12-25 | Code-driven delivery outbox (MA-34, #165) | DEP-02 [#207](https://github.com/jbaker7989/VetManagementService/issues/207) |
+| 2 | `agent-home/skills/send-email` and `web-fetch` | **Removed** in round 12 (the release is the round 12 merge commit) | Code-driven delivery outbox (MA-34, #165) | DEP-02 [#207](https://github.com/jbaker7989/VetManagementService/issues/207) |
 | 3 | `VET_MCP_DIRECT_WRITES` (local unscoped MCP writes) | **Removed** in round 11 (the release is the round 11 merge commit) | Clinic-scoped MCP proposals through the approval gate (#78) | DEP-03 [#208](https://github.com/jbaker7989/VetManagementService/issues/208) |
 | 4 | Legacy JSON storage read at startup (`patients.json`, `visits.json`, `.clinic-id`) | Deprecated 2026-12-25 | One-time `npm run migrate:legacy-json`; clinic binding in database meta | DEP-04 [#209](https://github.com/jbaker7989/VetManagementService/issues/209) |
 | 5 | `agent-home/veterinarians.json` as a roster source | Deprecated 2026-12-25 | Database roster and the admin roster screen (#138) | DEP-05 [#210](https://github.com/jbaker7989/VetManagementService/issues/210) |
@@ -42,6 +42,13 @@ The runtime strips both skills (`skillsOverride` in `lib/agentSession.js`), so t
   - If the override ever broke, the agent would gain outbound capabilities that were never designed through the approval gate.
 - **Replacement:** owner messages are sent only by code, after staff approval, through the delivery outbox (MA-34).
 - **Removing them changes `agent-home`,** so the clinical eval replay must still pass.
+- **Removed in round 12 (#207):**
+  - Both skill directories are deleted, so `agent-home/skills/` no longer exists in the repository or the image.
+  - The README line, the runtime comment and the outbox provider reasons no longer mention them.
+  - Every agent loader keeps `skillsOverride` returning no skills, so a skill file added under `agent-home` later still
+    never reaches a session.
+  - The clinic (chat and intake), Rx and specialist agents have no email or fetch tool. Owner delivery stays a
+    code-side outbox operation with its existing approval requirements; #165 tracks approved-reminder delivery.
 
 ### 3. `VET_MCP_DIRECT_WRITES`
 

@@ -1,0 +1,22 @@
+## mutation: restore agent-home/skills/send-email/SKILL.md from 57f4870 and delete skillsOverride from lib/agentSession.js
+✖ 207 unit AC1 AC2: shipped skill and capability inventory omits send-email and web-fetch (0.737875ms)
+✖ 207 integration AC1 AC2: real session resources and tool inventories have no send or fetch capability; delivery stays behind the outbox (1301.374875ms)
+✔ 207 end-to-end AC2 AC3: the eval CLI cannot send or fetch owner instructions through the agent, and the clinical replay passes (19934.892792ms)
+ℹ tests 3
+ℹ pass 1
+ℹ fail 2
+✖ failing tests:
+✖ 207 unit AC1 AC2: shipped skill and capability inventory omits send-email and web-fetch (0.737875ms)
+  AssertionError [ERR_ASSERTION]: send-email skill directory deleted
+✖ 207 integration AC1 AC2: real session resources and tool inventories have no send or fetch capability; delivery stays behind the outbox (1301.374875ms)
+  AssertionError [ERR_ASSERTION]: clinic: no discoverable skill
+  + actual - expected
+  + [
+  +   'send-email'
+  + ]
+  - []
+## restored; git status:
+D  agent-home/skills/send-email/SKILL.md
+D  agent-home/skills/web-fetch/SKILL.md
+ M lib/agentSession.js
+ M lib/deliveryOutbox.js
