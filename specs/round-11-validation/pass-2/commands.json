@@ -1,0 +1,80 @@
+[
+  {
+    "name": "npm-ci",
+    "command": "npm ci",
+    "exit": 0,
+    "seconds": 3.14
+  },
+  {
+    "name": "npm-test-postgres",
+    "command": "npm test -- --test-concurrency=2",
+    "exit": 0,
+    "seconds": 78.57
+  },
+  {
+    "name": "durable-state-alone",
+    "command": "node --test test/durable-state-integration.test.js",
+    "exit": 0,
+    "seconds": 0.66
+  },
+  {
+    "name": "npm-test-no-postgres",
+    "command": "npm test -- --test-concurrency=2",
+    "exit": 0,
+    "seconds": 63.59
+  },
+  {
+    "name": "browser",
+    "command": "npm run test:browser -- --test-concurrency=2",
+    "exit": 0,
+    "seconds": 34.16
+  },
+  {
+    "name": "docker",
+    "command": "npm run test:docker",
+    "exit": 0,
+    "seconds": 125.24
+  },
+  {
+    "name": "archive",
+    "command": "npm run test:archive",
+    "exit": 0,
+    "seconds": 19.06
+  },
+  {
+    "name": "eval",
+    "command": "npm run test:eval -- --replay",
+    "exit": 0,
+    "seconds": 14.51
+  },
+  {
+    "name": "eval-rx",
+    "command": "npm run test:eval -- --suite rx --replay",
+    "exit": 0,
+    "seconds": 0.9
+  },
+  {
+    "name": "actionlint",
+    "command": "actionlint",
+    "exit": 0,
+    "seconds": 0.17
+  },
+  {
+    "name": "audit-gate",
+    "command": "node scripts/audit-gate.js",
+    "exit": 0,
+    "seconds": 0.69
+  },
+  {
+    "name": "diff-check",
+    "command": "git diff --check",
+    "exit": 0,
+    "seconds": 0.01
+  },
+  {
+    "name": "cumulative-diff-check",
+    "command": "git diff --check origin/main...HEAD",
+    "exit": 0,
+    "seconds": 0.06
+  }
+]

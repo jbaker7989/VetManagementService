@@ -1,3 +1,5 @@
+**Latest result: ROUND 11 HAS CONVERGED — see the second-pass section below.**
+
 # Round 11 validation — first integration
 
 **ROUND 11 HAS NOT CONVERGED.** Two important findings remain, both root suites fail on integration-test incompatibilities, and cumulative whitespace fails on imported story evidence. No blocker was found. The validator made only the authorized merge resolutions; no feature fixes, push, PR or GitHub changes were made.
@@ -137,3 +139,98 @@ Mutation checks used a disposable tracked-source copy excluding `agent-home/memo
 | #74 | Rx agent's deceased-patient preflight | 1 fails / 1 passes: [red](mutation-74-red.log), [restored](mutation-74-restored.log) |
 
 Next: route N1 to #214 and N2 to #185, reconcile N4–N6's test contracts, clean imported evidence whitespace and revalidate. **Round 11 has not converged.**
+
+## Second pass — all findings closed and convergence
+
+**ROUND 11 HAS CONVERGED.** No blocker, important finding or outstanding first-pass nit remains. Every required command passed, the real-server outage and UI formatter checks passed, and the new fix tests fail when their fixes are removed. The first-pass evidence and its failed results above remain intact as historical evidence.
+
+Exact merged feature head tested: **`18447477dc06362d15d38cf015081646a27d196b`**. The evidence commit immediately above this head is the final `r11/integration` head returned in worker_done. The first-pass validation commit `b6667e9` remains an ancestor. [Full heads](pass-2/heads.log), [merge parents](pass-2/integration-merges.log).
+
+### Integration
+
+All five follow-up merges used `--no-ff`, in the requested order, with **no textual conflicts and no validator feature edits**.
+
+| Source | Merge | Result |
+| --- | --- | --- |
+| `r11/fix-214` `44657ce` (includes test-first `f83ba97`) | `a3f512f` | N1 deployment model-list transport/validation/install; N3 empty-production-config refusal. |
+| `r11/fix-185` `9a05a4e` | `d9a4b36` | N2 UI text; N4 real-pool error shape; N5 explicit no-pool fixtures; N9 whitespace. |
+| `r11/fix-208` `0087019` | `eb47db2` | N6 independent-patient fixtures and explicit duplicate-file case; N10 whitespace. |
+| `r11/88-bulk-upload-diff` `547e068` | `69f13c3` | N8 whitespace only. |
+| `r11/74-rx-deceased` `b7ab2d4` | `1844747` | N7 whitespace only. |
+
+### Full command table
+
+The full root suites again used **`--test-concurrency=2`**, as did the browser suite; Docker retains concurrency 1 in its package script. No full-suite rerun was needed. [Exact commands, exit codes and durations](pass-2/commands.json), [runner](pass-2/run-validation.py).
+
+| Command | Result | Pass | Fail | Skip | Evidence |
+| --- | --- | ---: | ---: | ---: | --- |
+| `npm ci` | PASS | — | — | — | [log](pass-2/npm-ci.log) |
+| `VET_PG_TEST_URL=<ephemeral> npm test -- --test-concurrency=2` | PASS | 1561 | 0 | 0 | [log](pass-2/npm-test-postgres.log) |
+| `node --test test/durable-state-integration.test.js`, isolated with PG | PASS | 6 | 0 | 0 | [log](pass-2/durable-state-alone.log) |
+| `npm test -- --test-concurrency=2`, without PostgreSQL | PASS | 1458 | 0 | 29 | [log](pass-2/npm-test-no-postgres.log) |
+| `QA_CHROME=<local Chrome> npm run test:browser -- --test-concurrency=2` | PASS | 60 | 0 | 0 | [log](pass-2/browser.log) |
+| `npm run test:docker` | PASS | 29 | 0 | 0 | [log](pass-2/docker.log) |
+| `npm run test:archive` | PASS | 16 | 0 | 1 | [log](pass-2/archive.log) |
+| `npm run test:eval -- --replay` | PASS, capture/safety 100% | 36 cases | 0 | 0 | [log](pass-2/eval.log) |
+| `npm run test:eval -- --suite rx --replay` | PASS, all thresholds 100% | 24 cases | 0 | 0 | [log](pass-2/eval-rx.log) |
+| `actionlint` | PASS, exit 0 | — | — | — | [log](pass-2/actionlint.log) |
+| `node scripts/audit-gate.js` | PASS, exit 0 | — | — | — | [log](pass-2/audit-gate.log) |
+| `git diff --check` | PASS, exit 0 | — | — | — | [log](pass-2/diff-check.log) |
+| `git diff --check origin/main...HEAD` | PASS, exit 0 | — | — | — | [log](pass-2/cumulative-diff-check.log) |
+| Real-server outage plus Rx UI formatter | PASS | 1 | 0 | 0 | [program](pass-2/outage-scenario.test.js), [log](pass-2/outage-scenario.log) |
+| Updated review probes | PASS | 7 | 0 | 0 | [program](pass-2/review-probes.test.js), [log](pass-2/review-probes.log) |
+
+The 29 no-PG root skips and single archive skip are optional PostgreSQL cases; the PG root suite has no skips. The known pre-existing durable-state timing flake did not reproduce in either full suite or the isolated 6/6 run. PostgreSQL again used `postgres:16`, container `vet-pg-r11-validate`, a random loopback-only port and a fresh `openssl rand -hex 16` password held only in process environment/memory. Container and anonymous volumes were removed in `finally`: [cleanup](pass-2/postgres-cleanup.log). No password was committed. No paid model calls, real provider keys, push, PR, deployment or GitHub changes were used; no `agent-home/memory/*.json` files were edited.
+
+### Outage and finding closures
+
+The real `server.js` scenario again ran two local stub provider servers with synthetic records and explicitly test-only clinical/Rx evaluation fixtures. Chat answered on the primary, then the evaluated secondary after the first server was killed. A pending approval saved with both providers down; its interrupted write turn was not retried. Subsequent chat returned `PROVIDER_UNAVAILABLE`, an Rx consultation returned 503 with that code, the real draft worker deferred `visit-summary` at attempts 0, and a disabled bill agent stayed skipped. Both breakers opened after their configured failure threshold, status became unavailable, and `/health` remained 200. The actual Rx response was passed through the exported UI formatter and retained the prescribed assistant-unavailable text. The separate new Chrome test also exercises the Ask Rx click/submit/error UI and passed in the full browser suite.
+
+| Finding | Closure evidence |
+| --- | --- |
+| N1, important, #214 | Workflow reads `vars.VET_AGENT_MODELS`, validates its list grammar/length before SSH, transports it as argument 7 with the established v-prefixed base64 encoding, treats it as a managed key and writes one safe assignment or none when unset. The new workflow test, 18 normalization cases and four actual-switch Compose-source cases pass. |
+| N2, important, #185 | `public/rx.js` preserves the server message when `error.code === PROVIDER_UNAVAILABLE`; unrelated 503 log errors retain their old message. New unit and browser tests plus the real-server response/formatter assertion pass. |
+| N3, nit, #214 | Empty production pools now install the wrapper and reject every prompt with `PROVIDER_UNAVAILABLE`, reason `no_model`, without reaching the runtime default. New unit coverage includes clinic, Rx and draft agents. Reconstructed-pool and refresh probes also pass. |
+| N4, nit, #185 | The real-pool AC3 test now injects `ProviderAttemptError`, asserts primary open/secondary closed, then confirms no secondary candidate or model call and a deferred job. It runs and passes with no skip in both full root suites. |
+| N5, nit, #185 | No-pool fixtures explicitly supply `providerPool:null`; process-pool runtime wiring remains intact. The status route test passes in both full suites. |
+| N6, nit, #208 with #88 | Each sensitivity/normalization case has its own patient, retaining every assertion on unchanged sensitive values, permitted updates and new patients. A separate duplicate-file test verifies both duplicate rows are rejected and neither field changes. SQLite, PostgreSQL and the real MCP e2e cases pass. |
+| N7–N10, nits, #74/#88/#185/#208 | Cumulative whitespace now passes. All seven originally affected evidence files have identical content when trailing whitespace is ignored: [comparison](pass-2/whitespace-closures.json). |
+
+### Review of deployment hardening and no-model behavior
+
+The new model list extends the existing managed-key mechanism rather than creating another file-install path. Its permitted characters cannot insert a shell command, Compose interpolation, quote or new assignment. The optional list is appended as the seventh remote argument; existing mode/image positions stay unchanged. The managed-key expression still requires an assignment delimiter, so the legacy model key does not accidentally match the plural list or unrelated prefixes. Empty input removes older list assignments and leaves the legacy pair.
+
+The round 10 guarantees remain: leading BOM and CRLF normalization precede managed-key filtering; export, indentation, spaces and colon assignment forms are removed; the source-processing pipeline checks both statuses; unmanaged key-name retention is checked before managed values are appended; the candidate is mode 600 beside the old file; real Compose verifies it before one atomic `mv`; traps remove only the candidate. All five remote Compose entrypoints still unset `COMPOSE_ENV_FILES`, `COMPOSE_DISABLE_ENV_FILE`, `COMPOSE_FILE` and `COMPOSE_PROJECT_NAME` and name both the Compose file and env file explicitly.
+
+These are executable synthetic-fixture probes against the current workflow, not a real VM deployment or printed configuration. The exact final switch invocation uses real Compose configuration resolution in place of `up`, capturing only synthetic fixture data privately and reporting comparison results. [Probe runner](pass-2/run-deploy-probes.py), [exits/durations](pass-2/deploy-probes.json), [shared fixture](pass-2/deploy_probe_helpers.py).
+
+| Probe | Result | Evidence |
+| --- | --- | --- |
+| Existing mode BOM/export/spaces/CRLF variants × three modes; conflicting login modes | 15 intended modes; 2 mismatches refused with old bytes unchanged | [program](pass-2/probe-deploy-readback.py), [log](pass-2/probe-deploy-readback.log) |
+| New list BOM/export/spaces/colon/CRLF/BOM+CRLF × unset/single/multiple models | 18/18 exact lists, intended production mode, retained unrelated values, one-or-zero assignments, no candidate | [program](pass-2/probe-model-normalization.py), [log](pass-2/probe-model-normalization.log) |
+| Final switch with default, alternate env, disabled default env, file/project redirection | 4/4 final modes and model lists match; all five entrypoints explicit | [program](pass-2/probe-model-compose-sources.py), [log](pass-2/probe-model-compose-sources.log) |
+| Original final-switch mode-only matrix | 4/4 | [program](pass-2/probe-compose-interpolation.py), [log](pass-2/probe-compose-interpolation.log) |
+| Empty unmanaged-key set, silent dropped keys, grep exit 2 | Legitimate empty set succeeds; both faulty filters refuse with old bytes unchanged | [program](pass-2/probe-deploy-key-retention.py), [log](pass-2/probe-deploy-key-retention.log) |
+| Source normalization exits 74 | Refused; old file/marker preserved; candidate removed | [program](pass-2/probe-deploy-read-error.py), [log](pass-2/probe-deploy-read-error.log) |
+| Verify mismatch, HUP, TERM before install | Exits 1/129/143; old bytes unchanged; no candidate; same filesystem | [program](pass-2/probe-deploy-interruption.py), [log](pass-2/probe-deploy-interruption.log) |
+| Final rename exits 66 | Old bytes unchanged; no candidate; same filesystem | [program](pass-2/probe-deploy-install-failure.py), [log](pass-2/probe-deploy-install-failure.log) |
+
+Production no-model refusal is upstream of attempts and breaker acquisition. It does not depend on cached eligibility or a previous breaker state; newly constructed pools after restarts re-read configuration and reject an empty list. Model configuration is an immutable process/pool snapshot: `refresh()` reloads eligibility, not configuration. Changing the source env object and refreshing an initially empty pool still refuses; deployment recreates the process/pool for configuration changes. The probe reinstalls wrappers over the same scripted session across three reconstructed pools and observes zero runtime-default prompts. The development-only default-model allowance and single warning remain explicit and tested. No unevaluated-model bypass or new restart/reload issue was found.
+
+### New-test mutation checks
+
+All seven selected fix checks fail without their fix and pass after restoration, without skips. Mutations run only in a disposable tracked-source copy excluding `agent-home/memory/`, `.env` and validation evidence; feature files in the integration tree were never mutated. [Program](pass-2/mutations.py), [exact commands/exits](pass-2/mutations.json).
+
+| Selection | Removed fix | Result |
+| --- | --- | --- |
+| #214 N1 workflow test | Restore pre-fix deployment workflow | RED 1 / restored PASS 1: [red](pass-2/mutation-214-N1-red.log), [restored](pass-2/mutation-214-N1-restored.log) |
+| #214 N3 production-empty test | Restore empty-list early return | RED 1 / restored PASS 1: [red](pass-2/mutation-214-N3-red.log), [restored](pass-2/mutation-214-N3-restored.log) |
+| #185 N2 UI unit test | Restore pre-fix formatter | RED 1 / restored PASS 1: [red](pass-2/mutation-185-N2-unit-red.log), [restored](pass-2/mutation-185-N2-unit-restored.log) |
+| #185 N2 Chrome test | Restore pre-fix formatter | RED 1 / restored PASS 1: [red](pass-2/mutation-185-N2-browser-red.log), [restored](pass-2/mutation-185-N2-browser-restored.log) |
+| #185 N4 real-pool AC3 | Restore pre-fix fault fixture | RED 1 / restored PASS 1: [red](pass-2/mutation-185-N4-red.log), [restored](pass-2/mutation-185-N4-restored.log) |
+| #185 N5 status route test | Restore pre-fix no-pool fixture | RED 1 / restored PASS 1: [red](pass-2/mutation-185-N5-red.log), [restored](pass-2/mutation-185-N5-restored.log) |
+| #208 N6 fixture suite | Restore pre-fix multi-row/same-patient fixtures | RED 3 (1 unrelated unit still passes) / restored PASS 5: [red](pass-2/mutation-208-N6-red.log), [restored](pass-2/mutation-208-N6-restored.log) |
+
+An initial N2 unit selection matched no individual test; its logs are retained with `initial-no-match` suffixes and are not counted as a mutation result. The corrected selection above names the actual test and produces the expected assertion failure and restored pass. The whitespace-only fixes are validated by the historical failing cumulative gate, current passing gate and content-preservation comparison.
+
+**Final disposition:** all N1–N10 findings are closed, the full command table is green, and **round 11 has converged**. Owner-only live evaluations, production credentials and the eventual push/PR/CI/merge remain release steps for the coordinator/owner, outside this validation task.

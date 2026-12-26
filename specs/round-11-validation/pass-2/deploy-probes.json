@@ -1,0 +1,32 @@
+[
+  {
+    "name": "probe-deploy-readback",
+    "exit": 0,
+    "seconds": 6.41
+  },
+  {
+    "name": "probe-compose-interpolation",
+    "exit": 0,
+    "seconds": 1.1
+  },
+  {
+    "name": "probe-deploy-key-retention",
+    "exit": 0,
+    "seconds": 0.6
+  },
+  {
+    "name": "probe-deploy-read-error",
+    "exit": 0,
+    "seconds": 0.28
+  },
+  {
+    "name": "probe-deploy-interruption",
+    "exit": 0,
+    "seconds": 1.86
+  },
+  {
+    "name": "probe-deploy-install-failure",
+    "exit": 0,
+    "seconds": 0.48
+  }
+]

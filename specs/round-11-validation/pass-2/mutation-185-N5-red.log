@@ -1,0 +1,39 @@
+{"ts":"2026-12-26T09:29:27.605Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-26T09:29:27.645Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-26T09:29:27.647Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-26T09:29:27.650Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-26T09:29:27.658Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ HA-09 integration AC1: GET /api/agents/status reports the pool value-free; staff see no reasons, admins do (145.841041ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1721.001875
+
+✖ failing tests:
+
+test at test/ha09-provider-outage-integration.test.js:207:1
+✖ HA-09 integration AC1: GET /api/agents/status reports the pool value-free; staff see no reasons, admins do (145.841041ms)
+  AssertionError [ERR_ASSERTION]: without a pool (before #214 is wired) nothing is reported down
+  + actual - expected
+
+    {
+  +   available: false,
+  -   available: true,
+      providers: []
+    }
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r11-fix-mutations-vds408y7/test/ha09-provider-outage-integration.test.js:235:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { available: false, providers: [] },
+    expected: { available: true, providers: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

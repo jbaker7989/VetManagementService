@@ -1,0 +1,9 @@
+✔ HA-09 integration AC3 (#214 provider pool): a draft agent with evalSuite "none" never uses the secondary provider (45.957042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 455.081958

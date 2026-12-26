@@ -1,0 +1,30 @@
+[
+  {
+    "file": "specs/074-rx-deceased/evidence/red.log",
+    "contentEqualIgnoringTrailingWhitespace": true
+  },
+  {
+    "file": "specs/088-bulk-upload-diff/evidence/red.log",
+    "contentEqualIgnoringTrailingWhitespace": true
+  },
+  {
+    "file": "specs/185-ha09-provider-outage/evidence/red.log",
+    "contentEqualIgnoringTrailingWhitespace": true
+  },
+  {
+    "file": "specs/208-dep03-remove-direct-writes/evidence/mutation-bulk-sensitive.log",
+    "contentEqualIgnoringTrailingWhitespace": true
+  },
+  {
+    "file": "specs/208-dep03-remove-direct-writes/evidence/mutation.log",
+    "contentEqualIgnoringTrailingWhitespace": true
+  },
+  {
+    "file": "specs/208-dep03-remove-direct-writes/evidence/red-bulk-sensitive.log",
+    "contentEqualIgnoringTrailingWhitespace": true
+  },
+  {
+    "file": "specs/208-dep03-remove-direct-writes/evidence/red.log",
+    "contentEqualIgnoringTrailingWhitespace": true
+  }
+]

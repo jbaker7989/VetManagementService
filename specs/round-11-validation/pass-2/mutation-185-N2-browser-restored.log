@@ -1,0 +1,9 @@
+✔ #185 browser: an Ask Rx provider outage shows the outage message, not the log-unavailable text (5002.820458ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5061.746708

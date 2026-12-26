@@ -1,0 +1,36 @@
+[
+  {
+    "command": "node --test specs/round-11-validation/pass-2/outage-scenario.test.js",
+    "exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  {
+    "command": "node --test specs/round-11-validation/pass-2/review-probes.test.js",
+    "exit": 0,
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0
+  },
+  {
+    "command": "python3 specs/round-11-validation/pass-2/run-deploy-probes.py",
+    "exit": 0,
+    "programs": 6
+  },
+  {
+    "command": "python3 specs/round-11-validation/pass-2/probe-model-normalization.py",
+    "exit": 0,
+    "cases": 18
+  },
+  {
+    "command": "python3 specs/round-11-validation/pass-2/probe-model-compose-sources.py",
+    "exit": 0,
+    "cases": 4
+  },
+  {
+    "command": "python3 specs/round-11-validation/pass-2/mutations.py",
+    "exit": 0,
+    "note": "Seven final selections red without fix and green restored; corrected N2 unit selection rerun with MUTATION_CASE=185-N2-unit"
+  }
+]
