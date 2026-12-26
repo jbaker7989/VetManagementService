@@ -41,3 +41,24 @@ GREEN (`evidence/green.log`):
 | #190 files: unit, integration, e2e / browser / Docker | 20/20 / 4/4 / 2/2 |
 
 The one full-suite failure was `open-race` #36. Under load, its lock-holder child process exited 1 (`release()` returned 1, expected 0). That happens before any #190 logic runs, and the test passes on every isolated run. It was also in the first targeted run of all spawn-site files (108/108). `git diff --check` is clean.
+
+## Codex round 10 findings (F1, F4)
+- **F1 (blocker), fixed.** `bulk_intake` in `agent-home/mcp/server.js` refuses an unscoped write (no `VET_CLINIC_ID`)
+  unless the MCP process is in development mode, the same rule the upsert tools follow. A missing `VET_MODE` counts as
+  production. The other MCP write entry points are `upsert_patient` and `upsert_visit`, which both go through
+  `proposed()` and were already guarded. Clinic-scoped intake keeps its existing `safeIntakeRows` path.
+  Tests: integration, using the real stdio MCP client, ×3: production; production plus `VET_MCP_DIRECT_WRITES=true`; no
+  mode. The patient list is unchanged in each. A development regression test checks that dev intake still works.
+- **F4 (nit), fixed.** New `embeddedMode(env, runner = process.env)` in `lib/startupChecks.js`: a missing `VET_MODE`
+  is development only when `NODE_TEST_CONTEXT` is set (the Node test runner). Otherwise it is production. `createApp`
+  (`server.js`), `localApprovalAllowed` (`lib/prescriberGate.js`) and the `approve()` staff check
+  (`lib/approvalGate.js`) all use it. Outside tests, `createApp({ env: {} })` now refuses to build and lists the
+  production problems, and the gate refuses anonymous approval.
+  Tests: unit `embeddedMode`; integration, where `test/helpers/embedded-launcher.js` runs as a separate process with
+  `NODE_TEST_CONTEXT` and `VET_*` removed. In that process the app is refused, the approval gets `STAFF_REQUIRED`, and
+  nothing is saved.
+- **Approved outside-list edit.** `lib/eval/runner.js` sets `VET_MODE: 'development'` on the forked eval worker's env,
+  with a comment (the cases are synthetic and the data directory is temporary). Replay and live clinical cases both fork
+  through that single env object. The Rx suite (`lib/eval/rx.js`) runs in-process and uses neither the gate nor the app.
+- RED: `evidence/red-validation.log` (4 integration failures, unit module missing `embeddedMode`). GREEN:
+  `evidence/green-validation.log`.

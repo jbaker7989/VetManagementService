@@ -35,7 +35,7 @@ import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { intSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
-import { DEVELOPMENT_WARNING, assertOperatingMode, assertPrescriberLinks, assertSafeAgentSettings, operatingMode, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
+import { DEVELOPMENT_WARNING, assertOperatingMode, assertPrescriberLinks, assertSafeAgentSettings, embeddedMode, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { ROSTER_ADMIN_ACTION, createDatabaseRoster } from "./lib/rosterStore.js";
 import { prepareReferenceData, refreshActiveCatalog } from "./lib/referenceData.js";
 import { activeCatalog, isDatabaseCatalogRequired, requireDatabaseCatalog } from "./lib/rx/activeCatalog.js";
@@ -104,9 +104,10 @@ export function createApp({
   // process authority only for the process store; an injected store has no database of its own to report.
   databaseHealth = dataStore === store ? () => databaseReadiness(configuredAuthority()) : async () => null,
 } = {}) {
-  // #190 K1: start() requires an explicit VET_MODE; an app built in-process without one is development.
-  const mode = operatingMode(env, { fallback: "development" });
-  if (mode === "production") assertOperatingMode(env);
+  // #190 K1: start() requires an explicit VET_MODE. Built in-process without one, the app is development only under the
+  // Node test runner and production for any other embedder (F4), which then needs the full staff identity.
+  const mode = embeddedMode(env);
+  if (mode === "production") assertOperatingMode({ ...env, VET_MODE: mode });
   const trustProxy = resolveTrustProxy(env);
   const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
