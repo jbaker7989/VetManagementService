@@ -1,0 +1,8 @@
+# start 2026-12-26T17:35:19Z load: 50.75 39.70 22.37
+per-trial counts: ℹ tests 2 ℹ pass 2 ℹ fail 0 ℹ skipped 0 
+label=sqlite trials=200 pass=200 fail=0 first_failure=none busy_loops=10 seconds=643
+# load: 93.44 96.22 65.30
+per-trial counts: ℹ tests 2 ℹ pass 2 ℹ fail 0 ℹ skipped 0 
+label=postgresql trials=200 pass=200 fail=0 first_failure=none busy_loops=10 seconds=586
+# load: 64.83 68.58 64.14
+per-trial counts: ℹ tests 1 ℹ pass 1 ℹ fail 0 ℹ skipped 0 

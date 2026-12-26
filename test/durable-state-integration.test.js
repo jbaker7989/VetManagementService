@@ -1,6 +1,7 @@
 // #139 DB-06 integration tests: real SQLite clinic authority, real HTTP app. A "restart" closes the store and opens
 // a new one (and a new gate and app) over the same clinic directory; a "second process" is a second store on the
-// same file at the same time. Synthetic data only.
+// same file at the same time. Synthetic data only. #217: the two-process settle/expiry test also runs on PostgreSQL 16
+// (VET_PG_TEST_URL), and no test here waits on a real timer.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -13,6 +14,8 @@ import { createIntegrationProposals } from "../lib/integrationProposals.js";
 import { createSessionRegistry } from "../lib/sessionRegistry.js";
 import { createWorkflowAudit, recoverInterruptedWorkflows } from "../lib/workflowAudit.js";
 import { browserFetch, createTempStore, TEST_CLINIC_LOCATION } from "./helpers/app.js";
+import { APPROVALS_TABLE, expiryHarness, stall, terminalsOf } from "./helpers/approvalExpiry.js";
+import { ADAPTERS, DESK, twoProcesses } from "./helpers/durableAdapters.js";
 
 const reopen = (temp) => createStore({ patientsPath: temp.patientsPath, visitsPath: temp.visitsPath, clinicLocation: TEST_CLINIC_LOCATION });
 const stateOf = (store) => createDurableState({ authority: store.authority });
@@ -95,33 +98,46 @@ test("integration: a pending approval survives a restart, is listed and approved
   assert.deepEqual(await restarted.list(sessionId), []);
 });
 
-test("integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep", async (t) => {
-  const temp = await createTempStore({ patients: [{ id: "p1", name: "Synthetic Dog", species: "dog", owner: { name: "Owner" } }] });
-  t.after(() => temp.close());
-  const second = reopen(temp);
-  t.after(() => second.close());
-  let clock = Date.now();
-  const a = gateFor(temp.store, { timeoutMs: 50, now: () => clock });
-  const b = gateFor(second, { timeoutMs: 50, now: () => clock });
-  const ids = [];
-  for (const name of ["One", "Two"]) {
-    await new Promise((resolve) => a.propose("s1", "upsert_patient", { id: "p1", name }, "chat", undefined, { onRecorded: ({ id }) => { ids.push(id); resolve(); } }));
-    await a.whenRecorded(ids.at(-1));
-  }
-  await a.releaseLocal();
-  // Sequential: one node:sqlite process waits for another's file lock synchronously, so in-process "replicas" take turns.
-  assert.equal(await b.reject("s1", ids[0], null), true);
-  await b.whenSettled(ids[0]);
-  assert.equal(await a.reject("s1", ids[0], null), false, "the other process cannot settle it again");
-  await new Promise((resolve) => setTimeout(resolve, 80));
-  clock += 1000;
-  assert.equal(await a.sweepExpired(), 1);
-  assert.equal(await b.sweepExpired(), 0);
-  for (const id of ids) {
-    const terminals = (await temp.store.listAuditEvents({ requestId: id })).filter((event) => event.action === "workflow.proposal_terminal");
-    assert.deepEqual(terminals.map((event) => event.metadata.terminal), [id === ids[0] ? "rejected" : "expired"]);
-  }
-});
+// #217: no real sleep decides expiry. The gates' TTL is an hour, expiry is the injected clock (SQLite) or a deadline
+// seeded from the database clock (PostgreSQL), and stall() stands in for a loaded machine between every step.
+for (const [name, factory, skip] of ADAPTERS) {
+  test(`integration (${name}): two processes cannot both settle one proposal; expiry is recorded once by the sweep`, { skip }, async (t) => {
+    const { first, second } = await twoProcesses(t, factory);
+    const patient = await first.upsertPatient({ name: "Synthetic Dog", species: "dog", owner: { name: "Owner" } }, { source: "ui", actor: DESK });
+    const h = expiryHarness();
+    const stateA = h.state(first.authority), stateB = h.state(second.authority);
+    const a = h.gate(first, stateA), b = h.gate(second, stateB);
+    const ids = [];
+    for (const name of ["One", "Two"]) {
+      await new Promise((resolve) => a.propose("s1", "upsert_patient", { id: patient.id, name }, "chat", undefined, { onRecorded: ({ id }) => { ids.push(id); resolve(); } }));
+      await a.whenRecorded(ids.at(-1));
+      stall();
+    }
+    await a.releaseLocal();
+    stall();
+    // Sequential: one node:sqlite process waits for another's file lock synchronously, so in-process "replicas" take turns.
+    assert.equal(await b.reject("s1", ids[0], null), true);
+    await b.whenSettled(ids[0]);
+    assert.equal(await a.reject("s1", ids[0], null), false, "the other process cannot settle it again");
+    assert.equal(await a.approve("s1", ids[0], null), false);
+    stall();
+    assert.equal(await a.sweepExpired(), 0, "real time alone expires nothing");
+    assert.deepEqual((await stateB.list(APPROVALS_TABLE)).map((row) => row.id), [ids[1]], "the second proposal is still pending");
+
+    assert.equal((await h.expirePending(stateA)).clock, name === "SQLite" ? "host" : "database");
+    stall();
+    // SQLite sweeps take turns (see above); PostgreSQL sweeps race on the same authority.
+    const swept = name === "SQLite" ? [await a.sweepExpired(), await b.sweepExpired()] : await Promise.all([a.sweepExpired(), b.sweepExpired()]);
+    assert.deepEqual(swept.toSorted(), [0, 1], "exactly one process records the expiry");
+    assert.deepEqual([await a.sweepExpired(), await b.sweepExpired()], [0, 0], "repeated sweeps record nothing");
+    assert.equal(await b.approve("s1", ids[1], null), false, "an expired proposal cannot be approved");
+
+    assert.deepEqual(await stateA.list(APPROVALS_TABLE, { anyAge: true }), [], "no pending approval row is left");
+    assert.equal((await second.findPatient({ id: patient.id })).name, "Synthetic Dog", "neither proposal was applied");
+    assert.deepEqual(await terminalsOf(first, ids[0]), ["rejected"]);
+    assert.deepEqual(await terminalsOf(second, ids[1]), ["expired"], "one terminal expiration");
+  });
+}
 
 test("integration: an MCP proposal outcome is durable and readable after a restart", async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p1", name: "Synthetic Dog", species: "dog", owner: { name: "Owner" } }] });
