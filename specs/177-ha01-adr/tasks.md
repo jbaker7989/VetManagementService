@@ -15,3 +15,5 @@
 - [x] T12 Update the ADR (Status, model-provider row, Targets, Today's deployment, Proposed story, HA-07 mapping,
   Consequences, Alternatives); 13/13.
 - [x] T13 Green again: `npm test` with PostgreSQL 16 and both eval replays; `evidence/green.log`; converge updated.
+- [x] T14 Round 3: #214 filed. Test first (`evidence/red-3.log`: 11 pass, 2 fail), then the ADR links #214 as filed
+  and the story mapping has a HA-10 row; docs test 13/13 and `npm test` with PostgreSQL 16 re-run.
