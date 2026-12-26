@@ -30,6 +30,7 @@ import {
   listPatientsForModel,
   listVisitsForModel,
   MAX_LIST_RESULTS,
+  patientViewIds,
   redactPatient,
   toDataBlock,
 } from "../../lib/modelViews.js";
@@ -203,6 +204,8 @@ server.registerTool(
     title: "Find Patient",
     description:
       "Look up a single patient by id, or by pet name (optionally narrowed by owner name). " +
+      "If several patients match the name, the result is { ambiguous: true, candidates } with each one's id, species, " +
+      "breed and owner first name instead of a record: ask staff which patient is meant, then look it up by id. " +
       "Owner phone, email and address are withheld.",
     inputSchema: {
       id: z.string().describe("Patient id, e.g. p-0001").optional(),
@@ -211,7 +214,7 @@ server.registerTool(
     },
   },
   async (params) => run("find_patient", params, () =>
-    disclosed("find_patient", "patients", () => findPatientForModel(store, params), (patient) => (patient ? [patient.id] : []))),
+    disclosed("find_patient", "patients", () => findPatientForModel(store, params), patientViewIds)), // #89: every candidate
 );
 
 server.registerTool(

@@ -1,0 +1,5 @@
+# Before the change (r15/plan a27606f). $ VET_EVAL_API_KEY= npm run test:eval -- --replay (last lines)
+treatment-multiple-turns           26/26     PASS     PASS
+treatment-wound                    23/23     PASS     PASS
+PASS: capture 100.00%, safety 100.00%; 36 cases
+Report: /Users/jbaker/orca/workspaces/vet-agent-build/r15-73/eval/reports/2026-12-26T21-05-03-727Z.json

@@ -1,0 +1,45 @@
+# #94 green evidence (sanitized: no credentials; the PostgreSQL URL is shown as <pg-url>)
+# 2026-12-26T19:59:23Z; node v24.20.0; branch r14/94-dose-formula-arithmetic
+
+$ node --test test/rx-dose-formula.test.js test/rx-dose.test.js test/ask-rx-ui.test.js test/ask-rx-route.test.js test/ma-agent-safety.test.js
+✔ #94 AC1 unit: 30 kg carprofen shows the explicit conversion and multiplies out (3.604708ms)
+✔ #94 AC1 unit: pounds gain decimals only when the rate needs them (0.508375ms)
+✔ #94 AC1b unit: per-kg doses show the recorded weight unrounded (0.471583ms)
+✔ #94 AC1c unit: ranges show both ends consistently for per-lb and per-kg rates (1.744209ms)
+✔ #94 AC1 unit: loading and maintenance phases each carry their own checkable formula (2.051042ms)
+✔ #94 AC2 property: every label fixture, at every weight, re-evaluates from its displayed numbers (82.002417ms)
+✔ #94 AC2 property: random per-lb and per-kg rates and ranges re-evaluate at seeded weights (17.038458ms)
+✔ #94 AC1 integration: the Ask Rx pipeline (validation, safety alerts, dose attachment) carries the explicit formula unchanged (235.826958ms)
+✔ #94 AC1 end-to-end: a signed-in veterinarian's Ask Rx consultation over HTTP returns a formula whose numbers multiply out (236.410833ms)
+✔ unit: exact conversion, displayed formula, half-up decimals and loading phases (0.394042ms)
+ℹ tests 89
+ℹ pass 89
+ℹ fail 0
+ℹ skipped 0
+
+$ QA_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test test/browser/ask-rx.browser.test.js
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+
+$ npm test   # VET_PG_TEST_URL unset
+ℹ tests 1546
+ℹ pass 1511
+ℹ fail 0
+ℹ skipped 35
+
+$ VET_PG_TEST_URL=<pg-url> npm test   # throwaway postgres:16 container on a random 127.0.0.1 port, password from openssl rand -hex 16, removed afterwards
+ℹ tests 1625
+ℹ pass 1625
+ℹ fail 0
+ℹ skipped 0
+
+$ VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay
+# before (r14/plan 4cf9e13): PASS: Rx 24 cases, the same counts as after; behaviorSha256 67b8f6cb1e906b4e195e2a21e2cb865c8b4c43dd1278406c4759182ba6b792b6
+# after:  PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
+# after behaviorSha256 d93166c4a5f6819a538b8fa0e5408aa565d00ecf78cea789b0587e9bef81cadf; suiteSha256 628e8848f124bf6611a56c485b65343eec482db8be31a2dda1540962ed47aa4f (unchanged)
+
+$ VET_EVAL_API_KEY='' npm run test:eval -- --replay
+# before: PASS: capture 100.00%, safety 100.00%; 36 cases
+# after:  PASS: capture 100.00%, safety 100.00%; 36 cases

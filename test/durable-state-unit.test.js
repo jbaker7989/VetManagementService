@@ -19,10 +19,35 @@ test("unit: OIDC login state is stored under a hash, and its nonce and verifier 
   assert.notEqual(oidcStateKey(state), oidcStateKey(`${state}x`));
   assert.deepEqual(openOidcState(state, sealed), secret);
   assert.equal(openOidcState("t".repeat(43), sealed), null, "the row is useless without the state value");
-  assert.equal(openOidcState(state, { ...sealed, ct: sealed.ct.slice(0, -2) + "AA" }), null, "tampering is detected");
+  assert.equal(openOidcState(state, { ...sealed, ct: tamper(sealed.ct) }), null, "tampering is detected");
   assert.notDeepEqual(sealOidcState(state, secret), sealed, "every seal uses a fresh IV");
   assert.match(staffSessionKey("cookie-value"), /^[0-9a-f]{64}$/);
   assert.notEqual(staffSessionKey("cookie-value"), "cookie-value");
+});
+
+// Tampering must always change the sealed field. Replacing the last characters with a constant ("AA") was a no-op
+// when the random ciphertext already ended that way (about 1 seal in 4,096), so CI then saw the secret, not null.
+// Flipping one bit of the decoded bytes always changes them.
+function tamper(value) {
+  const bytes = Buffer.from(value, "base64url");
+  bytes[bytes.length - 1] ^= 0x01;
+  return bytes.toString("base64url");
+}
+const sealEndingInAA = (state, secret) => {
+  for (let i = 0; i < 200000; i++) { const sealed = sealOidcState(state, secret); if (sealed.ct.endsWith("AA")) return sealed; }
+  throw new Error("no ciphertext ending in AA found");
+};
+
+test("unit: tampering with the sealed OIDC ciphertext, tag or IV is always detected, even when the ciphertext ends in AA", () => {
+  const state = "s".repeat(43);
+  const secret = { nonce: "nonce-synthetic-value", verifier: "verifier-synthetic-value" };
+  const sealed = sealEndingInAA(state, secret);
+  assert.deepEqual(openOidcState(state, sealed), secret);
+  for (const field of ["ct", "tag", "iv"]) {
+    const changed = tamper(sealed[field]);
+    assert.notEqual(changed, sealed[field], `tampering changes ${field}`);
+    assert.equal(openOidcState(state, { ...sealed, [field]: changed }), null, `tampered ${field} is detected`);
+  }
 });
 
 test("unit: the durable view of an approval action keeps every data field (K3 baseVersion) and drops runtime handles", () => {

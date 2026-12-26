@@ -1,0 +1,54 @@
+# #231 green: new tests after the fix (2026-12-26T21:08:26Z)
+$ node --test --test-reporter=spec test/breaker-trial-identity-unit.test.js test/breaker-trial-identity-integration.test.js test/breaker-trial-identity-e2e.test.js
+✔ #231 e2e AC1-AC3: a late primary response cannot admit another trial early; staff keep the failover model until the trial succeeds (16079.27ms)
+✔ #231 integration AC1-AC3: a late success from the closed generation leaves the trial pending; the trial's success resumes service (3.652208ms)
+✔ #231 integration AC2/AC3: a late failure from the closed generation fails over for its caller only; the trial's failure doubles the backoff (1.782542ms)
+✔ #231 integration AC1: a late non-verdict error (release) from the closed generation does not free the trial; the caller gets its error (0.666875ms)
+✔ #231 integration AC3: with no alternate, calls during the pending trial are unavailable, and a stale success does not re-arm the outage alert (0.655958ms)
+✔ #231 integration AC3 (HA-10): during a pending trial an unevaluated alternate is never used in production (0.523042ms)
+✔ #231 unit AC1/AC2: a stale success while the trial is pending leaves it half-open with its backoff unchanged (1.482083ms)
+✔ #231 unit AC1/AC2: a stale failure while the trial is pending neither reopens nor re-times it (0.353417ms)
+✔ #231 unit AC1/AC2: a stale release while the trial is pending does not free the trial for another caller (0.088ms)
+✔ #231 unit AC1: the trial's own release frees it for the next caller; its token is then spent (0.077042ms)
+✔ #231 unit AC1: a token settles once; using it again changes nothing (0.05575ms)
+✔ #231 unit AC1: a missing or foreign token throws instead of being silently accepted (0.205833ms)
+✔ #231 unit AC2: generation 1 completions cannot settle the generation 2 trial (0.077458ms)
+✔ #231 unit AC2: many overlapping closed attempts finishing in any order during the trial leave it pending (0.10125ms)
+✔ #231 unit AC3: a trial that times out keeps the published backoff (doubling, capped at 5 minutes) (0.074417ms)
+✔ #231 unit decision D2: a late failure from an earlier closed generation does not count toward the new window (0.101334ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16436.813
+
+# Full suite (summaries; full logs not committed)
+$ env -u VET_PG_TEST_URL npm test
+ℹ tests 1603
+ℹ pass 1565
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 38
+
+$ VET_PG_TEST_URL=<disposable postgres:16, password from openssl rand -hex 16> npm test   # run 1
+ℹ tests 1690
+ℹ pass 1690
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+$ (10x `yes > /dev/null` CPU load) VET_PG_TEST_URL=<same> npm test   # run 2, under load
+ℹ tests 1690
+ℹ pass 1690
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+$ node --test test/ha10-*.test.js test/ha09-*.test.js test/obs01-metrics-integration.test.js   # regression, no PostgreSQL
+ℹ tests 50 / pass 45 / fail 0 / skipped 5 (PostgreSQL-only cases)
+
+$ git diff --check
+(clean)

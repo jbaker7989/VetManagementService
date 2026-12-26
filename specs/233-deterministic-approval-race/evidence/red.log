@@ -1,0 +1,41 @@
+# #233 red evidence: OLD test (base a27606f), unchanged test/agent-workflow-integration.test.js
+# node v24.20.0, Darwin arm64, 2026-12-26T21:08:01Z
+
+$ node --test --test-name-pattern="approve-versus-expiry race" test/agent-workflow-integration.test.js   # no preload (baseline)
+✔ 17 integration AC3: reject, expiry, cancellation and an approve-versus-expiry race each settle once with a durable terminal and no mutation (326.613541ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 970.258833
+
+$ VET_DELAY_COUNT=1 VET_DELAY_REPORT=1 node --import ./specs/233-deterministic-approval-race/evidence/delay-observation.mjs --test --test-name-pattern="approve-versus-expiry race" test/agent-workflow-integration.test.js   # first <=10 ms timer fires at 400 ms, as in the issue
+✖ 17 integration AC3: reject, expiry, cancellation and an approve-versus-expiry race each settle once with a durable terminal and no mutation (2897.428417ms)
+delay-observation: delayed 1 timer(s) to 400 ms
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3299.888
+
+✖ failing tests:
+
+test at test/agent-workflow-integration.test.js:107:1
+✖ 17 integration AC3: reject, expiry, cancellation and an approve-versus-expiry race each settle once with a durable terminal and no mutation (2897.428417ms)
+  Error: timed out waiting for three proposals
+      at waitFor (file://~/orca/workspaces/vet-agent-build/r15-233/test/agent-workflow-integration.test.js:30:9)
+      at async TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r15-233/test/agent-workflow-integration.test.js:117:18)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+# Old-test reproduction with every <=10 ms timer delayed (VET_DELAY_COUNT=all, background run, tail):
+== VET_DELAY_COUNT=all
+  Error: timed out waiting for three proposals
+
+[exited with code 0]

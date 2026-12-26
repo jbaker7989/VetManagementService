@@ -1,0 +1,60 @@
+# Follow-up 2 (invalid_species run-end reason): extended tests against 4d85c59, before the change
+$ node --test --test-name-pattern="run for a species_missing|closed audit reasons" test/rx-missing-patient-integration.test.js test/rx-missing-patient-unit.test.js
+{"ts":"2026-12-26T21:26:42.618Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T21:26:42.620Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T21:26:42.628Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-26T21:26:42.629Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-26T21:26:42.689Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T21:26:42.690Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T21:26:42.692Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-26T21:26:42.693Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-26T21:26:42.852Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T21:26:42.853Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T21:26:42.855Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-26T21:26:42.857Z","level":"info","event":"api_activity","action":"rx_consultation_result","outcome":"failure","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✖ #73 integration: the workflow run for a species_missing, not_found or invalid_species refusal ends with that reason, not agent_error (397.59775ms)
+✖ #73 unit: species_missing, not_found and invalid_species are closed audit reasons; neighbouring free text is still refused (2.14525ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1231.616416
+
+✖ failing tests:
+
+test at test/rx-missing-patient-integration.test.js:130:1
+✖ #73 integration: the workflow run for a species_missing, not_found or invalid_species refusal ends with that reason, not agent_error (397.59775ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'agent_error'
+  - 'invalid_species'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-73/test/rx-missing-patient-integration.test.js:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'agent_error',
+    expected: 'invalid_species',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/rx-missing-patient-unit.test.js:104:1
+✖ #73 unit: species_missing, not_found and invalid_species are closed audit reasons; neighbouring free text is still refused (2.14525ms)
+  AssertionError [ERR_ASSERTION]: invalid_species
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-73/test/rx-missing-patient-unit.test.js:109:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
