@@ -4,9 +4,9 @@
 // streamed agent turn outcomes and model availability). Synthetic values only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import { ROOT, prometheusNetworkPlan, prometheusTools } from "./helpers/prometheus.js";
+import { ROOT, prometheusNetworkPlan, prometheusTools, writePrometheusFiles } from "./helpers/prometheus.js";
 import { collectOperationalGauges, createMetrics, modelAvailability, renderExposition } from "../lib/metrics.js";
 import { ProbeConfigError, certificateExpiryFromPem, createOpsProbe, parseCredentialInventory, parseProbeConfig } from "../lib/opsProbe.js";
 import { SLO_RULES_FILE, generateSloRules } from "../scripts/generate-slo-rules.js";
@@ -199,4 +199,14 @@ test("OBS-03 unit: the Prometheus test container reaches loopback listeners on L
   assert.equal(prometheusNetworkPlan({ platform: "darwin", env: { VET_PROMETHEUS_NETWORK: "host" }, listenPort: 5 }).listenAddress, "127.0.0.1:5");
   assert.equal(prometheusNetworkPlan({ platform: "linux", env: { VET_PROMETHEUS_HOST: "::1" } }).scrapeHost, "::1");
   assert.throws(() => prometheusNetworkPlan({ platform: "linux", env: { VET_PROMETHEUS_NETWORK: "none" } }), /host or bridge/);
+});
+
+test("OBS-03 unit: the Prometheus test fixture is readable by the image's non-root user under native Linux modes", async (t) => {
+  // prom/prometheus runs as nobody; native Docker enforces host modes, so mkdtemp's 0700 would refuse the mount.
+  const previous = process.umask(0o077);
+  let dir;
+  try { dir = await writePrometheusFiles({ "prometheus.yml": "global: {}\n", "rules.yml": "groups: []\n" }); } finally { process.umask(previous); }
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.equal((await stat(dir)).mode & 0o777, 0o755);
+  for (const name of ["prometheus.yml", "rules.yml"]) assert.equal((await stat(path.join(dir, name))).mode & 0o777, 0o644);
 });

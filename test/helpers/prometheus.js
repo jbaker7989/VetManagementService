@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import net from "node:net";
 import { once } from "node:events";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,10 +71,22 @@ export function prometheusTools() {
   return cached;
 }
 
+// Writes the synthetic prometheus.yml and rule files to a fresh temp directory the container's user can read.
+export async function writePrometheusFiles(files) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "vet-188-prom-"));
+  // mkdtemp creates 0700. Docker Desktop remaps ownership, but native Linux Docker enforces host modes and the image
+  // runs as nobody (65534), so the synthetic config and rules are made world-readable (they hold only test values).
+  await chmod(dir, 0o755);
+  for (const [name, content] of Object.entries(files)) {
+    await writeFile(path.join(dir, name), content);
+    await chmod(path.join(dir, name), 0o644); // explicit: a stricter umask would otherwise leave 0600
+  }
+  return dir;
+}
+
 // Starts a disposable Prometheus server with the given files in /etc/prometheus (prometheus.yml plus rule files).
 export async function startPrometheus(t, files) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), "vet-188-prom-"));
-  for (const [name, content] of Object.entries(files)) await writeFile(path.join(dir, name), content);
+  const dir = await writePrometheusFiles(files);
   const plan = prometheusNetworkPlan({ listenPort: NETWORK === "host" ? await loopbackPort() : 9090 });
   const started = run("docker", ["run", "-d", "--rm", ...plan.dockerArgs,
     "-v", `${dir}:/etc/prometheus:ro`, PROMETHEUS_IMAGE, "--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
