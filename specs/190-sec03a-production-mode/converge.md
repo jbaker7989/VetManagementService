@@ -141,3 +141,27 @@ The one full-suite failure was `open-race` #36. Under load, its lock-holder chil
   BOM, CRLF and N4 tests are unchanged and pass. Mutation check: skipping the verification (`if false`) fails both N6
   and N7 (`evidence/mutation-deploy-readback-n7.log`).
 - RED: `evidence/red-deploy-n7.log` (HUP leaves the unchecked new `.env`). GREEN: `evidence/green-deploy-n7.log`.
+
+## Codex pass 6 (N8, N9)
+- **N8 (important), fixed.** The remote scripts for settings, pull, switch, the prescription smoke test and rollback
+  each unset `COMPOSE_ENV_FILES`, `COMPOSE_DISABLE_ENV_FILE`, `COMPOSE_FILE` and `COMPOSE_PROJECT_NAME`. Every
+  `docker compose` call passes `-f docker-compose.deploy.yml` and an explicit `--env-file`: the candidate for the check,
+  `.env` for `pull`, `up`, `exec` and the rollback `up`. Checked in Compose 5.8.1: a login `COMPOSE_ENV_FILES` pointing
+  at a development file switches a plain `-f` invocation to development, and `COMPOSE_DISABLE_ENV_FILE=1` drops `.env`;
+  an explicit `--env-file` resolves correctly in both cases. A VM login `VET_MODE` still fails the check.
+- **N9 (important), fixed.** The broad `|| true` is gone. The normalisation pipeline's `PIPESTATUS` must be 0 for `sed`,
+  and 0 or 1 ("no lines selected") for `grep`; anything else aborts with "could not read vet-agent/.env; .env was not
+  changed". The step then compares the sorted names of every non-managed key in the old `.env` and in the candidate,
+  using the same assignment forms as the filter. Names are compared but never printed. Any difference aborts with
+  "settings other than the managed keys would be lost", and a failed key read also aborts. The two guards are
+  independent: with the status check disabled, the key check alone catches the injected exit 74.
+- **Tests.** The `test/workflows.test.js` N8/N9 case uses fakes for a VM login with
+  `COMPOSE_ENV_FILES=dev.env` (production unset and explicit) and with `COMPOSE_DISABLE_ENV_FILE=1` (development). It runs
+  the settings step and then the real switch-step script, where a recording fake `docker` resolves the exact `up`
+  invocation with real `docker compose config`, and the final `up` must resolve the verified mode. An injected `sed`
+  exit 74 on `.env` and a `grep` that drops every preserved line both abort, with `.env` byte for byte unchanged, no
+  candidate left and no key names or values printed. The happy path keeps `export`, indented and spaced keys. The smoke
+  test's expected command now includes `--env-file .env`. Mutations (`evidence/mutation-deploy-n8-n9.log`): undoing
+  the switch-step fix fails the test, and so does disabling the status check before the key check was hardened.
+- RED: `evidence/red-deploy-n8-n9.log`. The test fails on N8 first; the probe shows N9's exit 0 with the keys dropped.
+  GREEN: `evidence/green-deploy-n8-n9.log`.
