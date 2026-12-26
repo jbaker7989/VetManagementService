@@ -10,9 +10,14 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { stubModelsJson } from "../helpers/stubProvider.js";
-import { PROVIDER_UNAVAILABLE_MESSAGE } from "../../lib/agents/providerPool.js";
+import { readFileSync } from "node:fs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// The CI docker job runs without host node_modules, so this file imports no app code: it reads the
+// user-facing message from the source instead, keeping lib/agents/providerPool.js the single definition.
+const PROVIDER_UNAVAILABLE_MESSAGE = readFileSync(path.join(root, "lib/agents/providerPool.js"), "utf8")
+  .match(/export const PROVIDER_UNAVAILABLE_MESSAGE = "([^"]+)";/)?.[1];
+if (!PROVIDER_UNAVAILABLE_MESSAGE) throw new Error("PROVIDER_UNAVAILABLE_MESSAGE not found in lib/agents/providerPool.js");
 const runId = `vet-agent-ha10-${process.pid}-${randomBytes(4).toString("hex")}`;
 const image = `${runId}:ha10`;
 const hasDaemon = spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0;
