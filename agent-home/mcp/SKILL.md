@@ -73,8 +73,12 @@ Use HTTPS when it is not a local/private transport. Redirects are refused.
 
 Missing permissions produce tool errors and durable `denied` workflow outcomes
 with reason `permission_denied`. Scoped bulk intake skips any row supplying
-`isActive`, `deathDate`, `medications` or `costs`, and reports the original row
-number as needing a staff proposal. Submit those changes using an upsert tool.
+`isActive`, `deathDate`, `medications` or `costs`. It also skips a row that updates
+an existing patient and changes its `weightKg` (weight drives Rx dosing) or the
+owner's `phone`, `email` or `address`, compared with the current record: re-sending
+the current value is not a change, and a new patient may supply them. Skipped rows
+are reported by original row number as needing a staff proposal. Submit those
+changes using an upsert tool.
 
 The app retains terminal outcomes for ten minutes after settlement and caps the
 outcome cache at 1,000 entries. The client polls with capped backoff for at most

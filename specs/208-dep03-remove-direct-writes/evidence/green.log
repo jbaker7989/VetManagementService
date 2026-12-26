@@ -55,3 +55,41 @@ PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsup
 ℹ tests 4
 ℹ pass 4
 ℹ fail 0
+
+## Follow-up (AC6 + AUD-001 table): --test-concurrency=2 on PostgreSQL 16 (vet-pg-r11-208), full run
+ℹ tests 1466
+ℹ pass 1466
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+## npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+## npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationF
+## test/mcp-bulk-sensitive-updates.test.js (with VET_PG_TEST_URL)
+✔ #76 integration: changed weight write follows K1 (5.996542ms)
+✔ #76 integration: confirmation rejects changed, invalid and missing weights without writes (28.14025ms)
+✔ #76 integration: null weight write follows K1 (5.286334ms)
+✔ #76 integration: omitted weight write follows K1 (5.275708ms)
+✔ #76 integration: store confirmation rechecks the current weight and retries idempotently (6.2815ms)
+✔ #76 integration: unchanged weight write follows K1 (5.459917ms)
+✔ #76 unit: confirmation button follows configured weight age and positive-weight policy (0.735708ms)
+✔ #76 unit: diff keeps an unchanged positive weight marker only (0.455792ms)
+✔ e2e: clinic-scoped MCP bulk_intake holds weight and owner contact changes for a staff proposal and saves the rest (114.854125ms)
+✔ end-to-end #75: Ask Rx consultation returns tolerated tablet dose from stored patient weight (54.986ms)
+✔ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (33.748417ms)
+✔ integration (PostgreSQL): disguised and colliding keys cannot change weight or contacts (JSON and CSV) (180.008833ms)
+✔ integration (PostgreSQL): weight and owner contact changes on existing patients are held; unchanged values and new patients commit (280.395583ms)
+✔ integration (SQLite): disguised and colliding keys cannot change weight or contacts (JSON and CSV) (6.5485ms)
+✔ integration (SQLite): weight and owner contact changes on existing patients are held; unchanged values and new patients commit (20.6825ms)
+✔ integration review #75: UI attachment retains per-weight ranges and enforces total caps (2.660791ms)
+✔ integration: control-character keys cannot smuggle a server-owned weight date (6.5645ms)
+✔ integration: store timestamps every explicit weight and strips forged dates before idempotency (13.084917ms)
+✔ MA-03 integration: route replaces model dose/tablets using stored weight and catalog for each option (56.761125ms)
+✔ MA-03 unit: corrections only include changed fields and preserve server-owned weight date (0.164083ms)
+✔ property: dose is monotone in weight and kg/lb agree with exact conversion (6.21875ms)
+✔ property: unsupported text never produces a calculated number for seeded weights (0.373667ms)
+✔ unit regression: incomplete Amount "27 mg/lb) body weight." is rejected (0.745292ms)
+✔ unit review #75: per-weight up-to ranges do not become total maximums (2.026125ms)
+✔ unit: missing, invalid, future and stale patient weights cannot yield a number (0.159792ms)
+✔ unit: only a changed weightKg or owner phone, email or address on an existing patient is sensitive (0.646792ms)

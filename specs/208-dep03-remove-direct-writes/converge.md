@@ -8,9 +8,15 @@
 | AC2 the variable logs one error and is ignored | Met. `mcpDirectWritesSet` (any non-blank value) → one stderr line `vet-clinic-mcp: VET_MCP_DIRECT_WRITES has been removed and is ignored: …`, naming the four clinic-scoped settings and SKILL.md, never the value. | unit "the removed-variable check"; integration matrix (exactly one line when set, none when unset); integration "never echoes the variable's value"; e2e AC2/AC3; `mcp-approval` "the removed local opt-in no longer allows direct writes" |
 | AC3 clinic-scoped proposals still reach the queue | Met. Unchanged `awaitIntegrationProposal` path. | e2e "with the old variable set, a clinic-scoped MCP upsert still waits in the staff queue and saves only on approval" (new); existing `mcp-approval` e2e "real scoped MCP prescription approve/reject goes through OIDC staff queue"; discount schema test moved onto the approval path |
 | AC4 redundant production check gone | Met. `directMcpWritesRequested` and its `productionProblems` entry are removed. | unit AC4 (new); `production-mode-unit` AC2; `production-mode-e2e` AC2 (stderr no longer names the variable) |
+| AC6 bulk cannot change an existing patient's weight or owner contacts without approval (follow-up, as #88) | Met. `holdSensitiveUpdates` (`lib/integrationProposals.js`) runs on the planned rows, which are what `commitIntake` writes (normalised and schema-checked). For each "updated" row it reads the current record and holds the row as "Needs a staff proposal for sensitive fields" if `changedSensitiveUpdateFields` finds a changed `weightKg`, `owner.phone`, `owner.email` or `owner.address`. Unset, `null` and `""` count as the same "no value". | unit "only a changed weightKg or owner phone, email or address…"; integration (SQLite and PostgreSQL) "weight and owner contact changes … are held; unchanged values and new patients commit" and "disguised and colliding keys cannot change weight or contacts (JSON and CSV)"; e2e "clinic-scoped MCP bulk_intake holds weight and owner contact changes" |
 | AC5 docs | Met. `deprecations.md` row 3 **Removed** (round 11) plus a "Removed in round 11" list; `.env.example` line 8; README MCP section; SKILL.md "No clinic identity: writes are refused" and "Local development" (5 steps: clinic ID, local machine credential, dev-mode app with a dev OIDC issuer, MCP env, sign in and approve); runbook mode table. | Review |
 
 Three levels (constitution III): unit, integration and end-to-end tests are all in `test/mcp-direct-writes-removed.test.js`.
+
+## Evidence (follow-up)
+- `evidence/red-bulk-sensitive.log`: 6/6 failing before the change. The e2e run shows the defect: an MCP bulk weight
+  change was saved with no review. One integration row (row 4) also lacked `species`, a test mistake fixed before green.
+- `evidence/mutation-bulk-sensitive.log`: `changedSensitiveUpdateFields` returning nothing → 6/6 fail.
 
 ## Evidence
 - `evidence/red.log`: the 11 new tests before implementing, 11/11 failing for the expected reasons (missing exports, the old
@@ -38,9 +44,23 @@ Three levels (constitution III): unit, integration and end-to-end tests are all 
   process is now clinic-scoped (two env vars), and its assertions are unchanged. It was one of "the existing tests
   that relied on" the removed mode.
 
+## Follow-up decisions (AC6)
+- **Compare the planned record, not the raw keys.** The raw-key filter (`safeIntakeRows`) stays for `isActive`,
+  `deathDate`, `medications` and `costs`. For weight and contacts, a raw-key check would also hold new patients and
+  unchanged values. The planned record is already normalised (keys trimmed, control characters removed, CSV
+  `owner.x` expanded, colliding keys resolved to the one that would be saved) and strict-validated, so the comparison
+  sees exactly what would be written. The disguised and colliding-key tests (JSON and CSV) cover this.
+- **Blank counts as no value.** Supplying `null` or `""` where nothing is stored is not a change. Blanking or clearing
+  a stored value is a change and is held.
+- **Known limit, shared with `planIntake`:** the comparison reads the record before `commitIntake` writes it, outside
+  one transaction. If staff change a weight between those two steps, a row that re-sends the old weight can save it.
+  That needs a re-check inside the write, as #88 does for staff uploads, in `lib/intake.js` or the store. Both are
+  outside this item's files.
+- `docs/security/aud-001-oidc-setup.md` (cleared by the coordinator): the "Unscoped MCP direct writes" column is gone,
+  with a pointer to deprecations row 3.
+
 ## Not done
-- `docs/security/aud-001-oidc-setup.md` lines 35–38 repeat the runbook's mode table, including the old "Unscoped MCP direct
-  writes" column. That file is not in this item's list, so it was left for the coordinator to decide.
+- Nothing outstanding beyond the known limit above.
 
 ## Results
 See `evidence/green.log`.
@@ -52,3 +72,6 @@ See `evidence/green.log`.
 - Clinical replay PASS (capture 100%, safety 100%, 36 cases). Rx replay PASS (24 cases).
 - `npm run test:docker`: 28/28.
 - No browser suite: this item changes no UI.
+- **After the follow-up (AC6 and AUD-001):** `--test-concurrency=2` on PostgreSQL 16, 1466/1466 passing (the 6 new
+  tests include both PostgreSQL cases). Clinical replay PASS (capture 100%, safety 100%, 36 cases). Rx replay PASS
+  (24 cases). Docker was not rerun: the follow-up changes no image, Compose or startup code.

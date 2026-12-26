@@ -40,7 +40,7 @@ import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
 import { boundedScope } from "../../lib/auditEvents.js";
 import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
 import { DEFAULT_RUN_LEASE_MS, leaseMsFrom } from "../../lib/leases.js";
-import { awaitIntegrationProposal, verifyMcpIdentity, mcpPermissions, safeIntakeRows, TOOL_PERMISSIONS } from "../../lib/integrationProposals.js";
+import { awaitIntegrationProposal, holdSensitiveUpdates, verifyMcpIdentity, mcpPermissions, safeIntakeRows, TOOL_PERMISSIONS } from "../../lib/integrationProposals.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AGENT_DIR = path.resolve(__dirname, "..");
@@ -274,9 +274,10 @@ server.registerTool(
       if (upload.records.length === 0) throw inputError("No records found in file");
 
       // Each row commits with its own derived request ID and this tool call as causation (lib/intake.js rowContext).
-      // #78: rows supplying a sensitive field are skipped as needing a staff proposal (an upsert tool).
+      // #78: rows supplying a sensitive field are skipped as needing a staff proposal (an upsert tool). #208 follow-up
+      // (as #88): so are updates that change an existing patient's weight or owner phone, email or address.
       const { allowed, needsProposal } = safeIntakeRows(upload.records);
-      const plan = await planIntake(store, allowed.map(item => item.record));
+      const plan = await holdSensitiveUpdates(store, await planIntake(store, allowed.map(item => item.record)));
       plan.items = plan.items.map(item => ({ ...item, row: allowed[item.row - 1].row }));
       plan.rejected = [...plan.rejected.map(item => ({ ...item, row: allowed[item.row - 1].row })), ...needsProposal];
       const summary = await commitIntake(store, plan, mutationContext(operation));

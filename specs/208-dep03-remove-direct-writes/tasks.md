@@ -33,5 +33,15 @@
 - [x] T12 `agent-home/mcp/SKILL.md` ("No clinic identity", "Local development"), README MCP section, runbook mode
   table, `deprecations.md` row 3 (Removed, round 11) and its section, `.env.example`.
 
+## Follow-up (coordinator, round 11): AC6 and the AUD-001 table
+- [x] T14 Failing tests first, `test/mcp-bulk-sensitive-updates.test.js`: unit `changedSensitiveUpdateFields`;
+  integration on SQLite and PostgreSQL (held rows, unchanged values, new patients, disguised and colliding keys in
+  JSON and CSV); e2e through the clinic-scoped MCP server. 6/6 failed → `evidence/red-bulk-sensitive.log`.
+- [x] T15 `lib/integrationProposals.js`: `changedSensitiveUpdateFields` and `holdSensitiveUpdates`; the MCP server
+  runs the planned rows through `holdSensitiveUpdates` before committing.
+- [x] T16 Mutation: the comparison returns nothing → 6/6 fail (`evidence/mutation-bulk-sensitive.log`).
+- [x] T17 `docs/security/aud-001-oidc-setup.md`: the "Unscoped MCP direct writes" column is removed, with a pointer to
+  deprecations row 3. `SKILL.md`: the bulk-intake rule now covers weight and owner contact changes.
+
 ## Verify
 - [x] T13 `npm test` with PostgreSQL 16 (`vet-pg-r11-208`), both eval replays, `npm run test:docker`.

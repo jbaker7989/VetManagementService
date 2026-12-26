@@ -28,7 +28,13 @@ approval. Unscoped `bulk_intake` also committed rows directly in development. De
   `agent-home/mcp/SKILL.md` and the README's MCP section describe local development with clinic-scoped proposals
   and a local machine credential; the runbook's mode table no longer offers unscoped direct writes.
 
+- **AC6 (coordinator follow-up, consistent with #88). Bulk intake cannot change an existing patient's weight or owner
+  contact details without staff approval.** A clinic-scoped `bulk_intake` row that updates an existing patient and
+  changes `weightKg` or the owner's `phone`, `email` or `address` (compared with the current record) is skipped as
+  "Needs a staff proposal for sensitive fields". Re-sending the current value is not a change. Rows creating a new
+  patient are unaffected. Disguised or colliding keys cannot get round it. This holds on SQLite and PostgreSQL.
+
 ## Out of scope
-- Clinic-scoped `bulk_intake` keeps #78's design: the `upload` permission commits non-sensitive rows, and rows that
-  supply `isActive`, `deathDate`, `medications` or `costs` are skipped as needing a staff proposal.
+- Clinic-scoped `bulk_intake` otherwise keeps #78's design: the `upload` permission commits non-sensitive rows, and rows
+  that supply `isActive`, `deathDate`, `medications` or `costs` are skipped as needing a staff proposal.
 - The web server (`server.js`) is not in this item's file list and never read the variable; it does not log it.
