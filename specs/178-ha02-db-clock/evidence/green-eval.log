@@ -39,10 +39,10 @@ treatment-ear-clean                23/23     PASS     PASS
 treatment-multiple-turns           26/26     PASS     PASS
 treatment-wound                    23/23     PASS     PASS
 PASS: capture 100.00%, safety 100.00%; 36 cases
-Report: /Users/jbaker/orca/workspaces/vet-agent-build/r10-178/eval/reports/2026-12-26T03-45-20-240Z.json
+Report: /Users/jbaker/orca/workspaces/vet-agent-build/r10-178/eval/reports/2026-12-26T06-42-12-392Z.json
 
 $ npm run test:eval -- --suite rx --replay
 npm notice run vet-agent-build@1.0.0 test:eval
 npm notice run node scripts/eval.js --suite rx --replay
 PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
-Report: /Users/jbaker/orca/workspaces/vet-agent-build/r10-178/eval/reports/rx-b27c9ac9-e3de-461c-9989-50b49d6f7743.json
+Report: /Users/jbaker/orca/workspaces/vet-agent-build/r10-178/eval/reports/rx-72b708d4-9e13-4453-b864-1c7e6a3ce535.json

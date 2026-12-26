@@ -26,8 +26,9 @@ The constitution requires three levels. Unit: `test/ha02-db-clock-unit.test.js` 
 | Command | Result |
 |---------|--------|
 | RED, before implementation (`evidence/red.log`) | 80 tests, 67 pass, **13 fail** (the new tests) |
-| `npm test` with `VET_PG_TEST_URL` (throwaway `postgres:16`, 127.0.0.1) | **1350 / 1350 pass**, 0 fail, 0 skipped (`evidence/green-npm-test-pg.log`) |
-| `npm test` without PostgreSQL | 1286 tests: 1263 pass, 0 fail, 23 skipped (PostgreSQL-only) (`evidence/green-npm-test-sqlite.log`) |
+| RED for F2/F5 (`evidence/red-f2-f5.log`) | 5 tests, **5 fail** |
+| `npm test` with `VET_PG_TEST_URL` (throwaway `postgres:16`, 127.0.0.1) | **1355 / 1355 pass**, 0 fail, 0 skipped (after F2/F5) (`evidence/green-npm-test-pg.log`) |
+| `npm test` without PostgreSQL | 1291 tests: 1268 pass, 0 fail, 23 skipped (PostgreSQL-only) (`evidence/green-npm-test-sqlite.log`) |
 | `npm run test:eval -- --replay` | PASS: 36 cases, capture 100%, safety 100% (`evidence/green-eval.log`) |
 | `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, all counts full (`evidence/green-eval.log`) |
 
@@ -48,6 +49,30 @@ The constitution requires three levels. Unit: `test/ha02-db-clock-unit.test.js` 
 
 ## Decisions and notes
 
+- **Validation round (F2, F5; Codex report `r10-codex-validate/specs/round-10-validation/converge.md`).**
+  - **F2 (important):** durable state used to rebase *every* `expiresAt` as a host-relative deadline, which included
+    the OIDC token's absolute `exp`. A host 5 minutes slow kept the session alive 5 minutes past the signed token's
+    expiry, and a host 5 minutes fast refused a live token.
+    - Fix: deadlines are now explicit. `ttlMs` is relative to the transaction's time, and `notAfter` is absolute and
+      stored as-is, never rebased. When both are given, the earlier one wins.
+    - The staff callback stores `{ ttlMs: SESSION_TTL_MS, notAfter: exp }`. It compares `exp` against `state.clock()`
+      (database time) and sizes the cookie's Max-Age on that clock. If reading the clock fails, the callback returns
+      the same 503 as other storage failures.
+    - Only the expiry lines in `lib/staffOidc.js` changed, as the coordinator allowed.
+    - Agent job requests (`lib/agents/jobs.js`) also moved to `ttlMs`.
+    - A bare `expiresAt` from the callers still outside this item (`sessionRegistry`, `pendingStore`,
+      `integrationProposals`, OIDC `oidc_states`) still means "own-clock now() + ttl" and is rebased as before. Each
+      of those is relative, so this is correct. Moving them to `ttlMs` is a follow-up that needs their files.
+  - **F5 (nit):** `Retry-After` subtracted the host clock from a reset time set on the database clock (360 s or 1 s
+    instead of 60 s). `state.hit()` now also returns the transaction time it counted at, and the limiter measures
+    the remaining time on that clock.
+  - Test-first: `test/ha02-oidc-expiry.test.js` covers both bugs.
+    - It runs the real fixture issuer, the signed code flow and the real callback, with a controlled database clock,
+      at −5 and +5 min. In both cases a live token signs in, the stored expiry equals `exp` exactly, the session is
+      live 1 s before `exp` and gone 1 s after it, and Max-Age matches the remaining database time.
+    - It also has unit cases for `ttlMs`/`notAfter`/`touch`/memory state, and `Retry-After` = 60 at both skews.
+    - The RED run before the fix had 5 tests and 5 failures (Max-Age 359, a live token refused with 401, Retry-After
+      360 and 1): `evidence/red-f2-f5.log`.
 - **Callers unchanged.** `staffOidc`, `sessionRegistry`, `pendingStore` and `integrationProposals` still pass
   host-clock deadlines. Durable state rebases each one to `t.now() + (expiresAt − host now)` when it stores it, so the
   remaining TTL is kept and every comparison is on database time.

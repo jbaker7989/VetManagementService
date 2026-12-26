@@ -12,3 +12,6 @@
 - [x] T10 Implement jobs on transaction time.
 - [x] T11 Implement `lib/clockSkew.js`, server health field and sampling; `.env.example`.
 - [x] T12 GREEN: npm test with PostgreSQL 16, both eval replays; record in converge.md and `evidence/`.
+- [x] T13 RED: `test/ha02-oidc-expiry.test.js` (F2 real callback at −5 and +5 min; F5 at both skews) → `evidence/red-f2-f5.log`.
+- [x] T14 Explicit `ttlMs`/`notAfter` in durable state; the expiry lines in staffOidc on database time; `hit()` returns its time; jobs use `ttlMs`.
+- [x] T15 GREEN: npm test with PostgreSQL 16 and both eval replays.
