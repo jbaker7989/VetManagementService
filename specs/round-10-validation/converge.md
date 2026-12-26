@@ -1,6 +1,6 @@
 # Round 10 integration validation
 
-**Current status:** see the third-pass section below: all required commands and F1–F5/N1 probes pass; two important deployment findings and one historical evidence-whitespace nit remain. Earlier pass results below are historical.
+**Current status:** see the fourth-pass section below: full suites, earlier probes and cumulative whitespace pass, but one important BOM/parser deployment defect remains; round 10 has not converged. Earlier pass results below are historical.
 
 Result: **DO NOT CONVERGE**. Every required command passed, but review found **1 blocker, 2 important findings, and 2 nits**. No feature fixes were made. The coordinator should route F1/F4 to #190, F2/F5 to #178, and F3 to #87 before re-validation.
 
@@ -327,3 +327,98 @@ Four new-test checks ran in a disposable source copy excluding `agent-home/memor
 The new workflow test detects removal of the intended lowercase guard and write behavior but does not cover the environment-name aliases or noncanonical prior VM assignments in N3/N4. Those are covered by the new validator probes. The previous #69 snapshot/oversized mutation evidence remains valid because this pass does not change those files.
 
 Next: route N3/N4 to the #190 developer, resolve or accept N5's old evidence whitespace, then merge and re-validate. No feature fixes, push, PR, GitHub changes, committed passwords, or edits to `agent-home/memory/*.json` were performed by this validator.
+
+## Fourth pass — 2026-12-26
+
+**Round 10 has NOT converged.** All required suites/gates and the original N3/N4 matrices now pass, and cumulative whitespace is clean, but the additional parser/read-back review found **one important remaining #190 defect (N6)**. No blockers or open whitespace nits remain from earlier passes.
+
+### Fourth-pass integration
+
+Preserved all earlier validation commits and merged the supplied branches in order with `--no-ff`:
+
+| Branch head | Merge |
+|---|---|
+| #177 `428b006`, whitespace only | `b295d7d` |
+| #190 `b92cec9`, deployment guard/filter/read-back and whitespace | `8a56215` |
+
+No textual conflicts occurred. `.env.example` and runbook changes auto-merged. The exact feature head tested is **`8a562157b0be49de870e3f6ced809c3c461f8a39`**; the final evidence-only commit is the integration head returned in worker_done. No validator feature edits were made. [Merge ancestry](pass-4/integration-merges.log).
+
+### Fourth-pass full command table
+
+All **11/11 full-table invocations and the additional cumulative check passed**. Test/eval totals: **2,960 passes / 0 failures / 24 skips**, plus the four original non-test gates and the cumulative whitespace gate. [commands.json](pass-4/commands.json) records exit codes/durations; npm ci has its own recorded log.
+
+| Command | Result | Pass | Fail | Skip | Log |
+|---|---|---:|---:|---:|---|
+| `npm ci` | PASS | 1 | 0 | 0 | [log](pass-4/npm-ci.log) |
+| `VET_PG_TEST_URL=<ephemeral> npm test` | PASS | 1445 | 0 | 0 | [log](pass-4/npm-test-postgres.log) |
+| `npm test` without PostgreSQL | PASS | 1358 | 0 | 23 | [log](pass-4/npm-test-no-postgres.log) |
+| `QA_CHROME=<local Chrome> npm run test:browser` | PASS | 53 | 0 | 0 | [log](pass-4/browser.log) |
+| `npm run test:docker` | PASS | 28 | 0 | 0 | [log](pass-4/docker.log) |
+| `npm run test:archive` | PASS | 16 | 0 | 1 | [log](pass-4/archive.log) |
+| `npm run test:eval -- --replay` | PASS, capture/safety 100% | 36 | 0 | 0 | [log](pass-4/eval.log) |
+| `npm run test:eval -- --suite rx --replay` | PASS, all thresholds 100% | 24 | 0 | 0 | [log](pass-4/eval-rx.log) |
+| `actionlint` | PASS | 1 | 0 | 0 | [log](pass-4/actionlint.log) |
+| `node scripts/audit-gate.js` | PASS | 1 | 0 | 0 | [log](pass-4/audit-gate.log) |
+| `git diff --check` | PASS | 1 | 0 | 0 | [log](pass-4/diff-check.log) |
+| Additional required cumulative `git diff --check origin/main...HEAD` | PASS | 1 | 0 | 0 | [log](pass-4/cumulative-diff-check.log) |
+
+PostgreSQL 16 used a fresh throwaway `vet-pg-r10-validate`, random published loopback port and a newly generated `openssl rand -hex 16` password held only in process environment, redacted from captured output if present, never written to disk. The container/anonymous volumes were removed before the no-PG run: [start](pass-4/postgres-start.log), [cleanup](pass-4/postgres-cleanup.log). The 23 no-PG root skips and one DB09 archive skip are the same explicit PostgreSQL-only cases as before. Docker/archive cleaned up their fixtures, leaving the unrelated pre-existing container untouched.
+
+Neither historical flake reproduced. Full suites are green, and isolated `open-race` passed 5/5 with/without PG, `ma-autonomy-e2e` passed 4/4 with/without PG, and #178 health passed 2/2 against PG: [open PG](pass-4/pg-alone-open-race.log), [open no-PG](pass-4/sqlite-alone-open-race.log), [MA PG](pass-4/pg-alone-ma-autonomy-e2e.log), [MA no-PG](pass-4/sqlite-alone-ma-autonomy-e2e.log), [health PG](pass-4/pg-alone-ha02-health-clock-e2e.log). No required suite failed. The new failing read-back probes were each rerun in isolation.
+
+### Earlier probes and N3/N4 regression matrices
+
+All **10 entries** in [probes.json](pass-4/probes.json) pass: F1–F5, N1 actual host skew and no-skew control, JWKS rotation, and the original N3/N4 matrices.
+
+| Check | Current result | Evidence |
+|---|---|---|
+| F1 production/missing-mode MCP intake | Refused; patient counts remain 0 | [log](pass-4/probe-mcp-production.log) |
+| F2 staff session cap | Expiry equals token exp; no staff after exp | [log](pass-4/probe-session-expiry.log) |
+| F3 SDK model error | Generic text, reason-coded operator detail only | [log](pass-4/probe-model-error.log) |
+| F4 missing-mode real embedder | App and anonymous gate approval refused | [log](pass-4/probe-factory-mode.log) |
+| F5 rate header | Retry-After 60 under both skews | [log](pass-4/probe-rate-retry.log) |
+| N1 actual global host skew +5 min and zero-skew control | Live token accepted; session ends at exp | [skew](pass-4/probe-real-host-oidc.log), [control](pass-4/probe-real-host-oidc-control.log) |
+| Cached OIDC configuration + key rotation | Two callbacks 302; JWKS refreshes 1→2 with same offset | [log](pass-4/probe-oidc-rotation.log) |
+| Six ±365-day host-skew cases | Live accepted; expired by 60 s or 1 s refused | [summary](pass-4/huge-skew.json), `probe-huge-skew-*.log` |
+| Original N3 target guard matrix, Linux Bash 5 | **28/28 pass**, including Production/PRODUCTION aliases and odd/whitespace mode values | [program](pass-4/probe-deploy-mode.py), [log](pass-4/probe-deploy-mode.log) |
+| Original N4 assignment matrix | **4/4 pass**; clearing canonical/export/leading-space/spaced-equals old values gives production | [program](pass-4/probe-deploy-env.py), [log](pass-4/probe-deploy-env.log) |
+
+**Correction to the previous N3 matrix evidence:** the archived native-shell pass-3 run used macOS Bash 3, which fails at the workflow's existing `${GITHUB_REPOSITORY,,}` expression. Its actual matrix counts are 19 pass/9 fail; the earlier pass-3 prose's 26/2 count was not the result of that archived run. This pass's initial copied harness exposed that mismatch again; it is preserved as [native-shell initial log](pass-4/probe-deploy-mode-native-bash-initial.log). The harness now executes the exact extracted workflow step under Linux Bash 5.2.15 in the locally cached node image, matching GitHub's Bash support, with only explicit synthetic values passed to that container. On the current head it passes 28/28. An independent replay of the same harness against old head `e001c84` produces the intended **26 pass/2 fail**, confirming the prior case-alias defect and its fix: [old-head Bash 5 replay](pass-4/probe-deploy-mode-before-fix.log). This is a validation-harness correction, not a product regression or a failure of the new production guard.
+
+N3's original production alias cases are now closed. N4's listed ordinary assignment cases are fixed, but the newly investigated BOM case below means its broader production guarantee is still incomplete. N5's historical whitespace is closed: the requested cumulative triple-dot check now passes across the whole merged branch, including prior evidence commits.
+
+### N6 — important — #190: a BOM-prefixed first assignment bypasses both filter and read-back
+
+**Location:** `.github/workflows/deploy.yml:125` (filter), `:132`–142 (read-back recognition/default/comparison).
+
+**Concrete production scenario:** the operator's existing VM configuration is UTF-8 with a leading byte-order mark and its first line is `VET_MODE=development` (or `export VET_MODE=development`). The production GitHub Environment leaves `vars.VET_MODE` unset, as supported by the default-production design. The new grep does not recognize the BOM before the key and preserves the line. The custom read-back regex also does not recognize it, so it leaves `effective=production`, compares successfully with the default intended production, and installs the file. Real Docker Compose strips the UTF-8 BOM and reads that surviving first assignment as **development**. The settings step returns **0**, and the “unexpected mode” refusal is never emitted. This path applies to the existing lowercase/manual production wrapper too; it does not depend on the old environment-case issue.
+
+**Reproduction:** [probe-deploy-bom-linux.py](pass-4/probe-deploy-bom-linux.py) runs the exact checked-in settings script through a local mock SSH, using **Linux Bash 5** for the remote side, mounting only a temporary synthetic VM directory. It then asks real Docker Compose to resolve the copied deploy file. No remote host is contacted; the user's configuration file is never read or printed. It prints labels, return codes and the resolved mode only. A canonical no-BOM control resolves production; both BOM forms return successful settings execution, no read-back refusal, and development mode.
+
+| Affected probe | Result | Log |
+|---|---|---|
+| Linux Bash 5 settings + real Compose, canonical and two BOM forms | 1 control pass / 2 failures | [initial](pass-4/probe-deploy-bom-linux.log) |
+| Same affected file alone | Same 1/2 result | [isolated rerun](pass-4/probe-deploy-bom-linux-rerun.log) |
+
+A broader [read-back form probe](pass-4/probe-deploy-readback.py) also covers NBSP/em-space indentation, CR/vertical-tab/form-feed, and quoted keys. The two BOM forms are the surviving readable assignments; five other readable forms resolve production, and three quoted-key forms are rejected by Compose as invalid. The affected form probe was rerun separately: [initial](pass-4/probe-deploy-readback.log), [rerun](pass-4/probe-deploy-readback-rerun.log).
+
+**Why the added read-back does not protect this case:** for ordinary physical assignment lines, the read-back regex recognizes a subset of the same prefixes removed by the filter. A form both fail to parse stays invisible to both. The loop is an approximation, not the actual Compose parser; its initial `effective=production` incorrectly treats an unrecognized but real first assignment as absence. The BOM case demonstrates this mismatch under the actual target shell as well as the local shell. No feature fix was made by this validator.
+
+### Review and new-test mutation evidence
+
+- The new target guard requires exact mode spelling and normalizes environment names before applying a staging/dev allowlist. The corrected Linux matrix verifies the earlier production-alias bypass is fixed. Unknown mode spellings remain refused. Current `workflow_dispatch` still calls the reusable workflow with production, and N6 is the remaining path that can select development despite that wrapper.
+- The broader assignment filter fixes all forms enumerated in the developer tests, including export, indentation, spaces, colon syntax, quotes and comments. The new real-Compose Docker case passes all of its inputs. The extra BOM prefix is absent from that matrix and remains unrecognized by read-back.
+- The new read-back claims Compose-equivalent parsing, but the executable BOM comparison disproves that equivalence. Removing the read-back refusal entirely is **not detected** by the selected new N4 workflow test, confirming the worker's coverage note.
+- The #177/#190 whitespace-only changes contain no runtime edits beyond the reviewed deployment patch, and the cumulative requested whitespace check is now clean. No additional blocker/important runtime finding was found elsewhere in this small diff.
+
+Mutation checks used a disposable source copy excluding `agent-home/memory/`; the integration feature files were not changed. [Exact commands/exits](pass-4/mutations.json) and `mutation-*-red.log`/`mutation-*-restored.log` retain both outcomes:
+
+| Change in disposable copy | Selected new test | Mutated result | Restored result |
+|---|---|---|---|
+| Restore the old lowercase-only environment guard | N3 deployment guard matrix | 1 fail | 1 pass |
+| Restore the narrow column-zero assignment filter | N4 assignment replacement matrix | 1 fail | 1 pass |
+| Disable read-back's mismatch refusal entirely | Same N4 replacement matrix | **1 pass: mutation not detected** | 1 pass |
+
+The first two checks prove the new guard/filter tests fail without their protections. The third deliberately documents the uncovered read-back behavior; it is not mislabeled as a successful red test. The concrete N6 probe remains red on the unmodified merged head and needs a developer fix plus a new regression test.
+
+**Next:** route N6 to the #190 developer and re-validate the resulting head. All other earlier findings are closed at this head, but the remaining important production-mode defect means **round 10 has not converged**. No feature edits, push, PR, GitHub changes, committed passwords or edits to `agent-home/memory/*.json` were made by this validator.

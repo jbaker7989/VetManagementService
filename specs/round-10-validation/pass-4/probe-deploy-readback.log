@@ -1,0 +1,80 @@
+[
+  {
+    "syntaxKind": "utf8-bom",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "development",
+    "passed": false
+  },
+  {
+    "syntaxKind": "bom-export",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "development",
+    "passed": false
+  },
+  {
+    "syntaxKind": "nbsp",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "em-space",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "quoted-key-double",
+    "composeReadable": false,
+    "passed": true
+  },
+  {
+    "syntaxKind": "quoted-key-single",
+    "composeReadable": false,
+    "passed": true
+  },
+  {
+    "syntaxKind": "export-quoted-key",
+    "composeReadable": false,
+    "passed": true
+  },
+  {
+    "syntaxKind": "cr-prefix",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "vertical-tab",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "form-feed",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "production",
+    "passed": true
+  }
+]
+Traceback (most recent call last):
+  File "/Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-4/probe-deploy-readback.py", line 26, in <module>
+    assert all(r['passed'] for r in rows),'clearing the GitHub mode must remove all Compose-supported old mode assignments'
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: clearing the GitHub mode must remove all Compose-supported old mode assignments
+
+VALIDATOR_EXIT_CODE=1

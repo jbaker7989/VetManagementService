@@ -1,0 +1,42 @@
+{"ts":"2026-12-26T07:14:27.404Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-26T07:14:27.406Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T07:14:27.428Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-26T07:14:27.429Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T07:14:27.444Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T07:14:27.445Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T07:14:27.450Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.466Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.798Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.799Z","level":"alert","event":"api_activity","action":"approval_approve","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"b598f7f3-9e1e-44b4-b985-c8f3a6d8ff51"}
+{"ts":"2026-12-26T07:14:27.800Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"23bf31e8-b065-456f-847a-c32f4f1ff298"}
+{"ts":"2026-12-26T07:14:27.802Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"b598f7f3-9e1e-44b4-b985-c8f3a6d8ff51"}
+✔ MA-15/16/18/19 end-to-end: an admin turns agents on, closing a visit drafts by itself, and the right people approve (467.072584ms)
+{"ts":"2026-12-26T07:14:27.830Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-26T07:14:27.831Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T07:14:27.858Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-26T07:14:27.858Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T07:14:27.873Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T07:14:27.874Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T07:14:27.875Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.877Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.891Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.892Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"9b10be8e-c059-4231-9b28-427922194972"}
+{"ts":"2026-12-26T07:14:27.892Z","level":"alert","event":"approval_rejected","sessionId":"agent:owner-reminder:v-1","ip":"127.0.0.1","actionId":"9b10be8e-c059-4231-9b28-427922194972","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"}}
+{"ts":"2026-12-26T07:14:27.893Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.904Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-26T07:14:27.905Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"5f6de347-5792-457c-8ded-63398ee90371"}
+{"ts":"2026-12-26T07:14:27.906Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-26T07:14:27.907Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ MA-20/21 end-to-end: check-in and follow-up drafts, a staff re-run, and rejection saves nothing (102.164ms)
+✔ MA-15 end-to-end: the deployment switch is strict and needs a pinned model (1348.317083ms)
+✔ MA-15 integration: the specialist runner enforces its budget and reports provider failures (0.524542ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2304.014791
+
+VALIDATOR_EXIT_CODE=0
