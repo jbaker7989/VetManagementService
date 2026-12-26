@@ -1,0 +1,356 @@
+# #231 red: new tests against unchanged lib/agents/providerPool.js at a27606f (2026-12-26T21:07:24Z)
+$ node --test --test-reporter=spec test/breaker-trial-identity-unit.test.js test/breaker-trial-identity-integration.test.js test/breaker-trial-identity-e2e.test.js
+✖ #231 e2e AC1-AC3: a late primary response cannot admit another trial early; staff keep the failover model until the trial succeeds (19111.213666ms)
+✖ #231 integration AC1-AC3: a late success from the closed generation leaves the trial pending; the trial's success resumes service (4.167208ms)
+✖ #231 integration AC2/AC3: a late failure from the closed generation fails over for its caller only; the trial's failure doubles the backoff (1.185167ms)
+✖ #231 integration AC1: a late non-verdict error (release) from the closed generation does not free the trial; the caller gets its error (1.248708ms)
+✖ #231 integration AC3: with no alternate, calls during the pending trial are unavailable, and a stale success does not re-arm the outage alert (0.726458ms)
+✖ #231 integration AC3 (HA-10): during a pending trial an unevaluated alternate is never used in production (0.627458ms)
+✖ #231 unit AC1/AC2: a stale success while the trial is pending leaves it half-open with its backoff unchanged (1.477375ms)
+✖ #231 unit AC1/AC2: a stale failure while the trial is pending neither reopens nor re-times it (0.258041ms)
+✖ #231 unit AC1/AC2: a stale release while the trial is pending does not free the trial for another caller (0.214458ms)
+✖ #231 unit AC1: the trial's own release frees it for the next caller; its token is then spent (0.184833ms)
+✖ #231 unit AC1: a token settles once; using it again changes nothing (0.852625ms)
+✖ #231 unit AC1: a missing or foreign token throws instead of being silently accepted (0.150541ms)
+✖ #231 unit AC2: generation 1 completions cannot settle the generation 2 trial (0.091125ms)
+✖ #231 unit AC2: many overlapping closed attempts finishing in any order during the trial leave it pending (0.102458ms)
+✖ #231 unit AC3: a trial that times out keeps the published backoff (doubling, capped at 5 minutes) (0.077ms)
+✖ #231 unit decision D2: a late failure from an earlier closed generation does not count toward the new window (0.12ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 0
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19703.61875
+
+✖ failing tests:
+
+test at test/breaker-trial-identity-e2e.test.js:36:1
+✖ #231 e2e AC1-AC3: a late primary response cannot admit another trial early; staff keep the failover model until the trial succeeds (19111.213666ms)
+  AssertionError [ERR_ASSERTION]: the late response did not close the circuit
+  + actual - expected
+
+  + 'closed'
+  - 'half-open'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-e2e.test.js:119:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'closed',
+    expected: 'half-open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-integration.test.js:49:1
+✖ #231 integration AC1-AC3: a late success from the closed generation leaves the trial pending; the trial's success resumes service (4.167208ms)
+  AssertionError [ERR_ASSERTION]: the old completion did not close the circuit
+  + actual - expected
+
+  + 'closed'
+  - 'half-open'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-integration.test.js:57:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'closed',
+    expected: 'half-open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-integration.test.js:67:1
+✖ #231 integration AC2/AC3: a late failure from the closed generation fails over for its caller only; the trial's failure doubles the backoff (1.185167ms)
+  AssertionError [ERR_ASSERTION]: the stale failure did not reopen the circuit
+  + actual - expected
+
+  + 'open'
+  - 'half-open'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-integration.test.js:73:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'open',
+    expected: 'half-open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-integration.test.js:87:1
+✖ #231 integration AC1: a late non-verdict error (release) from the closed generation does not free the trial; the caller gets its error (1.248708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'open'
+  - 'half-open'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-integration.test.js:94:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'open',
+    expected: 'half-open',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-integration.test.js:104:1
+✖ #231 integration AC3: with no alternate, calls during the pending trial are unavailable, and a stale success does not re-arm the outage alert (0.726458ms)
+  AssertionError [ERR_ASSERTION]: the stale success did not end the episode, so no second alert (HA-09)
+
+  2 !== 1
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-integration.test.js:118:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-integration.test.js:132:1
+✖ #231 integration AC3 (HA-10): during a pending trial an unevaluated alternate is never used in production (0.627458ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (ProviderUnavailableError): no eligible model can serve while the trial is pending
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-integration.test.js:147:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:46:1
+✖ #231 unit AC1/AC2: a stale success while the trial is pending leaves it half-open with its backoff unchanged (1.477375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - false
+
+      at pendingTrial (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:29:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:47:40)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:55:1
+✖ #231 unit AC1/AC2: a stale failure while the trial is pending neither reopens nor re-times it (0.258041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - false
+
+      at pendingTrial (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:29:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:56:40)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:65:1
+✖ #231 unit AC1/AC2: a stale release while the trial is pending does not free the trial for another caller (0.214458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - false
+
+      at pendingTrial (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:29:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:66:40)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:73:1
+✖ #231 unit AC1: the trial's own release frees it for the next caller; its token is then spent (0.184833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - false
+
+      at pendingTrial (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:29:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:74:30)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:88:1
+✖ #231 unit AC1: a token settles once; using it again changes nothing (0.852625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - true
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:94:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:104:1
+✖ #231 unit AC1: a missing or foreign token throws instead of being silently accepted (0.150541ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception (TypeError).
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:109:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:120:1
+✖ #231 unit AC2: generation 1 completions cannot settle the generation 2 trial (0.091125ms)
+  AssertionError [ERR_ASSERTION]: a trial belongs to a newer generation than the closed circuit
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:128:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:142:1
+✖ #231 unit AC2: many overlapping closed attempts finishing in any order during the trial leave it pending (0.102458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - false
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:152:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:159:1
+✖ #231 unit AC3: a trial that times out keeps the published backoff (doubling, capped at 5 minutes) (0.077ms)
+  AssertionError [ERR_ASSERTION]: a stale success never interrupts the sequence
+  + actual - expected
+
+  + undefined
+  - false
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:168:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/breaker-trial-identity-unit.test.js:176:1
+✖ #231 unit decision D2: a late failure from an earlier closed generation does not count toward the new window (0.12ms)
+  AssertionError [ERR_ASSERTION]: a slow failure in the same closed generation still counts
+  + actual - expected
+
+  + undefined
+  - true
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r15-231/test/breaker-trial-identity-unit.test.js:181:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

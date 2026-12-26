@@ -55,20 +55,21 @@ test("K1 errors: timeouts, 5xx, 429 and connection errors fail over; 4xx validat
 test("K1 breaker: opens after 5 consecutive failures, half-opens after 15 s, then closes on a successful trial", () => {
   const now = clock();
   const breaker = createBreaker({ now });
-  for (let i = 0; i < 4; i++) { assert.ok(breaker.acquire()); breaker.failure("server_error"); }
+  for (let i = 0; i < 4; i++) { const token = breaker.acquire(); assert.ok(token); breaker.failure(token, "server_error"); }
   assert.equal(breaker.snapshot().state, "closed", "4 failures keep it closed");
-  assert.ok(breaker.acquire()); breaker.failure("server_error");
+  const fifth = breaker.acquire(); assert.ok(fifth); breaker.failure(fifth, "server_error");
   assert.equal(breaker.snapshot().state, "open");
   assert.equal(breaker.snapshot().reason, "server_error");
   assert.equal(breaker.available(), false, "skipped while open");
   now.advance(14_999);
-  assert.equal(breaker.acquire(), false);
+  assert.equal(breaker.acquire(), null);
   now.advance(1);
   assert.equal(breaker.available(), true, "due for a trial");
-  assert.equal(breaker.acquire(), true, "one trial call");
+  const trial = breaker.acquire();
+  assert.equal(trial?.trial, true, "one trial call");
   assert.equal(breaker.snapshot().state, "half-open");
-  assert.equal(breaker.acquire(), false, "only one trial at a time");
-  breaker.success();
+  assert.equal(breaker.acquire(), null, "only one trial at a time");
+  breaker.success(trial);
   assert.equal(breaker.snapshot().state, "closed");
   assert.equal(breaker.snapshot().reason, null);
 });
@@ -76,19 +77,20 @@ test("K1 breaker: opens after 5 consecutive failures, half-opens after 15 s, the
 test("K1 breaker: a failed trial doubles the backoff up to 5 minutes; success resets it", () => {
   const now = clock();
   const breaker = createBreaker({ now });
-  for (let i = 0; i < 5; i++) { breaker.acquire(); breaker.failure("timeout"); }
+  for (let i = 0; i < 5; i++) breaker.failure(breaker.acquire(), "timeout");
   const waits = [];
   for (let i = 0; i < 7; i++) {
     let waited = 0;
     while (!breaker.available()) { now.advance(1000); waited += 1000; }
     waits.push(waited);
-    assert.ok(breaker.acquire());
-    breaker.failure("timeout");
+    const trial = breaker.acquire();
+    assert.ok(trial);
+    breaker.failure(trial, "timeout");
   }
   assert.deepEqual(waits, [15_000, 30_000, 60_000, 120_000, 240_000, 300_000, 300_000]);
   while (!breaker.available()) now.advance(1000);
-  breaker.acquire(); breaker.success();
-  for (let i = 0; i < 5; i++) { breaker.acquire(); breaker.failure("timeout"); }
+  breaker.success(breaker.acquire());
+  for (let i = 0; i < 5; i++) breaker.failure(breaker.acquire(), "timeout");
   let waited = 0;
   while (!breaker.available()) { now.advance(1000); waited += 1000; }
   assert.equal(waited, 15_000, "backoff starts again from 15 s after recovery");
@@ -98,13 +100,13 @@ test("K1 breaker: more than 50% of at least 10 calls failing within 60 s opens i
   const now = clock();
   const breaker = createBreaker({ now });
   const outcomes = [1, 0, 1, 0, 1, 0, 1, 1, 0, 1]; // 6 of 10 fail, never 5 in a row
-  for (const failed of outcomes) { breaker.acquire(); failed ? breaker.failure("rate_limited") : breaker.success(); now.advance(1000); }
+  for (const failed of outcomes) { const token = breaker.acquire(); failed ? breaker.failure(token, "rate_limited") : breaker.success(token); now.advance(1000); }
   assert.equal(breaker.snapshot().state, "open");
   const fresh = createBreaker({ now });
-  for (const failed of outcomes) { fresh.acquire(); failed ? fresh.failure("rate_limited") : fresh.success(); now.advance(7000); }
+  for (const failed of outcomes) { const token = fresh.acquire(); failed ? fresh.failure(token, "rate_limited") : fresh.success(token); now.advance(7000); }
   assert.equal(fresh.snapshot().state, "closed", "calls older than 60 s fall out of the window");
   const half = createBreaker({ now });
-  for (const failed of [1, 0, 1, 0, 1, 0, 1, 0, 1, 0]) { half.acquire(); failed ? half.failure("rate_limited") : half.success(); }
+  for (const failed of [1, 0, 1, 0, 1, 0, 1, 0, 1, 0]) { const token = half.acquire(); failed ? half.failure(token, "rate_limited") : half.success(token); }
   assert.equal(half.snapshot().state, "closed", "exactly 50% is not more than 50%");
 });
 
