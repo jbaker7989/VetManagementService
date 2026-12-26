@@ -97,15 +97,40 @@
 - **Per-dependency behaviour** — one table: what fails, what staff see, what keeps working, and how it recovers.
   - **PostgreSQL unreachable or failing over:** clinical reads and writes return 503, with a clear "records unavailable, nothing was saved" message. Nothing is cached for writing later. Readiness fails.
   - **OIDC provider down:** existing sessions continue until they expire; new sign-ins fail with a clear message.
-  - **Model provider down:** chat, intake and Ask Rx are unavailable; deterministic screens keep working; draft jobs retry (HA-09, #185).
+  - **Model provider down:** traffic fails over to the second provider or region. If all are down, chat, intake and Ask Rx are unavailable, deterministic screens keep working and draft jobs retry (HA-09, #185).
   - **Archive storage down:** batches queue in the database and an alert is raised. Retention deletes nothing.
   - **Mail or delivery down:** messages stay in the outbox.
   - **FDA source down:** the active catalog version stays, and catalog-age warnings apply.
-- **Targets** (availability set by the product owner on 2026-12-25; the rest follow from it):
-  - **Clinic service availability:** 99.99% monthly, about 4 minutes 23 seconds of downtime a month. Maintenance is not excluded, so deploys and migrations must cause no downtime (HA-05, HA-06).
-  - **Clinic database:** RTO 5 minutes or less, through automatic primary failover (HA-07), because a 1-hour recovery would use 14 months of error budget. RPO 5 minutes (continuous WAL archiving, #145), and near zero for committed writes once a synchronous standby is in place (HA-07).
+- **Targets** (decided by the product owner on 2026-12-25):
+  - **Scope:** the whole service, AI features included, 24×7, measured monthly.
+    - Measured as successful requests, plus a 30-second synthetic probe.
+    - A whole-region loss is excluded and covered by disaster recovery.
+  - **Availability:** 99.99% monthly, about 4 minutes 23 seconds of downtime a month (52.6 minutes a year).
+    - Maintenance is not excluded, so deploys and migrations must cause no downtime (HA-05, HA-06).
+  - **Restore and detect times:**
+    - MTTR ≤ 5 minutes, and ≤ 2 minutes for automated failover.
+    - MTTD ≤ 1 minute.
+    - MTTA (on-call acknowledges) ≤ 5 minutes.
+    - MTBF between user-facing incidents ≥ 35 days.
+  - **Clinic database:**
+    - RTO ≤ 2 minutes, through automatic failover to an asynchronous standby in another zone (HA-07).
+    - RPO ≤ 5 minutes for committed writes: replication lag is alerted and bounded, with continuous WAL archiving (#145).
+    - Point-in-time recovery covers 35 days, with a restore drill every quarter.
+  - **App servers:** at least 3 replicas across 3 zones; losing one costs no downtime (RTO 0).
+  - **Region disaster (outside the SLO):** RTO ≤ 1 hour, RPO ≤ 5 minutes, recovering into a second region from the WAL archive.
   - **Archive:** RPO 24 hours (daily batch); RTO 4 hours.
+  - **AI features at 99.99%:**
+    - At least two model providers or regions, with automatic failover.
+    - Each Ask Rx and clinical model must pass its live evaluation before it can serve.
+    - If every provider is down, deterministic screens and approvals keep working, and that time counts against the budget.
+    - This is new scope: list it as a gap, with a proposed story.
+  - **Latency:**
+    - Reads p95 < 300 ms.
+    - Saves and approvals p95 < 500 ms, p99 < 1 s.
+  - **Deploys:** rollback ≤ 2 minutes; change failure rate under 5%.
+  - **Capacity:** N+1 at peak, with about 50% CPU headroom.
   - **Error budget policy:** when the monthly budget is spent, feature releases pause for reliability work.
+  - **Gap statement:** today's single-replica deployment does not meet these targets. Name the stories that close the gap: HA-02 to HA-08, OBS-01 to OBS-04, #145, and the AI-failover gap above.
 - **Story mapping:** for each HA-02 to HA-09 story, the property it delivers.
 
 **Runbook:** replace the "Single replica" constraint (`docs/devops/production-runbook.md`, around line 543) with a short pointer to the ADR and HA-02 to HA-07. Keep the factual warning that two app containers must not share one SQLite volume.
