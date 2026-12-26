@@ -1,0 +1,102 @@
+# #238 green evidence, v24.20.0, 2026-12-26T19:59:18Z. Throwaway PostgreSQL 16 in Docker on a random local port; password from openssl rand -hex 16, not recorded.
+
+## 1. Targeted, with PostgreSQL
+# VET_PG_TEST_URL=<pg-url> node --test test/export-authority-unit.test.js test/export-authority-integration.test.js test/export-authority-e2e.test.js test/no-json-copies.test.js
+# Result: tests 30, pass 30, fail 0, skipped 0
+✔ #238 e2e (fake PostgreSQL driver, AC1/AC4): npm run export with VET_STORAGE=postgres exports only the PostgreSQL patient and audits there (302.863958ms)
+✔ #238 e2e (fake PostgreSQL driver, AC1): a fresh PostgreSQL volume with no SQLite file exports and creates no SQLite database (248.149416ms)
+✔ #238 e2e (real driver, AC2): an unreachable PostgreSQL refuses with exit 1, no files, no SQLite database and no credentials (224.788708ms)
+✔ #238 e2e (SQLite, AC3 decision D3): production export needs VET_STORAGE explicitly; with VET_STORAGE=sqlite it exports SQLite (366.460167ms)
+✔ #238 e2e (PostgreSQL 16, AC1/AC4): npm run export reads the real PostgreSQL authority, not the conflicting SQLite file (485.154667ms)
+✔ #238 integration (SQLite, AC3): default (VET_STORAGE unset) exports the SQLite clinic with 0700/0600 files and audits there (35.666208ms)
+✔ #238 integration (SQLite, AC3): explicit VET_STORAGE=sqlite exports the SQLite clinic with 0700/0600 files and audits there (16.2435ms)
+✔ #238 integration (SQLite, AC3): production with explicit VET_STORAGE=sqlite and matching clinic exports the SQLite clinic with 0700/0600 files and audits there (17.629583ms)
+✔ #238 integration (SQLite, AC2): a mismatched VET_CLINIC_ID refuses with no files and no audit event (14.987708ms)
+✔ #238 integration (SQLite, AC3): production with VET_STORAGE unset refuses before opening the SQLite file (9.210875ms)
+✔ #238 integration (PostgreSQL, AC1): export reads PostgreSQL, audits there, and leaves the historical SQLite file alone (491.125709ms)
+✔ #238 integration (PostgreSQL, AC2): when the success audit cannot commit, no export files remain and nothing is audited (304.545917ms)
+✔ #238 integration (PostgreSQL, AC2): an unwritable --out leaves no files and audits a closed-reason failure in PostgreSQL (371.282791ms)
+✔ #238 integration (PostgreSQL, AC2): an unmigrated database refuses without DDL, files or credentials in the error (80.655ms)
+✔ #238 unit (AC1, AC3): exportBackend selects SQLite by default and PostgreSQL only when configured (0.948292ms)
+✔ #238 unit (AC2, AC3): exportBackend refuses unsafe or incomplete configurations with fixed, secret-free messages (1.56625ms)
+✔ #238 unit (AC1): with PostgreSQL configured, export reads only that authority and never touches the SQLite file (39.468708ms)
+✔ #238 unit (AC1, AC2): a fresh PostgreSQL volume with no SQLite file exports and creates no SQLite database (14.096709ms)
+✔ #238 unit (AC2): an unready PostgreSQL authority refuses without files, SQLite access or credentials in the error (19.253417ms)
+✔ #238 unit (AC2): a clinic binding that differs from VET_CLINIC_ID refuses before writing files or audit (27.887292ms)
+✔ #238 unit (AC2): an unbound authority is refused when a clinic is configured, and export never binds it (17.472541ms)
+✔ #137 unit: export validates explicit JSON format and rejects unknown options (4.565708ms)
+✔ #137 integration: collection JSON is never created or repaired after writes or restart (23.72975ms)
+✔ #137 integration: legacy clinic marker migrates once by rename and mismatches fail readiness (16.274625ms)
+✔ #137 e2e: npm export reads authority without changing rows and audits counts (251.495417ms)
+✔ #137 integration: SQL cannot delete, rename or replace an existing clinic binding (7.667416ms)
+✔ #137 integration: export refuses to emit files when audit commit fails (28.235583ms)
+✔ #137 unit: export defaults to a git-ignored backups/exports folder and refuses the data directory as output (1.022209ms)
+✔ #137 integration: export refuses a data directory with no clinic database and creates nothing (0.834542ms)
+✔ #137 integration: an unwritable --out leaves no files, audits a failed export with a closed reason and exits non-zero (285.891833ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1755.4465
+
+## 2. Targeted, without PostgreSQL
+# node --test (same four files)
+# Result: tests 27, pass 25, fail 0, skipped 2 (the two PostgreSQL-only cases)
+✔ #238 e2e (fake PostgreSQL driver, AC1/AC4): npm run export with VET_STORAGE=postgres exports only the PostgreSQL patient and audits there (304.750334ms)
+✔ #238 e2e (fake PostgreSQL driver, AC1): a fresh PostgreSQL volume with no SQLite file exports and creates no SQLite database (150.0315ms)
+✔ #238 e2e (real driver, AC2): an unreachable PostgreSQL refuses with exit 1, no files, no SQLite database and no credentials (155.183708ms)
+✔ #238 e2e (SQLite, AC3 decision D3): production export needs VET_STORAGE explicitly; with VET_STORAGE=sqlite it exports SQLite (279.860583ms)
+﹣ #238 e2e (PostgreSQL 16) skipped: set VET_PG_TEST_URL to run npm run export against PostgreSQL 16 (0.095792ms) # SKIP
+✔ #238 integration (SQLite, AC3): default (VET_STORAGE unset) exports the SQLite clinic with 0700/0600 files and audits there (23.094458ms)
+✔ #238 integration (SQLite, AC3): explicit VET_STORAGE=sqlite exports the SQLite clinic with 0700/0600 files and audits there (13.700708ms)
+✔ #238 integration (SQLite, AC3): production with explicit VET_STORAGE=sqlite and matching clinic exports the SQLite clinic with 0700/0600 files and audits there (11.755417ms)
+✔ #238 integration (SQLite, AC2): a mismatched VET_CLINIC_ID refuses with no files and no audit event (10.177333ms)
+✔ #238 integration (SQLite, AC3): production with VET_STORAGE unset refuses before opening the SQLite file (7.215459ms)
+﹣ #238 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.073875ms) # SKIP
+✔ #238 unit (AC1, AC3): exportBackend selects SQLite by default and PostgreSQL only when configured (1.189958ms)
+✔ #238 unit (AC2, AC3): exportBackend refuses unsafe or incomplete configurations with fixed, secret-free messages (0.581125ms)
+✔ #238 unit (AC1): with PostgreSQL configured, export reads only that authority and never touches the SQLite file (33.254375ms)
+✔ #238 unit (AC1, AC2): a fresh PostgreSQL volume with no SQLite file exports and creates no SQLite database (11.398583ms)
+✔ #238 unit (AC2): an unready PostgreSQL authority refuses without files, SQLite access or credentials in the error (15.703625ms)
+✔ #238 unit (AC2): a clinic binding that differs from VET_CLINIC_ID refuses before writing files or audit (16.444459ms)
+✔ #238 unit (AC2): an unbound authority is refused when a clinic is configured, and export never binds it (8.140542ms)
+✔ #137 unit: export validates explicit JSON format and rejects unknown options (2.720416ms)
+✔ #137 integration: collection JSON is never created or repaired after writes or restart (16.739791ms)
+✔ #137 integration: legacy clinic marker migrates once by rename and mismatches fail readiness (12.462958ms)
+✔ #137 e2e: npm export reads authority without changing rows and audits counts (259.760875ms)
+✔ #137 integration: SQL cannot delete, rename or replace an existing clinic binding (5.296959ms)
+✔ #137 integration: export refuses to emit files when audit commit fails (9.090042ms)
+✔ #137 unit: export defaults to a git-ignored backups/exports folder and refuses the data directory as output (0.348709ms)
+✔ #137 integration: export refuses a data directory with no clinic database and creates nothing (0.342667ms)
+✔ #137 integration: an unwritable --out leaves no files, audits a failed export with a closed reason and exits non-zero (140.834125ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 970.561666
+
+## 3. Full suite without PostgreSQL
+# npm test   (VET_PG_TEST_URL unset)
+ℹ tests 1555
+ℹ pass 1518
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 37
+ℹ todo 0
+
+## 4. Full suite with PostgreSQL
+# VET_PG_TEST_URL=<pg-url> npm test
+ℹ tests 1637
+ℹ pass 1637
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+## 5. git diff --check: clean
