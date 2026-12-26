@@ -1,0 +1,40 @@
+# #179 HA-03 green evidence (sanitized). Node v24.20.0; PostgreSQL 16 via VET_PG_TEST_URL=<redacted> (throwaway database / isolated schema per test).
+
+## Targeted (final head): VET_PG_TEST_URL=<redacted> node --test test/ha03-scheduled-work-unit.test.js test/ha03-scheduled-work-integration.test.js test/ha03-scheduled-work-e2e.test.js test/durable-state-integration.test.js test/roster-catalog-e2e.test.js test/backup-retention.test.js test/ha02-health-clock-e2e.test.js
+✔ HA-02 e2e (SQLite): one host decides on its own clock; /health is unchanged and a skewed host stays ready (1563.568458ms)
+✔ HA-02 e2e (PostgreSQL): a host 5 minutes fast reports database time and its skew, warns once and stays ready (9060.900291ms)
+✔ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (18391.378833ms)
+✔ HA-03 integration (SQLite): competing stores on one clinic file have one owner per slot for each named job (3298.658208ms)
+✔ HA-03 integration (SQLite): three real processes ticking one clinic file concurrently never share a slot (2555.780916ms)
+✔ HA-03 integration (PostgreSQL): competing stores on one schema have one owner per slot for each named job (4076.112375ms)
+✔ HA-03 unit AC1: a slot is claimed once, skipped while live and claimable exactly at its end (1.372167ms)
+✔ HA-03 unit AC3: a stale owner never holds the lease after expiry or after another replica's claim (0.138042ms)
+✔ HA-03 unit AC1: lease names are distinct per job and scoped to the clinic (0.359833ms)
+✔ HA-03 unit AC1/AC3: three schedulers on one authority run each slot exactly once; skipped ticks do nothing (4.873042ms)
+✔ HA-03 unit AC3: a paused holder returning after expiry is fenced and another replica takes the next slot (2.08725ms)
+✔ HA-03 unit AC3: a database error while claiming runs nothing and the next check retries; stop() ends ticks (0.765916ms)
+✔ HA-03 unit AC1: claims fail closed until the clinic binding check succeeds (0.269708ms)
+✔ HA-03 unit AC1: the catalog refresh winner syncs its pointer before checking its claim and processing flags (0.120583ms)
+ℹ tests 34
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## Full suite, SQLite only: npm test (run before the e2e restructure below; implementation unchanged since)
+ℹ tests 1500
+ℹ pass 1469
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 31
+
+## Full suite with PostgreSQL 16: VET_PG_TEST_URL=<redacted> npm test (same note)
+ℹ tests 1574
+ℹ pass 1574
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## E2E repeatability after the e2e restructure (fresh replica D; tolerate a resumed replica exiting on the pre-existing adapter error)
+alone: 3/3 pass; alongside postgres-authority, durable-state-replicas-e2e and ha03 integration: 3/3 pass (48/48 each); one loaded run exercised a resumed-replica exit (1) and a fenced stale holder (1).
+An earlier e2e version failed under load with STORAGE_BUSY (statement timeout) while a SIGSTOPped replica held the writer lock mid-transaction; fixed in the test with ALTER DATABASE ... SET idle_in_transaction_session_timeout = '1s'.
