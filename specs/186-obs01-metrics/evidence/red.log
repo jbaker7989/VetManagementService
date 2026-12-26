@@ -1,0 +1,19 @@
+# #186 red run: new tests before any implementation (base 57f4870 + tests only)
+2026-12-26T17:32:18Z
+✖ OBS-01 end-to-end AC1/AC2: a spawned server exposes operational metrics to the scrape credential only, without identifiers (1244.4105ms)
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/metrics.js' imported from <worktree>/test/obs01-metrics-integration.test.js
+✖ test/obs01-metrics-integration.test.js (875.13175ms)
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/metrics.js' imported from <worktree>/test/obs01-metrics-unit.test.js
+✖ test/obs01-metrics-unit.test.js (49.181292ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2389.638958
+✖ failing tests:
+✖ OBS-01 end-to-end AC1/AC2: a spawned server exposes operational metrics to the scrape credential only, without identifiers (1244.4105ms)
+✖ test/obs01-metrics-integration.test.js (875.13175ms)
+✖ test/obs01-metrics-unit.test.js (49.181292ms)
