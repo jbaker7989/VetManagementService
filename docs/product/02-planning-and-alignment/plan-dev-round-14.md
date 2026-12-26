@@ -155,4 +155,50 @@ Record the commands, the exact commit, counts and any skips in `specs/round-14-v
 
 ## Results
 
-_Filled in at delivery._
+All three bugs were fixed test-first by parallel Claude developers. A Claude validator integrated and accepted them, with no merge conflicts. Full evidence is in [`specs/round-14-validation/converge.md`](../../../specs/round-14-validation/converge.md) and each story's `specs/<n>-*/converge.md`.
+
+| Issue | Outcome | Main change |
+| --- | --- | --- |
+| #238 | Accepted | With PostgreSQL configured, export reads only PostgreSQL in one read and audits there. It refuses an unready, unbound or mismatched authority with no database, credentials or files left behind. Production allows SQLite export only with an explicit `VET_STORAGE=sqlite`. |
+| #89 | Accepted | `findPatients` returns up to 10 matches. A single-record name lookup refuses ambiguity (`PATIENT_AMBIGUOUS`). `find_patient`, in chat and over MCP, returns redacted candidates and records every candidate as disclosed. Intake rejects ambiguous rows at preview and at confirm. |
+| #94 | Accepted | Per-pound formulas show the conversion (`30 kg × 2.20462 = 66.14 lb; 2 mg/lb × 66.14 lb = 132.3 mg`). A property test across 28 fixtures × 146 weights, plus 1,500 random cases, re-multiplies the displayed numbers. Calculated doses are unchanged. |
+
+**Verification on the validated code (448acc5):**
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 1,546 pass, 0 fail, 38 PostgreSQL-only skips |
+| `npm test` with PostgreSQL 16 | 1,669 of 1,669 |
+| Clinical replay | 36 cases; capture 100%, safety 100% |
+| Rx replay | 24 of 24 |
+| Browser | 60 of 60 |
+| Docker | 29 of 29 |
+| Archive | 17 of 17 |
+| Audit gate, `git diff --check`, actionlint | Pass |
+
+**Mutation checks:** reverting each production change turned its story's tests red.
+
+**After V-8 (3dbe920):** the export tests passed 35 of 35 with PostgreSQL, and `npm test` without PostgreSQL passed 1,548 with 0 failures and 38 skips.
+
+**Findings:**
+
+| ID | Severity | Story | Resolution |
+| --- | --- | --- | --- |
+| V89-1 | Important | #89 | Stored names with extra whitespace escaped the ambiguity check. The validator fixed it test-first (448acc5); the #89 developer reviewed and accepted the fix. |
+| V-8 | Important | #238 | A leftover `.clinic-id` marker let export bind an unbound authority, on SQLite and PostgreSQL. Reproduced and fixed test-first (3dbe920): export now refuses and never touches the marker. |
+| MCP disclosure | Important | #89 | An ambiguous MCP `find_patient` recorded no disclosed ids. Fixed test-first (d19b0f7). |
+| Nested `--out` cleanup | Important | #238 | Failure cleanup left new parent directories behind. Fixed test-first (eb4c16e). |
+| V-3 | Important, pre-existing | #94 area | No plausible-weight bound: 0.0000001 kg gives a 0.0 mg dose. Filed as [#239](https://github.com/jbaker7989/VetManagementService/issues/239); needs an owner clinical decision. |
+| V-4 | Nit | #238 | Trailing whitespace in evidence. Fixed. |
+| V-5 | Nit | #94 | A 1e15 kg weight now calculates where `main` refused; `minMg` and `maxMg` match `main` on all 810 compared phases. Covered by #239. |
+| V-6 | Nit | #89 | A name-only upload row still creates a new patient when same-name patients exist. Product decision, unchanged since #88. |
+| V-7 | Nit | #89 | No truncation flag at the 10-match cap. |
+| V-8 race | Nit | #238 | A marker created between the export check and the store opening would still be migrated. Closing it needs a read-only binding API in `lib/store.js`, and the race needs local write access to the data directory. |
+
+**Owner action (Ask Rx and clinical eligibility):**
+- Both behaviour digests changed:
+  - clinical: `63a7648e…` to `a721937e…`;
+  - Rx: `67b8f6cb…` to `d5f7e00e…`.
+- Before re-enabling Ask Rx or backup-model eligibility, record one new live clinical report and one new live Rx report against the integrated digests. These are paid model calls.
+
+**Round 13:** it was still in progress in another session at delivery, and `main` had not moved from `04b5977`.
