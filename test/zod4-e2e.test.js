@@ -25,7 +25,8 @@ const text = (result) => result.content.map((c) => c.text).join("\n");
 async function mcp(t) {
   const temp = await createTempStore(seed);
   const transport = new StdioClientTransport({ command: process.execPath, args: [MCP_SERVER], cwd: temp.directory, stderr: "pipe",
-    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath) }) });
+    // #208: MCP writes need a clinic identity, so the upload row limit is reached only by a clinic-scoped process.
+    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath), VET_CLINIC_ID: "north", VET_MCP_INTEGRATION_ID: "mcp" }) });
   let stderr = "";
   transport.stderr.on("data", (chunk) => { stderr += chunk; });
   const client = new Client({ name: "zod4-e2e", version: "1" });

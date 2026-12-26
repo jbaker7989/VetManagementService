@@ -147,9 +147,12 @@ async function mcp(t, temp, env) {
   return { client, stderr: () => stderr };
 }
 
+// #208 DEP-03 replaces #190's development-only opt-in: unscoped MCP writes are refused in every mode, and the removed
+// variable changes nothing.
 for (const [label, env] of [
   ["VET_MODE=production", { VET_MODE: "production", VET_MCP_DIRECT_WRITES: "true" }],
   ["no VET_MODE (fails closed)", { VET_MCP_DIRECT_WRITES: "true" }],
+  ["VET_MODE=development (#208: the opt-in is removed)", { VET_MODE: "development", VET_MCP_DIRECT_WRITES: "true" }],
 ]) {
   test(`integration AC4: the MCP server refuses unscoped direct writes with ${label}`, async (t) => {
     const temp = await createTempStore();
@@ -157,26 +160,18 @@ for (const [label, env] of [
     const f = await mcp(t, temp, env);
     const result = await f.client.callTool({ name: "upsert_patient", arguments: { name: "Prod Dog", species: "dog" } });
     assert.equal(result.isError, true);
-    assert.match(result.content[0].text, /development mode/i);
+    assert.match(result.content[0].text, /clinic identity/i);
     assert.equal((await temp.store.listPatients()).length, 0);
     assert.doesNotMatch(f.stderr(), /direct writes enabled/i);
   });
 }
 
-test("integration AC4 regression: VET_MODE=development keeps the explicit direct-write opt-in", async (t) => {
-  const temp = await createTempStore();
-  t.after(() => temp.close());
-  const f = await mcp(t, temp, { VET_MODE: "development", VET_MCP_DIRECT_WRITES: "true" });
-  const result = await f.client.callTool({ name: "upsert_patient", arguments: { name: "Dev Dog", species: "dog" } });
-  assert.equal(result.isError, undefined);
-  assert.equal((await temp.store.listPatients()).length, 1);
-});
-
-// F1 (Codex round 10): bulk_intake is an MCP write entry point too; without a clinic it must refuse unless development.
+// F1 (Codex round 10): bulk_intake is an MCP write entry point too; without a clinic it is refused (#208: in every mode).
 for (const [label, env] of [
   ["VET_MODE=production", { VET_MODE: "production" }],
   ["VET_MODE=production and the direct-write opt-in", { VET_MODE: "production", VET_MCP_DIRECT_WRITES: "true" }],
   ["no VET_MODE (fails closed)", {}],
+  ["VET_MODE=development (#208)", { VET_MODE: "development" }],
 ]) {
   test(`integration AC4: the MCP server refuses unscoped bulk_intake with ${label}; the patient count is unchanged`, async (t) => {
     const temp = await createTempStore({ patients: [{ id: "p-existing", name: "Existing Cat", species: "cat" }] });
@@ -184,15 +179,15 @@ for (const [label, env] of [
     const f = await mcp(t, temp, env);
     const result = await f.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nProd Dog,dog\n" } });
     assert.equal(result.isError, true);
-    assert.match(result.content[0].text, /development mode/i);
+    assert.match(result.content[0].text, /clinic identity/i);
     assert.deepEqual((await temp.store.listPatients()).map((patient) => patient.id), ["p-existing"]);
   });
 }
 
-test("integration AC4 regression: development keeps unscoped bulk_intake", async (t) => {
+test("integration AC4 regression (#208): clinic-scoped bulk_intake still commits ordinary rows in development", async (t) => {
   const temp = await createTempStore();
   t.after(() => temp.close());
-  const f = await mcp(t, temp, { VET_MODE: "development" });
+  const f = await mcp(t, temp, { VET_MODE: "development", VET_CLINIC_ID: "north", VET_MCP_INTEGRATION_ID: "mcp", VET_MCP_PERMISSIONS: "upload" });
   const result = await f.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nDev Dog,dog\n" } });
   assert.equal(result.isError, undefined);
   assert.equal((await temp.store.listPatients()).length, 1);

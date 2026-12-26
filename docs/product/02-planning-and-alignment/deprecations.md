@@ -15,7 +15,7 @@ Nothing here deletes clinical data. Records, protected revisions, audit events a
 |---|---|---|---|---|
 | 1 | `backups/changes.jsonl` revision projection | Deprecated 2026-12-25 | Protected revisions in the database; `npm run export` | DEP-01 [#206](https://github.com/jbaker7989/VetManagementService/issues/206) |
 | 2 | `agent-home/skills/send-email` and `web-fetch` | Deprecated 2026-12-25 | Code-driven delivery outbox (MA-34, #165) | DEP-02 [#207](https://github.com/jbaker7989/VetManagementService/issues/207) |
-| 3 | `VET_MCP_DIRECT_WRITES` (local unscoped MCP writes) | Deprecated 2026-12-25 | Clinic-scoped MCP proposals through the approval gate (#78) | DEP-03 [#208](https://github.com/jbaker7989/VetManagementService/issues/208) |
+| 3 | `VET_MCP_DIRECT_WRITES` (local unscoped MCP writes) | **Removed** in round 11 (the release is the round 11 merge commit) | Clinic-scoped MCP proposals through the approval gate (#78) | DEP-03 [#208](https://github.com/jbaker7989/VetManagementService/issues/208) |
 | 4 | Legacy JSON storage read at startup (`patients.json`, `visits.json`, `.clinic-id`) | Deprecated 2026-12-25 | One-time `npm run migrate:legacy-json`; clinic binding in database meta | DEP-04 [#209](https://github.com/jbaker7989/VetManagementService/issues/209) |
 | 5 | `agent-home/veterinarians.json` as a roster source | Deprecated 2026-12-25 | Database roster and the admin roster screen (#138) | DEP-05 [#210](https://github.com/jbaker7989/VetManagementService/issues/210) |
 | 6 | SQLite for production deployments | Deprecated for production 2026-12-25 | PostgreSQL (`VET_STORAGE=postgres`, #133); SQLite stays for development, tests and evaluation | DEP-06 [#211](https://github.com/jbaker7989/VetManagementService/issues/211) |
@@ -49,6 +49,11 @@ This mode lets a local MCP client upsert records without a clinic identity and w
 
 - **Why deprecate it:** it contradicts the rule every agent workflow follows: agents propose, and people decide.
 - **Replacement:** clinic-scoped proposals through the approval gate (#78) work for development as well, with a local machine credential.
+- **Removed in round 11 (#208):**
+  - Without a clinic identity, every MCP write (`upsert_patient`, `upsert_visit`, `bulk_intake`) is refused in every mode, and nothing is saved.
+  - If the variable is set, the MCP server logs one startup error naming the replacement and ignores it.
+  - The web server's production check for the variable is gone, because nothing reads it any more.
+  - Local setup steps: `agent-home/mcp/SKILL.md`, "Local development".
 
 ### 4. Legacy JSON storage at startup
 

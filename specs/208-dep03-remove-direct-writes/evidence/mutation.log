@@ -1,0 +1,148 @@
+✔ unit AC2: the removed-variable check is true for any non-blank value and false when unset or blank (0.908583ms)
+✔ unit AC1/AC2: the refusal and the startup error name the replacement and carry no values (0.208334ms)
+✔ unit AC4: production no longer lists VET_MCP_DIRECT_WRITES (the MCP server cannot honour it) (0.789083ms)
+✖ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES unset) (1133.667166ms)
+✖ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES set to true) (1305.468041ms)
+✖ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES unset) (1513.41025ms)
+✖ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES set to true) (943.818708ms)
+✖ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES unset) (1715.511708ms)
+✖ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES set to true) (1257.058042ms)
+✔ integration AC2: the startup error never echoes the variable's value (1490.284458ms)
+{"ts":"2026-12-26T08:49:14.126Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T08:49:14.140Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T08:49:15.328Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-26T08:49:15.343Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"913bda07-e50b-4c39-8d7d-6888456493bd"}
+{"ts":"2026-12-26T08:49:15.362Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-26T08:49:15.375Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"913bda07-e50b-4c39-8d7d-6888456493bd"}
+{"ts":"2026-12-26T08:49:15.449Z","level":"info","event":"api_activity","action":"integration_proposal_read","outcome":"success","actor":{"type":"integration","id":"mcp","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http","recordId":"913bda07-e50b-4c39-8d7d-6888456493bd"}
+✔ e2e AC2/AC3: with the old variable set, a clinic-scoped MCP upsert still waits in the staff queue and saves only on approval (2421.867834ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 5
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18889.893291
+
+✖ failing tests:
+
+test at test/mcp-direct-writes-removed.test.js:70:5
+✖ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES unset) (1133.667166ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/mcp-direct-writes-removed.test.js:70:5
+✖ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES set to true) (1305.468041ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/mcp-direct-writes-removed.test.js:70:5
+✖ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES unset) (1513.41025ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/mcp-direct-writes-removed.test.js:70:5
+✖ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES set to true) (943.818708ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/mcp-direct-writes-removed.test.js:70:5
+✖ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES unset) (1715.511708ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/mcp-direct-writes-removed.test.js:70:5
+✖ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES set to true) (1257.058042ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient
+  + actual - expected
+  
+  + undefined
+  - true
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

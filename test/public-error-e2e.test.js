@@ -1,6 +1,6 @@
 // #87 e2e: the real MCP stdio server, over the real SDK client, with a store that fails with raw driver text. The MCP
 // client sees only fixed text; the operator log (stderr) gets the reason code. Deliberate client-facing errors
-// (bad upload content, missing permission, local-mode refusal) still reach the client, value-free.
+// (bad upload content, missing permission, the unscoped-write refusal) still reach the client, value-free.
 import test from "node:test";
 import { devServerEnv } from "./helpers/serverEnv.js";
 import assert from "node:assert/strict";
@@ -17,6 +17,8 @@ const LEAK = /SQLITE_IOERR|\/var\/lib|clinic\.db/;
 const GENERIC = "Error: The request could not be completed. Nothing was saved.";
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(VET_|OIDC|BACKUP_|APPROVAL_|HOST$|PORT$)/.test(key)));
 const text = (result) => result.content.map((part) => part.text).join("");
+// #208: a clinic-scoped MCP process without approval API settings: reads and bulk intake, no upserts.
+const CLINIC = Object.freeze({ VET_CLINIC_ID: "north", VET_MCP_INTEGRATION_ID: "mcp-qa" });
 
 async function connect(t, temp, env = {}) {
   const transport = new StdioClientTransport({
@@ -51,7 +53,8 @@ test("e2e AC2/AC3: an MCP read whose store fails with SQLITE_IOERR returns fixed
 test("e2e AC2/AC3: an MCP bulk intake whose row writes fail shows a fixed row reason", async (t) => {
   const temp = await createTempStore();
   t.after(() => temp.close());
-  const { client, stderr } = await connect(t, temp, { VET_TEST_STORE_FAULTS: "upsertPatient" });
+  // #208: bulk intake needs a clinic identity; the clinic-scoped path still commits ordinary rows.
+  const { client, stderr } = await connect(t, temp, { VET_TEST_STORE_FAULTS: "upsertPatient", ...CLINIC });
   const result = await client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nMiso,cat\n,cat\n" } });
   assert.equal(result.isError, undefined, JSON.stringify(result));
   const body = text(result);
@@ -67,17 +70,25 @@ test("e2e AC1: deliberate MCP errors still reach the client, without echoing upl
   const temp = await createTempStore();
   t.after(() => temp.close());
   const local = await connect(t, temp);
-  const invalidJson = await local.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.json", content: '[{"name": "Secret Pet Name", ' } });
+  // #208: the unscoped refusal (every write tool, every mode) is a deliberate message that names the replacement.
+  const refused = await local.client.callTool({ name: "upsert_patient", arguments: { name: "Dog", species: "dog" } });
+  assert.equal(refused.isError, true);
+  assert.match(text(refused), /^Error: MCP writes need a clinic identity: set VET_CLINIC_ID/);
+  const unscopedBulk = await local.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.json", content: '[{"name": "Secret Pet Name"}]' } });
+  assert.equal(text(unscopedBulk), text(refused));
+  assert.doesNotMatch(text(unscopedBulk), /Secret Pet Name/);
+  await local.client.close();
+
+  const scoped = await connect(t, temp, CLINIC);
+  const invalidJson = await scoped.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.json", content: '[{"name": "Secret Pet Name", ' } });
   assert.equal(invalidJson.isError, true);
   assert.equal(text(invalidJson), "Error: Content is not valid JSON");
   assert.doesNotMatch(text(invalidJson), /Secret Pet Name/);
-  const empty = await local.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.json", content: "[]" } });
+  const empty = await scoped.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.json", content: "[]" } });
   assert.equal(text(empty), "Error: No records found in file");
-  const refused = await local.client.callTool({ name: "upsert_patient", arguments: { name: "Dog", species: "dog" } });
-  assert.equal(refused.isError, true);
-  assert.match(text(refused), /^Error: Upserts require VET_MCP_DIRECT_WRITES=true/);
+  await scoped.client.close();
 
-  const readOnly = await connect(t, temp, { VET_MCP_PERMISSIONS: "read" });
+  const readOnly = await connect(t, temp, { ...CLINIC, VET_MCP_PERMISSIONS: "read" });
   const denied = await readOnly.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nMiso,cat\n" } });
   assert.equal(denied.isError, true);
   assert.equal(text(denied), "Error: Permission upload required");
@@ -85,17 +96,20 @@ test("e2e AC1: deliberate MCP errors still reach the client, without echoing upl
 
 // --- #87 follow-up: deliberate, value-free errors reach the MCP client again ---
 
-test("e2e follow-up: MCP shows the store's id-only error and the approval API's fixed text", async (t) => {
+test("e2e follow-up: MCP shows the removed opt-in's refusal and the approval API's fixed text", async (t) => {
   const { createServer } = await import("node:http");
   const { once } = await import("node:events");
   const temp = await createTempStore({ patients: [{ id: "p-1", name: "Synthetic Cat", species: "cat" }] });
   t.after(() => temp.close());
 
-  // Local development mode with direct writes: the store's own refusal reaches the client.
+  // #208: the former direct-write opt-in no longer reaches the store; the client gets the fixed refusal and nothing changes.
   const direct = await connect(t, temp, { VET_MCP_DIRECT_WRITES: "true" });
   const missing = await direct.client.callTool({ name: "upsert_patient", arguments: { id: "p-missing", name: "Ghost" } });
   assert.equal(missing.isError, true);
-  assert.equal(text(missing), "Error: No patient with id p-missing");
+  assert.match(text(missing), /^Error: MCP writes need a clinic identity/);
+  assert.doesNotMatch(text(missing), /p-missing|Ghost/);
+  assert.deepEqual((await temp.store.listPatients()).map((patient) => patient.id), ["p-1"]);
+  await direct.client.close();
 
   // Clinic mode: identity verifies, but the approval API then fails; the client gets its fixed text.
   const api = createServer((req, res) => {
