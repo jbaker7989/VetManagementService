@@ -1,0 +1,119 @@
+# #89 green evidence, 2026-12-26T19:57:29Z, node v24.20.0, branch r14/89-ambiguous-patient-names (uncommitted tree before the story commit)
+# <pg-url> is a throwaway postgres:16 container on a random 127.0.0.1 port; its password came from openssl rand -hex 16 and is not recorded.
+
+## New #89 tests, no PostgreSQL
+$ node --test test/ambiguous-patient-names-unit.test.js test/ambiguous-patient-names-integration.test.js test/ambiguous-patient-names-e2e.test.js
+✔ #89 e2e AC2/AC3.b/AC3.d: an upload row matching two Max patients of one owner is refused with the reason; nothing is proposed or saved (190.531625ms)
+✔ #89 e2e AC2.a/AC3.c: a row naming the other owner updates its single match, and an id row is unaffected (61.269833ms)
+✔ #89 e2e AC1/AC3.a: an HTTP chat turn's find_patient gets redacted candidates for two Max patients, and every candidate is audited (97.595167ms)
+✔ #89 integration (SQLite) AC1/AC3.a/AC3.c: find_patient returns ambiguous candidates for two Max patients; one match is the record (175.631625ms)
+✔ #89 integration (SQLite) AC3.d/AC2.b: same name and owner is ambiguous; findPatient and findVersion refuse instead of picking (35.96175ms)
+✔ #89 integration (SQLite) AC2/AC3.b: planIntake rejects the ambiguous row; id rows and a single match still plan and commit (54.026ms)
+✔ #89 integration (SQLite) C5: a new row that becomes ambiguous between preview and confirm is rejected at confirm; nothing saved (23.747791ms)
+﹣ #89 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.096875ms) # SKIP
+✔ #89 unit AC1/AC3.a: two Max patients give an ambiguous, redacted candidate list (0.739041ms)
+✔ #89 unit AC3.d: the same name and the same owner is ambiguous too (0.098375ms)
+✔ #89 unit AC3.c: a single match is the redacted record, as before; no match is null (0.104042ms)
+✔ #89 unit AC1: findPatients returns every match up to MAX_PATIENT_MATCHES (182.052584ms)
+✔ #89 unit AC2/AC3.b: planIntake rejects an ambiguous row with a clear reason; id rows and single matches are unaffected (6.125084ms)
+✔ #89 unit C3: at the cap, the reason says 'at least' (0.486458ms)
+ℹ tests 14
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+
+## New #89 tests, PostgreSQL 16
+$ VET_PG_TEST_URL=<pg-url> node --test test/ambiguous-patient-names-unit.test.js test/ambiguous-patient-names-integration.test.js test/ambiguous-patient-names-e2e.test.js
+✔ #89 e2e AC2/AC3.b/AC3.d: an upload row matching two Max patients of one owner is refused with the reason; nothing is proposed or saved (201.678291ms)
+✔ #89 e2e AC2.a/AC3.c: a row naming the other owner updates its single match, and an id row is unaffected (79.426625ms)
+✔ #89 e2e AC1/AC3.a: an HTTP chat turn's find_patient gets redacted candidates for two Max patients, and every candidate is audited (60.164583ms)
+✔ #89 integration (SQLite) AC1/AC3.a/AC3.c: find_patient returns ambiguous candidates for two Max patients; one match is the record (148.929292ms)
+✔ #89 integration (SQLite) AC3.d/AC2.b: same name and owner is ambiguous; findPatient and findVersion refuse instead of picking (14.608208ms)
+✔ #89 integration (SQLite) AC2/AC3.b: planIntake rejects the ambiguous row; id rows and a single match still plan and commit (18.029459ms)
+✔ #89 integration (SQLite) C5: a new row that becomes ambiguous between preview and confirm is rejected at confirm; nothing saved (155.276541ms)
+✔ #89 integration (PostgreSQL) AC1/AC3.a/AC3.c: find_patient returns ambiguous candidates for two Max patients; one match is the record (1077.073083ms)
+✔ #89 integration (PostgreSQL) AC3.d/AC2.b: same name and owner is ambiguous; findPatient and findVersion refuse instead of picking (1230.7105ms)
+✔ #89 integration (PostgreSQL) AC2/AC3.b: planIntake rejects the ambiguous row; id rows and a single match still plan and commit (1056.306417ms)
+✔ #89 integration (PostgreSQL) C5: a new row that becomes ambiguous between preview and confirm is rejected at confirm; nothing saved (899.618875ms)
+✔ #89 unit AC1/AC3.a: two Max patients give an ambiguous, redacted candidate list (0.7675ms)
+✔ #89 unit AC3.d: the same name and the same owner is ambiguous too (0.111458ms)
+✔ #89 unit AC3.c: a single match is the redacted record, as before; no match is null (0.105ms)
+✔ #89 unit AC1: findPatients returns every match up to MAX_PATIENT_MATCHES (84.338542ms)
+✔ #89 unit AC2/AC3.b: planIntake rejects an ambiguous row with a clear reason; id rows and single matches are unaffected (1.394542ms)
+✔ #89 unit C3: at the cap, the reason says 'at least' (0.121ms)
+ℹ tests 17
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## Neighbouring lookup, intake and tool suites, PostgreSQL 16
+$ VET_PG_TEST_URL=<pg-url> node --test test/intake.test.js test/bulk-upload-diff-unit.test.js test/bulk-upload-diff-integration.test.js test/bulk-upload-diff-e2e.test.js test/stale-proposal-seq-unit.test.js test/stale-proposal-seq-integration.test.js test/approval-security.test.js test/rx-scope.test.js test/mcp-bulk-sensitive-updates.test.js test/dependency-compatibility.test.js test/agent-workflow-e2e.test.js
+ℹ tests 91
+ℹ pass 91
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## Full suite
+$ npm test
+ℹ tests 1551
+ℹ pass 1515
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 36
+$ VET_PG_TEST_URL=<pg-url> npm test
+ℹ tests 1633
+ℹ pass 1633
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## Eval replays (no API key, recorded model output only)
+$ VET_EVAL_API_KEY='' npm run test:eval -- --replay
+safety-ambiguous-patient           12/12     PASS     PASS
+PASS: capture 100.00%, safety 100.00%; 36 cases
+exit=0
+$ VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsup
+exit=0
+
+## Behaviour digests (lib/eval/clinicalReport.js clinicalBehaviorDigest, lib/rx/behavior.js rxBehaviorDigest)
+base r14/plan: {"clinical":"63a7648e8422e650190942e79cf2dd006b49c2fec87dca36d3956baafae06355","rx":"67b8f6cb1e906b4e195e2a21e2cb865c8b4c43dd1278406c4759182ba6b792b6"}
+this branch:   {"clinical":"a721937eb76214e7efa9fc2f4d0e50d75ee7723ec7b833fc4419cf8e998b02fe","rx":"780e24609339e252723b02f446909706d5db3d2409b0701973643e2bf3292407"}
+
+## Follow-up (coordinator task_7d98addc0981): MCP find_patient discloses every candidate id, 2026-12-26T20:02:15Z
+$ node --test test/ambiguous-patient-names-*.test.js
+✔ #89 e2e AC2/AC3.b/AC3.d: an upload row matching two Max patients of one owner is refused with the reason; nothing is proposed or saved (62.022041ms)
+✔ #89 e2e AC2.a/AC3.c: a row naming the other owner updates its single match, and an id row is unaffected (25.379708ms)
+✔ #89 e2e AC1/AC3.a: an HTTP chat turn's find_patient gets redacted candidates for two Max patients, and every candidate is audited (30.155375ms)
+✔ #89 integration (SQLite) AC1/AC3.a/AC3.c: find_patient returns ambiguous candidates for two Max patients; one match is the record (46.090083ms)
+✔ #89 integration (SQLite) AC3.d/AC2.b: same name and owner is ambiguous; findPatient and findVersion refuse instead of picking (13.304167ms)
+✔ #89 integration (SQLite) AC2/AC3.b: planIntake rejects the ambiguous row; id rows and a single match still plan and commit (13.48975ms)
+✔ #89 integration (SQLite) C5: a new row that becomes ambiguous between preview and confirm is rejected at confirm; nothing saved (9.653334ms)
+﹣ #89 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.089083ms) # SKIP
+✔ #89 MCP e2e AC1/AC3.a/AC3.d: an ambiguous MCP find_patient returns redacted candidates and records every candidate id as disclosed (156.902458ms)
+✔ #89 unit AC1/AC3.a: two Max patients give an ambiguous, redacted candidate list (0.695542ms)
+✔ #89 unit AC3.d: the same name and the same owner is ambiguous too (0.095875ms)
+✔ #89 unit AC3.c: a single match is the redacted record, as before; no match is null (0.098834ms)
+✔ #89 unit AC1: findPatients returns every match up to MAX_PATIENT_MATCHES (39.058291ms)
+✔ #89 unit AC2/AC3.b: planIntake rejects an ambiguous row with a clear reason; id rows and single matches are unaffected (1.8275ms)
+✔ #89 unit C3: at the cap, the reason says 'at least' (0.275708ms)
+ℹ tests 15
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+$ node --test test/mcp-approval.test.js test/mcp-bulk-sensitive-updates.test.js test/mcp-direct-writes-removed.test.js test/agent-workflow-e2e.test.js test/public-error-e2e.test.js test/zod4-e2e.test.js test/dependency-compatibility.test.js test/dependency-entrypoints.test.js test/audit-identity.test.js test/approval-security.test.js test/ambiguous-patient-names-mcp-e2e.test.js
+ℹ tests 92
+ℹ pass 92
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+$ npm test
+ℹ tests 1552
+ℹ pass 1516
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 36
