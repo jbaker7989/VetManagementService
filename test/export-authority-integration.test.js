@@ -139,6 +139,18 @@ if (url) {
     assert.equal(existsSync(`${marker}.migrated`), false);
     assert.equal(existsSync(out), false);
   });
+
+  // CI flake (PR #240): pool.end() resolves before each backend has gone, so the fixture's forced drop can kill a closing
+  // client. Its late "terminating connection" error must not become an uncaught exception in the next test.
+  test("#238 integration (PostgreSQL, fixture): a late connection error on an ended fixture pool's client is not uncaught", async (t) => {
+    const pg = await throwawayPostgres(t);
+    const pool = pg.pool();
+    const client = await pool.connect();
+    client.release(); // idle: pg-pool's idle listener is attached
+    await pool.end();
+    const late = Object.assign(new Error("terminating connection due to administrator command"), { code: "57P01" });
+    assert.doesNotThrow(() => client.emit("error", late), "pg-pool re-emits on the pool; with no listener that is an uncaught error");
+  });
 } else {
   test("#238 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16", { skip: true }, () => {});
 }

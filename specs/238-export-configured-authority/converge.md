@@ -27,6 +27,12 @@
 - Red: 3 tests, 0 pass, 3 fail. Export tests: 35/35 with PostgreSQL; without it, 31 tests, 29 pass, 2 skipped. `npm test` without PostgreSQL: 1586 tests, 1548 pass, 0 fail, 38 skipped. `git diff --check`: clean.
 - Remaining window: the marker check runs just before the store opens. A marker created by another process in that instant would still be migrated by the store. Closing that needs a read-only binding API in `lib/store.js`, which #238 doesn't own.
 
+## CI flake (PR #240): "terminating connection due to administrator command"
+- **Cause, in the #238 test fixture:** `pool.end()` resolves before each backend has gone. `throwawayPostgres`'s `DROP DATABASE ... WITH (FORCE)` could then terminate a closing client, and the late error packet reached pg-pool's idle listener. pg-pool re-emits that error on the pool, which had no `error` listener, so it became an uncaught exception. Node's test runner charged it to whichever test or hook was running: the next PostgreSQL test, or the same test's remaining `t.after` hooks.
+- **Fix, `test/helpers/exportFixtures.js`:** before the forced drop, the fixture waits (bounded) until `pg_stat_activity` shows no backends for the database. Every fixture pool gets an `error` listener that ignores errors only once that pool is ending, and rethrows otherwise. No retries.
+- **Red:** the stress script failed 7 of 15 runs. The deterministic fixture test (an `error` on an ended pool's idle client) failed. **Green:** stress 0 of 15; export tests 36/36 with PostgreSQL.
+- **Outside #238:** `test/snapshots-archive-db-e2e.test.js` (#140) has the same pattern and failed the same way in 2 of 4 full local PostgreSQL runs. HA-03 failed on a timing assertion in 2 of 4 runs under host load and passed 3/3 alone.
+
 ## Open items
 - **D3 follow-up:** once SEC-03a's startup refusal of SQLite in production lands (deprecation 6), export should refuse production SQLite too.
 - **TLS for the clinic check:** a clinic-bound PostgreSQL export (`VET_CLINIC_ID` set) needs `VET_PG_SSL=require|verify-full` (`readStorageConfig`). The real PostgreSQL tests use a TLS-less local container, so the clinic-binding check on PostgreSQL is covered with the fake driver (unit and e2e), not on real PostgreSQL 16.
