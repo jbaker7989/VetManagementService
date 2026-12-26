@@ -1,0 +1,32 @@
+# #186 red run: new tests before any implementation (base 57f4870 + tests only)
+2026-12-26T17:32:18Z
+✖ OBS-01 end-to-end AC1/AC2: a spawned server exposes operational metrics to the scrape credential only, without identifiers (1244.4105ms)
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/metrics.js' imported from <worktree>/test/obs01-metrics-integration.test.js
+✖ test/obs01-metrics-integration.test.js (875.13175ms)
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/metrics.js' imported from <worktree>/test/obs01-metrics-unit.test.js
+✖ test/obs01-metrics-unit.test.js (49.181292ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2389.638958
+✖ failing tests:
+✖ OBS-01 end-to-end AC1/AC2: a spawned server exposes operational metrics to the scrape credential only, without identifiers (1244.4105ms)
+✖ test/obs01-metrics-integration.test.js (875.13175ms)
+✖ test/obs01-metrics-unit.test.js (49.181292ms)
+# e2e failure reason (expected): the spawned server refuses the new metrics-read scope
+#   server exited 1: VET_API_CLIENTS must contain client IDs, unique SHA-256 digests, and valid permissions
+# unit/integration failure reason (expected): lib/metrics.js does not exist yet
+
+# Coordinator follow-up (storage outage). The test was added after the first green, so red evidence comes from mutations of the fix:
+# (a) machine scrape path before the API middleware disabled -> scrape answers 503:
+✖ OBS-01 integration AC1: during a storage outage the scrape credential still sees process counters and down sources; staff stay fail closed; slow scrapes do not queue queries (245.103875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+# (b) single flight per durable source disabled -> stuck queries pile up:
+✖ OBS-01 integration AC1: during a storage outage the scrape credential still sees process counters and down sources; staff stay fail closed; slow scrapes do not queue queries (897.437959ms)
+  AssertionError [ERR_ASSERTION]: repeated scrapes keep at most one stuck query per source (20 reads)
+# (c) before stateStats joined the declared port inventory, the storage contract failed:
+✖ SQLite contract: every transaction operation returns a promise (add contract coverage for each new port operation)

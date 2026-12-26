@@ -1,0 +1,21 @@
+## docker context: desktop-linux, server 29.10.2
+## effective build context listing (throwaway image, COPY . with the repo .dockerignore), after the change
+skills paths:
+none
+SKILL.md files:
+/ctx/agent-home/mcp/SKILL.md
+retired identifiers anywhere in the build context (specs/ is in the context but the Dockerfile never COPYs it; only this story's spec files match):
+/ctx/specs/207-dep02-remove-unwired-skills/tasks.md
+/ctx/specs/207-dep02-remove-unwired-skills/spec.md
+/ctx/specs/207-dep02-remove-unwired-skills/evidence/red.log
+/ctx/specs/207-dep02-remove-unwired-skills/evidence/mutation.log
+/ctx/specs/207-dep02-remove-unwired-skills/plan.md
+
+## real image: docker build -t vet-dep02-image . ; then list /app inside it
+build ok
+skills paths:
+none
+SKILL.md files:
+/app/agent-home/mcp/SKILL.md
+retired identifiers outside node_modules:
+none

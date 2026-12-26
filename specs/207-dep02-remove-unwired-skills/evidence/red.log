@@ -1,0 +1,26 @@
+## red: node --test test/dep02-unwired-skills.test.js (base 57f4870, before deleting the skills; Node v24.20.0)
+✖ 207 unit AC1 AC2: shipped skill and capability inventory omits send-email and web-fetch (0.593792ms)
+✖ 207 integration AC1 AC2: real session resources and tool inventories have no send or fetch capability; delivery stays behind the outbox (613.708292ms)
+✔ 207 end-to-end AC2 AC3: the eval CLI cannot send or fetch owner instructions through the agent, and the clinical replay passes (14491.690584ms)
+ℹ tests 3
+ℹ pass 1
+ℹ fail 2
+✖ failing tests:
+✖ 207 unit AC1 AC2: shipped skill and capability inventory omits send-email and web-fetch (0.593792ms)
+  AssertionError [ERR_ASSERTION]: send-email skill directory deleted
+    actual: true,
+    expected: false,
+✖ 207 integration AC1 AC2: real session resources and tool inventories have no send or fetch capability; delivery stays behind the outbox (613.708292ms)
+  AssertionError [ERR_ASSERTION]: clinic: no discoverable skill
+  + actual - expected
+  + [
+  +   'send-email',
+  +   'web-fetch'
+  + ]
+  - []
+    actual: [ 'send-email', 'web-fetch' ],
+    expected: [],
+
+Expected failures: unit (skill directories exist) and integration (pi default discovery loads send-email and web-fetch from agent-home/skills).
+The end-to-end test passes on the base: the runtime skillsOverride already strips the skills, so it is a regression guard for AC2/AC3 (no send or fetch tool reaches the session; replay at thresholds).
+Note: after the coordinator's request, the full replay was removed from the end-to-end test and its title shortened. The red run above predates that edit.

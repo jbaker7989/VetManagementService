@@ -87,7 +87,8 @@ programmatic/AI clients) an MCP server exposing the same operations directly.
   `list_visits` and `upsert_visit`. Chat sessions get all
   five; free-text upload sessions get only the two `upsert_*` tools. Reads are redacted in code
   (`lib/modelViews.js`) and writes are held for staff approval
-  (`lib/approvalGate.js`). The send-email and web-fetch skills are not wired up. Domain rules (data schema, intake/treatment/
+  (`lib/approvalGate.js`). The agent has no email or web tool; owner messages are sent only by
+  code through the delivery outbox (`lib/deliveryOutbox.js`). Domain rules (data schema, intake/treatment/
   follow-up workflows, "never guess a diagnosis or dosage") live in
   [`agent-home/brain/brain.md`](agent-home/brain/brain.md), the single source
   of truth the agent is grounded on.

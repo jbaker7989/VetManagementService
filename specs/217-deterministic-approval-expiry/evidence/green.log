@@ -1,0 +1,67 @@
+# #217 green evidence 2026-12-26T17:56:03Z node v24.20.0 head=57f4870+worktree (test-only diff)
+$ VET_PG_TEST_URL=<pg-url> node --test test/durable-state-*.test.js
+✔ e2e (SQLite): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (734.527917ms)
+✔ e2e (PostgreSQL): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (1002.466375ms)
+✔ unit (AC1): a proposal is pending 1 ms before its injected-clock deadline and expires exactly once at it, whatever the real delay (125.758042ms)
+✔ unit (AC1): expirePending moves the injected host clock to the deadline and makes every pending row due (0.243ms)
+✔ unit (AC1): on a database clock expirePending seeds each deadline from a transaction-time reading and leaves the host clock alone (0.29575ms)
+✔ integration: the process store exposes its authority read-only for durable state (5.047417ms)
+✔ integration: a chat session survives a restart, and a pending upload is single use across two processes (105.439334ms)
+✔ integration: a pending approval survives a restart, is listed and approved by the new process, and recovery leaves it open (19.555875ms)
+✔ integration (SQLite): two processes cannot both settle one proposal; expiry is recorded once by the sweep (705.920291ms)
+✔ integration (PostgreSQL): two processes cannot both settle one proposal; expiry is recorded once by the sweep (863.856083ms)
+✔ integration: an MCP proposal outcome is durable and readable after a restart (12.44675ms)
+✔ integration: server shutdown no longer cancels pending approvals; the sweep runs on the recovery interval (0.744583ms)
+✔ e2e: two replicas on one PostgreSQL share sign-ins, sessions, OIDC state, rate limits and pending approvals (2025.74175ms)
+✔ unit: OIDC login state is stored under a hash, and its nonce and verifier are sealed under the state (1.769166ms)
+✔ unit: the durable view of an approval action keeps every data field (K3 baseVersion) and drops runtime handles (0.187ms)
+✔ unit: memory state takes once, expires rows and keeps insertion order (0.3445ms)
+✔ unit: two rate limiters on one state share their window (two replicas) (0.200625ms)
+✔ unit: the session registry and pending store are async and share durable state (0.351ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2571.689458
+
+$ node --test test/durable-state-*.test.js   # without VET_PG_TEST_URL
+✔ e2e (SQLite): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (734.980125ms)
+﹣ e2e (PostgreSQL): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (0.265958ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+✔ unit (AC1): a proposal is pending 1 ms before its injected-clock deadline and expires exactly once at it, whatever the real delay (131.062542ms)
+✔ unit (AC1): expirePending moves the injected host clock to the deadline and makes every pending row due (0.144959ms)
+✔ unit (AC1): on a database clock expirePending seeds each deadline from a transaction-time reading and leaves the host clock alone (0.235667ms)
+✔ integration: the process store exposes its authority read-only for durable state (2.720208ms)
+✔ integration: a chat session survives a restart, and a pending upload is single use across two processes (59.705917ms)
+✔ integration: a pending approval survives a restart, is listed and approved by the new process, and recovery leaves it open (13.466ms)
+✔ integration (SQLite): two processes cannot both settle one proposal; expiry is recorded once by the sweep (644.14075ms)
+﹣ integration (PostgreSQL): two processes cannot both settle one proposal; expiry is recorded once by the sweep (0.191875ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+✔ integration: an MCP proposal outcome is durable and readable after a restart (22.739167ms)
+✔ integration: server shutdown no longer cancels pending approvals; the sweep runs on the recovery interval (1.061208ms)
+﹣ e2e: two-replica test skipped: set VET_PG_TEST_URL to run against PostgreSQL 16 (0.257875ms) # SKIP
+✔ unit: OIDC login state is stored under a hash, and its nonce and verifier are sealed under the state (1.94425ms)
+✔ unit: the durable view of an approval action keeps every data field (K3 baseVersion) and drops runtime handles (0.362958ms)
+✔ unit: memory state takes once, expires rows and keeps insertion order (0.356917ms)
+✔ unit: two rate limiters on one state share their window (two replicas) (0.20875ms)
+✔ unit: the session registry and pending store are async and share durable state (0.340208ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 1193.723084
+
+$ VET_PG_TEST_URL=<pg-url> npm test
+ℹ tests 1568
+ℹ pass 1568
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+(exit 0)
+
+$ git diff --check
+(clean)
