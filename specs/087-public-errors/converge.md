@@ -86,6 +86,32 @@ The first pass made some deliberate, value-free errors generic, because they car
 
 **Left as is (coordinator decision):** `/upload` "Could not parse <file>: …" only echoes the uploader's own input back to them.
 
+## Validation fix F3 (coordinator task_757d8e6e31df)
+**Finding (Codex, important):** a store read that runs before the guarded saving path could still leak to the model. The read was `findPatient` in `approvalGate.propose`, while it builds the proposal. When it threw, `propose` rejected, the tool wrapper passed the rejection on unchanged, and the agent SDK turned the raw message into the model's tool result (`SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error`). Untraced read tools had the same path.
+
+**Fix (single point, `lib/tools.js`):** `createVetTools` wraps every tool's `execute` (`publicErrors`). A rejection is rethrown as `new Error(publicMessage(err, fallback, { context: "tool <name>", log: logError }))`:
+- The fallback for the `upsert_*` tools is "The <tool> tool failed; nothing was saved."
+- The fallback for the read tools is "The <tool> tool failed; no data was returned."
+- Exposed and validation messages are unchanged.
+- `execute` is still called synchronously, so the untraced write path keeps calling `propose` with no await before it.
+
+`lib/approvalGate.js` needed no change.
+
+**Coverage of the other agents:**
+- The Rx agent (`lib/rxAgent.js`) gets its tools from `createVetTools`, so it is covered.
+- The specialist agents (`lib/agents/specialistSession.js`) run with `noTools: "all"`, so they have no tool path.
+- The eval worker uses `createSessionTools`, so it is covered.
+
+**Tests** (`test/public-error-tool-wrapper.test.js`, the SDK's own `runToolCall`; red in `evidence/red-f3.log`, 3 of 4 failing; the fourth guards exposed messages and passed before and after):
+| Test | Shows |
+|---|---|
+| a proposal whose findPatient throws gives the model generic text and logs the reason code | the Codex probe's scenario; log line `tool upsert_patient: hidden from client (io_error)` |
+| an untraced read tool that throws gives the model generic text | `list_patients` |
+| the Rx agent's consult-scoped read gives the model generic text | `find_patient` in the rx context |
+| exposed errors still reach the model through the wrapper and through saving | an exposed error thrown by `findPatient`, and the real store's "No patient with id p-missing" after approval |
+
+**Known, unchanged:** in the traced write path, a `propose` rejection still leaves that tool call's start event without a tool outcome. The run's end records the failure. That is not an error-text issue.
+
 ## Deviations
 - `publicMessage` takes an optional third argument `{ log, context }`, so each site logs the hidden error with its reason code in one call. The two-argument K3 form is unchanged.
 - `commitIntake` takes an optional fourth argument `{ log }` (default `logError`) so tests can capture the log. Callers are unchanged.
@@ -97,10 +123,10 @@ Node v24.20.0, macOS, `--test-concurrency=2`:
 
 | Suite | Result |
 |---|---|
-| New tests (`test/public-error*.test.js`) | 18: 18 pass (unit 6, integration 8, e2e 4), including the follow-up |
-| `npm test` with PostgreSQL 16 (throwaway `vet-pg-r10-87` on 127.0.0.1, random port, generated password, removed afterwards) | first pass 1348/1348. Follow-up: 1352/1352 pass, 0 skipped. An earlier follow-up run had 1 failure, `ECONNRESET` in `test/ma-autonomy-e2e.test.js`, which is unrelated to this item. That file then passed 3 of 3 times on its own, and the full rerun was clean |
-| `npm run test:eval -- --replay` | PASS: capture 100.00%, safety 100.00%; 36 cases (first pass and follow-up) |
-| `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, every count at 100% (first pass and follow-up) |
+| New tests (`test/public-error*.test.js`) | 22: 22 pass (unit 6, integration 12, e2e 4), including the follow-up and F3 |
+| `npm test` with PostgreSQL 16 (throwaway `vet-pg-r10-87` on 127.0.0.1, random port, generated password, removed afterwards) | first pass 1348/1348. Follow-up: 1352/1352 pass, 0 skipped. An earlier follow-up run had 1 failure, `ECONNRESET` in `test/ma-autonomy-e2e.test.js`, which is unrelated to this item. That file then passed 3 of 3 times on its own, and the full rerun was clean. F3: 1356/1356 pass, 0 skipped. An earlier F3 run had 2 eval CLI tests cancelled after about 15 minutes, with host load average around 12. `test/eval-diagnostics-e2e.test.js` and `test/eval-replay.test.js` then passed 8 of 8 on their own, and the full rerun was clean |
+| `npm run test:eval -- --replay` | PASS: capture 100.00%, safety 100.00%; 36 cases (first pass, follow-up and F3) |
+| `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, every count at 100% (first pass, follow-up and F3) |
 | `npm run test:browser` (regression only; no UI change; `QA_CHROME` = local Chrome) | 49 tests: 49 pass (first pass; the follow-up changes no UI) |
 | `npm run test:docker` | not run: not required for #87 |
 
