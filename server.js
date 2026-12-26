@@ -1350,7 +1350,7 @@ export function start({
   recoveryIntervalMs = intSetting(process.env, "VET_RECOVERY_INTERVAL_MS"),
 } = {}) {
   // #190 K1: an explicit, fully configured mode before anything else; development says so loudly.
-  if (assertOperatingMode(process.env) === "development") logError(DEVELOPMENT_WARNING);
+  if (assertOperatingMode(process.env, { storage: true }) === "development") logError(DEVELOPMENT_WARNING);
   const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();

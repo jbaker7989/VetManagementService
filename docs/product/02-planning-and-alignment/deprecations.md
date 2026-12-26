@@ -18,7 +18,7 @@ Nothing here deletes clinical data. Records, protected revisions, audit events a
 | 3 | `VET_MCP_DIRECT_WRITES` (local unscoped MCP writes) | **Removed** in round 11 (the release is the round 11 merge commit) | Clinic-scoped MCP proposals through the approval gate (#78) | DEP-03 [#208](https://github.com/jbaker7989/VetManagementService/issues/208) |
 | 4 | Legacy JSON storage read at startup (`patients.json`, `visits.json`, `.clinic-id`) | Deprecated 2026-12-25 | One-time `npm run migrate:legacy-json`; clinic binding in database meta | DEP-04 [#209](https://github.com/jbaker7989/VetManagementService/issues/209) |
 | 5 | `agent-home/veterinarians.json` as a roster source | Deprecated 2026-12-25 | Database roster and the admin roster screen (#138) | DEP-05 [#210](https://github.com/jbaker7989/VetManagementService/issues/210) |
-| 6 | SQLite for production deployments | Deprecated for production 2026-12-25 | PostgreSQL (`VET_STORAGE=postgres`, #133); SQLite stays for development, tests and evaluation | DEP-06 [#211](https://github.com/jbaker7989/VetManagementService/issues/211) |
+| 6 | SQLite for production deployments | Refused in production mode (#211) | PostgreSQL (`VET_STORAGE=postgres`, #133); SQLite stays for development, tests and evaluation | DEP-06 [#211](https://github.com/jbaker7989/VetManagementService/issues/211) |
 | 7 | Legacy `backups/snapshot-*` file listing and quarantine | Deprecated 2026-12-25 | Snapshots in the database (#140) | DEP-07 [#212](https://github.com/jbaker7989/VetManagementService/issues/212) |
 
 ## Reasoning
@@ -84,7 +84,10 @@ SQLite is one file on one volume.
 
 - **Why deprecate it:** it can't meet the high-availability design (HA-001, #170): no second replica, no failover, no point-in-time recovery off the host.
 - **What stays:** SQLite remains the default for development, tests and evaluation runs, because it needs no server.
-- **What changes:** in production mode (SEC-03a, #190), startup will refuse it and point to the migration tool (#141).
+- **What changed (#211):** in production mode (SEC-03a, #190) startup refuses SQLite, explicit or the unset default, before any
+  SQLite file is opened, and points to `npm run migrate:sqlite-to-pg` (#141). The web server, the MCP server and the CLIs that
+  share the storage selection (`restore`, `catalog`, `archive`, `eval:record`) all refuse it. The development Compose file and
+  the deploy Compose file keep `sqlite` as their default for development-mode deploys; production sets `VET_STORAGE=postgres`.
 
 ### 7. Legacy snapshot files
 

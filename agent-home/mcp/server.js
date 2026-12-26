@@ -68,10 +68,18 @@ const actor = identity.clinicId
   ? identity.machine({ id: process.env.VET_MCP_INTEGRATION_ID, permissions })
   : identity.anonymous();
 
+// #211: production storage is PostgreSQL only; the refusal comes before any store or SQLite file exists.
+let authority;
+try {
+  authority = configuredAuthority();
+} catch (error) {
+  console.error(`vet-clinic-mcp: refusing to start: ${error.expose ? error.message : "storage configuration is invalid"}`);
+  process.exit(1);
+}
 const store = createStore({
   patientsPath: path.join(MEMORY_DIR, "patients.json"),
   visitsPath: path.join(MEMORY_DIR, "visits.json"),
-  authority: configuredAuthority(),
+  authority,
 });
 
 const server = new McpServer({ name: "vet-clinic-mcp", version: "1.0.0" });
