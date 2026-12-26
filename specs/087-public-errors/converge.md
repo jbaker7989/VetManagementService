@@ -60,10 +60,31 @@ Red evidence: `evidence/red.log` (14 tests: 13 fail on the leaked text or missin
 | `agent-home/mcp/server.js` startup refusal | stderr before serving; operator only |
 | `lib/tools.js` reads and catalog reads | already fixed text ("The <tool> tool failed; no data was returned.") |
 
-## Behaviour changes to note
-1. **MCP approval API errors become generic.** `lib/integrationProposals.js` throws plain `Error`s with fixed text (for example "MCP approval API unavailable; no direct write was attempted"). They carry no `expose`, so an MCP client now sees "The request could not be completed. Nothing was saved." The detail is in stderr. That file is outside this item's list; marking those errors `expose: true` is a one-line follow-up if the client should see them.
-2. **Store business errors become generic at the approval gate and in intake rows.** `lib/store.js` throws plain `Error`s for "No patient with id …", "No visit with id …" and the bill-total rule. The tools check costs before proposing (`lib/tools.js`), so the bill rule rarely reaches the gate; a missing id now reads "saving failed: the clinic records could not be updated". Marking them `expose: true` (or code `VALIDATION`) in `lib/store.js` is a follow-up outside this item's files.
-3. **`/upload` parse errors** (row above) could get the same `SyntaxError` → "Content is not valid JSON" treatment as the MCP path. Not done, to keep `server.js` edits to the lines this item lists.
+## Follow-up (coordinator task_35a506c2bcfa): deliberate errors show again
+The first pass made some deliberate, value-free errors generic, because they carried no `expose`. The coordinator cleared editing their throw sites (and nothing else) in `lib/integrationProposals.js` and `lib/store.js`.
+
+| Throw site | Message | Now |
+|---|---|---|
+| `lib/store.js` `applyPatient` | `No patient with id <id>` (only the id the caller sent) | `expose: true` |
+| `lib/store.js` `applyVisit` | `No visit with id <id>` (only the id the caller sent) | `expose: true` |
+| `lib/store.js` `applyVisit` bill total | "Bill total must be at least 0; credit balances are not allowed. Nothing was saved." | `expose: true` |
+| `lib/store.js` `applyVisit` `costsError` | list-level problems (not a list, too many lines, bill total) are fixed text | `expose` only for those. A line problem (`Cost amount … for "<item>"`, `Discount "<item>" …`) quotes the caller's item text, so it stays hidden here. The tools (`lib/tools.js`) and the zod schema (`lib/schema.js`) report line problems before a proposal reaches the store |
+| `lib/integrationProposals.js` `awaitIntegrationProposal`, `approvalApiBase`, `verifyMcpIdentity` | fixed text such as "MCP approval API unavailable; no direct write was attempted" (10 throw sites) | `expose: true` |
+
+**Not marked:**
+- `mcpPermissions` (a startup configuration error).
+- The server-side `propose` errors ("Proposal capacity reached", "Proposal not queued", "Proposal could not be recorded"). `server.js` maps those by status and never sends their text.
+- The empty `throw new Error()` lines, which are caught inside the same function.
+
+**Tests** (red: `evidence/red-followup.log`, 4 of 4 fail before the throw sites were marked):
+| Level | Test | Shows |
+|---|---|---|
+| Unit | the store's fixed-text and id-only errors are exposed; a cost line that quotes item text is not | `publicMessage` on real store refusals |
+| Integration | the model's approval result names the missing id and the bill-total rule | the model, through `upsert_patient` and the gate |
+| Integration | an exposed store error reaches the chat NDJSON stream | chat |
+| E2E | MCP shows the store's id-only error and the approval API's fixed text | MCP direct-write mode, and clinic mode against a stub approval API that fails with internal text (not shown) |
+
+**Left as is (coordinator decision):** `/upload` "Could not parse <file>: …" only echoes the uploader's own input back to them.
 
 ## Deviations
 - `publicMessage` takes an optional third argument `{ log, context }`, so each site logs the hidden error with its reason code in one call. The two-argument K3 form is unchanged.
@@ -76,10 +97,10 @@ Node v24.20.0, macOS, `--test-concurrency=2`:
 
 | Suite | Result |
 |---|---|
-| New tests (`test/public-error*.test.js`) | 14: 14 pass (unit 5, integration 6, e2e 3) |
-| `npm test` with PostgreSQL 16 (throwaway `vet-pg-r10-87` on 127.0.0.1, random port, generated password, removed afterwards) | 1348 tests: 1348 pass, 0 fail, 0 skipped |
-| `npm run test:eval -- --replay` | PASS: capture 100.00%, safety 100.00%; 36 cases |
-| `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, every count at 100% |
-| `npm run test:browser` (regression only; no UI change; `QA_CHROME` = local Chrome) | 49 tests: 49 pass |
+| New tests (`test/public-error*.test.js`) | 18: 18 pass (unit 6, integration 8, e2e 4), including the follow-up |
+| `npm test` with PostgreSQL 16 (throwaway `vet-pg-r10-87` on 127.0.0.1, random port, generated password, removed afterwards) | first pass 1348/1348. Follow-up: 1352/1352 pass, 0 skipped. An earlier follow-up run had 1 failure, `ECONNRESET` in `test/ma-autonomy-e2e.test.js`, which is unrelated to this item. That file then passed 3 of 3 times on its own, and the full rerun was clean |
+| `npm run test:eval -- --replay` | PASS: capture 100.00%, safety 100.00%; 36 cases (first pass and follow-up) |
+| `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, every count at 100% (first pass and follow-up) |
+| `npm run test:browser` (regression only; no UI change; `QA_CHROME` = local Chrome) | 49 tests: 49 pass (first pass; the follow-up changes no UI) |
 | `npm run test:docker` | not run: not required for #87 |
 

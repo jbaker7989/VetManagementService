@@ -81,3 +81,33 @@ test("e2e AC1: deliberate MCP errors still reach the client, without echoing upl
   assert.equal(denied.isError, true);
   assert.equal(text(denied), "Error: Permission upload required");
 });
+
+// --- #87 follow-up: deliberate, value-free errors reach the MCP client again ---
+
+test("e2e follow-up: MCP shows the store's id-only error and the approval API's fixed text", async (t) => {
+  const { createServer } = await import("node:http");
+  const { once } = await import("node:events");
+  const temp = await createTempStore({ patients: [{ id: "p-1", name: "Synthetic Cat", species: "cat" }] });
+  t.after(() => temp.close());
+
+  // Local development mode with direct writes: the store's own refusal reaches the client.
+  const direct = await connect(t, temp, { VET_MCP_DIRECT_WRITES: "true" });
+  const missing = await direct.client.callTool({ name: "upsert_patient", arguments: { id: "p-missing", name: "Ghost" } });
+  assert.equal(missing.isError, true);
+  assert.equal(text(missing), "Error: No patient with id p-missing");
+
+  // Clinic mode: identity verifies, but the approval API then fails; the client gets its fixed text.
+  const api = createServer((req, res) => {
+    if (req.url === "/api/me") { res.setHeader("Content-Type", "application/json"); return res.end(JSON.stringify({ integration: { id: "mcp-qa", clinicId: "north" } })); }
+    res.statusCode = 500; res.end("internal detail /var/lib/secret");
+  }).listen(0, "127.0.0.1");
+  await once(api, "listening");
+  t.after(() => new Promise((resolve) => api.close(resolve)));
+  const clinic = await connect(t, temp, {
+    VET_CLINIC_ID: "north", VET_MCP_INTEGRATION_ID: "mcp-qa", VET_MCP_API_URL: `http://127.0.0.1:${api.address().port}/`, VET_MCP_API_TOKEN: "t".repeat(40),
+  });
+  const proposed = await clinic.client.callTool({ name: "upsert_patient", arguments: { name: "Dog", species: "dog" } });
+  assert.equal(proposed.isError, true);
+  assert.equal(text(proposed), "Error: MCP approval API unavailable; no direct write was attempted");
+  assert.doesNotMatch(JSON.stringify(proposed), /\/var\/lib|internal detail/);
+});

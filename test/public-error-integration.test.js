@@ -149,3 +149,51 @@ async function waitForPending(gate, sessionId) {
   }
   throw new Error("no pending action");
 }
+
+// --- #87 follow-up: deliberate, value-free store errors show again (fixed text, or only the id the caller sent) ---
+
+test("unit follow-up: the store's fixed-text and id-only errors are exposed; a cost line that quotes item text is not", async (t) => {
+  const temp = await createTempStore({ patients: [{ id: "p-1", name: "Miso", species: "cat" }] });
+  t.after(() => temp.close());
+  const { publicMessage } = await import("../lib/publicError.js");
+  const shown = async (write) => { try { await write(); } catch (err) { return publicMessage(err, "HIDDEN"); } throw new Error("expected a refusal"); };
+  assert.equal(await shown(() => temp.store.upsertPatient({ id: "p-missing", name: "Ghost" })), "No patient with id p-missing");
+  assert.equal(await shown(() => temp.store.upsertVisit({ id: "v-missing", reason: "check" })), "No visit with id v-missing");
+  const negative = [{ item: "Exam", type: "service", amount: 10 }, { item: "Goodwill", type: "discount", amount: -500, reason: "loyal client" }];
+  assert.equal(await shown(() => temp.store.upsertVisit({ patientId: "p-1", reason: "check", costs: negative })),
+    "Bill total must be at least 0; credit balances are not allowed. Nothing was saved.");
+  // A line problem quotes the caller's item text: it stays hidden at the store (tools and schemas word it before this).
+  assert.equal(await shown(() => temp.store.upsertVisit({ patientId: "p-1", reason: "check", costs: [{ item: "Private note", type: "service", amount: 1.005 }] })), "HIDDEN");
+});
+
+test("integration follow-up: the model's approval result names the missing id and the bill-total rule", async (t) => {
+  const temp = await createTempStore({ patients: [{ id: "p-1", name: "Miso", species: "cat" }] });
+  t.after(() => temp.close());
+  const gate = createApprovalGate({ store: temp.store, timeoutMs: 2000 });
+  const tools = createSessionTools({ store: temp.store, approvals: gate, sessionId: "s1", context: "chat" });
+  const modelText = (result) => result.content.map((part) => part.text).join("");
+  const approveNext = async () => {
+    const [action] = await waitForPending(gate, "s1");
+    await gate.approve("s1", action.id).catch(() => {});
+  };
+
+  const missing = tools.find((tool) => tool.name === "upsert_patient").execute("call-1", { id: "p-missing", name: "Ghost" });
+  await approveNext();
+  assert.equal(modelText(await missing), "Change cancelled: saving failed: No patient with id p-missing. Nothing was saved.");
+
+  // The tools check costs before proposing, so the store's rule is reached through the gate itself.
+  const negative = [{ item: "Exam", type: "service", amount: 10 }, { item: "Goodwill", type: "discount", amount: -500, reason: "loyal client" }];
+  const waiting = gate.propose("s1", "upsert_visit", { patientId: "p-1", reason: "check", costs: negative });
+  await approveNext();
+  assert.deepEqual(await waiting, { approved: false, reason: "saving failed: Bill total must be at least 0; credit balances are not allowed. Nothing was saved." });
+});
+
+test("integration follow-up: an exposed store error reaches the chat NDJSON stream", async (t) => {
+  const app = await startTestApp({ onPrompt: async ({ store }) => { await store.upsertPatient({ id: "p-missing", name: "Ghost" }); } });
+  t.after(() => app.close());
+  const { result, lines } = await capturingLog(t, () => ndjson(app, "/api/chat", { sessionId: app.sessionId, message: "rename p-missing" }));
+  const error = result.events.find((event) => event.type === "error");
+  assert.ok(error, result.text);
+  assert.equal(error.message, "No patient with id p-missing");
+  assert.ok(!lines.some((line) => /hidden from client/.test(line)), "a shown error is not logged as hidden");
+});
