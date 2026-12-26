@@ -29,5 +29,5 @@ signals the rules need (round plan: "#188 owns rules and runbooks, with metrics 
 
 ## Risks
 - Docker is needed for promtool/Prometheus when `promtool` is not installed; tests skip with a reason otherwise.
-- `host.docker.internal` is Docker Desktop; Linux needs `VET_PROMETHEUS_HOST`.
+- The Prometheus test container uses host networking on Linux (loopback scrape, allocated loopback listen port, no `-p`) and `host.docker.internal` with a `127.0.0.1` publish on Docker Desktop (`prometheusNetworkPlan`, unit-tested).
 - Breakers close only on a successful call, so `VetScribeModelsUnavailable` resolves when AI is next used (documented).
