@@ -1,0 +1,13 @@
+# #188 red run before implementation (2026-12-26T19:28:19Z), node v24.20.0, adapter: SQLite (synthetic temp volume), Prometheus image prom/prometheus:v3.5.0
+## node --test test/obs03-slo-alerts-unit.test.js
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '~/orca/workspaces/vet-agent-build/r13-188/lib/opsProbe.js' imported from ~/orca/workspaces/vet-agent-build/r13-188/test/obs03-slo-alerts-unit.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+## node --test test/obs03-slo-alerts-integration.test.js
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '~/orca/workspaces/vet-agent-build/r13-188/lib/opsProbe.js' imported from ~/orca/workspaces/vet-agent-build/r13-188/test/obs03-slo-alerts-integration.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+## node --test test/obs03-slo-alerts-e2e.test.js
+  Error: ENOENT: no such file or directory, open '~/orca/workspaces/vet-agent-build/r13-188/deploy/prometheus/rules/vetscribe-slo.rules.yml'
+## promtool test rules (rule unit tests; the rule files do not exist yet)
+  WARNING: no file match pattern deploy/prometheus/rules/vetscribe-slo.rules.yml

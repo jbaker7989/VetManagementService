@@ -1,0 +1,318 @@
+# #188 OBS-03 rule unit tests for the operational rules (promtool test rules). Synthetic series only; time starts at 0,
+# so time() is the evaluation time in seconds and an expiry timestamp of 1209600 is "14 days after the start".
+# Tests that are not about the probe itself leave out its `up` series and ignore VetScribeOpsProbeAbsent.
+rule_files:
+  - ../rules/vetscribe-ops.rules.yml
+evaluation_interval: 1m
+
+tests:
+  # Clinic-wide gauges are reported identically by every replica: the recorded value is the max, never the sum,
+  # and one alert fires for the clinic (no instance label). 1800 s is the boundary: not overdue.
+  - name: duplicate clinic-wide approval gauges are not summed; 1800 s is not overdue
+    interval: 1m
+    input_series:
+      - series: 'vet_approval_queue_oldest_age_seconds{job="vetscribe",instance="a:3000"}'
+        values: '1800x15'
+      - series: 'vet_approval_queue_oldest_age_seconds{job="vetscribe",instance="b:3000"}'
+        values: '1800x15'
+      - series: 'vet_approval_queue_depth{job="vetscribe",instance="a:3000"}'
+        values: '4x15'
+      - series: 'vet_approval_queue_depth{job="vetscribe",instance="b:3000"}'
+        values: '4x15'
+    promql_expr_test:
+      - expr: vetscribe:approval_queue_oldest_age_seconds:max
+        eval_time: 10m
+        exp_samples:
+          - labels: 'vetscribe:approval_queue_oldest_age_seconds:max{job="vetscribe"}'
+            value: 1800
+      - expr: vetscribe:approval_queue_depth:max
+        eval_time: 10m
+        exp_samples:
+          - labels: 'vetscribe:approval_queue_depth:max{job="vetscribe"}'
+            value: 4
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 10m
+        exp_samples: []
+  - name: an approval older than 30 minutes warns once for the clinic; older than 4 hours pages
+    interval: 1m
+    input_series:
+      - series: 'vet_approval_queue_oldest_age_seconds{job="vetscribe",instance="a:3000"}'
+        values: '1801x9 14401x10'
+      - series: 'vet_approval_queue_oldest_age_seconds{job="vetscribe",instance="b:3000"}'
+        values: '1801x9 14401x10'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 6m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeApprovalsOverdue",alertstate="firing",severity="ticket",job="vetscribe"}'
+            value: 1
+      - expr: ALERTS{alertstate="firing",alertname="VetScribeApprovalsOverdueCritical"}
+        eval_time: 16m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeApprovalsOverdueCritical",alertstate="firing",severity="page",job="vetscribe"}'
+            value: 1
+
+  # Failed draft jobs: a rise in the failed count within the hour warns, and clears after an hour with no new
+  # failure. Ten or more failed jobs for 15 minutes is its own ticket.
+  - name: new failed draft jobs warn and clear after an hour without new failures
+    interval: 1m
+    input_series:
+      - series: 'vet_agent_jobs{job="vetscribe",instance="a:3000",state="failed"}'
+        values: '2x30 3x80'
+      - series: 'vet_agent_jobs{job="vetscribe",instance="b:3000",state="failed"}'
+        values: '2x30 3x80'
+      - series: 'vet_agent_jobs{job="vetscribe",instance="a:3000",state="queued"}'
+        values: '50x110'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 20m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 40m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeDraftJobsFailed",alertstate="firing",severity="ticket",job="vetscribe"}'
+            value: 1
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 100m
+        exp_samples: []
+  - name: many failed draft jobs open a ticket
+    interval: 1m
+    input_series:
+      - series: 'vet_agent_jobs{job="vetscribe",instance="a:3000",state="failed"}'
+        values: '9x20 10x20'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname="VetScribeDraftJobsFailedMany"}
+        eval_time: 30m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname="VetScribeDraftJobsFailedMany"}
+        eval_time: 37m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeDraftJobsFailedMany",alertstate="firing",severity="ticket",job="vetscribe"}'
+            value: 1
+
+  # Archive (daily batch, 24 h RPO): 26 h is the boundary; past 48 h it pages.
+  - name: archive backlog age thresholds
+    interval: 1m
+    input_series:
+      - series: 'vet_archive_backlog_oldest_age_seconds{job="vetscribe",instance="a:3000"}'
+        values: '93600x15 93601x15 172801x15'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 14m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 30m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeArchiveBacklog",alertstate="firing",severity="ticket",job="vetscribe"}'
+            value: 1
+      - expr: ALERTS{alertstate="firing",alertname="VetScribeArchiveBacklogCritical"}
+        eval_time: 45m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeArchiveBacklogCritical",alertstate="firing",severity="page",job="vetscribe"}'
+            value: 1
+
+  # Catalog: warn after 180 days (before staff see the 190-day warning); page after 365 days (prescribing blocked).
+  - name: catalog age thresholds
+    interval: 1m
+    input_series:
+      - series: 'vet_rx_catalog_age_days{job="vetscribe",instance="a:3000"}'
+        values: '180x20 181x20 366x20'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 19m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 39m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeCatalogAging",alertstate="firing",severity="ticket",job="vetscribe"}'
+            value: 1
+      - expr: ALERTS{alertstate="firing",alertname="VetScribeCatalogExpired"}
+        eval_time: 59m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeCatalogExpired",alertstate="firing",severity="page",job="vetscribe"}'
+            value: 1
+
+  # Snapshots run hourly when something changed, so a quiet night is normal: warn past 26 h, page past 72 h.
+  - name: snapshot age thresholds
+    interval: 1m
+    input_series:
+      - series: 'vet_snapshot_age_seconds{job="vetscribe",instance="a:3000"}'
+        values: '93600x15 93601x15 259201x15'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 14m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 30m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeSnapshotStale",alertstate="firing",severity="ticket",job="vetscribe"}'
+            value: 1
+      - expr: ALERTS{alertstate="firing",alertname="VetScribeSnapshotStaleCritical"}
+        eval_time: 45m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeSnapshotStaleCritical",alertstate="firing",severity="page",job="vetscribe"}'
+            value: 1
+
+  # A source that is down for a scrape or two (#237) does not alert; one down on every replica for 10 minutes does.
+  - name: metrics sources tolerate transient and single-replica failures
+    interval: 1m
+    input_series:
+      - series: 'vet_metrics_source_up{job="vetscribe",instance="a:3000",source="approvals"}'
+        values: '1 0 0 0 1 0 0 1x5 0x20'
+      - series: 'vet_metrics_source_up{job="vetscribe",instance="b:3000",source="approvals"}'
+        values: '1 0 0 0 1 0 0 1x5 0x20'
+      - series: 'vet_metrics_source_up{job="vetscribe",instance="a:3000",source="jobs"}'
+        values: '0x30'
+      - series: 'vet_metrics_source_up{job="vetscribe",instance="b:3000",source="jobs"}'
+        values: '1x30'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 12m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 25m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeMetricsSourceDown",alertstate="firing",severity="ticket",job="vetscribe",source="approvals"}'
+            value: 1
+
+  # Audit chain verification (probe running an existing verify command).
+  - name: a failed audit chain verification pages at once
+    interval: 1m
+    input_series:
+      - series: 'vet_probe_check_success{job="vetscribe-probe",instance="p:9469",check="audit_chain"}'
+        values: '1 1 0x5 1x5'
+      - series: 'vet_probe_check_last_run_timestamp_seconds{job="vetscribe-probe",instance="p:9469",check="audit_chain"}'
+        values: '0+60x12'
+      - series: 'vet_probe_check_interval_seconds{job="vetscribe-probe",instance="p:9469",check="audit_chain"}'
+        values: '60x12'
+      - series: 'up{job="vetscribe-probe",instance="p:9469"}'
+        values: '1x12'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 1m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 3m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAuditChainVerificationFailed",alertstate="firing",severity="page",job="vetscribe-probe",check="audit_chain"}'
+            value: 1
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 9m
+        exp_samples: []
+  - name: an audit chain verification that stops running or was never configured is not silent
+    interval: 5m
+    input_series:
+      - series: 'vet_probe_check_success{job="vetscribe-probe",instance="p:9469",check="audit_chain"}'
+        values: '1x40'
+      - series: 'vet_probe_check_last_run_timestamp_seconds{job="vetscribe-probe",instance="p:9469",check="audit_chain"}'
+        values: '0x40'
+      - series: 'vet_probe_check_interval_seconds{job="vetscribe-probe",instance="p:9469",check="audit_chain"}'
+        values: '3600x40'
+      - series: 'up{job="vetscribe-probe",instance="p:9469"}'
+        values: '1x40'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 115m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 140m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAuditChainVerificationStale",alertstate="firing",severity="ticket",job="vetscribe-probe",check="audit_chain"}'
+            value: 1
+  - name: a probe without an audit chain check is reported missing
+    interval: 1m
+    input_series:
+      - series: 'vet_probe_check_success{job="vetscribe-probe",instance="p:9469",check="datastore"}'
+        values: '1x40'
+      - series: 'up{job="vetscribe-probe",instance="p:9469"}'
+        values: '1x40'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 35m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAuditChainVerificationMissing",alertstate="firing",severity="ticket",job="vetscribe-probe",check="audit_chain"}'
+            value: 1
+  - name: another failed verification command opens a ticket; an absent probe is reported
+    interval: 1m
+    input_series:
+      - series: 'vet_probe_check_success{job="vetscribe-probe",instance="p:9469",check="datastore"}'
+        values: '0x20'
+      - series: 'vet_probe_check_success{job="vetscribe-probe",instance="p:9469",check="audit_chain"}'
+        values: '1x20'
+      - series: 'up{job="vetscribe-probe",instance="p:9469"}'
+        values: '1x5 0x15'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 17m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeProbeCheckFailed",alertstate="firing",severity="ticket",job="vetscribe-probe",check="datastore"}'
+            value: 1
+          - labels: 'ALERTS{alertname="VetScribeOpsProbeAbsent",alertstate="firing",severity="ticket"}'
+            value: 1
+
+  # Certificate and credential expiry: absolute expiry timestamps from the probe; < 14 days warns, < 3 days pages,
+  # expired pages. The 14-day boundary: 1209600 + 600 s means 14 days are left at 10 minutes.
+  - name: TLS certificate expiry thresholds
+    interval: 1m
+    input_series:
+      - series: 'vet_tls_certificate_expiry_timestamp_seconds{job="vetscribe-probe",instance="p:9469",certificate="public"}'
+        values: '1210200x30'
+      - series: 'vet_tls_certificate_expiry_timestamp_seconds{job="vetscribe-probe",instance="p:9469",certificate="internal"}'
+        values: '259000x30'
+      - series: 'vet_tls_certificate_probe_success{job="vetscribe-probe",instance="p:9469",certificate="public"}'
+        values: '1x30'
+      - series: 'vet_tls_certificate_probe_success{job="vetscribe-probe",instance="p:9469",certificate="internal"}'
+        values: '1x30'
+    promql_expr_test:
+      - expr: vetscribe:tls_certificate_expiry_seconds:min
+        eval_time: 10m
+        exp_samples:
+          - labels: 'vetscribe:tls_certificate_expiry_seconds:min{job="vetscribe-probe",certificate="public"}'
+            value: 1209600
+          - labels: 'vetscribe:tls_certificate_expiry_seconds:min{job="vetscribe-probe",certificate="internal"}'
+            value: 258400
+      - expr: ALERTS{alertstate="firing",certificate="public"}
+        eval_time: 14m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 17m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeTlsCertificateExpiring",alertstate="firing",severity="ticket",job="vetscribe-probe",certificate="public"}'
+            value: 1
+          - labels: 'ALERTS{alertname="VetScribeTlsCertificateExpiringCritical",alertstate="firing",severity="page",job="vetscribe-probe",certificate="internal"}'
+            value: 1
+  - name: an unreadable certificate is reported
+    interval: 1m
+    input_series:
+      - series: 'vet_tls_certificate_probe_success{job="vetscribe-probe",instance="p:9469",certificate="public"}'
+        values: '0x40'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 35m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeTlsCertificateProbeFailed",alertstate="firing",severity="ticket",job="vetscribe-probe",certificate="public"}'
+            value: 1
+  - name: credential expiry thresholds, expired credentials and an invalid inventory
+    interval: 1m
+    input_series:
+      - series: 'vet_credential_expiry_timestamp_seconds{job="vetscribe-probe",instance="p:9469",credential="oidc-client-secret"}'
+        values: '1000000x30'
+      - series: 'vet_credential_expiry_timestamp_seconds{job="vetscribe-probe",instance="p:9469",credential="archive-writer"}'
+        values: '0x30'
+      - series: 'vet_credential_expiry_timestamp_seconds{job="vetscribe-probe",instance="p:9469",credential="metrics-scrape"}'
+        values: '9000000x30'
+      - series: 'vet_probe_inventory_success{job="vetscribe-probe",instance="p:9469"}'
+        values: '1x10 0x20'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname!="VetScribeOpsProbeAbsent"}
+        eval_time: 8m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeCredentialExpiring",alertstate="firing",severity="ticket",job="vetscribe-probe",credential="oidc-client-secret"}'
+            value: 1
+          - labels: 'ALERTS{alertname="VetScribeCredentialExpired",alertstate="firing",severity="page",job="vetscribe-probe",credential="archive-writer"}'
+            value: 1
+      - expr: ALERTS{alertstate="firing",alertname="VetScribeProbeInventoryInvalid"}
+        eval_time: 28m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeProbeInventoryInvalid",alertstate="firing",severity="ticket",job="vetscribe-probe"}'
+            value: 1

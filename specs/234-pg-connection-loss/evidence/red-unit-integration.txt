@@ -1,0 +1,96 @@
+# RED on base 04b5977 (before the fix): node --test test/pg-connection-loss-unit.test.js
+✖ #234 unit (write, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+✖ #234 unit (read, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+✖ #234 unit (write, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+✖ #234 unit (read, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+✖ #234 unit: a callback that swallows the lost connection still fails, and is not retried
+✖ #234 unit: loss while the callback awaits non-database work rejects once the callback settles
+✖ #234 unit: loss during COMMIT is ambiguous: rejected, never replayed, afterCommit not run
+✖ #234 unit: an error emitted after an acknowledged COMMIT keeps the commit and destroys the client once
+✔ #234 unit: serialization failures still retry on a fresh client, and every client is released once
+✔ #234 unit: a lost health-check client and a lost search_path setup are destroyed once without crashing
+✖ #234 unit: an unaffected request on another authority is not disturbed
+ℹ tests 11
+ℹ pass 2
+ℹ fail 9
+✖ failing tests:
+✖ #234 unit (write, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+  AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+    actual: AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+✖ #234 unit (read, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+  AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+    actual: AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+✖ #234 unit (write, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+  AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+    actual: AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+✖ #234 unit (read, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+  AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+    actual: AssertionError [ERR_ASSERTION]: the authority listens while the client is checked out
+✖ #234 unit: a callback that swallows the lost connection still fails, and is not retried
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+  Error: terminating connection due to idle-in-transaction timeout (<synthetic driver detail>)
+✖ #234 unit: loss while the callback awaits non-database work rejects once the callback settles
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+  Error: terminating connection due to administrator command (<synthetic driver detail>)
+✖ #234 unit: loss during COMMIT is ambiguous: rejected, never replayed, afterCommit not run
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+✖ #234 unit: an error emitted after an acknowledged COMMIT keeps the commit and destroys the client once
+  Error: terminating connection due to administrator command (<synthetic driver detail>)
+✖ #234 unit: an unaffected request on another authority is not disturbed
+  AssertionError [ERR_ASSERTION]: The "sanitizedUnavailable" validation function is expected to return "true". Received false
+  Caught error:
+  Error: terminating connection due to idle-in-transaction timeout (<synthetic driver detail>)
+
+# RED on base: VET_PG_TEST_URL=<disposable PG 16> node --test test/pg-connection-loss-integration.test.js
+✖ #234 integration: SQLSTATE 25P03 idle-in-transaction timeout during a write rejects sanitized, leaves no partial write, and the next write succeeds
+✖ #234 integration: SQLSTATE 25P03 during a read rejects sanitized and the next read succeeds
+✖ #234 integration: pg_terminate_backend between statements (57P01) rejects sanitized, leaves no partial write, and the next transaction succeeds
+✖ #234 integration: pg_terminate_backend during a read rejects sanitized; the process and pool keep serving
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+✖ failing tests:
+
+test at test/pg-connection-loss-integration.test.js:57:3
+✖ #234 integration: SQLSTATE 25P03 idle-in-transaction timeout during a write rejects sanitized, leaves no partial write, and the next write succeeds
+  error: terminating connection due to idle-in-transaction timeout
+    severity: 'FATAL',
+    code: '25P03',
+  }
+
+test at test/pg-connection-loss-integration.test.js:80:3
+✖ #234 integration: SQLSTATE 25P03 during a read rejects sanitized and the next read succeeds
+  error: terminating connection due to idle-in-transaction timeout
+    severity: 'FATAL',
+    code: '25P03',
+  }
+
+test at test/pg-connection-loss-integration.test.js:89:3
+✖ #234 integration: pg_terminate_backend between statements (57P01) rejects sanitized, leaves no partial write, and the next transaction succeeds
+  error: terminating connection due to administrator command
+    severity: 'FATAL',
+    code: '57P01',
+  }
+
+test at test/pg-connection-loss-integration.test.js:111:3
+✖ #234 integration: pg_terminate_backend during a read rejects sanitized; the process and pool keep serving
+  error: terminating connection due to administrator command
+    severity: 'FATAL',
+    code: '57P01',
+  }

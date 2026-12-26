@@ -6,12 +6,13 @@
 //   { type: "hang" }                  accepts the request and never answers (a provider timeout)
 //   { type: "gate", until, then }     holds the request until the promise `until` settles, then answers with mode `then`
 // close() stops listening and drops open connections, so the next request gets a connection error.
+// port (optional, #188) listens on a fixed port, so a stopped stub can come back at the same address.
 import http from "node:http";
 import { once } from "node:events";
 
 const sse = (res, chunk) => res.write(`data: ${JSON.stringify(chunk)}\n\n`);
 
-export async function startStubProvider({ name = "stub", mode = { type: "text", text: "Stub reply." } } = {}) {
+export async function startStubProvider({ name = "stub", mode = { type: "text", text: "Stub reply." }, port: listenPort = 0 } = {}) {
   const sockets = new Set();
   const state = { mode, requests: 0, models: [], queue: [] };
   const server = http.createServer(async (req, res) => {
@@ -43,7 +44,7 @@ export async function startStubProvider({ name = "stub", mode = { type: "text", 
     res.end();
   });
   server.on("connection", (socket) => { sockets.add(socket); socket.on("close", () => sockets.delete(socket)); });
-  server.listen(0, "127.0.0.1");
+  server.listen(listenPort, "127.0.0.1");
   await once(server, "listening");
   const { port } = server.address();
   let closed = false;

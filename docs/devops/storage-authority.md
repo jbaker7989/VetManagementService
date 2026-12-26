@@ -112,6 +112,15 @@ startup, and TLS (`require` or `verify-full`) is mandatory when `VET_CLINIC_ID` 
 builds one pool per process and hands it to `createPostgresAuthority`. The web app and the MCP server use the same
 selection. Unset or `sqlite` leaves the SQLite authority exactly as described above.
 
+**Production is PostgreSQL only (DEP-06, #211).** With `VET_MODE=production`, anything other than `VET_STORAGE=postgres`
+(unset, blank, `sqlite` or an unknown value) stops startup before any SQLite file is opened or created, with
+`VET_STORAGE must be postgres in production: ... npm run migrate:sqlite-to-pg ...`. `postgres` with invalid settings
+stops with the setting's own message. No URL or value is printed. The web server checks this in its startup guard,
+together with the staff-identity settings. The MCP server and the CLIs that build their store from the same selection
+(`restore`, `catalog`, `archive`, `eval:record`) refuse in the same way. For them a missing `VET_MODE` counts as
+development; the image sets `VET_MODE=production`. `npm run migrate:sqlite-to-pg` and `npm run db:migrate` do not use
+the selection and keep working in production mode.
+
 - **Migrations** never run inside the app. `npm run db:migrate` (`scripts/db-migrate.js`) applies them as the
   schema owner, under an advisory lock, and is idempotent. In Compose it is the one-shot `migrate` service.
   The app connects as `vetscribe_app` and refuses to serve (`STORAGE_UNAVAILABLE`, 503) until the recorded

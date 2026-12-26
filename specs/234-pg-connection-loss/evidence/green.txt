@@ -1,0 +1,65 @@
+# GREEN after the fix. Node v24.20.0, PostgreSQL 16.15 (disposable shared test service; URL withheld)
+# VET_PG_TEST_URL=<pg-url> node --test test/pg-connection-loss-unit.test.js test/pg-connection-loss-integration.test.js test/pg-connection-loss-e2e.test.js
+✔ #234 e2e: a 25P03 idle-in-transaction timeout behind GET /api/patients returns a sanitized 503, the process survives and the next request succeeds
+✔ #234 e2e: pg_terminate_backend of the request's checked-out connection returns a sanitized 503, the process survives and the next request succeeds
+✔ #234 integration: SQLSTATE 25P03 idle-in-transaction timeout during a write rejects sanitized, leaves no partial write, and the next write succeeds
+✔ #234 integration: SQLSTATE 25P03 during a read rejects sanitized and the next read succeeds
+✔ #234 integration: pg_terminate_backend between statements (57P01) rejects sanitized, leaves no partial write, and the next transaction succeeds
+✔ #234 integration: pg_terminate_backend during a read rejects sanitized; the process and pool keep serving
+✔ #234 unit (write, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit (read, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit (write, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit (read, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit: a callback that swallows the lost connection still fails, and is not retried
+✔ #234 unit: loss while the callback awaits non-database work rejects once the callback settles
+✔ #234 unit: loss during COMMIT is ambiguous: rejected, never replayed, afterCommit not run
+✔ #234 unit: an error emitted after an acknowledged COMMIT keeps the commit and destroys the client once
+✔ #234 unit: serialization failures still retry on a fresh client, and every client is released once
+✔ #234 unit: a lost health-check client and a lost search_path setup are destroyed once without crashing
+✔ #234 unit: an unaffected request on another authority is not disturbed
+✔ #234 unit: loss while the callback is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens
+✔ #234 unit: loss while the beforeCommit is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens
+ℹ tests 19
+ℹ pass 19
+ℹ fail 0
+ℹ skipped 0
+
+# Without PostgreSQL (unset VET_PG_TEST_URL): same three files
+﹣ #234 e2e skipped: set VET_PG_TEST_URL to run server.js against a disposable PostgreSQL 16 database  # SKIP
+﹣ #234 integration skipped: set VET_PG_TEST_URL to a disposable PostgreSQL 16 database  # SKIP
+✔ #234 unit (write, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit (read, 25P03 idle-in-transaction timeout): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit (write, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit (read, 57P01 terminated backend): a client error between statements rejects, removes the listener and releases once
+✔ #234 unit: a callback that swallows the lost connection still fails, and is not retried
+✔ #234 unit: loss while the callback awaits non-database work rejects once the callback settles
+✔ #234 unit: loss during COMMIT is ambiguous: rejected, never replayed, afterCommit not run
+✔ #234 unit: an error emitted after an acknowledged COMMIT keeps the commit and destroys the client once
+✔ #234 unit: serialization failures still retry on a fresh client, and every client is released once
+✔ #234 unit: a lost health-check client and a lost search_path setup are destroyed once without crashing
+✔ #234 unit: an unaffected request on another authority is not disturbed
+✔ #234 unit: loss while the callback is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens
+✔ #234 unit: loss while the beforeCommit is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens
+ℹ tests 15
+ℹ pass 13
+ℹ fail 0
+ℹ skipped 2
+
+# Regression: every test file using VET_PG_TEST_URL, postgresAuthority or acquireLock (33 files), --test-concurrency=1, with PostgreSQL
+ℹ tests 249
+ℹ pass 249
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+# Note: one earlier --test-concurrency=4 run failed HA-03 e2e (PostgreSQL) once (246/247, snapshot recordCount assertion under host load); it passed alone on this branch and on base 04b5977, and in the serial run above.
+
+# Follow-up (Codex integrated run 1786/1787: integration line 108 saw terminated === undefined, because the prompt
+# rejection settled the operation before the admin query inside the abandoned callback assigned it). Test-only change:
+# the four integration tests now use an explicit callback-ready barrier and a release barrier. The kill and its
+# [true] assertion run in the test's control flow after the callback is between statements; the operation's rejection
+# is captured before the kill; the 25P03 tests assert rejection while the release barrier is still closed (replaces the
+# 1400 ms stopwatch). Rollback, no-partial-state, single destroy and fresh-connection assertions are kept.
+# VET_PG_TEST_URL=<pg-url> node --test test/pg-connection-loss-integration.test.js   x5 sequential: 4/4 pass each
+# 4 concurrent copies of the same file: 4/4 pass each
+# node --test test/pg-connection-loss-{unit,integration,e2e}.test.js: tests 19, pass 19, fail 0
+# without VET_PG_TEST_URL: integration file 1 skipped, 0 fail

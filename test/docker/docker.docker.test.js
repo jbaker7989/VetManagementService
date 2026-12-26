@@ -374,6 +374,22 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
       docker([...compose, "up", "-d", "--wait", "--no-build"], options);
       const call = (route, params) => proxyRequest(port, ca, route, params);
       assert.equal((await call("/readyz")).status, 200);
+      // #191 SEC-03b: forwarded app responses keep one copy of the app's policy, and HSTS comes from the TLS proxy;
+      // a response the proxy owns (its own 413) carries the same policy.
+      // Expected values come from the proxy's fallback maps; test/security-headers-integration.test.js pins those to
+      // lib/securityHeaders.js (Docker tests import no app modules).
+      const proxyConf = await readFile(path.join(root, "deploy/local-proxy.conf"), "utf8");
+      const policy = Object.fromEntries([...proxyConf.matchAll(/map \$upstream_http_(\w+) \$\w+ \{\s*"" "([^"]*)";/g)]
+        .map(([, name, value]) => [name.replaceAll("_", "-"), value]));
+      assert.equal(Object.keys(policy).length, 6, "six fallback headers in the proxy config");
+      const assertProxyPolicy = (response, label) => {
+        for (const [name, value] of Object.entries(policy)) assert.equal(response.headers[name.toLowerCase()], value, `${label}: ${name}`);
+      };
+      for (const route of ["/", "/app.js", "/api/patients", "/no-such-page"]) assertProxyPolicy(await call(route), `proxied ${route}`);
+      const tooLarge = await call("/api/upload", { method: "POST", json: { content: "x".repeat(1024 * 1024 + 1) } });
+      assert.equal(tooLarge.status, 413);
+      assert.match(tooLarge.body, /nginx/i, "the proxy, not the app, owned the 413");
+      assertProxyPolicy(tooLarge, "proxy-owned 413");
       assert.equal((await call("/api/patients")).status, 403);
       assert.equal((await call("/api/patients", { headers: { Authorization: `Bearer ${token}` } })).status, 200);
       assert.equal((await call("/api/patients", { headers: { Host: "unconfigured.test", Authorization: `Bearer ${token}` } })).status, 403);

@@ -30,6 +30,7 @@ import { createPendingStore } from "./lib/pendingStore.js";
 import { createDurableState, createMemoryState } from "./lib/durableState.js";
 import { createClockMonitor } from "./lib/clockSkew.js";
 import { resolveTrustProxy } from "./lib/trustProxy.js";
+import { securityHeadersMiddleware } from "./lib/securityHeaders.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
@@ -57,7 +58,7 @@ import { createIntegrationProposals, parseIntegrationProposal } from "./lib/inte
 import { canonicalSpecies } from "./lib/rx/species.js";
 import { defaultScheduleOf } from "./lib/prescriberGate.js";
 import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
-import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, collectOperationalGauges, metrics as processMetrics, metricsEnabled, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
+import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, collectOperationalGauges, metrics as processMetrics, metricsEnabled, modelAvailability, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -315,6 +316,9 @@ export function createApp({
       // #214: the model that served the turn (provider and model ids only), when one did.
       await turnWorkflow.endRun(run, { outcome, ...(reason ? { reason } : {}), toolCount: stats.toolCalls, served: session?.servedModel ?? null })
         .catch((error) => logError(`workflow: run end not recorded (${reasonFor(error)})`));
+      // #188 OBS-03: the stream already answered 200, so the turn's own outcome is what availability counts.
+      try { metrics.observeAgentTurn?.({ source: audited?.source, outcome: outcome === "success" ? "success" : reason }); }
+      catch { /* metrics never change a response */ }
     }
   }
 
@@ -374,6 +378,8 @@ export function createApp({
     if (stop.failed) throw Object.assign(new Error("The assistant's model request failed. Nothing more was done; try again."), { code: "MODEL_FAILED", expose: true });
   }
 
+  // #191 SEC-03b: the browser response policy comes first so every response, including refusals and errors, has it.
+  app.use(securityHeadersMiddleware());
   app.use((_req, res, next) => { res.locals.requestId = randomUUID(); next(); });
   // #186 OBS-01: every finished response is counted by its registered route template (req.route after dispatch),
   // never by its raw path or query; a request no route matched is the fixed "unmatched" bucket.
@@ -468,6 +474,8 @@ export function createApp({
     try {
       durable = await collectOperationalGauges({ authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
         catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight,
+        // #188 OBS-03: whether this process's provider pool could serve now (vet_model_available); no pool, no sample.
+        models: providerPool ? async () => modelAvailability(await providerPool.status()) : null,
         // Durable clinic gauges only once this volume is verified for the configured clinic (bounded, coalesced).
         binding: ensureClinicBinding });
     } catch {
@@ -1355,7 +1363,7 @@ export function start({
   recoveryIntervalMs = intSetting(process.env, "VET_RECOVERY_INTERVAL_MS"),
 } = {}) {
   // #190 K1: an explicit, fully configured mode before anything else; development says so loudly.
-  if (assertOperatingMode(process.env) === "development") logError(DEVELOPMENT_WARNING);
+  if (assertOperatingMode(process.env, { storage: true }) === "development") logError(DEVELOPMENT_WARNING);
   const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();

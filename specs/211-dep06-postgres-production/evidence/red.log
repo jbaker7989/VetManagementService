@@ -1,0 +1,32 @@
+# RED 04b5977 (implementation unchanged) node v24.20.0
+## node --test test/production-storage-unit.test.js
+SyntaxError: The requested module '../lib/storage/config.js' does not provide an export named 'PRODUCTION_SQLITE_REFUSED'
+✖ test/production-storage-unit.test.js (55.753666ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+ℹ skipped 0
+✖ failing tests:
+✖ test/production-storage-unit.test.js (55.753666ms)
+## node --test test/production-storage-integration.test.js
+SyntaxError: The requested module '../lib/storage/config.js' does not provide an export named 'PRODUCTION_SQLITE_REFUSED'
+✖ test/production-storage-integration.test.js (24.8985ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+ℹ skipped 0
+✖ failing tests:
+✖ test/production-storage-integration.test.js (24.8985ms)
+## node --test test/production-storage-e2e.test.js
+✖ e2e AC1: production with explicit VET_STORAGE=sqlite and valid staff identity refuses to start; the data directory is untouched (30028.837125ms)
+✖ e2e AC1: production with the implicit SQLite default and valid staff identity refuses to start; the data directory is untouched (30024.037375ms)
+✔ e2e AC2: development on SQLite still runs and creates its SQLite authority (2028.627292ms)
+✔ e2e AC2: production on PostgreSQL 16 with TLS becomes ready and opens no SQLite file (19478.765ms)
+ℹ tests 4
+ℹ pass 2
+ℹ fail 2
+ℹ skipped 0
+✖ failing tests:
+✖ e2e AC1: production with explicit VET_STORAGE=sqlite and valid staff identity refuses to start; the data directory is untouched (30028.837125ms)
+✖ e2e AC1: production with the implicit SQLite default and valid staff identity refuses to start; the data directory is untouched (30024.037375ms)
+Note: both e2e AC1 failures are 'exited on its own' (signal SIGKILL after 30 s): on the base, production with SQLite starts and listens. The two AC2 cases are regressions and pass on the base by design.

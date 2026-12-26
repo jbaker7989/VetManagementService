@@ -2,7 +2,8 @@
 
 VetScribe exposes Prometheus text-format metrics (exposition 0.0.4) at `GET /api/metrics`. They cover request rate,
 latency and errors by route; the PostgreSQL pool and retries; the approval queue; agent jobs; model provider attempts,
-latency, tokens and cost by agent; archive backlog; and catalog and snapshot age. Alert rules and paging are OBS-03 (#188).
+latency, tokens and cost by agent; archive backlog; and catalog and snapshot age. Alert rules, SLOs and the on-call
+runbook are OBS-03 (#188): [slo-alerts.md](slo-alerts.md) and [on-call-runbook.md](on-call-runbook.md).
 
 ## Setup
 
@@ -58,11 +59,13 @@ That check is shared across scrapes and bounded by `VET_METRICS_SOURCE_TIMEOUT_M
 | `vet_provider_tokens_total` | counter | `agent`, `provider` | provider usage report |
 | `vet_provider_cost_usd_total` | counter | `agent`, `provider` | provider usage report |
 | `vet_provider_usage_reports_total` | counter | `agent`, `provider`, `cost` = measured, unavailable | provider usage report |
+| `vet_agent_turns_total` (#188) | counter | `source` = chat, intake, other; `outcome` = success, provider_unavailable, tool_limit, agent_error, other | streamed chat and intake turns (they answer HTTP 200 even when the turn fails); known series start at 0 |
+| `vet_model_available` (#188) | gauge | | 1 while an evaluated provider's breaker in this process is closed, else 0 (provider pool) |
 | `vet_archive_backlog_events` | gauge | | audit chain vs archive checkpoint |
 | `vet_archive_backlog_oldest_age_seconds` | gauge | | oldest unarchived audit event |
 | `vet_rx_catalog_age_days` | gauge | | active FDA catalog eCFR date (as `/health`) |
 | `vet_snapshot_age_seconds` | gauge | | newest snapshot |
-| `vet_metrics_source_up` | gauge | `source` = clinic_binding, database, approvals, jobs, snapshots, archive, catalog | this scrape |
+| `vet_metrics_source_up` | gauge | `source` = clinic_binding, database, approvals, jobs, snapshots, archive, catalog, models | this scrape |
 
 The durable gauges are read on every scrape. Each source runs one read transaction and one aggregate (`count`/`min`
 with `GROUP BY`; rows are never listed into the process), and each has its own timeout. Scrape no more often than every
@@ -85,6 +88,7 @@ lines remain. Alerts should use `absent()` or `vet_metrics_source_up == 0`, not 
 | Provider reports no usage | no token or cost increment and no usage report |
 | Provider reports tokens but no cost (no pricing) | tokens counted, `cost="unavailable"`, no cost added |
 | Provider never called | provider families declared, no samples |
+| No provider pool (before HA-10 wiring, some tests) | no `vet_model_available` sample and no `models` source |
 
 ## Label rules (no identifiers)
 

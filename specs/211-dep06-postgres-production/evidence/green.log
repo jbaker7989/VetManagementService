@@ -1,0 +1,74 @@
+# GREEN base 04b5977 + #211 working tree, node v24.20.0, Docker 29.10.2, PostgreSQL 16
+# PostgreSQL: npm test used the coordinator's shared PostgreSQL 16 (VET_PG_TEST_URL, value not recorded; each PG test creates and drops its own database).
+# The production PostgreSQL e2e uses a disposable postgres:16 container with ssl=on (generated password, removed afterwards), because the shared service has no TLS and production with VET_CLINIC_ID requires VET_PG_SSL=require.
+## node --test test/production-storage-unit.test.js
+✔ unit AC1: the refusal text is stable, names the migration tool and carries no value (0.377708ms)
+✔ unit AC1: production refuses VET_STORAGE unset with the migration pointer (0.613458ms)
+✔ unit AC1: production refuses VET_STORAGE blank with the migration pointer (0.058708ms)
+✔ unit AC1: production refuses VET_STORAGE whitespace with the migration pointer (0.059583ms)
+✔ unit AC1: production refuses VET_STORAGE explicit sqlite with the migration pointer (0.064792ms)
+✔ unit AC1: production refuses VET_STORAGE explicit sqlite with a stray DATABASE_URL with the migration pointer (0.058625ms)
+✔ unit AC1: production refuses VET_STORAGE malformed with the migration pointer (0.049084ms)
+✔ unit AC1: production refuses VET_STORAGE wrong case with the migration pointer (0.051125ms)
+✔ unit AC1: storage and identity problems are reported together, values never printed (0.083208ms)
+✔ unit AC1: production postgres with invalid settings reports the existing value-free storage message (0.224917ms)
+✔ unit AC2: valid production PostgreSQL has no problems and starts the gate (0.140625ms)
+✔ unit AC2: development keeps the SQLite default and every explicit choice (0.084542ms)
+✔ unit AC2: #190's contract is unchanged without the storage option (0.035709ms)
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+ℹ skipped 0
+## node --test test/production-storage-integration.test.js
+✔ integration AC1: the storage selector refuses SQLite in production before any authority is built (135.53ms)
+✔ integration AC2: the selector keeps SQLite for development and no mode, and selects PostgreSQL in production (217.263833ms)
+✔ integration AC1: the real MCP server refuses SQLite in production, writes nothing and prints one line (116.446042ms)
+✔ integration AC1: the restore CLI refuses SQLite in production and leaves the volume untouched (61.380709ms)
+✔ integration AC1: the migration tool the message points to still runs in production mode (54.683208ms)
+✔ integration AC1/AC2: the deploy Compose configuration is refused in production until it selects PostgreSQL; development keeps SQLite (188.508083ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+ℹ skipped 0
+## node --test test/production-storage-e2e.test.js
+✔ e2e AC1: production with explicit VET_STORAGE=sqlite and valid staff identity refuses to start; the data directory is untouched (534.520417ms)
+✔ e2e AC1: production with the implicit SQLite default and valid staff identity refuses to start; the data directory is untouched (276.299292ms)
+✔ e2e AC2: development on SQLite still runs and creates its SQLite authority (480.967084ms)
+✔ e2e AC2: production on PostgreSQL 16 with TLS becomes ready and opens no SQLite file (2018.70975ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0
+## node --test test/production-mode-integration.test.js test/mcp-direct-writes-removed.test.js test/production-mode-unit.test.js test/production-mode-e2e.test.js
+ℹ tests 38
+ℹ pass 38
+ℹ fail 0
+ℹ skipped 0
+## VET_PG_TEST_URL=<shared> npm test
+ℹ tests 1639
+ℹ pass 1639
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+## node --test --test-concurrency=1 test/docker/production-mode.docker.test.js test/docker/postgres.docker.test.js
+✔ AC6: docker-compose.yml stays on SQLite without the postgres profile (43.8835ms)
+✔ AC6: docker-compose.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (44.850583ms)
+✔ AC6: docker-compose.deploy.yml stays on SQLite without the postgres profile (44.802125ms)
+✔ AC6: docker-compose.deploy.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (44.604917ms)
+✔ AC6/AC4/AC7: Compose rehearsal on PostgreSQL: migrate, ready, idempotent restart, graceful stop (22049.871791ms)
+✔ #190 Docker: the image runs in production by default and refuses to start without staff identity (5581.394959ms)
+✔ #190 Docker: local Compose is explicitly development and the deploy Compose file defaults to production (195.3515ms)
+✔ #190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form (9563.9ms)
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+## node --test test/docker/pipeline.docker.test.js
+✔ Story 4/5/6: actionlint accepts the GitHub Actions workflows (519.869667ms)
+✔ Story 6/9: deploy Compose requires image inputs and resolves locked-down runtime settings (271.957792ms)
+✔ Story 6: deployed Compose project starts, serves health, and records the old image tag (15993.631833ms)
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+ℹ skipped 0
+## git diff --check: clean

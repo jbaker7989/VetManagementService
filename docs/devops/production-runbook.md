@@ -109,13 +109,31 @@ forwarded headers. Limit buckets are stored in the database (#139), so every rep
 
 **Proxy credentials.** Consume browser Basic credentials at ingress where possible. If the proxy forwards them, the app still applies its same-origin browser checks. Machine clients need an ingress route that preserves their Bearer header.
 
+**Browser security headers (#191).** Every app response carries the policy in `lib/securityHeaders.js`: a
+`Content-Security-Policy` with no inline or eval script and `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: same-origin`, a restrictive `Permissions-Policy` and `X-Frame-Options: DENY`. The app adds
+`Strict-Transport-Security: max-age=31536000` only to requests it sees as TLS: a direct TLS socket, or
+`X-Forwarded-Proto: https` from a hop trusted by `TRUST_PROXY`. The bundled nginx (`deploy/local-proxy.conf`) clears
+`X-Forwarded-Proto`, so it sends HSTS itself and adds the same policy to any response that lacks it, such as its own
+413 or 502, without duplicating the app's headers. Any other TLS terminator must do the same: send HSTS on its HTTPS
+responses (or forward `X-Forwarded-Proto: https` from a trusted hop), add the policy to responses it generates itself,
+and never add a second, different CSP to forwarded responses. Check with
+`curl -sI https://<APP_URL>/ | grep -iE 'content-security|strict-transport'`.
+
 **Host allowlist.** Include the exact `APP_URL` origin in `ALLOWED_ORIGINS` and preserve its external Host header at the proxy. Existing `ALLOWED_HOSTS` entries still work as exact legacy HTTPS authorities. A 403 from the smoke test means the request did not pass the boundary checks.
 
 The first pipeline run copies `docker-compose.deploy.yml` into `~/vet-agent` and starts the stack as compose project `vet-agent`; the data volume is `vet-agent_vet-memory`.
 
-## PostgreSQL storage (optional, #136)
+## PostgreSQL storage (required in production, #136, #211)
 
-The stack runs on SQLite unless you opt in. To use the bundled `postgres:16` service:
+Production runs on PostgreSQL only (DEP-06, #211). With `VET_MODE=production` the app refuses to start unless
+`.env` sets `VET_STORAGE=postgres` explicitly: the Compose default is still `sqlite`, so a development-mode staging or
+dev deploy keeps SQLite, and a production deploy without the setting stops with
+`VET_STORAGE must be postgres in production: ... npm run migrate:sqlite-to-pg ...` (no URL or value is printed).
+An existing SQLite clinic moves with the [cutover](#cutover-move-an-existing-sqlite-clinic-to-postgresql-141). The
+MCP server and the `restore`, `catalog`, `archive` and `eval:record` CLIs refuse SQLite in production the same way.
+
+To use the bundled `postgres:16` service:
 
 1. Copy `deploy/postgres-init.sh` into `~/vet-agent/deploy/` next to the compose file. On first start it creates the
    `vetscribe` schema and the unprivileged `vetscribe_app` login role.
@@ -128,6 +146,8 @@ The stack runs on SQLite unless you opt in. To use the bundled `postgres:16` ser
 3. Start with the profile: `COMPOSE_PROFILES=postgres docker compose -f docker-compose.deploy.yml up -d --wait`.
    Compose waits for `pg_isready`, then runs the one-shot `migrate` service (`npm run db:migrate`), then the app.
    Data lives in the named volume `vet-agent_vet-postgres`. The database port is never published.
+   The deploy job runs `docker compose --env-file .env ... up` without a profile, so for the bundled service also put
+   `COMPOSE_PROFILES=postgres` in `.env` (Compose reads it from the env file).
 
 If `migrate` fails, `up --wait` fails. Compose still starts the app, because the dependency is optional
 outside the profile. The app stays unready (503) until the migrations match. Read `docker compose logs migrate`:
@@ -152,7 +172,7 @@ changes between steps 1 and 7.
 2. **Take a final snapshot.** Copy the stopped volume's `vetscribe.sqlite` (plus `-wal` if it exists) somewhere safe
    off the VM. Do not edit or delete the original: it is the rollback.
 3. **Prepare PostgreSQL.** Bring up the `postgres` service and run `npm run db:migrate` (the `migrate` service), as in
-   [PostgreSQL storage](#postgresql-storage-optional-136). The target schema must be empty, or hold an earlier
+   [PostgreSQL storage](#postgresql-storage-required-in-production-136-211). The target schema must be empty, or hold an earlier
    interrupted run of this tool for the same clinic.
 4. **Rehearse.** `--dry-run` reads both sides, applies every refusal and reports per-table row counts. It writes nothing:
    ```bash
@@ -182,8 +202,10 @@ changes between steps 1 and 7.
    production, as in the deploy job). Check that a known patient and the audit history look right. Then reopen the
    clinic.
 
-**Rollback.** Before any new writes reach PostgreSQL, set `VET_STORAGE=sqlite` (or remove it) and recreate the app. It
-reopens the untouched SQLite file exactly as it was at step 1. After PostgreSQL has taken writes, switching back would
+**Rollback.** Before any new writes reach PostgreSQL, redeploy the previous release tag (`.previous-tag`, a release
+before DEP-06 #211) with `VET_STORAGE=sqlite` (or removed) and recreate the app. It reopens the untouched SQLite file
+exactly as it was at step 1. A release with #211 refuses SQLite in production, so changing only `VET_STORAGE` is not a
+rollback. After PostgreSQL has taken writes, switching back would
 lose them, so treat it as a data recovery instead. Keep the SQLite file and the step 2 copy until the PostgreSQL
 backups (#145) cover the clinic.
 
@@ -591,7 +613,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 
 ## Constraints
 
-- **Replicas and availability.** The consistency model, the 99.99% availability target, RPO and RTO are in [ADR HA-01](adr-ha-01-consistency-and-availability.md). Today's deployment is one app replica and does not meet that target; until HA-02 to HA-05 land, run one app replica on PostgreSQL as well. The stories that close the gap are HA-02 ([#178](https://github.com/jbaker7989/VetManagementService/issues/178)), HA-03 ([#179](https://github.com/jbaker7989/VetManagementService/issues/179)), HA-04 ([#180](https://github.com/jbaker7989/VetManagementService/issues/180)), HA-05 ([#181](https://github.com/jbaker7989/VetManagementService/issues/181)), HA-06 ([#182](https://github.com/jbaker7989/VetManagementService/issues/182)) and HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)). On SQLite, never run two app containers on the same volume or scale the service: processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but SQLite is single-host. SQLite in production is deprecated ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
+- **Replicas and availability.** The consistency model, the 99.99% availability target, RPO and RTO are in [ADR HA-01](adr-ha-01-consistency-and-availability.md). Today's deployment is one app replica and does not meet that target; until HA-02 to HA-05 land, run one app replica on PostgreSQL as well. The stories that close the gap are HA-02 ([#178](https://github.com/jbaker7989/VetManagementService/issues/178)), HA-03 ([#179](https://github.com/jbaker7989/VetManagementService/issues/179)), HA-04 ([#180](https://github.com/jbaker7989/VetManagementService/issues/180)), HA-05 ([#181](https://github.com/jbaker7989/VetManagementService/issues/181)), HA-06 ([#182](https://github.com/jbaker7989/VetManagementService/issues/182)) and HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)). On SQLite, never run two app containers on the same volume or scale the service: processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but SQLite is single-host. Production mode refuses SQLite since #211 ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
 - **Image size.** About 566 MB against a 650 MB budget, enforced by `npm run test:docker`. The original 200 MB target was dropped as unachievable with the `node:24-slim` base plus the app's production dependencies.
 - Downtime during a deploy is the container restart (a few seconds); `up -d --wait` returns once the healthcheck passes.
 

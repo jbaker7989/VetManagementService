@@ -1,0 +1,106 @@
+# #232 red evidence (sanitized). Base 04b5977 lib/ unchanged; new tests only.
+# Command: VET_PG_TEST_URL=<redacted> node --test --test-reporter=spec test/approval-expiry-recovery-{unit,integration,e2e}.test.js
+# Node v24.20.0; adapters: SQLite (node:sqlite) and PostgreSQL 16 (disposable schema)
+
+✖ e2e (SQLite): an expiry interrupted by an audit failure and a killed server is recorded once after restart (3774.659333ms)
+✖ integration (SQLite): reproduction - a sweep whose terminal append fails neither counts it nor loses it (138.036042ms)
+✖ integration (SQLite): a failed terminal append stays a recoverable expiry, and two sweepers record exactly one terminal (130.480208ms)
+✖ integration (SQLite): a process stopped after its expiry claim is recovered as expired after restart, not cancelled (130.388291ms)
+✖ integration (PostgreSQL): reproduction - a sweep whose terminal append fails neither counts it nor loses it (366.849166ms)
+✖ integration (PostgreSQL): a failed terminal append stays a recoverable expiry, and two sweepers record exactly one terminal (279.519542ms)
+✖ integration (PostgreSQL): a process stopped after its expiry claim is recovered as expired after restart, not cancelled (252.804958ms)
+✖ unit (AC1, AC2): a due proposal is finalized once, with the original proposal as causation (2.10325ms)
+✖ unit (AC1, AC2): a failed terminal append is a pending retry, stays durable, visible and ineligible, then finalizes once (0.677625ms)
+✖ unit (AC2, AC3): a terminal already recorded before the claim was released is already_finalized, without a second append (0.689667ms)
+✖ unit (AC2): only the current claim token can finish or release an expiry claim (0.2025ms)
+✖ unit (AC1): a row with no recorded proposal is dropped without a terminal, and legacy rows expire normally (0.103667ms)
+✖ unit (AC1): the original process's agent turn is answered as expired even while the terminal waits for retry (1.872458ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 0
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4352.953875
+
+✖ failing tests:
+
+test at test/approval-expiry-recovery-e2e.test.js:55:1
+✖ e2e (SQLite): an expiry interrupted by an audit failure and a killed server is recorded once after restart (3774.659333ms)
+  AssertionError [ERR_ASSERTION]: the expiry decision is durable
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/approval-expiry-recovery-integration.test.js:33:3
+✖ integration (SQLite): reproduction - a sweep whose terminal append fails neither counts it nor loses it (138.036042ms)
+  AssertionError [ERR_ASSERTION]: a failed terminal append is not an expiry
+
+  1 !== 0
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-expiry-recovery-integration.test.js:55:3
+✖ integration (SQLite): a failed terminal append stays a recoverable expiry, and two sweepers record exactly one terminal (130.480208ms)
+  TypeError: a.expireDue is not a function
+
+test at test/approval-expiry-recovery-integration.test.js:112:3
+✖ integration (SQLite): a process stopped after its expiry claim is recovered as expired after restart, not cancelled (130.388291ms)
+  TypeError: stateA.claimExpired is not a function
+
+test at test/approval-expiry-recovery-integration.test.js:33:3
+✖ integration (PostgreSQL): reproduction - a sweep whose terminal append fails neither counts it nor loses it (366.849166ms)
+  AssertionError [ERR_ASSERTION]: a failed terminal append is not an expiry
+
+  1 !== 0
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/approval-expiry-recovery-integration.test.js:55:3
+✖ integration (PostgreSQL): a failed terminal append stays a recoverable expiry, and two sweepers record exactly one terminal (279.519542ms)
+  TypeError: a.expireDue is not a function
+
+test at test/approval-expiry-recovery-integration.test.js:112:3
+✖ integration (PostgreSQL): a process stopped after its expiry claim is recovered as expired after restart, not cancelled (252.804958ms)
+  TypeError: stateA.claimExpired is not a function
+
+test at test/approval-expiry-recovery-unit.test.js:70:1
+✖ unit (AC1, AC2): a due proposal is finalized once, with the original proposal as causation (2.10325ms)
+  TypeError: gate.expireDue is not a function
+
+test at test/approval-expiry-recovery-unit.test.js:83:1
+✖ unit (AC1, AC2): a failed terminal append is a pending retry, stays durable, visible and ineligible, then finalizes once (0.677625ms)
+  TypeError: gate.expireDue is not a function
+
+test at test/approval-expiry-recovery-unit.test.js:121:1
+✖ unit (AC2, AC3): a terminal already recorded before the claim was released is already_finalized, without a second append (0.689667ms)
+  TypeError: state.claimExpired is not a function
+
+test at test/approval-expiry-recovery-unit.test.js:142:1
+✖ unit (AC2): only the current claim token can finish or release an expiry claim (0.2025ms)
+  TypeError: state.claimExpired is not a function
+
+test at test/approval-expiry-recovery-unit.test.js:165:1
+✖ unit (AC1): a row with no recorded proposal is dropped without a terminal, and legacy rows expire normally (0.103667ms)
+  TypeError: gate.expireDue is not a function
+
+test at test/approval-expiry-recovery-unit.test.js:178:1
+✖ unit (AC1): the original process's agent turn is answered as expired even while the terminal waits for retry (1.872458ms)
+  TypeError: gate.expireDue is not a function

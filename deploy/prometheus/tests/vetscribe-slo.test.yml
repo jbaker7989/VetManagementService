@@ -1,0 +1,267 @@
+# #188 OBS-03 rule unit tests for the SLO rules (promtool test rules). Synthetic series only; time starts at 0.
+# Run: node --test test/obs03-slo-alerts-unit.test.js   (or: promtool test rules deploy/prometheus/tests/*.test.yml)
+rule_files:
+  - ../rules/vetscribe-slo.rules.yml
+evaluation_interval: 1m
+
+tests:
+  # Fast burn: 0.5 % errors for 30 minutes on 1000 requests a minute (budget 0.01 %, fast threshold 0.144 %).
+  # 404s and scrapes are outside the SLI. The alert resolves once the 5 minute window is clean.
+  - name: fast availability burn fires, excludes 4xx and scrapes, and resolves after recovery
+    interval: 1m
+    input_series:
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",status="200"}'
+        values: '0+1000x180'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",status="500"}'
+        values: '0x60 5+5x29 150x89'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="unmatched",status="404"}'
+        values: '0+5000x180'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/metrics",status="200"}'
+        values: '0+4x180'
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x180'
+    promql_expr_test:
+      - expr: vetscribe:availability_error_ratio:rate1h
+        eval_time: 50m
+        exp_samples:
+          - labels: 'vetscribe:availability_error_ratio:rate1h'
+            value: 0
+      - expr: ALERTS{alertname=~"VetScribeAvailabilityBurn.*",alertstate="firing"}
+        eval_time: 50m
+        exp_samples: []
+      - expr: ALERTS{alertname="VetScribeAvailabilityBurnFast",alertstate="firing"}
+        eval_time: 90m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAvailabilityBurnFast",alertstate="firing",severity="page",slo="availability"}'
+            value: 1
+      - expr: ALERTS{alertname="VetScribeAvailabilityBurnFast",alertstate="firing"}
+        eval_time: 100m
+        exp_samples: []
+      - expr: ALERTS{alertstate="firing",alertname=~"VetScribeMetricsAbsent|VetScribeLowTrafficErrors"}
+        eval_time: 90m
+        exp_samples: []
+
+  # Routine 4xx is neither success nor outage: 100 good, 0.2 bad and 100000 404s a minute is a 0.2 % error ratio
+  # (fast burn). Counting 404s as success would hide it.
+  - name: 4xx traffic is not counted as successful work
+    interval: 1m
+    input_series:
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="POST",route="/api/visits/:id/close",status="200"}'
+        values: '0+100x70'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="POST",route="/api/visits/:id/close",status="503"}'
+        values: '0+0.2x70'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="POST",route="/api/visits/:id/close",status="409"}'
+        values: '0+100000x70'
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x70'
+    promql_expr_test:
+      - expr: ALERTS{alertname="VetScribeAvailabilityBurnFast",alertstate="firing"}
+        eval_time: 65m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAvailabilityBurnFast",alertstate="firing",severity="page",slo="availability"}'
+            value: 1
+
+  # Streamed AI turns answer HTTP 200; their failure is the turn outcome. 2 % failed turns burn the budget fast,
+  # and the AI-specific ticket also fires. tool_limit stops are excluded.
+  - name: failed streamed agent turns count against availability
+    interval: 1m
+    input_series:
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="POST",route="/api/chat",status="200"}'
+        values: '0+100x70'
+      - series: 'vet_agent_turns_total{job="vetscribe",instance="a:3000",source="chat",outcome="success"}'
+        values: '0+98x70'
+      - series: 'vet_agent_turns_total{job="vetscribe",instance="a:3000",source="chat",outcome="provider_unavailable"}'
+        values: '0+2x70'
+      - series: 'vet_agent_turns_total{job="vetscribe",instance="a:3000",source="chat",outcome="tool_limit"}'
+        values: '0+50x70'
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x70'
+    promql_expr_test:
+      - expr: vetscribe:availability_error_ratio:rate5m
+        eval_time: 30m
+        exp_samples:
+          - labels: 'vetscribe:availability_error_ratio:rate5m'
+            value: 0.02
+      - expr: ALERTS{alertstate="firing",alertname=~"VetScribeAvailabilityBurnFast|VetScribeAgentTurnsFailing"}
+        eval_time: 65m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAvailabilityBurnFast",alertstate="firing",severity="page",slo="availability"}'
+            value: 1
+          - labels: 'ALERTS{alertname="VetScribeAgentTurnsFailing",alertstate="firing",severity="ticket"}'
+            value: 1
+
+  # Medium burn: 0.07 % errors for 7 hours (6x = 0.06 %, 14.4x = 0.144 %).
+  - name: medium availability burn pages without the fast alert
+    interval: 1m
+    input_series:
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/visits",status="200"}'
+        values: '0+1000x420'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/visits",status="502"}'
+        values: '0+0.7x420'
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x420'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname=~"VetScribeAvailabilityBurn(Fast|Medium)"}
+        eval_time: 400m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAvailabilityBurnMedium",alertstate="firing",severity="page",slo="availability"}'
+            value: 1
+
+  # Slow burn: 0.035 % errors for 25 hours (3x = 0.03 %, 6x = 0.06 %): a ticket, not a page.
+  - name: slow availability burn opens a ticket only
+    interval: 5m
+    input_series:
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/visits",status="200"}'
+        values: '0+5000x310'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/visits",status="500"}'
+        values: '0+1.75x310'
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x310'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname=~"VetScribeAvailabilityBurn.*"}
+        eval_time: 1500m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeAvailabilityBurnSlow",alertstate="firing",severity="ticket",slo="availability"}'
+            value: 1
+
+  # Low traffic: 60 requests an hour with 3 errors is a 5 % ratio, but below the 100-request floor the burn
+  # alerts stay quiet and the low-traffic ticket fires instead.
+  - name: low traffic uses an error count, not a burn rate
+    interval: 1m
+    input_series:
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",status="200"}'
+        values: '0+1x60'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",status="500"}'
+        values: '0x30 1+1x2 3x27'
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x60'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing",alertname=~"VetScribe.*"}
+        eval_time: 45m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeLowTrafficErrors",alertstate="firing",severity="ticket"}'
+            value: 1
+
+  # No data: no target at all, or every target down. A missing ratio never fires a burn alert.
+  - name: no scrape data pages through absence, never through burn
+    interval: 1m
+    input_series:
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x5 0x20'
+      - series: 'vet_http_requests_total{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",status="200"}'
+        values: '0+10x5'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 15m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeMetricsAbsent",alertstate="firing",severity="page"}'
+            value: 1
+          - labels: 'ALERTS{alertname="VetScribeReplicaScrapeFailing",alertstate="firing",severity="ticket",job="vetscribe",instance="a:3000"}'
+            value: 1
+  - name: no target configured at all is absent
+    interval: 1m
+    input_series:
+      - series: 'up{job="other",instance="x"}'
+        values: '1x5'
+    promql_expr_test:
+      - expr: ALERTS{alertstate="firing"}
+        eval_time: 3m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeMetricsAbsent",alertstate="firing",severity="page"}'
+            value: 1
+
+  # Synthetic probe (ADR: 30 s probe): pages after a minute of failed readiness from every probe.
+  - name: synthetic readiness probe failure pages; one healthy probe suppresses it
+    interval: 1m
+    input_series:
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x10'
+      - series: 'vet_probe_http_success{job="vetscribe-probe",instance="p1:9469",target="readyz"}'
+        values: '1 1 0x8'
+      - series: 'vet_probe_http_success{job="vetscribe-probe",instance="p2:9469",target="readyz"}'
+        values: '1 1 1 1 0x6'
+      - series: 'up{job="vetscribe-probe",instance="p1:9469"}'
+        values: '1x10'
+    promql_expr_test:
+      - expr: ALERTS{alertname="VetScribeSyntheticProbeFailing",alertstate="firing"}
+        eval_time: 4m
+        exp_samples: []
+      - expr: ALERTS{alertname="VetScribeSyntheticProbeFailing",alertstate="firing"}
+        eval_time: 6m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeSyntheticProbeFailing",alertstate="firing",severity="page",job="vetscribe-probe",target="readyz"}'
+            value: 1
+
+  # Model providers (per replica breakers): page only when no replica can serve; recover when one can.
+  - name: all model providers unavailable pages and resolves
+    interval: 1m
+    input_series:
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x20'
+      - series: 'vet_model_available{job="vetscribe",instance="a:3000"}'
+        values: '1 0x10 1x9'
+      - series: 'vet_model_available{job="vetscribe",instance="b:3000"}'
+        values: '1 1 0x9 1x9'
+    promql_expr_test:
+      - expr: ALERTS{alertname="VetScribeModelsUnavailable",alertstate="firing"}
+        eval_time: 6m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeModelsUnavailable",alertstate="firing",severity="page",job="vetscribe"}'
+            value: 1
+      - expr: ALERTS{alertname="VetScribeModelsUnavailable",alertstate="firing"}
+        eval_time: 13m
+        exp_samples: []
+
+  # Distinct latency thresholds: reads 300 ms p95, mutations 500 ms p95 and 1 s p99. Model-time routes are out.
+  - name: read and mutation latency use their own thresholds
+    interval: 1m
+    input_series:
+      # Reads: every request between 0.3 and 0.5 s (breaches the read target only).
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",le="0.3"}'
+        values: '0x70'
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",le="0.5"}'
+        values: '0+1000x70'
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="GET",route="/api/patients",le="1.0"}'
+        values: '0+1000x70'
+      - series: 'vet_http_request_duration_seconds_count{job="vetscribe",instance="a:3000",method="GET",route="/api/patients"}'
+        values: '0+1000x70'
+      # Mutations: all above 0.3 s, 80 % under 0.5 s and 1 s (20 % slow breaches only p99's 1 % budget at 14.4x).
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="POST",route="/api/patients/:id/assign-veterinarian",le="0.3"}'
+        values: '0x70'
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="POST",route="/api/patients/:id/assign-veterinarian",le="0.5"}'
+        values: '0+800x70'
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="POST",route="/api/patients/:id/assign-veterinarian",le="1.0"}'
+        values: '0+800x70'
+      - series: 'vet_http_request_duration_seconds_count{job="vetscribe",instance="a:3000",method="POST",route="/api/patients/:id/assign-veterinarian"}'
+        values: '0+1000x70'
+      # A streamed chat turn is model time: excluded however slow it is.
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="POST",route="/api/chat",le="0.3"}'
+        values: '0x70'
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="POST",route="/api/chat",le="0.5"}'
+        values: '0x70'
+      - series: 'vet_http_request_duration_seconds_bucket{job="vetscribe",instance="a:3000",method="POST",route="/api/chat",le="1.0"}'
+        values: '0x70'
+      - series: 'vet_http_request_duration_seconds_count{job="vetscribe",instance="a:3000",method="POST",route="/api/chat"}'
+        values: '0+100000x70'
+      - series: 'up{job="vetscribe",instance="a:3000"}'
+        values: '1x70'
+    promql_expr_test:
+      - expr: round(vetscribe:latency_slow_ratio:rate5m, 0.001)
+        eval_time: 30m
+        exp_samples:
+          - labels: '{sli="read_latency"}'
+            value: 1
+          - labels: '{sli="mutation_latency"}'
+            value: 0.2
+          - labels: '{sli="mutation_latency_p99"}'
+            value: 0.2
+      - expr: ALERTS{alertstate="firing",alertname=~"VetScribe.*BurnFast|VetScribeMutationLatencyBurn.*"}
+        eval_time: 65m
+        exp_samples:
+          - labels: 'ALERTS{alertname="VetScribeReadLatencyBurnFast",alertstate="firing",severity="page",sli="read_latency",slo="read_latency"}'
+            value: 1
+          - labels: 'ALERTS{alertname="VetScribeMutationLatencyP99BurnFast",alertstate="firing",severity="page",sli="mutation_latency_p99",slo="mutation_latency_p99"}'
+            value: 1
+          # 20 % slow mutations exceed 3x the 5 % budget: the 500 ms target opens a ticket, it does not page.
+          - labels: 'ALERTS{alertname="VetScribeMutationLatencyBurnSlow",alertstate="firing",severity="ticket",sli="mutation_latency",slo="mutation_latency"}'
+            value: 1
