@@ -14,6 +14,7 @@
 - [x] **T12** Rx and clinical replays and digests after the change (`evidence/*-after.log`).
 - [x] **T13** `git diff --check`; write `converge.md`; commit on `r15/73-rx-missing-patient-codes`.
 - [x] **T14 (follow-up)** Test first: "#73 integration: the workflow run for a species_missing or not_found refusal ends with that reason, not agent_error" and "#73 unit: species_missing and not_found are closed audit reasons; neighbouring free text is still refused" (red `evidence/red-run-reason.log`). Add `species_missing` to `METADATA_REASONS`, end the run with the refusal's code in `server.js` (green `evidence/green-run-reason.log`).
+- [x] **T15 (follow-up 2)** Test first: extend the run-end integration test and the vocabulary unit test to `invalid_species` (red `evidence/red-invalid-species-reason.log`). Add `invalid_species` to `METADATA_REASONS` and end the run with it (green `evidence/green-invalid-species-reason.log`).
 
 ## AC-to-test map
 | AC | Unit | Integration | End-to-end |

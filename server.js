@@ -949,7 +949,7 @@ export function createApp({
       await turnWorkflow.endRun(run, { outcome: result.ok ? "success" : result.denied || result.code === "not_veterinarian" || result.code === "patient_deceased" ? "denied" : "failure",
         ...(result.ok ? {} : { reason: result.code === "patient_deceased" ? "patient_deceased" : result.denied || result.code === "not_veterinarian" ? "permission_denied" : result.code === "provider_unavailable" ? "provider_unavailable"
           // #73: deterministic refusals keep their own closed reason; they are not agent failures.
-          : result.code === "species_missing" || result.code === "not_found" ? result.code : "agent_error" }) });
+          : ["species_missing", "not_found", "invalid_species"].includes(result.code) ? result.code : "agent_error" }) });
     } catch {
       return unavailable(res);
     }

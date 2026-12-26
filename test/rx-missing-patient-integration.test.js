@@ -126,12 +126,13 @@ test("#73 integration AC2/AC3: consult's not_found (patient gone after the route
 });
 
 // #73 follow-up: a deterministic refusal is not an agent failure. The durable workflow run end carries the closed
-// reason species_missing or not_found (never agent_error), and the audit trail stays value-free.
-test("#73 integration: the workflow run for a species_missing or not_found refusal ends with that reason, not agent_error", async (t) => {
+// reason species_missing, not_found or invalid_species (never agent_error), and the audit trail stays value-free.
+test("#73 integration: the workflow run for a species_missing, not_found or invalid_species refusal ends with that reason, not agent_error", async (t) => {
   const dog = { id: "p-0001", name: "Synthetic Dog", owner: { name: "Synthetic Owner" } };
   for (const [options, reason, status] of [
     [{ patient: dog }, "species_missing", 422],
     [{ patient: { ...dog, species: "dog" }, rxStore: (store) => ({ ...store, findPatient: async () => null }) }, "not_found", 404],
+    [{ patient: { ...dog, species: "dragon" } }, "invalid_species", 422],
   ]) {
     const f = await routeFixture(t, options);
     const response = await f.ask();
@@ -145,7 +146,7 @@ test("#73 integration: the workflow run for a species_missing or not_found refus
     assert.equal(ends[0].metadata.reason, reason);
     const all = await f.store.listAuditEvents();
     assert.equal(all.filter((event) => event.metadata?.reason === "agent_error").length, 0, `${reason}: no agent_error anywhere`);
-    assert.doesNotMatch(JSON.stringify(all), /Synthetic|What options|has no species|could not be found/, "closed codes only; no patient values or message text");
+    assert.doesNotMatch(JSON.stringify(all), /Synthetic|dragon|What options|has no species|could not be found|not recognized/, "closed codes only; no patient values or message text");
     assert.equal(f.model.sessions, 0);
   }
 });

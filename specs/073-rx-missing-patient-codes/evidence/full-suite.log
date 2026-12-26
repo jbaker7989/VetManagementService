@@ -39,3 +39,14 @@ $ env -u VET_PG_TEST_URL npm test
 ℹ skipped 38
 ℹ todo 0
 exit 0
+
+# Follow-up 2 (invalid_species run-end reason), after the change
+$ env -u VET_PG_TEST_URL npm test
+ℹ tests 1601
+ℹ suites 1
+ℹ pass 1563
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 38
+ℹ todo 0
+exit 0

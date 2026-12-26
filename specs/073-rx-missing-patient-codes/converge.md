@@ -57,7 +57,13 @@ The Rx digest changes because `lib/rxAgent.js` is hashed. The owner must record 
 - **Red** (`evidence/red-run-reason.log`): 2 tests, 0 pass, 2 fail (`actual: 'agent_error'`, and `species_missing` refused by the vocabulary).
 - **Green** (`evidence/green-run-reason.log`): #73 tests 14/14; audit, workflow, HTTP audit, HA-09, #74 and Ask Rx suites 155 tests, 154 pass, 0 fail, 1 skipped (the existing PostgreSQL-only case). `npm test` without PostgreSQL: 1601 tests, 1563 pass, 0 fail, 38 skipped. `git diff --check`: clean.
 - **Digests:** unchanged from f3e3992 (Rx `fd93002f…`, clinical `a721937e…`). Neither `server.js` nor `lib/auditEvents.js` is hashed.
-- **Not changed:** `invalid_species` still ends the run with `agent_error`, and the `rx_consultation_result` event carries only `status` for all three codes (adding a reason there needs the `reason` list in `lib/httpAudit.js`).
+- **Not changed:** the `rx_consultation_result` event carries only `status` for all three codes (adding a reason there needs the `reason` list in `lib/httpAudit.js`), as the coordinator asked.
+
+## Follow-up 2: `invalid_species` run-end reason (coordinator request after 4d85c59)
+- **Fix:** an unrecognised species now ends the workflow run with `reason: "invalid_species"` (outcome `failure`) instead of `agent_error`. `invalid_species` was missing from `METADATA_REASONS` and is added there. `server.js` passes the refusal's code for all three deterministic refusals.
+- **Tests:** "#73 integration: the workflow run for a species_missing, not_found or invalid_species refusal ends with that reason, not agent_error" now covers all three refusals (a `"dragon"` patient for `invalid_species`) and also checks that the species value never appears in the audit trail. "#73 unit: species_missing, not_found and invalid_species are closed audit reasons; neighbouring free text is still refused" adds `invalid_species` and refuses `"invalid_species: dragon"`.
+- **Red** (`evidence/red-invalid-species-reason.log`): 2 tests, 0 pass, 2 fail (`actual: 'agent_error'`, `expected: 'invalid_species'`; the vocabulary refused `invalid_species`).
+- **Green** (`evidence/green-invalid-species-reason.log`): #73 tests 14/14; the audit, workflow, HTTP audit, HA-09, #74, Ask Rx and Rx species suites gave 189 tests, 188 pass, 0 fail, 1 skipped (the existing PostgreSQL-only case). `npm test` without PostgreSQL: 1601 tests, 1563 pass, 0 fail, 38 skipped. `git diff --check`: clean. Digests are unchanged (Rx `fd93002f…`, clinical `a721937e…`).
 
 ## Open items and findings outside #73's scope
 - **Route order (Q5):** for a species-less patient the route still records the `rx_consultation` turn event and starts and ends a workflow run before `consult` refuses. No session or A2A row is created, so the ACs are met. A pre-check like #74's deceased refusal would avoid the run. Since the follow-up below, the run ends with the refusal's own reason.
