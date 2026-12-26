@@ -57,7 +57,7 @@
 test at test/browser/rx-deceased.browser.test.js:53:1
 ✖ #74 browser: no Ask Rx button for a deceased patient; a live patient keeps it (2309.641459ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-rx-deceased="passed"/. Input:
-  
+
     '\n' +
     "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
     "              covered by the clinic's intake workflow.\n" +
@@ -69,7 +69,7 @@ test at test/browser/rx-deceased.browser.test.js:53:1
     '\n' +
     '\n' +
     '\n' +
-  
+
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: true,
@@ -82,7 +82,7 @@ test at test/browser/rx-deceased.browser.test.js:53:1
 test at test/browser/rx-deceased.browser.test.js:70:1
 ✖ #74 browser: a stale page that still shows the button shows the 409 deceased message (695.284875ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-rx-stale="passed"/. Input:
-  
+
     '\n' +
     "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
     "              covered by the clinic's intake workflow.\n" +
@@ -95,7 +95,7 @@ test at test/browser/rx-deceased.browser.test.js:70:1
     '\n' +
     '\n' +
     '\n' +
-  
+
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: true,
@@ -109,10 +109,10 @@ test at test/rx-deceased-e2e.test.js:67:1
 ✖ #74 end-to-end: Ask Rx works, is refused once the patient is recorded deceased, and works again after revival (2060.052875ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -127,9 +127,9 @@ test at test/rx-deceased-e2e.test.js:67:1
 test at test/rx-deceased-integration.test.js:69:1
 ✖ #74 integration: an inactive patient gets 409 before any A2A row, model call or workflow run, audited denied/patient_deceased (761.846917ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   200 !== 409
-  
+
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -144,9 +144,9 @@ test at test/rx-deceased-integration.test.js:69:1
 test at test/rx-deceased-integration.test.js:86:1
 ✖ #74 integration: a patient revived after death (isActive true again) gets 200 (228.566334ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   200 !== 409
-  
+
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -161,9 +161,9 @@ test at test/rx-deceased-integration.test.js:86:1
 test at test/rx-deceased-integration.test.js:96:1
 ✖ #74 integration: defence in depth — a death recorded between the route's check and the Rx agent's lookup still refuses with 409 (121.885709ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   200 !== 409
-  
+
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -179,7 +179,7 @@ test at test/rx-deceased-integration.test.js:107:1
 ✖ #74 integration: the staff patient list carries isActive and still no contact details (83.927209ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
       {
         flagged: false,
@@ -190,7 +190,7 @@ test at test/rx-deceased-integration.test.js:107:1
         species: 'dog'
       }
     ]
-  
+
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -206,10 +206,10 @@ test at test/rx-deceased-integration.test.js:113:1
 ✖ #74 integration: an Ask Rx prescription proposal and an MCP proposal for a deceased patient are refused before queueing (53.224959ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'Prescription record incomplete: no prescribing veterinarian for "Carprofen" (pass prescribedBy or assign a veterinarian to the visit). Nothing was saved.'
   - 'This patient is recorded as deceased'
-  
+
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -225,10 +225,10 @@ test at test/rx-deceased-integration.test.js:162:3
 ✖ #74 integration (sqlite): no new prescription for a deceased patient; history and other visit changes are unchanged; revival restores prescribing (20.444042ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + null
   - 'This patient is recorded as deceased'
-  
+
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: true,
@@ -243,10 +243,10 @@ test at test/rx-deceased-integration.test.js:204:3
 ✖ #74 integration (sqlite): the approval gate and the chat tool refuse a new prescription for a deceased patient (18.671541ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'Change cancelled: undefined. Nothing was saved.'
   - 'This patient is recorded as deceased'
-  
+
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: true,
@@ -261,10 +261,10 @@ test at test/rx-deceased-unit.test.js:36:1
 ✖ #74 unit: the Rx agent refuses an inactive patient before any A2A row or model session (18.63975ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'log_unavailable'
   - 'patient_deceased'
-  
+
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: true,
@@ -278,9 +278,9 @@ test at test/rx-deceased-unit.test.js:36:1
 test at test/rx-deceased-unit.test.js:53:1
 ✖ #74 unit: both closed audit vocabularies keep reason patient_deceased (3.111167ms)
   AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
-  
+
     assert.ok(METADATA_REASONS.includes("patient_deceased"))
-  
+
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
       at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
