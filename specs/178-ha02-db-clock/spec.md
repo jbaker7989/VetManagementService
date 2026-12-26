@@ -60,3 +60,9 @@ their injected `now`. The injected `now` stays for SQLite tests and for values n
   minutes of host skew, a live token signs in and the session never outlives `exp`.
 - **AC8 Retry-After is measured on the window's clock.** The limiter subtracts the hit's own transaction time from
   `resetAt`, so a 60 s window says `Retry-After: 60` at either skew.
+- **AC9 Token validation runs on database time (N1).** The callback reads the database clock before validating the
+  ID token. It gives openid-client the measured offset (database time minus the host's `Date.now`) as its
+  `clockSkew`, so exp and nbf are checked on database time with the unchanged 30 s tolerance. The library only
+  type-checks `iat`, so the callback refuses an `iat` more than 30 s in the future on database time. Signature,
+  issuer, audience, nonce, state and PKCE checks are unchanged. With `Date.now` 5 minutes fast or slow, a live token
+  is accepted, an expired one is refused, and a future-issued one is refused.

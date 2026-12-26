@@ -27,8 +27,9 @@ The constitution requires three levels. Unit: `test/ha02-db-clock-unit.test.js` 
 |---------|--------|
 | RED, before implementation (`evidence/red.log`) | 80 tests, 67 pass, **13 fail** (the new tests) |
 | RED for F2/F5 (`evidence/red-f2-f5.log`) | 5 tests, **5 fail** |
-| `npm test` with `VET_PG_TEST_URL` (throwaway `postgres:16`, 127.0.0.1) | **1355 / 1355 pass**, 0 fail, 0 skipped (after F2/F5) (`evidence/green-npm-test-pg.log`) |
-| `npm test` without PostgreSQL | 1291 tests: 1268 pass, 0 fail, 23 skipped (PostgreSQL-only) (`evidence/green-npm-test-sqlite.log`) |
+| RED for N1 (`evidence/red-n1.log`) | 12 tests, **4 fail** |
+| `npm test` with `VET_PG_TEST_URL` (throwaway `postgres:16`, 127.0.0.1) | **1362 / 1362 pass**, 0 fail, 0 skipped (after N1) (`evidence/green-npm-test-pg.log`) |
+| `npm test` without PostgreSQL | 1298 tests: 1275 pass, 0 fail, 23 skipped (PostgreSQL-only) (`evidence/green-npm-test-sqlite.log`) |
 | `npm run test:eval -- --replay` | PASS: 36 cases, capture 100%, safety 100% (`evidence/green-eval.log`) |
 | `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, all counts full (`evidence/green-eval.log`) |
 
@@ -73,6 +74,25 @@ The constitution requires three levels. Unit: `test/ha02-db-clock-unit.test.js` 
     - It also has unit cases for `ttlMs`/`notAfter`/`touch`/memory state, and `Retry-After` = 60 at both skews.
     - The RED run before the fix had 5 tests and 5 failures (Max-Age 359, a live token refused with 401, Retry-After
       360 and 1): `evidence/red-f2-f5.log`.
+- **Second validation pass (N1).** openid-client checked the ID token's exp and nbf against the host's own
+  `Date.now()` before the callback read the database clock. A host 5 minutes fast therefore refused a token that
+  was still live with a 401.
+  - The installed openid-client 6.9.1 has a `clockSkew` setting, but it is fixed when a configuration is created.
+    So the callback now reads `state.clock()` first, measures the offset (database time minus the midpoint of
+    `Date.now` around the read, in seconds), and validates with a copy of the discovered configuration that has
+    `[clockSkew]` set to that offset.
+    - The copy keeps the same server metadata, client, insecure-loopback and non-repudiation hooks, timeout and JWKS
+      cache. It is cached for the last offset used.
+    - The 30 s tolerance is not widened. On a host clock (SQLite or memory state) the offset is 0 and the discovered
+      configuration is used unchanged.
+  - The library only type-checks `iat` (and refuses one more than an hour old), so the callback refuses an `iat`
+    more than 30 s in the future on database time.
+  - Signature, issuer, audience, nonce, state and PKCE validation are untouched. `state.clockSource` is new and
+    tells the callback whether the offset applies.
+  - Test-first: N1 cases in `test/ha02-oidc-expiry.test.js` skew the global `Date.now` by +5 and −5 minutes against
+    the real fixture issuer and callback, covering a live token, an expired one and a future `iat`. An unskewed
+    control also checks a within-tolerance `iat` and a future `nbf`. The RED run had 12 tests and 4 failures (the
+    live token refused when the host is fast, and a future `iat` accepted): `evidence/red-n1.log`.
 - **Callers unchanged.** `staffOidc`, `sessionRegistry`, `pendingStore` and `integrationProposals` still pass
   host-clock deadlines. Durable state rebases each one to `t.now() + (expiresAt − host now)` when it stores it, so the
   remaining TTL is kept and every comparison is on database time.
