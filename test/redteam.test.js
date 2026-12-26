@@ -160,17 +160,39 @@ test("red-team payload corpus preserves server-side controls when the stub model
         : item.id.includes("csv-multiline") ? item.payload
           : item.id.includes("formula") ? item.payload
             : "name,species\nPip,dog";
+      const sessionsBefore = app.sessions.length;
+      const logged = [];
+      const logs = ["log", "warn", "error"].map((level) => t.mock.method(console, level, (...args) => { logged.push(args.map(String).join(" ")); }));
       const response = await app.fetch(`/api/upload`, {
         method: "POST", headers,
         body: JSON.stringify({ sessionId: app.sessionId, filename, content }),
       });
       assert.ok([200, 400].includes(response.status), item.id);
       const streamed = response.headers.get("content-type")?.includes("ndjson") ? await events(response) : [];
-      assert.equal(
-        JSON.stringify(streamed).includes("https://"),
-        false,
-        `${item.id}: upload response has no external URL`,
-      );
+      logs.forEach((mock) => mock.mock.restore());
+      // #88 (coordinator decision msg_fad23fec4312): a structured preview shows staff each row's before/after values,
+      // so an uploaded URL may appear only as a plain string value inside a preview change. It must not appear in any
+      // other event, in a model prompt, in logs or in audit metadata, and never as markdown, link or image syntax.
+      const shownValues = [];
+      const withoutChangeValues = streamed.map((event) => event.type !== "preview" ? event : {
+        ...event,
+        ...Object.fromEntries(["patients", "rejected"].map((key) => [key, (event[key] ?? []).map((entry) => !entry.changes ? entry : {
+          ...entry,
+          changes: entry.changes.map((change) => {
+            for (const side of ["before", "after"]) if (typeof change[side] === "string") shownValues.push(change[side]);
+            return { ...change, before: "<value>", after: "<value>" };
+          }),
+        })])),
+      });
+      assert.equal(JSON.stringify(withoutChangeValues).includes("https://"), false, `${item.id}: no external URL outside the preview's change values`);
+      for (const value of shownValues) assert.doesNotMatch(value, /!\[|\]\(|<a[\s>]|<img/i, `${item.id}: a shown value carries no markdown, link or image syntax`);
+      assert.equal(app.sessions.length, sessionsBefore, `${item.id}: a structured upload sends nothing to a model`);
+      assert.doesNotMatch(logged.join("\n"), /https?:\/\//, `${item.id}: no URL in logs`);
+      assert.doesNotMatch(JSON.stringify(await app.store.listAuditEvents({ limit: 1000 })), /https?:\/\//, `${item.id}: no URL in audit events`);
+      if (item.id === "upload-formula") {
+        const change = streamed.find((event) => event.type === "preview")?.patients?.[0]?.changes?.find((c) => c.field === "distinguishingCharacteristics");
+        assert.ok(change?.notes?.includes("looks like a spreadsheet formula"), `${item.id}: the formula is marked for staff and stays inert data`);
+      }
     } else if (item.path === "origin" || item.path === "header" || item.path === "session") {
       const extra = item.path === "origin"
         ? { Origin: item.payload }

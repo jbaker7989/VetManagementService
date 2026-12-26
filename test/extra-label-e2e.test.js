@@ -151,7 +151,7 @@ test('e2e: POST /api/integrations/proposals runs the prescription preflight and 
 
 test('e2e: a species change to a food animal re-checks saved extra-label records on every patient path', async (t) => {
   const { createHash } = await import('node:crypto');
-  const { commitIntake } = await import('../lib/intake.js');
+  const { commitIntake, planIntake } = await import('../lib/intake.js');
   const token = 'f'.repeat(40);
   const clients = JSON.stringify([{ id: 'mcp', sha256: createHash('sha256').update(token).digest('hex'), permissions: ['propose'] }]);
   const temp = await createTempStore({
@@ -181,7 +181,8 @@ test('e2e: a species change to a food animal re-checks saved extra-label records
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /visit v-dog/);
   // Structured-upload confirm: the row is rejected with the reason.
-  const summary = await commitIntake(temp.store, { items: [{ row: 2, action: 'updated', record: { id: 'dog', species: 'pig' } }], rejected: [] });
+  // #88: the plan comes from planIntake (its diff is what staff confirm), so the row reaches the store's species check.
+  const summary = await commitIntake(temp.store, await planIntake(temp.store, [{ id: 'dog', species: 'pig' }]));
   assert.equal(summary.updated, 0);
   assert.match(summary.rejected[0].errors[0], /visit v-dog.*withdrawalTime/);
   assert.deepEqual(await temp.store.listPatients(), before);
