@@ -362,7 +362,7 @@ test("patient summary and deliberate contact route enforce their data boundary",
   });
   t.after(() => app.close());
   const summary = await (await app.fetch(`/api/patients`)).json();
-  assert.deepEqual(summary, [{ id: "p1", name: "Miso", species: "cat", ownerFirstName: "Ari", flagged: false }]);
+  assert.deepEqual(summary, [{ id: "p1", name: "Miso", species: "cat", ownerFirstName: "Ari", flagged: false, isActive: true }]);
   const contact = await app.fetch(`/api/patients/p1/contact`);
   assert.equal(contact.status, 200);
   assert.deepEqual(await contact.json(), {

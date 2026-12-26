@@ -632,7 +632,7 @@ function renderPatients(patients, visits, roster, notice) {
         <button class="ghost-btn contact-btn" type="button">Show contact info</button>`;
       row.querySelector(".contact-btn").addEventListener("click", (e) => toggleContact(p.id, e.currentTarget, row.querySelector(".contact")));
       addHistoryButton(row.querySelector(".info"), p.id, "History", "History for patient " + p.name);
-      if (visit && rxUI) rxUI.attachAskRx(row.querySelector(".info"), {
+      if (visit && rxUI && rxUI.patientCanAskRx(p)) rxUI.attachAskRx(row.querySelector(".info"), {
         visit, getSession: ensureSession,
         onProposed: () => pollPendingActions({}, true),
       });

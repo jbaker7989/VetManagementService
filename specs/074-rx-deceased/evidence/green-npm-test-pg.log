@@ -1,0 +1,23 @@
+# #74 green: npm test --test-concurrency=2 with PostgreSQL 16 (container vet-pg-r11-74, VET_PG_TEST_URL set; the URL is not recorded). Summary lines and failures only.
+✖ C2L integration: SIGKILL after the claim leaves the attempt owned until expiry, then unknown is recorded before one keyed retry of unresolved recipients (2298.958625ms)
+✖ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (312.625625ms)
+ℹ {"all":{"total":589,"parsed":568},"dog":{"total":319,"parsed":312},"cat":{"total":157,"parsed":150}}
+ℹ Species subsections: 568/589 (96.43%); gating overall/dog/cat coverage is checked in rx-conditions-coverage.test.js
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 1467
+ℹ suites 1
+ℹ pass 1465
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 258572.777792
+✖ failing tests:
+✖ C2L integration: SIGKILL after the claim leaves the attempt owned until expiry, then unknown is recorded before one keyed retry of unresolved recipients (2298.958625ms)
+✖ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (312.625625ms)
+
+# Reruns alone (same host, same container):
+# test/cycle2-lease.test.js: 6/6 pass twice.
+# test/durable-state-integration.test.js 'two processes cannot both settle one proposal' (the known 50 ms timer flake, N11):
+#   branch, 10 runs (exit codes): 0 0 0 1 0 0 1 1 0 1
+#   origin/main 16d0db9, 10 runs (exit codes): 0 0 1 0 0 1 1 1 1 1
