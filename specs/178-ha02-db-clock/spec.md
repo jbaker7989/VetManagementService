@@ -51,3 +51,12 @@ their injected `now`. The injected `now` stays for SQLite tests and for values n
   covered by `test/storage-contract/authority.test.js`.
 - One extra query per PostgreSQL transaction that asks for the time (cached); none for transactions that do not.
 - Skew messages are value-free apart from the rounded skew in milliseconds; no connection details.
+
+## Validation follow-up (F2, F5)
+
+- **AC7 Absolute deadlines are never rebased.** Durable state rows take `ttlMs` (relative to the transaction's time)
+  or `notAfter` (absolute, stored as-is), or both, in which case the earlier one wins. A staff session is stored as
+  `{ ttlMs: SESSION_TTL_MS, notAfter: token exp }`. The token's `exp` is checked on database time. At −5 and +5
+  minutes of host skew, a live token signs in and the session never outlives `exp`.
+- **AC8 Retry-After is measured on the window's clock.** The limiter subtracts the hit's own transaction time from
+  `resetAt`, so a 60 s window says `Retry-After: 60` at either skew.
