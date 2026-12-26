@@ -56,10 +56,10 @@ test at test/export-authority-e2e.test.js:43:1
 test at test/export-authority-e2e.test.js:61:1
 ✖ #238 e2e (fake PostgreSQL driver, AC1): a fresh PostgreSQL volume with no SQLite file exports and creates no SQLite database (289.181208ms)
   AssertionError [ERR_ASSERTION]: Export failed. Usage: npm run export -- --format json [--out <dir>] [--data-dir <dir>]
-  
-  
+
+
   1 !== 0
-  
+
       at TestContext.<anonymous> (file://<repo>/test/export-authority-e2e.test.js:69:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -74,10 +74,10 @@ test at test/export-authority-e2e.test.js:61:1
 test at test/export-authority-e2e.test.js:91:1
 ✖ #238 e2e (SQLite, AC3 decision D3): production export needs VET_STORAGE explicitly; with VET_STORAGE=sqlite it exports SQLite (322.137708ms)
   AssertionError [ERR_ASSERTION]: Exported 1 patients and 1 visits (data.exported).
-  
-  
+
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/export-authority-e2e.test.js:95:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -94,12 +94,12 @@ test at test/export-authority-e2e.test.js:106:3
 ✖ #238 e2e (PostgreSQL 16, AC1/AC4): npm run export reads the real PostgreSQL authority, not the conflicting SQLite file (720.391666ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   'SQLite patient'
   -   'PostgreSQL patient'
     ]
-  
+
       at TestContext.<anonymous> (file://<repo>/test/export-authority-e2e.test.js:118:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -143,12 +143,12 @@ test at test/export-authority-integration.test.js:74:3
 ✖ #238 integration (PostgreSQL, AC1): export reads PostgreSQL, audits there, and leaves the historical SQLite file alone (407.502041ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   'SQLite patient'
   -   'PostgreSQL patient'
     ]
-  
+
       at TestContext.<anonymous> (file://<repo>/test/export-authority-integration.test.js:78:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -178,7 +178,7 @@ test at test/export-authority-integration.test.js:102:3
 ✖ #238 integration (PostgreSQL, AC2): an unwritable --out leaves no files and audits a closed-reason failure in PostgreSQL (364.722958ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + []
   - [
   -   {
@@ -190,7 +190,7 @@ test at test/export-authority-integration.test.js:102:3
   -     outcome: 'failure'
   -   }
   - ]
-  
+
       at TestContext.<anonymous> (file://<repo>/test/export-authority-integration.test.js:110:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
