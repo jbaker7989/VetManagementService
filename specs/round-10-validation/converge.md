@@ -1,6 +1,6 @@
 # Round 10 integration validation
 
-**Current status:** see the second-pass section below: the five original probes are fixed; all required commands pass; one important clock-validation edge and one evidence-whitespace nit remain. The first-pass result immediately below is historical.
+**Current status:** see the third-pass section below: all required commands and F1–F5/N1 probes pass; two important deployment findings and one historical evidence-whitespace nit remain. Earlier pass results below are historical.
 
 Result: **DO NOT CONVERGE**. Every required command passed, but review found **1 blocker, 2 important findings, and 2 nits**. No feature fixes were made. The coordinator should route F1/F4 to #190, F2/F5 to #178, and F3 to #87 before re-validation.
 
@@ -232,3 +232,98 @@ Used a disposable source copy excluding `agent-home/memory/`, with installed dep
 | #69 unchanged | Relax oversized cost limit | 100,000-item cost array test | 1 fail | 1 pass |
 
 The next required work is the #178 developer's N1 clock-validation fix with a test that skews the actual dependency clock, resolution/acceptance of N2's evidence whitespace, and re-validation; any subsequently supplied #190 deploy head must additionally be merged and checked as the coordinator requested. No push, PR, GitHub changes, or feature fixes were performed by this validator.
+
+## Third pass — 2026-12-26
+
+**Latest result: DO NOT CONVERGE — 0 blockers, 2 important deployment findings (N3/N4), and 1 historical evidence-whitespace nit (N5).** The previous N1 OIDC issue and N2 #87 whitespace issue are fixed. F1–F5 and N1 all pass their original probes. All 11 required command invocations pass; the two newly discovered deployment cases fail reproducibly outside those existing suites.
+
+### Third-pass integration
+
+Preserved both earlier validation commits, then merged the three supplied heads with `--no-ff` in order, with no textual conflicts or validator feature edits:
+
+| Order | Branch head | Merge commit |
+|---|---|---|
+| #190 deployment mode | `e001c84` | `f21da2b` |
+| #178 OIDC dependency clock/iat | `3bda6d6` | `4c24530` |
+| #87 whitespace-only cleanup | `6fb2846` | `b223aec` |
+
+The exact feature head tested is **`b223aecc8bfccc8bd5be3448f183a1aaaefbac2d`**; the report-only commit on top is the final integration head in worker_done. `.env.example` and the production runbook auto-merged, retaining both the operating-mode changes and earlier clock/ADR content. No manual conflict resolution was needed. [Merge ancestry](pass-3/integration-merges.log).
+
+### Third-pass full command table
+
+**11/11 required invocations passed**. Test/eval totals are **2,955 passes, 0 failures, 24 skips**, plus the four successful non-test gates. [commands.json](pass-3/commands.json) records durations/exits; npm ci has its own recorded log.
+
+| Command | Result | Pass | Fail | Skip | Log |
+|---|---|---:|---:|---:|---|
+| `npm ci` | PASS | 1 | 0 | 0 | [log](pass-3/npm-ci.log) |
+| `VET_PG_TEST_URL=<ephemeral> npm test` | PASS | 1443 | 0 | 0 | [log](pass-3/npm-test-postgres.log) |
+| `npm test` without PostgreSQL | PASS | 1356 | 0 | 23 | [log](pass-3/npm-test-no-postgres.log) |
+| `QA_CHROME=<local Chrome> npm run test:browser` | PASS | 53 | 0 | 0 | [log](pass-3/browser.log) |
+| `npm run test:docker` | PASS | 27 | 0 | 0 | [log](pass-3/docker.log) |
+| `npm run test:archive` | PASS | 16 | 0 | 1 | [log](pass-3/archive.log) |
+| `npm run test:eval -- --replay` | PASS, capture/safety 100% | 36 | 0 | 0 | [log](pass-3/eval.log) |
+| `npm run test:eval -- --suite rx --replay` | PASS, all thresholds 100% | 24 | 0 | 0 | [log](pass-3/eval-rx.log) |
+| `actionlint` | PASS | 1 | 0 | 0 | [log](pass-3/actionlint.log) |
+| `node scripts/audit-gate.js` | PASS | 1 | 0 | 0 | [log](pass-3/audit-gate.log) |
+| `git diff --check` | PASS | 1 | 0 | 0 | [log](pass-3/diff-check.log) |
+
+PostgreSQL was again a new throwaway `postgres:16` container named `vet-pg-r10-validate`, on a randomly published **127.0.0.1** port, using a fresh `openssl rand -hex 16` password held in process environment and redacted from captured output if present. The container and anonymous volumes were removed before the no-PG run: [start](pass-3/postgres-start.log), [cleanup](pass-3/postgres-cleanup.log). No password was written to a file. The no-PG run's 23 skips and archive's one DB09 skip are the same explicit PG-only cases as earlier passes. Docker/archive cleaned up their fixtures; the unrelated pre-existing container was untouched.
+
+Neither historical flake reproduced. Both full root suites passed, plus isolated `open-race` 5/5 and `ma-autonomy-e2e` 4/4 in each environment, and #178 health 2/2 against PG: [open PG](pass-3/pg-alone-open-race.log), [open no-PG](pass-3/sqlite-alone-open-race.log), [MA PG](pass-3/pg-alone-ma-autonomy-e2e.log), [MA no-PG](pass-3/sqlite-alone-ma-autonomy-e2e.log), [health PG](pass-3/pg-alone-ha02-health-clock-e2e.log). No required suite failed; the new targeted deployment probes and the supplemental cumulative whitespace check were each rerun alone after failure, as required.
+
+### Original probes and OIDC edge review
+
+[Probe exit codes](pass-3/probes.json): **F1–F5 and N1 all pass**, with a no-skew N1 control also passing.
+
+| Probe | Third-pass result | Log |
+|---|---|---|
+| F1 production/missing-mode MCP bulk intake | Both refused; patient counts 0→0 | [log](pass-3/probe-mcp-production.log) |
+| F2 staff session deadline | Stored expiry equals token exp; extension 0 ms; no staff actor after exp | [log](pass-3/probe-session-expiry.log) |
+| F3 model-facing tool rejection | Generic SDK result; detail only in reason-coded operator log | [log](pass-3/probe-model-error.log) |
+| F4 real factory/gate with env {} | App refuses production configuration; anonymous gate approval refused; no write | [log](pass-3/probe-factory-mode.log) |
+| F5 rate response | Retry-After 60 for both injected host skews | [log](pass-3/probe-rate-retry.log) |
+| N1 actual global host clock +5 min | Callback 302; DB clock read before validation; session ends at exp | [log](pass-3/probe-real-host-oidc.log) |
+| N1 actual host clock control | Callback 302; same absolute expiry behavior | [log](pass-3/probe-real-host-oidc-control.log) |
+
+**Huge measured skew:** [probe-oidc-time-bounds.mjs](pass-3/probe-oidc-time-bounds.mjs) ran isolated signed OIDC flows with actual global host time **±365 days**, keeping the transaction clock and issuer claims on database time. Live tokens were accepted; tokens expired by 60 seconds and tokens expired by only 1 second were refused with 401 and no staff session. Thus even the dependency's ordinary 30-second tolerance did not turn the latter into an authenticated session: the explicit database-time exp check rejects it. All six cases pass: [summary](pass-3/huge-skew.json), [fast live](pass-3/probe-huge-skew-fast-live.log), [fast expired](pass-3/probe-huge-skew-fast-expired.log), [fast near-expired](pass-3/probe-huge-skew-fast-near-expired.log), [slow live](pass-3/probe-huge-skew-slow-live.log), [slow expired](pass-3/probe-huge-skew-slow-expired.log), [slow near-expired](pass-3/probe-huge-skew-slow-near-expired.log). This checks the stated trust model—database time is authoritative—not a claim that a compromised or incorrect database clock can supply trustworthy time.
+
+**JWKS rotation with the cached skewed configuration:** a local fixture issued a valid first token, rotated to a new legitimate signing key/kid, advanced both simulated clocks by 65 seconds while keeping the same +5 minute host offset, and issued the next token. Both callbacks returned 302; JWKS requests increased **1→2**, while discovery requests remained **1**. [Program](pass-3/probe-oidc-rotation.mjs), [fixture](pass-3/oidc-rotation-fixture.mjs), [log](pass-3/probe-oidc-rotation.log). The offset is held exactly constant, so the second flow exercises reuse of the same cached skew configuration rather than constructing a fresh one.
+
+Installed SDK inspection confirms the copied configuration retains a mutable JWKS cache; unknown keys trigger refresh after its standard 60-second cooldown, and the SDK also refreshes an aged cache at 300 seconds. It is not an indefinitely frozen key set. `getJwksCache`/`setJwksCache` copy cache data rather than share a single mutable cache object; a changed offset can therefore cause an extra fetch, not permanent staleness. The copied client metadata still includes the configured confidential-client secret, so the default client authentication remains consistent with the base configuration; current insecure-loopback/non-repudiation hooks and timeout are reapplied.
+
+**Discovery changes:** `configPromise` caches the original discovery result for the OIDC instance's lifetime. `configAt` copies that metadata and invalidates its own copy if the base identity or measured offset changes. It does **not** introduce automatic rediscovery: a changed provider token endpoint/JWKS URI will remain at the old discovered metadata until that OIDC instance is recreated/restarted. That lifecycle already existed before this patch; the new cache neither fixes it nor adds a separate discovery lifetime. Normal key rotation at a stable JWKS URI is covered above. No new OIDC blocker/important regression was found in the reviewed change. Existing signed-token/iat/nbf, global fast/slow and no-skew tests all pass in the full suite.
+
+### New findings
+
+**N3 — important — #190 — `.github/workflows/deploy.yml:64`: environment-name aliases bypass the production-development guard.**
+
+Concrete failure scenario: a caller of this reusable workflow sets `inputs.environment: Production` (or `PRODUCTION`) and the production GitHub Environment has `vars.VET_MODE=development`. GitHub selects the same production Environment because environment names are case-insensitive, but the Bash guard checks only the exact lowercase text `production`. The target step returns success and `configured=true`, allowing later steps to write development mode and start that production target with it. The current manual `production.yml` wrapper hardcodes lowercase production, so it is protected from this particular casing path; the reusable workflow's accepted string input is not. This is distinct from case in **VET_MODE** itself, which its anchored allowlist correctly rejects.
+
+GitHub documents that environment names are not case-sensitive in [Managing environments for deployment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments), “Creating an environment”, step 5. [Source note](pass-3/review-sources.md).
+
+Evidence: [probe-deploy-mode.py](pass-3/probe-deploy-mode.py) extracts and executes the real target step locally with synthetic inputs, no SSH or deployment. Its 28-case matrix checks lowercase/mixed/uppercase production plus staging against unset, valid, mixed-case, whitespace and tab-suffixed mode values. The two mixed/uppercase production + development cases are incorrectly accepted: **26 pass / 2 fail**. The complete affected matrix was rerun alone and reproduces identically: [initial](pass-3/probe-deploy-mode.log), [isolated rerun](pass-3/probe-deploy-mode-rerun.log). No GitHub settings or workflows were changed remotely.
+
+**N4 — important — #190 — `.github/workflows/deploy.yml:119`–121: clearing the GitHub mode can leave an old development assignment active on the VM.**
+
+Concrete failure scenario, including the existing manual production wrapper: `vars.VET_MODE` is unset, as the new default-production documentation allows, and the previously maintained VM config has a Compose-valid `export VET_MODE=development`, a leading-space assignment, or `VET_MODE = development`. The settings step removes only exact column-zero `VET_MODE=` lines. It preserves these other valid spellings and writes no replacement because the GitHub value is empty. `docker-compose.deploy.yml` now interpolates the retained value, so the production deploy resolves **development**, despite passing the workflow guard with an unset GitHub variable. The regression is made reachable by changing Compose from a pinned production value to `${VET_MODE:-production}`.
+
+Evidence: [probe-deploy-env.py](pass-3/probe-deploy-env.py) executes the real settings shell through a local mock SSH into a temporary synthetic VM directory, then asks real Docker Compose to resolve the copied deploy file. It never reads or prints the user's `.env` and prints only syntax labels and the resolved mode. Canonical old `VET_MODE=development` is correctly removed, but the three other Compose-supported forms survive: **1 pass / 3 fail**. The affected probe alone reproduces identically: [initial](pass-3/probe-deploy-env.log), [isolated rerun](pass-3/probe-deploy-env-rerun.log). All temporary files are removed by the probe.
+
+**N5 — nit, historical — #177/#190 — `specs/177-ha01-adr/evidence/red-2.log:47` and `specs/190-sec03a-production-mode/evidence/green.log:20`: older evidence still fails a cumulative branch whitespace check.**
+
+A supplemental `git diff origin/main..HEAD --check` exits 2 on **12** trailing-whitespace lines in older #177 red evidence and #190 initial red/green evidence. The affected evidence-file check was rerun and fails identically: [cumulative check](pass-3/merged-range-diff-check.log), [affected-file rerun](pass-3/old-evidence-diff-check-rerun.log). This is not introduced by any third-pass head: `git diff 1fcb21c..HEAD --check` passes ([log](pass-3/new-heads-diff-check.log)), and the #87 evidence range is now clean ([log](pass-3/n2-fixed-file-check.log)), closing N2. The required worktree whitespace command also passes. This nit matters if the coordinator gates the PR's complete diff on whitespace; it has no runtime effect. Developer-owned evidence was left unchanged.
+
+### Third-pass mutation checks
+
+Four new-test checks ran in a disposable source copy excluding `agent-home/memory/`; the integration feature files were never changed. Every mutation produced the expected failing test, and restoring it made that selected test pass: **4 expected red assertions / 4 restored passes**. [Exact commands/exits](pass-3/mutations.json); separate `mutation-*-red.log` and `mutation-*-restored.log` files contain both runs.
+
+| New protection removed | Selected new test | Mutated | Restored |
+|---|---|---|---|
+| Pass zero skew to OIDC instead of the measured DB/host offset | `ha02-oidc-expiry`: actual Date.now fast + live token | 1 fail | 1 pass |
+| Remove the explicit future-iat check | `ha02-oidc-expiry`: actual Date.now fast + future-issued token | 1 fail | 1 pass |
+| Disable the production development guard | `workflows`: deploy validates/writes vars.VET_MODE | 1 fail | 1 pass |
+| Disable writing the selected mode into synthetic VM settings | Same new workflow test | 1 fail | 1 pass |
+
+The new workflow test detects removal of the intended lowercase guard and write behavior but does not cover the environment-name aliases or noncanonical prior VM assignments in N3/N4. Those are covered by the new validator probes. The previous #69 snapshot/oversized mutation evidence remains valid because this pass does not change those files.
+
+Next: route N3/N4 to the #190 developer, resolve or accept N5's old evidence whitespace, then merge and re-validate. No feature fixes, push, PR, GitHub changes, committed passwords, or edits to `agent-home/memory/*.json` were performed by this validator.

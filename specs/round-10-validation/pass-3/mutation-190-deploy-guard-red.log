@@ -1,0 +1,34 @@
+Mutation: .github/workflows/deploy.yml
+Command: node --test --test-name-pattern=deploy passes, validates and writes vars.VET_MODE test/workflows.test.js
+✖ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (12.330542ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45.193375
+
+✖ failing tests:
+
+test at test/workflows.test.js:287:1
+✖ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (12.330542ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /::error::VET_MODE=development is not allowed in the production environment/. Input:
+
+  ''
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-slpqok8w/test/workflows.test.js:303:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /::error::VET_MODE=development is not allowed in the production environment/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

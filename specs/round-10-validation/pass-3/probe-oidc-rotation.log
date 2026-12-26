@@ -1,0 +1,3 @@
+{"hostSkewMs":300000,"first":302,"afterKeyRotation":302,"before":{"jwksReads":1,"discoveryReads":1},"after":{"jwksReads":2,"discoveryReads":1},"advancedMs":65000}
+
+VALIDATOR_EXIT_CODE=0

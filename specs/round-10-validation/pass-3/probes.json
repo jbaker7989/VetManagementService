@@ -1,0 +1,30 @@
+[
+  {
+    "probe": "mcp-production",
+    "exit": 0
+  },
+  {
+    "probe": "session-expiry",
+    "exit": 0
+  },
+  {
+    "probe": "model-error",
+    "exit": 0
+  },
+  {
+    "probe": "factory-mode",
+    "exit": 0
+  },
+  {
+    "probe": "rate-retry",
+    "exit": 0
+  },
+  {
+    "probe": "real-host-oidc",
+    "exit": 0
+  },
+  {
+    "probe": "real-host-oidc-control",
+    "exit": 0
+  }
+]

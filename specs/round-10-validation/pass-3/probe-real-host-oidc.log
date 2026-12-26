@@ -1,0 +1,4 @@
+{"globalHostSkewMs":300000,"databaseNow":1798268336915,"tokenExpiry":1798268396000,"callbackStatus":302,"callbackDatabaseClockReads":1,"hasStaffCookie":true}
+{"hostSkewMs":300000,"tokenExpiry":1798268396000,"storedExpiry":1798268396000,"extensionMs":0,"dbTimeAtSessionRead":1798268397000,"stillAuthenticatedAfterTokenExpiry":false}
+
+VALIDATOR_EXIT_CODE=0

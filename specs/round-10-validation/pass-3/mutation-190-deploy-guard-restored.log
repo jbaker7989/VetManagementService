@@ -1,0 +1,11 @@
+✔ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (250.399208ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 282.414833
+
+VALIDATOR_EXIT_CODE=0

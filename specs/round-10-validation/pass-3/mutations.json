@@ -1,0 +1,34 @@
+[
+  {
+    "item": "178-n1-library-clock",
+    "file": "lib/staffOidc.js",
+    "test": "test/ha02-oidc-expiry.test.js",
+    "pattern": "N1 integration.*fast.*a token live",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "178-n1-iat",
+    "file": "lib/staffOidc.js",
+    "test": "test/ha02-oidc-expiry.test.js",
+    "pattern": "N1 integration.*fast.*issued in the future",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-deploy-guard",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "deploy passes, validates and writes vars.VET_MODE",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-deploy-write",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "deploy passes, validates and writes vars.VET_MODE",
+    "redExit": 1,
+    "restoredExit": 0
+  }
+]
