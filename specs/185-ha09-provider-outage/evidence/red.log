@@ -132,10 +132,10 @@ test at test/ha09-provider-outage-e2e.test.js:21:1
 ✖ HA-09 end-to-end AC1/AC2: a visit closed during an outage drafts by itself once the provider is back, and the banner status follows (219.406583ms)
   AssertionError [ERR_ASSERTION]: no banner while a provider serves
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-e2e.test.js:51:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -152,10 +152,10 @@ test at test/ha09-provider-outage-integration.test.js:57:3
 ✖ HA-09 integration AC2 (SQLite): a job closed during an outage is deferred without using an attempt, then resumes and drafts (400.07725ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'drafted'
   - 'deferred'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:63:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -171,10 +171,10 @@ test at test/ha09-provider-outage-integration.test.js:81:3
 ✖ HA-09 integration AC2 (SQLite): a deferred job whose source visit changes goes stale instead of drafting (14.181708ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'drafted'
   - 'deferred'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:86:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -189,9 +189,9 @@ test at test/ha09-provider-outage-integration.test.js:81:3
 test at test/ha09-provider-outage-integration.test.js:96:3
 ✖ HA-09 integration AC2 (SQLite): a 25-hour outage ends with the job stale, never run late (10.182833ms)
   AssertionError [ERR_ASSERTION]: a stale deferred job is closed even while providers are still down
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:102:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -207,14 +207,14 @@ test at test/ha09-provider-outage-integration.test.js:111:3
 ✖ HA-09 integration AC2 (SQLite): an outage found mid-run (the model call itself) also defers, and re-checks later (7.613125ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   'queued',
   +   1
   -   'deferred',
   -   0
     ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:121:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -230,10 +230,10 @@ test at test/ha09-provider-outage-integration.test.js:57:3
 ✖ HA-09 integration AC2 (PostgreSQL): a job closed during an outage is deferred without using an attempt, then resumes and drafts (398.170042ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'drafted'
   - 'deferred'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:63:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -250,10 +250,10 @@ test at test/ha09-provider-outage-integration.test.js:81:3
 ✖ HA-09 integration AC2 (PostgreSQL): a deferred job whose source visit changes goes stale instead of drafting (430.327792ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'drafted'
   - 'deferred'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:86:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -269,9 +269,9 @@ test at test/ha09-provider-outage-integration.test.js:81:3
 test at test/ha09-provider-outage-integration.test.js:96:3
 ✖ HA-09 integration AC2 (PostgreSQL): a 25-hour outage ends with the job stale, never run late (371.804292ms)
   AssertionError [ERR_ASSERTION]: a stale deferred job is closed even while providers are still down
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:102:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -288,14 +288,14 @@ test at test/ha09-provider-outage-integration.test.js:111:3
 ✖ HA-09 integration AC2 (PostgreSQL): an outage found mid-run (the model call itself) also defers, and re-checks later (789.428041ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   'queued',
   +   1
   -   'deferred',
   -   0
     ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:121:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -312,10 +312,10 @@ test at test/ha09-provider-outage-integration.test.js:136:3
 ✖ HA-09 integration AC3 (K1 stub): a draft agent with evalSuite "none" never uses the secondary provider (13.665584ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'queued'
   - 'deferred'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:149:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -331,13 +331,13 @@ test at test/ha09-provider-outage-integration.test.js:172:1
 ✖ HA-09 integration AC1: chat and text intake show the unavailable message with its code, and audit the outage value-free (44.402916ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     {
   -   code: 'PROVIDER_UNAVAILABLE',
       message: 'The assistant is unavailable right now; nothing was sent to a model.',
       type: 'error'
     }
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:175:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -353,9 +353,9 @@ test at test/ha09-provider-outage-integration.test.js:172:1
 test at test/ha09-provider-outage-integration.test.js:185:1
 ✖ HA-09 integration AC1: Ask Rx returns 503 with the unavailable message and code, and audits the outage (83.558916ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   502 !== 503
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:197:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -372,7 +372,7 @@ test at test/ha09-provider-outage-integration.test.js:205:1
 ✖ HA-09 integration AC1: GET /api/agents/status reports the pool value-free; staff see no reasons, admins do (123.075ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     {
   +   error: 'Not found'
   -   available: true,
@@ -384,7 +384,7 @@ test at test/ha09-provider-outage-integration.test.js:205:1
   -     }
   -   ]
     }
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/ha09-provider-outage-integration.test.js:218:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -405,7 +405,7 @@ test at test/storage-contract/authority.test.js:27:37
 ✖ PostgreSQL contract: agent jobs hold a deferred state through claim, transition and reopen (238.499417ms)
   AssertionError [ERR_ASSERTION]: no provider: not claimed
   + actual - expected
-  
+
   + {
   +   data: {
   +     agentId: 'visit-summary',
@@ -424,7 +424,7 @@ test at test/storage-contract/authority.test.js:27:37
   +   owner: 'open'
   + }
   - null
-  
+
       at file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/storage-contract/authority.test.js:411:12
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -441,7 +441,7 @@ test at test/storage-contract/authority.test.js:27:37
 ✖ SQLite contract: agent jobs hold a deferred state through claim, transition and reopen (10.655417ms)
   AssertionError [ERR_ASSERTION]: no provider: not claimed
   + actual - expected
-  
+
   + {
   +   data: {
   +     agentId: 'visit-summary',
@@ -460,7 +460,7 @@ test at test/storage-contract/authority.test.js:27:37
   +   owner: 'open'
   + }
   - null
-  
+
       at file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/storage-contract/authority.test.js:411:12
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -491,10 +491,10 @@ test at test/browser/provider-banner.browser.test.js:73:1
 ✖ Chromium: the unavailable banner shows while every provider is down (1195.926125ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + null
   - 'The assistant is unavailable right now. Chat and automatic drafts will resume by themselves; everything else works as usual.'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/browser/provider-banner.browser.test.js:75:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -523,7 +523,7 @@ test at test/browser/provider-banner.browser.test.js:80:1
 test at test/browser/provider-banner.browser.test.js:88:1
 ✖ Chromium: no banner while providers serve (553.663459ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /id="providerBanner"/. Input:
-  
+
   '<!DOCTYPE html>\n' +
     '<html lang="en"><head>\n' +
     '    <meta charset="UTF-8">\n' +
@@ -685,7 +685,7 @@ test at test/browser/provider-banner.browser.test.js:88:1
     '    document.addEventListener("DOMContentLoaded", () => {\n' +
     '      const banner = document.getElementById("providerBanner");\n' +
     '      if (banner) new MutationObserver(() => { if (!banner.hi'... 175 more characters
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-185/test/browser/provider-banner.browser.test.js:90:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {

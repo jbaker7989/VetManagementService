@@ -130,7 +130,9 @@ for (const [name, factory, skip] of ADAPTERS) {
 
 // --- the optional secondary provider (#214 delivers it; this proves draft agents never use it) -------------------
 // Runs against the K1 stub here and against #214's real pool once it is merged (Codex, integration).
-const realPool = await import("../lib/agents/providerPool.js").then((m) => m.createProviderPool, () => null);
+const poolModule = await import("../lib/agents/providerPool.js").catch(() => null);
+const realPool = poolModule?.createProviderPool ?? null;
+const ProviderAttemptError = poolModule?.ProviderAttemptError ?? class extends Error {};
 const POOLS = [["K1 stub", async () => createProviderPoolStub({ models: [{ provider: "openrouter", id: "primary" }, { provider: "openai", id: "secondary" }] }), false],
   ["#214 provider pool", async (store) => realPool({ env: { VET_MODE: "development", VET_AGENT_MODELS: "openrouter/primary,openai/secondary" }, store, now: Date.now, diagnostics: () => {} }),
     realPool ? false : "runs at integration, once #214's lib/agents/providerPool.js is merged"]];
@@ -140,7 +142,9 @@ for (const [name, make, skip] of POOLS) {
     const pool = await make(f.store);
     assert.deepEqual((await pool.candidates("visit-summary")).map((m) => m.provider), ["openrouter"], "only the first configured model");
     if (pool.down) pool.down("openrouter");
-    else for (let i = 0; i < 5; i++) await pool.run("visit-summary", async () => { throw Object.assign(new Error("synthetic 503"), { status: 503, failover: "server_error" }); }).catch(() => {});
+    else for (let i = 0; i < 5; i++) await pool.run("visit-summary", async () => { throw new ProviderAttemptError("server_error"); }).catch(() => {}); // Codex N4: the real pool classifies only ProviderAttemptError
+    assert.equal((await pool.status()).providers.find((p) => p.provider === "openrouter").state, "open", "the primary's breaker opened");
+    assert.equal((await pool.status()).providers.find((p) => p.provider === "openai").state, "closed", "the secondary is up");
     assert.deepEqual(await pool.candidates("visit-summary"), [], "with the primary open, a draft agent has no model, even though the secondary is up");
     const used = [];
     const jobs = createAgentJobs({ store: f.store, state: f.state, approvals: f.gate, workflow: createWorkflowAudit({ dataStore: f.store, executor: EXEC }),
@@ -156,7 +160,7 @@ for (const [name, make, skip] of POOLS) {
 // --- chat, intake and Ask Rx (K3) --------------------------------------------------------------------------
 async function chatApp(t, { onPrompt, providerPool } = {}) {
   const temp = await createTempStore();
-  const app = createApp({ dataStore: temp.store, env: { VET_MODE: "development" }, approvals: createApprovalGate({ store: temp.store, timeoutMs: 1000 }), providerPool,
+  const app = createApp({ dataStore: temp.store, env: { VET_MODE: "development" }, approvals: createApprovalGate({ store: temp.store, timeoutMs: 1000 }), providerPool: providerPool ?? null,
     getSession: async () => ({ subscribe: () => () => {}, async prompt(message) { await onPrompt(message); } }) });
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -189,7 +193,7 @@ test("HA-09 integration AC1: Ask Rx returns 503 with the unavailable message and
   const provider = await startOidcProvider({ subject: "oidc|vet-1" });
   const rxAgent = createRxAgent({ store: temp.store, clinicId: "north", catalog: createDrugCatalog(), sessionFactory: async () => ({
     subscribe: () => () => {}, async prompt() { throw new ProviderUnavailableError(); }, dispose() {} }) });
-  const app = await serve(createApp({ dataStore: temp.store, rxEnablement: { status: async () => ({ enabled: true }) }, rxAgent,
+  const app = await serve(createApp({ dataStore: temp.store, rxEnablement: { status: async () => ({ enabled: true }) }, rxAgent, providerPool: null,
     env: clinicEnv({ issuer: provider.issuer, members: [{ sub: "oidc|vet-1", id: "vet-1", role: "veterinarian" }] }), allowLoopbackOIDCForTests: true,
     getSession: async () => { throw new Error("never"); } }));
   t.after(async () => { await app.close(); await provider.close(); await temp.close(); });
@@ -227,7 +231,7 @@ test("HA-09 integration AC1: GET /api/agents/status reports the pool value-free;
   assert.deepEqual([admin.body.available, admin.body.providers[0].state, admin.body.providers[0].reason], [false, "open", "not_evaluated"]);
   assert.doesNotMatch(JSON.stringify(admin.body), /secret-model-id/, "no model ids or other values");
   const unbound = await createTempStore(); // the store above is bound to clinic "north"
-  const none = await serve(createApp({ dataStore: unbound.store, env: { VET_MODE: "development" } }));
+  const none = await serve(createApp({ dataStore: unbound.store, providerPool: null, env: { VET_MODE: "development" } })); // Codex N5: explicit, createApp now defaults to the process pool
   t.after(async () => { await none.close(); await unbound.close(); });
   const fetch = browserFetch(none.base);
   await issueSession({ fetch });

@@ -79,7 +79,8 @@ const formValues = (form) => Object.fromEntries(new FormData(form));
 // #74: no Ask Rx for a patient recorded as deceased (the server refuses it too).
 export const patientCanAskRx = (patient) => Boolean(patient) && patient.isActive !== false;
 // A stale page's deceased refusal shows the server's own fixed text, not the generic 409 ("switched off") text.
-export const failureMessage = (error) => error.code === 'PATIENT_DECEASED' || error.message === 'The FDA drug catalog is out of date' ? error.message : error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
+// #185 (Codex N2): so does the provider outage 503 (PROVIDER_UNAVAILABLE); other 503s are the recommendation log.
+export const failureMessage = (error) => error.code === 'PATIENT_DECEASED' || error.code === 'PROVIDER_UNAVAILABLE' || error.message === 'The FDA drug catalog is out of date' ? error.message : error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
 async function jsonRequest(url, body, getSession) {
   const response = await fetch(url, {
     headers: { 'X-Requested-With': 'vet-agent', ...(body ? { 'Content-Type': 'application/json' } : {}) },
