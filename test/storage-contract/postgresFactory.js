@@ -36,7 +36,8 @@ export async function postgresFactory(t) {
   await migratePostgres({ pool: migrator, schema, appRole });
   await authority.ready();
   return {
-    authority, directory, make, pool: probe,
+    // #232: owner is the schema owner's connection, for fixture-only fault triggers (never adapter traffic).
+    authority, directory, make, pool: probe, owner: migrator, schema,
     makeStore: () => createStore({ patientsPath: path.join(directory, 'patients.json'), visitsPath: path.join(directory, 'visits.json'), authority }),
     // Append-only is enforced twice: the app role lacks the grant (42501), and the owner hits the trigger.
     async rejectMutation(table, verb) {
