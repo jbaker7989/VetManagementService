@@ -128,7 +128,7 @@ test("unit: the CAP decision is consistency first: one PostgreSQL primary, seria
 const DEPENDENCIES = [
   { name: /PostgreSQL/, see: /records unavailable, nothing was saved/i, extra: [/503/, /cached for writing later|nothing is cached/i, /readiness fails/i] },
   { name: /OIDC|sign-in provider/i, see: /sign-in/i, extra: [/existing sessions continue until they expire/i] },
-  { name: /Model provider/i, see: /unavailable/i, extra: [/chat/i, /intake/i, /Ask Rx/i, /deterministic/i, /retry/i, /HA-09|#185|issues\/185/] },
+  { name: /Model provider/i, see: /unavailable/i, extra: [/fails? over to the second provider or region/i, /if all (?:providers )?are down/i, /chat/i, /intake/i, /Ask Rx/i, /deterministic/i, /retry/i, /HA-09|#185|issues\/185/] },
   { name: /Archive storage/i, see: /./, extra: [/queue[sd]? in the database/i, /alert/i, /deletes nothing/i] },
   { name: /Mail|delivery/i, see: /./, extra: [/outbox/i] },
   { name: /FDA/, see: /./, extra: [/active catalog version/i, /catalog[- ]age warning/i] },
@@ -154,45 +154,109 @@ test("unit: the per-dependency table has one complete row for each dependency", 
   assert.equal(rows.length, DEPENDENCIES.length, "no unexpected dependency rows");
 });
 
-test("unit: targets: 99.99% monthly with no maintenance exclusion, RPO/RTO for the database and archive, error budget policy", () => {
+const targets = () => {
   const s = section(read(ADR), /^Targets/i);
   assert.ok(s, "a targets section exists");
-  const body = s.body;
-  assert.match(body, /product owner/i);
-  assert.match(body, /2026-12-25/, "the availability target records when the product owner set it");
-  assert.match(body, /set by the product owner on 2026-12-25/i);
-  assert.doesNotMatch(body, /\bproposed\b/i, "the availability target is set, not proposed");
+  return s.body;
+};
+
+test("unit: targets are decided by the product owner: whole service incl. AI, 24x7, monthly, 99.99%, no maintenance exclusion", () => {
+  const body = targets();
+  assert.match(body, /decided by the product owner on 2026-12-25/i);
+  assert.doesNotMatch(body, /\bproposed\b/i, "targets are decided, not proposed");
+  assert.match(body, /whole service[^.]*AI features included|AI features included[^.]*whole service/i);
+  assert.match(body, /24×7|24x7|24\/7/);
+  assert.match(body, /measured monthly/i);
+  assert.match(body, /successful requests/i);
+  assert.match(body, /30-second synthetic probe/i);
+  assert.match(body, /whole-region loss is excluded[^.]*disaster recovery/i);
   assert.match(body, /99\.99\s?%[^\n]*monthly|monthly[^\n]*99\.99\s?%/i);
   assert.doesNotMatch(body, /99\.9\s?%(?!9)/, "the superseded 99.9% target is gone");
-  assert.match(body, /4 minutes 23 seconds/i, "the monthly downtime budget is stated");
+  assert.match(body, /4 minutes 23 seconds/i);
+  assert.match(body, /52\.6 minutes a year/i);
   assert.match(body, /maintenance is not excluded/i);
-  assert.match(body, /no downtime[^.]*HA-05[^.]*HA-06|HA-05[^.]*HA-06[^.]*no downtime/i, "deploys and migrations must cause no downtime");
+  assert.match(body, /no downtime[^.]*HA-05[^.]*HA-06|HA-05[^.]*HA-06[^.]*no downtime/i);
   assert.doesNotMatch(body, /48 hours/i, "no announced-maintenance exclusion");
+});
+
+test("unit: targets: MTTR, MTTD, MTTA and MTBF", () => {
+  const body = targets();
+  assert.match(body, /MTTR[^\n]*≤ 5 minutes[^\n]*≤ 2 minutes[^\n]*automated failover/i);
+  assert.match(body, /MTTD[^\n]*≤ 1 minute/i);
+  assert.match(body, /MTTA[^\n]*acknowledge[^\n]*≤ 5 minutes/i);
+  assert.match(body, /MTBF[^\n]*user-facing incidents[^\n]*≥ 35 days/i);
+});
+
+test("unit: targets: RPO/RTO for the database, app servers, region disaster and archive", () => {
+  const body = targets();
   const rows = tableRows(body);
-  const row = (pattern) => rows.find((r) => pattern.test(r[0]));
-  const db = row(/clinic database/i);
-  const archive = row(/archive/i);
-  assert.ok(db && archive, "rows for the clinic database and the archive");
   const header = rows[0].map((c) => c.toLowerCase());
   const rpo = header.findIndex((c) => /\brpo\b/.test(c));
   const rto = header.findIndex((c) => /\brto\b/.test(c));
   assert.ok(rpo > 0 && rto > 0, "RPO and RTO columns");
-  assert.match(db[rpo], /5 minutes/);
-  assert.match(db.join(" "), /WAL/i);
+  const row = (pattern) => { const r = rows.slice(1).find((x) => pattern.test(x[0])); assert.ok(r, `a row for ${pattern}`); return r; };
+  const db = row(/clinic database/i);
+  assert.match(db[rto], /≤ 2 minutes/);
+  assert.match(db.join(" "), /automatic failover[^\n]*asynchronous standby[^\n]*another zone/i);
+  assert.match(db.join(" "), /HA-07/);
+  assert.match(db[rpo], /≤ 5 minutes/);
+  assert.match(db.join(" "), /replication lag[^\n]*(?:alerted[^\n]*bounded|bounded[^\n]*alerted)/i);
+  assert.match(db.join(" "), /WAL/);
   assert.match(db.join(" "), /#145|issues\/145/);
-  assert.match(db[rpo], /near zero[^\n]*synchronous standby/i, "RPO near zero once a synchronous standby exists");
-  assert.match(db[rto], /5 minutes or less/);
-  assert.match(db.join(" "), /automatic primary failover[^\n]*HA-07|HA-07[^\n]*automatic primary failover/i);
-  assert.doesNotMatch(db[rto], /1 hour/, "the superseded 1-hour RTO is gone");
-  assert.match(body, /14 months of error budget/i, "why a 1-hour recovery is not acceptable");
+  assert.match(db.join(" "), /point-in-time recovery[^\n]*35 days/i);
+  assert.match(db.join(" "), /restore drill every quarter/i);
+  assert.doesNotMatch(db.join(" "), /(?<!a)synchronous standby|near zero/i, "the superseded synchronous-standby RPO is gone");
+  const app = row(/app servers/i);
+  assert.match(app.join(" "), /at least 3 replicas across 3 zones/i);
+  assert.match(app[rto], /\b0\b|zero/i);
+  const region = row(/region disaster/i);
+  assert.match(region[0], /outside the SLO/i);
+  assert.match(region[rto], /≤ 1 hour/);
+  assert.match(region[rpo], /≤ 5 minutes/);
+  assert.match(region.join(" "), /second region[^\n]*WAL archive/i);
+  const archive = row(/^archive/i);
   assert.match(archive[rpo], /24 hours/);
   assert.match(archive[rto], /4 hours/);
-  const gap = section(read(ADR), /^Today's deployment/i);
-  assert.ok(gap, "a section states how today's deployment compares with the target");
-  assert.match(gap.body, /single[- ]replica[^.]*does not meet/i);
-  for (const id of ["HA-02", "HA-03", "HA-04", "HA-05", "HA-06", "HA-07"]) assert.ok(gap.body.includes(id), `the gap names ${id}`);
+});
+
+test("unit: targets: AI features at 99.99%, latency, deploys, capacity and the error budget policy", () => {
+  const body = targets();
+  const ai = body.split(/\r?\n/).filter((l) => /AI features|model provider|live evaluation/i.test(l)).join(" ");
+  assert.match(ai, /AI features at 99\.99\s?%/i);
+  assert.match(ai, /at least two model providers or regions[^.]*automatic failover/i);
+  assert.match(body, /Ask Rx[^.]*clinical model[^.]*pass its live evaluation before it can serve/i);
+  assert.match(body, /every provider is down[^.]*deterministic screens and approvals keep working[^.]*counts against the budget/i);
+  assert.match(body, /Reads p95 < 300 ms/i);
+  assert.match(body, /Saves and approvals p95 < 500 ms, p99 < 1 s/i);
+  assert.match(body, /rollback ≤ 2 minutes/i);
+  assert.match(body, /change failure rate under 5\s?%/i);
+  assert.match(body, /N\+1 at peak[^.]*50\s?% CPU headroom/i);
   assert.match(body, /error budget/i);
   assert.match(body, /feature releases pause/i);
+});
+
+test("unit: the gap statement names the closing stories and proposes an AI-failover story with acceptance criteria", () => {
+  const md = read(ADR);
+  const gap = section(md, /^Today's deployment/i);
+  assert.ok(gap, "a section states how today's deployment compares with the targets");
+  assert.match(gap.body, /single[- ]replica[^.]*does not meet/i);
+  for (const id of ["HA-02", "HA-03", "HA-04", "HA-05", "HA-06", "HA-07", "HA-08", "OBS-01", "OBS-02", "OBS-03", "OBS-04", "#145"]) {
+    assert.ok(gap.body.includes(id), `the gap names ${id}`);
+  }
+  assert.match(gap.body, /AI[- ]failover gap|AI features[^.]*gap/i);
+  const story = section(md, /^Proposed story/i);
+  assert.ok(story, "a proposed story section exists");
+  assert.match(story.text, /model provider failover|AI.*failover/i, "the story has a title");
+  assert.match(story.body, /new scope/i);
+  assert.match(story.body, /not (?:yet )?filed|to be filed/i, "the story is proposed, not filed");
+  const criteria = story.body.split(/\r?\n/).filter((l) => /^\s*- \[ \]/.test(l));
+  assert.ok(criteria.length >= 4, "at least four acceptance criteria");
+  const all = criteria.join(" ");
+  assert.match(all, /two model providers or regions/i);
+  assert.match(all, /automatic(?:ally)? fail/i);
+  assert.match(all, /live evaluation/i);
+  assert.match(all, /deterministic screens and approvals/i);
+  assert.match(all, /test/i);
 });
 
 const HA_STORIES = [

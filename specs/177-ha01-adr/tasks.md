@@ -10,3 +10,8 @@
 - [x] T8 Update the gap analysis HA-01 row and hygiene list, checked against the issues on 2026-12-25 (AC6).
 - [x] T9 Green: the new test, `npm test` with PostgreSQL 16, both eval replays; `evidence/green.log`.
 - [x] T10 Converge: `converge.md`.
+- [x] T11 Round 2 (coordinator task, plan 8c4abe6): extend the test first for the decided targets, the AI-failover
+  gap and proposed story, and the new "Model provider down" row; 7 pass, 6 fail; saved to `evidence/red-2.log`.
+- [x] T12 Update the ADR (Status, model-provider row, Targets, Today's deployment, Proposed story, HA-07 mapping,
+  Consequences, Alternatives); 13/13.
+- [x] T13 Green again: `npm test` with PostgreSQL 16 and both eval replays; `evidence/green.log`; converge updated.

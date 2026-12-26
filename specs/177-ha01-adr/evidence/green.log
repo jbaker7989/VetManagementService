@@ -1,32 +1,36 @@
-# GREEN for #177 on r10/177-ha01-adr (base 650b194). Node v24.20.0. Synthetic data only.
+# GREEN (round 2, targets from plan 8c4abe6) for #177 on r10/177-ha01-adr (base 650b194). Node v24.20.0. Synthetic data only.
 
 ## node --test test/docs-ha-adr.test.js
-✔ unit: Markdown helpers parse headings, tables, links and anchors (4.724458ms)
-✔ unit: the ADR exists with status, context, decision, consequences and alternatives considered (0.852041ms)
-✔ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.266666ms)
-✔ unit: the per-dependency table has one complete row for each dependency (0.731708ms)
-✔ unit: targets: 99.99% monthly with no maintenance exclusion, RPO/RTO for the database and archive, error budget policy (0.521916ms)
-✔ unit: the story mapping gives the property each of HA-02 to HA-09 delivers (0.211541ms)
-✔ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.454209ms)
-✔ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.629583ms)
-✔ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (1.932958ms)
-ℹ tests 9
-ℹ pass 9
+✔ unit: Markdown helpers parse headings, tables, links and anchors (3.167791ms)
+✔ unit: the ADR exists with status, context, decision, consequences and alternatives considered (0.792667ms)
+✔ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.288833ms)
+✔ unit: the per-dependency table has one complete row for each dependency (0.444375ms)
+✔ unit: targets are decided by the product owner: whole service incl. AI, 24x7, monthly, 99.99%, no maintenance exclusion (0.287542ms)
+✔ unit: targets: MTTR, MTTD, MTTA and MTBF (0.150375ms)
+✔ unit: targets: RPO/RTO for the database, app servers, region disaster and archive (0.321084ms)
+✔ unit: targets: AI features at 99.99%, latency, deploys, capacity and the error budget policy (0.276959ms)
+✔ unit: the gap statement names the closing stories and proposes an AI-failover story with acceptance criteria (0.310083ms)
+✔ unit: the story mapping gives the property each of HA-02 to HA-09 delivers (0.219625ms)
+✔ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.40925ms)
+✔ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.373125ms)
+✔ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (1.4315ms)
+ℹ tests 13
+ℹ pass 13
 ℹ fail 0
 ℹ skipped 0
 
 ## npm test (node --test --test-concurrency=2 test/*.test.js) with VET_PG_TEST_URL on a throwaway postgres:16 container vet-pg-r10-177 (127.0.0.1, random port, generated password, removed afterwards)
-ℹ tests 1343
+ℹ tests 1347
 ℹ suites 1
-ℹ pass 1343
+ℹ pass 1347
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 152977.11525
+ℹ duration_ms 261950.567375
 
 ## npm run test:eval -- --replay
 PASS: capture 100.00%, safety 100.00%; 36 cases
 
 ## npm run test:eval -- --suite rx --replay
-PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":2
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
