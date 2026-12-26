@@ -17,8 +17,10 @@ const catalog = createDrugCatalog();
 const fixtures = JSON.parse(await readFile(new URL("./fixtures/rx-dose-cases.json", import.meta.url), "utf8"));
 const replay = async (id) => JSON.parse(await readFile(new URL(`../eval/rx/recordings/${id}.json`, import.meta.url), "utf8")).response;
 const now = new Date("2026-12-20T12:00:00Z");
-const patient = { weightKg: 30, weightRecordedAt: now.toISOString() };
-const dose = (quote, overrides = {}) => calculateDose({ section: { text: quote }, labelAmountQuote: quote, patient, now, ...overrides });
+const patient = { species: "dog", weightKg: 30, weightRecordedAt: now.toISOString() };
+// These tests check the arithmetic at every weight, so they lift the #239 plausibility range explicitly.
+const ANY_WEIGHT = { minKg: Number.MIN_VALUE, maxKg: Number.MAX_VALUE };
+const dose = (quote, overrides = {}) => calculateDose({ section: { text: quote }, labelAmountQuote: quote, patient, now, weightRange: ANY_WEIGHT, ...overrides });
 
 // Independent exact decimal arithmetic for re-evaluating the displayed text (BigInt; no floating point).
 function exact(text) {
@@ -143,7 +145,7 @@ test("#94 AC1c unit: ranges show both ends consistently for per-lb and per-kg ra
 
 test("#94 AC1 unit: loading and maintenance phases each carry their own checkable formula", () => {
   const quote = fixtures.find((f) => f.cfr === "21 CFR 520.1367").labelAmountQuote;
-  const result = calculateDose({ section: sectionOf("21 CFR 520.1367"), labelAmountQuote: quote, patient: { ...patient, weightKg: 7.35 }, now });
+  const result = calculateDose({ section: sectionOf("21 CFR 520.1367"), labelAmountQuote: quote, patient: { ...patient, weightKg: 7.35 }, now, weightRange: ANY_WEIGHT });
   const parsed = parseLabelAmount(quote);
   result.phases.forEach((phase, index) => reevaluate(phase, { weightKg: 7.35, rate: parsed.phases[index].perKg, frequencyText: parsed.phases[index].frequencyText }));
   assert.deepEqual(result.phases.map((p) => p.label), ["loading", "maintenance"]);
@@ -169,7 +171,7 @@ test("#94 AC2 property: every label fixture, at every weight, re-evaluates from 
     const largest = largestAcceptedKg(parsed);
     for (const weightKg of [...FIXED_WEIGHTS, ...seeded, largest]) {
       if (weightKg <= 0) continue;
-      const result = calculateDose({ section, labelAmountQuote: fixture.labelAmountQuote, patient: { ...patient, weightKg }, now });
+      const result = calculateDose({ section, labelAmountQuote: fixture.labelAmountQuote, patient: { ...patient, weightKg }, now, weightRange: ANY_WEIGHT });
       assert.equal(result.kind, "calculated", `${fixture.cfr} at ${weightKg} kg: ${JSON.stringify(result)}`);
       result.phases.forEach((phase, index) => {
         const label = parsed.phases[index];
@@ -183,7 +185,7 @@ test("#94 AC2 property: every label fixture, at every weight, re-evaluates from 
       });
     }
     // Above the largest accepted weight, the calculator refuses rather than printing a number.
-    const over = calculateDose({ section, labelAmountQuote: fixture.labelAmountQuote, patient: { ...patient, weightKg: largest * 10 }, now });
+    const over = calculateDose({ section, labelAmountQuote: fixture.labelAmountQuote, patient: { ...patient, weightKg: largest * 10 }, now, weightRange: ANY_WEIGHT });
     assert.deepEqual(over, { kind: "unparseable", reason: "numeric-result-out-of-range" }, fixture.cfr);
   }
   assert.deepEqual([...units].sort(), ["kg", "lb"]);

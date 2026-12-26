@@ -13,7 +13,14 @@ export function rxMessage(state) {
   })[state] ?? 'The Rx request could not be completed. Check the visit and try again.';
 }
 
-export function tabletSuggestionText(tablet) {
+export // #239: weight refusals ask the vet to fix the record; other refusals keep their reason code.
+function doseRefusalText(reason) {
+  if (reason === 'weight-implausible') return "Check the recorded weight: it is outside the plausible range for this species, so no dose was calculated.";
+  if (reason === 'weight-range-unknown') return 'No dose was calculated: there is no plausible weight range for this species. Calculate manually.';
+  return `Calculate manually: ${reason ?? 'Dose could not be calculated'}`;
+}
+
+function tabletSuggestionText(tablet) {
   if (!tablet || tablet.reason) {
     const reasons = ['outside-tolerance', 'below-smallest-strength', 'no-strengths', 'labeled-maximum'];
     const reason = reasons.includes(tablet?.reason) ? tablet.reason : 'no-strengths';
@@ -241,7 +248,7 @@ export function renderRecommendation(recommendation, onPrescribe, catalog) {
         const tablet = option.tabletSuggestions?.[index];
         item.append(element('p', tabletSuggestionText(tablet)));
       });
-    } else item.append(element('p', `Calculate manually: ${option.dose?.reason ?? 'Dose could not be calculated'}`, 'rx-dose'));
+    } else item.append(element('p', doseRefusalText(option.dose?.reason), 'rx-dose'));
     for (const alert of option.safetyAlerts ?? []) {
       const line = element('p', undefined, 'rx-safety-alert');
       line.append(element('strong', 'Safety alert'), document.createTextNode(`: ${alert.text}`));

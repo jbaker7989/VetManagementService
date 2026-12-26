@@ -38,7 +38,7 @@ test('integration review #75: UI attachment retains per-weight ranges and enforc
   const quote = '2 to 4 mg/kg once daily.';
   const now = '2026-12-20T00:00:00Z';
   const attach = (weightKg, wording) => attachDoses({ options: [{ cfr: 'synthetic', labelAmountQuote: quote }] }, {
-    catalog: { get: () => section(40, `${quote} ${wording}`) }, patient: { weightKg, weightRecordedAt: now }, now,
+    catalog: { get: () => section(40, `${quote} ${wording}`) }, patient: { species: 'dog', weightKg, weightRecordedAt: now }, now,
   }).options[0];
   assert.equal(attach(30, 'Up to 4 mg/kg.').tabletSuggestions[0].deliveredMg, 80);
   assert.equal(attach(30, 'Not to exceed 100 mg.').tabletSuggestions[0].deliveredMg, 80);

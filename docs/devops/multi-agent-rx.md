@@ -244,6 +244,29 @@ Zero accepts only a weight recorded exactly at `now`; fractional days are valid.
 invalid, future or stale weight dates refuse calculation with a reason; callers
 should request a current recorded weight.
 
+#### Plausible weight per species (#239)
+
+The calculator refuses a weight outside its species' plausible range with reason
+`weight-implausible`, and the Ask Rx card says "Check the recorded weight" with no
+calculated dose. A patient whose species has no range gets `weight-range-unknown`
+and no dose. The ranges catch typing and unit slips, not unhealthy weights. They
+live in `lib/rx/weightRanges.js`, and species synonyms resolve as in
+`lib/rx/species.js`.
+
+| Species | Min kg | Max kg | | Species | Min kg | Max kg |
+| --- | --- | --- | --- | --- | --- | --- |
+| dog | 0.1 | 120 | | goat | 1 | 180 |
+| cat | 0.05 | 20 | | chicken | 0.02 | 8 |
+| horse | 10 | 1,500 | | turkey | 0.03 | 30 |
+| cattle | 10 | 1,600 | | fish | 0.001 | 50 |
+| swine | 0.5 | 500 | | ferret | 0.1 | 3.5 |
+| sheep | 1 | 200 | | rabbit | 0.03 | 12 |
+| | | | | bird | 0.005 | 15 |
+
+**Source:** a software draft approved by the clinic owner on 2026-12-26. **The
+medical director must review these ranges before clinical use (MA-33, #164).**
+Changing a value changes the Rx behaviour digest, so Ask Rx needs a new live report.
+
 The module exports:
 
 - `parseLabelAmount(quote)`: `{ kind: "per-weight", unit: "mg", perKg, perLb,
