@@ -1,0 +1,78 @@
+# #233 green evidence: NEW tests on r15/233-deterministic-approval-test (working tree over a27606f)
+# node v24.20.0, Darwin arm64, 2026-12-26T21:10:21Z
+# The preload is the same one that turns the old test red (see red.log). VET_DELAY_COUNT=all delays every <=10 ms timer to 400 ms.
+
+$ VET_DELAY_COUNT=0 VET_DELAY_REPORT=1 node --import ./specs/233-deterministic-approval-race/evidence/delay-observation.mjs --test test/approval-race-clock-unit.test.js test/agent-workflow-integration.test.js test/approval-race-e2e.test.js
+✔ 17 integration AC1: an approved agent change links run, tool start, disclosure, proposal, decision and committed mutation in SQLite (167.267583ms)
+✔ 17 integration AC3 (#233 AC1): reject, cancellation and expiry each settle once with a durable terminal and no mutation (40.025959ms)
+✔ 17 integration AC3 (#233 AC2): approve before expiry and expiry before approve each settle once, and the losing decision changes nothing (74.716958ms)
+✔ 17 integration AC1: audit outage withholds disclosed data, blocks proposals from ever mutating and never hangs an approval (41.491958ms)
+✔ 17 integration AC3: tool failures are durable closed-code outcomes without raw error text (21.666375ms)
+✔ 17 integration AC2/AC3: delivery intent is durable before the side effect, partial completion retries only unresolved recipients and duplicates dedupe (24.715417ms)
+✔ 17 integration AC2/AC3: a crashed process leaves explicit unknown delivery and restart recovery closes its run and proposal exactly once (462.9955ms)
+delay-observation: delayed 0 timer(s) to 400 ms
+✔ 233 unit (AC1): the controlled clock moves the injected now and fires mocked expiry timers only when it reaches them (1.494792ms)
+✔ 233 unit (AC1): the proposal recorded barrier hands out ids in proposal order once each is decidable (7.689625ms)
+✔ 233 unit (AC1): the sweep deadline boundary: pending just before the deadline, due at it, and refused after (2.571834ms)
+✔ 233 unit (AC1): the in-process timer boundary: one millisecond early nothing settles, at the deadline it expires once (0.87775ms)
+delay-observation: delayed 0 timer(s) to 400 ms
+✔ 233 e2e (AC2/AC3): chat turns through the HTTP approval endpoint settle once in both race orders, and the loser changes nothing (325.204875ms)
+delay-observation: delayed 0 timer(s) to 400 ms
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4170.918791
+
+$ VET_DELAY_COUNT=1 VET_DELAY_REPORT=1 node --import ./specs/233-deterministic-approval-race/evidence/delay-observation.mjs --test test/approval-race-clock-unit.test.js test/agent-workflow-integration.test.js test/approval-race-e2e.test.js
+✔ 17 integration AC1: an approved agent change links run, tool start, disclosure, proposal, decision and committed mutation in SQLite (515.040667ms)
+✔ 17 integration AC3 (#233 AC1): reject, cancellation and expiry each settle once with a durable terminal and no mutation (23.9375ms)
+✔ 17 integration AC3 (#233 AC2): approve before expiry and expiry before approve each settle once, and the losing decision changes nothing (16.766042ms)
+✔ 17 integration AC1: audit outage withholds disclosed data, blocks proposals from ever mutating and never hangs an approval (22.509542ms)
+✔ 17 integration AC3: tool failures are durable closed-code outcomes without raw error text (17.890292ms)
+✔ 17 integration AC2/AC3: delivery intent is durable before the side effect, partial completion retries only unresolved recipients and duplicates dedupe (21.390792ms)
+✔ 17 integration AC2/AC3: a crashed process leaves explicit unknown delivery and restart recovery closes its run and proposal exactly once (443.448917ms)
+delay-observation: delayed 1 timer(s) to 400 ms
+✔ 233 unit (AC1): the controlled clock moves the injected now and fires mocked expiry timers only when it reaches them (1.111667ms)
+✔ 233 unit (AC1): the proposal recorded barrier hands out ids in proposal order once each is decidable (33.961333ms)
+✔ 233 unit (AC1): the sweep deadline boundary: pending just before the deadline, due at it, and refused after (0.916667ms)
+✔ 233 unit (AC1): the in-process timer boundary: one millisecond early nothing settles, at the deadline it expires once (1.434209ms)
+delay-observation: delayed 0 timer(s) to 400 ms
+✔ 233 e2e (AC2/AC3): chat turns through the HTTP approval endpoint settle once in both race orders, and the loser changes nothing (670.199958ms)
+delay-observation: delayed 1 timer(s) to 400 ms
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4474.41625
+
+$ VET_DELAY_COUNT=all VET_DELAY_REPORT=1 node --import ./specs/233-deterministic-approval-race/evidence/delay-observation.mjs --test test/approval-race-clock-unit.test.js test/agent-workflow-integration.test.js test/approval-race-e2e.test.js
+✔ 17 integration AC1: an approved agent change links run, tool start, disclosure, proposal, decision and committed mutation in SQLite (485.508ms)
+✔ 17 integration AC3 (#233 AC1): reject, cancellation and expiry each settle once with a durable terminal and no mutation (40.4725ms)
+✔ 17 integration AC3 (#233 AC2): approve before expiry and expiry before approve each settle once, and the losing decision changes nothing (29.124917ms)
+✔ 17 integration AC1: audit outage withholds disclosed data, blocks proposals from ever mutating and never hangs an approval (417.038667ms)
+✔ 17 integration AC3: tool failures are durable closed-code outcomes without raw error text (14.033ms)
+✔ 17 integration AC2/AC3: delivery intent is durable before the side effect, partial completion retries only unresolved recipients and duplicates dedupe (12.39775ms)
+✔ 17 integration AC2/AC3: a crashed process leaves explicit unknown delivery and restart recovery closes its run and proposal exactly once (456.31275ms)
+delay-observation: delayed 2 timer(s) to 400 ms
+✔ 233 unit (AC1): the controlled clock moves the injected now and fires mocked expiry timers only when it reaches them (2.13ms)
+✔ 233 unit (AC1): the proposal recorded barrier hands out ids in proposal order once each is decidable (1.754667ms)
+✔ 233 unit (AC1): the sweep deadline boundary: pending just before the deadline, due at it, and refused after (1.199792ms)
+✔ 233 unit (AC1): the in-process timer boundary: one millisecond early nothing settles, at the deadline it expires once (1.301ms)
+delay-observation: delayed 0 timer(s) to 400 ms
+✔ 233 e2e (AC2/AC3): chat turns through the HTTP approval endpoint settle once in both race orders, and the loser changes nothing (2991.795542ms)
+delay-observation: delayed 7 timer(s) to 400 ms
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4472.714709

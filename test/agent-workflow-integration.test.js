@@ -10,6 +10,7 @@ import { createApprovalGate } from "../lib/approvalGate.js";
 import { createVetTools } from "../lib/tools.js";
 import { WORKFLOW_ACTIONS, agentExecutor, createWorkflowAudit, recoverInterruptedWorkflows } from "../lib/workflowAudit.js";
 import { createDeliveryOutbox, createSyntheticTransport } from "../lib/deliveryOutbox.js";
+import { controlledClock, proposalEvidence, raceGate } from "./helpers/approvalRace.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const staff = Object.freeze({ type: "staff", id: "assistant-1", clinicId: null, role: "veterinarian" });
@@ -30,10 +31,10 @@ const waitFor = async (check, label = "condition") => {
   throw new Error(`timed out waiting for ${label}`);
 };
 
-function agentHarness(store, { timeoutMs = 5000, dataStore = store } = {}) {
+function agentHarness(store, { timeoutMs = 5000, dataStore = store, gate: given, workflow: givenWorkflow } = {}) {
   const executor = agentExecutor(null);
-  const workflow = createWorkflowAudit({ dataStore, executor });
-  const gate = createApprovalGate({ store: dataStore, workflow, executor, timeoutMs });
+  const workflow = givenWorkflow ?? createWorkflowAudit({ dataStore, executor });
+  const gate = given ?? createApprovalGate({ store: dataStore, workflow, executor, timeoutMs });
   let current = null;
   const sessionId = "agent-session";
   const tools = createVetTools(dataStore, (name, params, trace) => gate.propose(sessionId, name, params, "chat", staff, trace), "chat", {
@@ -104,51 +105,107 @@ test("17 integration AC1: an approved agent change links run, tool start, disclo
   for (const secret of ["555-0100", "Ari Example", "Renamed Cat", "Synthetic Cat"]) assert.equal(JSON.stringify(runEvents).includes(secret), false, secret);
 });
 
-test("17 integration AC3: reject, expiry, cancellation and an approve-versus-expiry race each settle once with a durable terminal and no mutation", async (t) => {
+// #233: no observation window and no real sleep. Every proposal is handed to the test by the "proposal recorded"
+// barrier, every decision is awaited through the "settled" barrier, and the gate expires a proposal only when the
+// controlled clock (its injected now plus its mocked expiry timers) reaches the deadline.
+function raceHarness(t, temp) {
+  const clock = controlledClock({ mockTimers: t });
+  const race = raceGate({ store: temp.store, authority: temp.store.authority, clock });
+  const agent = agentHarness(temp.store, { gate: race.gate, workflow: race.workflow });
+  t.after(() => race.gate.releaseLocal());
+  // Starts the agent's tool call and returns its pending outcome with the proposal id, once the proposal is decidable.
+  const propose = async (name, callId) => {
+    const outcome = tool(agent.tools, "upsert_patient").execute(callId, { name, species: "cat" });
+    return { outcome, id: await race.recorded() };
+  };
+  return { clock, race, agent, propose };
+}
+
+const savedState = async (store) => ({
+  patients: await store.listPatients(),
+  mutations: (await events(store)).filter((event) => /^patient\./.test(event.action)).map((event) => event.eventId),
+});
+
+test("17 integration AC3 (#233 AC1): reject, cancellation and expiry each settle once with a durable terminal and no mutation", async (t) => {
   const temp = await createTempStore(seed);
   t.after(() => temp.close());
-  const agent = agentHarness(temp.store, { timeoutMs: 150 });
+  const { clock, race, agent, propose } = raceHarness(t, temp);
   const run = await agent.begin();
-  const propose = (name, callId) => tool(agent.tools, "upsert_patient").execute(callId, { name, species: "cat" });
 
-  const rejected = propose("Rejected Cat", "call_reject");
-  const cancelled = propose("Cancelled Cat", "call_cancel");
-  const expired = propose("Expired Cat", "call_expire");
-  const listed = await waitFor(async () => { const listed = await agent.gate.list(agent.sessionId); return listed.length === 3 && listed; }, "three proposals");
-  const named = (name) => listed.find((item) => item.summary === `Create patient ${name}`);
-  const [toReject, toCancel] = [named("Rejected Cat"), named("Cancelled Cat")];
-  assert.equal(await agent.gate.reject(agent.sessionId, toReject.id, reviewer), true);
-  assert.equal(await agent.gate.reject(agent.sessionId, toReject.id, reviewer), false, "a second decision finds nothing to settle");
-  assert.equal(await agent.gate.cancel(agent.sessionId, toCancel.id, { reason: "cancelled" }), true);
-  assert.match((await rejected).content[0].text, /^Change cancelled: staff rejected it\. Nothing was saved\.$/);
-  assert.match((await cancelled).content[0].text, /^Change cancelled: /);
-  assert.match((await expired).content[0].text, /approval timeout/);
+  const rejected = await propose("Rejected Cat", "call_reject");
+  const cancelled = await propose("Cancelled Cat", "call_cancel");
+  const expired = await propose("Expired Cat", "call_expire");
+  const listed = await agent.gate.list(agent.sessionId);
+  assert.deepEqual(listed.map((item) => item.summary), ["Create patient Rejected Cat", "Create patient Cancelled Cat", "Create patient Expired Cat"]);
+  assert.deepEqual(listed.map((item) => item.id), [rejected.id, cancelled.id, expired.id]);
 
-  // Approve and expiry race for the same proposal: exactly one wins.
-  const raced = propose("Raced Cat", "call_race");
-  const [racing] = await waitFor(async () => { const listed = await agent.gate.list(agent.sessionId); return listed.length === 1 && listed; }, "race proposal");
-  await new Promise((resolve) => setTimeout(resolve, 148));
-  const approved = await agent.gate.approve(agent.sessionId, racing.id, reviewer, { requestId: "late-request" });
-  const raceOutcome = await raced;
-  const all = await events(temp.store);
-  const terminals = byAction(all, WORKFLOW_ACTIONS.proposalTerminal);
-  for (const proposal of byAction(all, WORKFLOW_ACTIONS.proposal)) {
-    assert.equal(terminals.filter((event) => event.requestId === proposal.target.id).length, 1, "one terminal per proposal");
+  assert.equal(await agent.gate.reject(agent.sessionId, rejected.id, reviewer), true);
+  assert.equal(await agent.gate.reject(agent.sessionId, rejected.id, reviewer), false, "a second decision finds nothing to settle");
+  assert.equal(await race.settled(rejected.id), "rejected");
+  assert.equal(await agent.gate.cancel(agent.sessionId, cancelled.id, { reason: "cancelled" }), true);
+  assert.equal(await race.settled(cancelled.id), "cancelled");
+  assert.match((await rejected.outcome).content[0].text, /^Change cancelled: staff rejected it\. Nothing was saved\.$/);
+  assert.match((await cancelled.outcome).content[0].text, /^Change cancelled: /);
+
+  clock.advance(race.ttlMs);
+  assert.equal(await race.settled(expired.id), "expired");
+  assert.match((await expired.outcome).content[0].text, /approval timeout/);
+  assert.equal(await agent.gate.approve(agent.sessionId, expired.id, reviewer), false, "an expired proposal cannot be approved");
+  assert.equal(await race.gate.sweepExpired(), 0, "the timer already settled it; the sweep finds nothing");
+
+  const terminals = byAction(await events(temp.store), WORKFLOW_ACTIONS.proposalTerminal);
+  assert.deepEqual(terminals.map((event) => [event.target.id, event.metadata.terminal, event.outcome]),
+    [[rejected.id, "rejected", "denied"], [cancelled.id, "cancelled", "failure"], [expired.id, "expired", "failure"]]);
+  for (const event of terminals) assert.equal(event.runId, run.runId);
+  assert.deepEqual(terminals[0].reviewer, reviewer);
+  assert.deepEqual((await temp.store.listPatients()).map((patient) => patient.name), ["Synthetic Cat"]);
+  assert.equal(byAction(await events(temp.store), "patient.create").length, 0);
+});
+
+test("17 integration AC3 (#233 AC2): approve before expiry and expiry before approve each settle once, and the losing decision changes nothing", async (t) => {
+  const temp = await createTempStore(seed);
+  t.after(() => temp.close());
+  const { clock, race, agent, propose } = raceHarness(t, temp);
+  const run = await agent.begin();
+
+  // Order 1: approve one millisecond before the deadline, then the deadline passes. Expiry loses.
+  const first = await propose("Approved Race Cat", "call_race_approve");
+  clock.advance(race.ttlMs - 1);
+  assert.equal(race.terminalOf(first.id), null, "just before the deadline nothing has expired");
+  assert.equal(await agent.gate.approve(agent.sessionId, first.id, reviewer, { requestId: "race-approve" }), true);
+  assert.equal(await race.settled(first.id), "approved");
+  assert.match((await first.outcome).content[0].text, /Approved Race Cat/);
+  const afterApprove = await savedState(temp.store);
+  clock.advance(1);
+  clock.advance(race.ttlMs);
+  assert.equal(await race.gate.sweepExpired(), 0, "the losing expiry finds nothing to take");
+  assert.deepEqual(await savedState(temp.store), afterApprove, "the losing expiry changes no record");
+
+  // Order 2: the deadline passes (the in-process timer expires it), then staff approve. Approval loses.
+  const second = await propose("Expired Race Cat", "call_race_expire");
+  clock.advance(race.ttlMs - 1);
+  assert.equal(race.terminalOf(second.id), null);
+  clock.advance(1);
+  assert.equal(await race.settled(second.id), "expired");
+  assert.match((await second.outcome).content[0].text, /approval timeout/);
+  const afterExpiry = await savedState(temp.store);
+  assert.equal(await agent.gate.approve(agent.sessionId, second.id, reviewer, { requestId: "race-late" }), false, "the losing approval is refused");
+  assert.equal(await agent.gate.reject(agent.sessionId, second.id, reviewer), false);
+  assert.equal(await race.gate.sweepExpired(), 0);
+  assert.deepEqual(await savedState(temp.store), afterExpiry, "the losing approval changes no record");
+
+  for (const [id, terminal, mutations] of [[first.id, "approved", 1], [second.id, "expired", 0]]) {
+    const evidence = await proposalEvidence(temp.store, id);
+    assert.deepEqual(evidence.terminals.map((event) => event.metadata.terminal), [terminal], "exactly one terminal per proposal");
+    assert.equal(evidence.terminals[0].runId, run.runId);
+    assert.equal(evidence.mutations.length, mutations);
   }
-  const states = Object.fromEntries(terminals.map((event) => [event.target.id, event.metadata.terminal]));
-  assert.equal(states[toReject.id], "rejected");
-  assert.equal(states[toCancel.id], "cancelled");
-  assert.equal(Object.values(states).filter((state) => state === "expired").length >= 1, true);
-  assert.equal(states[racing.id], approved ? "approved" : "expired");
-  assert.equal(/Raced Cat/.test(raceOutcome.content[0].text), approved);
-  const names = (await temp.store.listPatients()).map((patient) => patient.name).sort();
-  assert.deepEqual(names, approved ? ["Raced Cat", "Synthetic Cat"] : ["Synthetic Cat"]);
-  for (const event of terminals) {
-    assert.equal(event.runId, run.runId);
-    assert.ok(["success", "denied", "failure"].includes(event.outcome));
-  }
-  assert.equal(terminals.find((event) => event.target.id === toReject.id).outcome, "denied");
-  assert.deepEqual(terminals.find((event) => event.target.id === toReject.id).reviewer, reviewer);
+  assert.deepEqual((await proposalEvidence(temp.store, first.id)).mutations.map((event) => event.action), ["patient.create"]);
+  assert.deepEqual((await temp.store.listPatients()).map((patient) => patient.name).sort(), ["Approved Race Cat", "Synthetic Cat"]);
+  assert.deepEqual(await race.state.list("pending_approvals", { anyAge: true }), [], "nothing is left pending");
+  const terminals = byAction(await events(temp.store), WORKFLOW_ACTIONS.proposalTerminal);
+  assert.equal(terminals.length, 2);
+  assert.equal(terminals.find((event) => event.target.id === second.id).reviewer, undefined, "the losing reviewer is not on the expired terminal");
 });
 
 test("17 integration AC1: audit outage withholds disclosed data, blocks proposals from ever mutating and never hangs an approval", async (t) => {
