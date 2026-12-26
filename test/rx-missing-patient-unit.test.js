@@ -100,3 +100,16 @@ test("#73 unit (UI): the Ask Rx card shows the server's species and patient mess
   const unverified = Object.assign(new Error("whatever"), { status: 422 });
   assert.equal(failureMessage(unverified), rxMessage(422), "an ordinary unverifiable 422 keeps its existing text");
 });
+
+test("#73 unit: species_missing and not_found are closed audit reasons; neighbouring free text is still refused", async () => {
+  const { buildAuditEvent, METADATA_REASONS } = await import("../lib/auditEvents.js");
+  const run = { action: "workflow.run_end", outcome: "failure", actor: { type: "system", id: "agent", clinicId: "north", role: "service" },
+    target: { type: "workflow_run", id: "run-1" } };
+  for (const reason of ["species_missing", "not_found"]) {
+    assert.ok(METADATA_REASONS.includes(reason), reason);
+    assert.equal(buildAuditEvent({ ...run, metadata: { source: "ui", reason } }, { boundClinicId: "north" }).metadata.reason, reason);
+  }
+  for (const reason of ["species missing", "species_missing: dragon", "Species_Missing"]) {
+    assert.throws(() => buildAuditEvent({ ...run, metadata: { source: "ui", reason } }, { boundClinicId: "north" }), undefined, reason);
+  }
+});

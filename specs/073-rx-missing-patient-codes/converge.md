@@ -50,7 +50,16 @@
 
 The Rx digest changes because `lib/rxAgent.js` is hashed. The owner must record one new live Rx report (paid) after round 15 before re-enabling Ask Rx; it covers rounds 14 and 15.
 
+## Follow-up: run-end reason (coordinator request after f3e3992)
+- **Problem:** the route ended the workflow run for a `species_missing` or `not_found` refusal with `reason: "agent_error"`, which mislabels a deterministic refusal as an agent failure.
+- **Fix:** `server.js` ends the run with `reason: "species_missing"` or `"not_found"` (outcome stays `failure`). `species_missing` joins the closed `METADATA_REASONS` in `lib/auditEvents.js`; `not_found` was already in it. `lib/workflowAudit.js` validates against that same list and needed no change (plan D4).
+- **Tests:** integration "#73 integration: the workflow run for a species_missing or not_found refusal ends with that reason, not agent_error" reads the durable `workflow.run_start`/`workflow.run_end` events and checks that no event anywhere carries `agent_error` and none contains patient values or message text. Unit "#73 unit: species_missing and not_found are closed audit reasons; neighbouring free text is still refused".
+- **Red** (`evidence/red-run-reason.log`): 2 tests, 0 pass, 2 fail (`actual: 'agent_error'`, and `species_missing` refused by the vocabulary).
+- **Green** (`evidence/green-run-reason.log`): #73 tests 14/14; audit, workflow, HTTP audit, HA-09, #74 and Ask Rx suites 155 tests, 154 pass, 0 fail, 1 skipped (the existing PostgreSQL-only case). `npm test` without PostgreSQL: 1601 tests, 1563 pass, 0 fail, 38 skipped. `git diff --check`: clean.
+- **Digests:** unchanged from f3e3992 (Rx `fd93002f…`, clinical `a721937e…`). Neither `server.js` nor `lib/auditEvents.js` is hashed.
+- **Not changed:** `invalid_species` still ends the run with `agent_error`, and the `rx_consultation_result` event carries only `status` for all three codes (adding a reason there needs the `reason` list in `lib/httpAudit.js`).
+
 ## Open items and findings outside #73's scope
-- **Route order (Q5):** for a species-less patient the route still records the `rx_consultation` turn event and starts and ends a workflow run (`reason: "agent_error"`) before `consult` refuses. No session or A2A row is created, so the ACs are met. A pre-check like #74's deceased refusal would avoid the run. The closed reason vocabularies (`lib/auditEvents.js`, `lib/workflowAudit.js`) have no `species_missing` reason, and #73 doesn't own them.
+- **Route order (Q5):** for a species-less patient the route still records the `rx_consultation` turn event and starts and ends a workflow run before `consult` refuses. No session or A2A row is created, so the ACs are met. A pre-check like #74's deceased refusal would avoid the run. Since the follow-up below, the run ends with the refusal's own reason.
 - **Stored species:** `lib/storedRecords.js` refuses an empty or whitespace species string when the patient file is loaded: in a probe with one such patient, `findPatient` threw "Invalid patient record" (so `consult` returns `agent_failed`). I didn't check whether other patients in the same file stay readable. The real store can therefore only hold absent or `null` species, which this story handles.
 - **Browser flake:** concurrent headless Chrome launches on macOS sometimes hang (seen once in `rx-outage.browser.test.js`). It wasn't checked on Linux.
