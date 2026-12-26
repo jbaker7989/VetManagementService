@@ -1,0 +1,13 @@
+specs/round-10-validation/mutation-178-red.log:19: trailing whitespace.
++
+specs/round-10-validation/mutation-178-red.log:36: trailing whitespace.
++
+specs/round-10-validation/mutation-69-oversized-red.log:19: trailing whitespace.
++
+specs/round-10-validation/mutation-69-oversized-red.log:22: trailing whitespace.
++
+specs/round-10-validation/mutation-87-red.log:19: trailing whitespace.
++
+specs/round-10-validation/mutation-87-red.log:22: trailing whitespace.
++
+VALIDATOR_EXIT_CODE=2

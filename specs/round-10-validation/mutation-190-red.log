@@ -1,0 +1,30 @@
+Mutation: lib/startupChecks.js
+Command: node --test --test-name-pattern=every production problem test/production-mode-unit.test.js
+✖ unit AC2: every production problem is listed at once, by variable name only (0.819708ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 71.842583
+
+✖ failing tests:
+
+test at test/production-mode-unit.test.js:55:1
+✖ unit AC2: every production problem is listed at once, by variable name only (0.819708ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-01qnheoc/test/production-mode-unit.test.js:60:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

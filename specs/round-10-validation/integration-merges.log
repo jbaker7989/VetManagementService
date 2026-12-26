@@ -1,0 +1,12 @@
+8992b4c Resolve merged test operating-mode environment contracts
+Parents: a450b1a
+a450b1a Merge #87 public errors
+Parents: 9268ddb 0d50547
+9268ddb Merge #69 schema protection tests
+Parents: 361230d 9a27c5c
+361230d Merge #178 database clock
+Parents: 2b4ebf7 b291884
+2b4ebf7 Merge #190 production mode
+Parents: cc637ec e0ee7dc
+cc637ec Merge #177 HA availability ADR
+Parents: 8c4abe6 9beb87b
