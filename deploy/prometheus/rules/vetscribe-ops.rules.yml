@@ -1,0 +1,238 @@
+# #188 OBS-03 operational rules: clinic gauges from the OBS-01 scrape (job "vetscribe") and the ops probe
+# (job "vetscribe-probe", scripts/ops-probe.js). Thresholds and installation: docs/devops/slo-alerts.md. What to do:
+# docs/devops/on-call-runbook.md. Tests: deploy/prometheus/tests/vetscribe-ops.test.yml.
+#
+# Clinic-wide gauges (approvals, jobs, archive, catalog, snapshots) are read from the shared clinic authority by every
+# replica, so each replica reports the same figure. They are combined with max, never sum, and without the instance
+# label so one alert fires per clinic. A missing gauge does not alert as zero: source health is its own alert, held
+# for 10 minutes so a scrape or two with a source down (#237) stays quiet. No rule uses the PostgreSQL pool or retry
+# counters (#236).
+groups:
+  - name: vetscribe-ops-recording
+    rules:
+      - record: vetscribe:approval_queue_depth:max
+        expr: max without (instance, pod) (vet_approval_queue_depth{job="vetscribe"})
+      - record: vetscribe:approval_queue_oldest_age_seconds:max
+        expr: max without (instance, pod) (vet_approval_queue_oldest_age_seconds{job="vetscribe"})
+      - record: vetscribe:agent_jobs_failed:max
+        expr: max without (instance, pod, state) (vet_agent_jobs{job="vetscribe",state="failed"})
+      - record: vetscribe:archive_backlog_events:max
+        expr: max without (instance, pod) (vet_archive_backlog_events{job="vetscribe"})
+      - record: vetscribe:archive_backlog_oldest_age_seconds:max
+        expr: max without (instance, pod) (vet_archive_backlog_oldest_age_seconds{job="vetscribe"})
+      - record: vetscribe:rx_catalog_age_days:max
+        expr: max without (instance, pod) (vet_rx_catalog_age_days{job="vetscribe"})
+      - record: vetscribe:snapshot_age_seconds:max
+        expr: max without (instance, pod) (vet_snapshot_age_seconds{job="vetscribe"})
+      # Seconds left (negative once expired), earliest across probe replicas.
+      - record: vetscribe:tls_certificate_expiry_seconds:min
+        expr: min without (instance, pod) (vet_tls_certificate_expiry_timestamp_seconds{job="vetscribe-probe"}) - time()
+      - record: vetscribe:credential_expiry_seconds:min
+        expr: min without (instance, pod) (vet_credential_expiry_timestamp_seconds{job="vetscribe-probe"}) - time()
+
+  - name: vetscribe-ops-alerts
+    rules:
+      - alert: VetScribeApprovalsOverdue
+        expr: vetscribe:approval_queue_oldest_age_seconds:max > 1800
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "A proposal has waited more than 30 minutes for a staff decision"
+          description: "The oldest pending approval is older than 30 minutes (APPROVAL_TIMEOUT_MS defaults to 5 minutes)."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#approvals-overdue"
+      - alert: VetScribeApprovalsOverdueCritical
+        expr: vetscribe:approval_queue_oldest_age_seconds:max > 14400
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "A proposal has waited more than 4 hours for a staff decision"
+          description: "The oldest pending approval is older than 4 hours: expiry or the approval screen is not working."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#approvals-overdue"
+
+      - alert: VetScribeDraftJobsFailed
+        expr: vetscribe:agent_jobs_failed:max - min_over_time(vetscribe:agent_jobs_failed:max[1h]) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: "Agent draft jobs failed in the last hour"
+          description: "The number of failed draft jobs rose within the last hour. It clears after an hour with no new failure."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#draft-jobs-failed"
+      - alert: VetScribeDraftJobsFailedMany
+        expr: vetscribe:agent_jobs_failed:max >= 10
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Ten or more agent draft jobs are in the failed state"
+          description: "At least ten live draft jobs have failed."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#draft-jobs-failed"
+
+      - alert: VetScribeArchiveBacklog
+        expr: vetscribe:archive_backlog_oldest_age_seconds:max > 93600
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Audit events have waited more than 26 hours for the archive"
+          description: "The oldest unarchived audit event is older than 26 hours (daily batch, 24-hour archive RPO)."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#archive-backlog"
+      - alert: VetScribeArchiveBacklogCritical
+        expr: vetscribe:archive_backlog_oldest_age_seconds:max > 172800
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Audit events have waited more than 48 hours for the archive"
+          description: "Two daily archive batches were missed."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#archive-backlog"
+
+      - alert: VetScribeCatalogAging
+        expr: vetscribe:rx_catalog_age_days:max > 180
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The FDA drug catalog is more than 180 days old"
+          description: "Staff see a catalog-age warning after 190 days (RX_CATALOG_WARN_DAYS); the refresh may have failed."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#catalog-aging"
+      - alert: VetScribeCatalogExpired
+        expr: vetscribe:rx_catalog_age_days:max > 365
+        for: 15m
+        labels: { severity: page }
+        annotations:
+          summary: "The FDA drug catalog is more than 365 days old"
+          description: "Prescribing recommendations are blocked after 365 days (RX_CATALOG_BLOCK_DAYS)."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#catalog-aging"
+
+      - alert: VetScribeSnapshotStale
+        expr: vetscribe:snapshot_age_seconds:max > 93600
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "No clinic snapshot in 26 hours"
+          description: "Snapshots are hourly when something changed, so a quiet night is normal; 26 hours is not."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#snapshot-stale"
+      - alert: VetScribeSnapshotStaleCritical
+        expr: vetscribe:snapshot_age_seconds:max > 259200
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "No clinic snapshot in 72 hours"
+          description: "Scheduled snapshots have stopped."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#snapshot-stale"
+
+      - alert: VetScribeMetricsSourceDown
+        expr: max by (job, source) (vet_metrics_source_up{job="vetscribe"}) == 0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "A metrics source has been down on every replica for 10 minutes"
+          description: "Its gauges are missing, so the alerts that use them cannot fire."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#metrics-source-down"
+
+      - alert: VetScribeAuditChainVerificationFailed
+        expr: min without (instance, pod) (vet_probe_check_success{job="vetscribe-probe",check="audit_chain"}) == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "Audit chain verification failed"
+          description: "The configured verification command (scripts/archive.js verify) did not exit 0."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#audit-chain-verification"
+      - alert: VetScribeAuditChainVerificationStale
+        expr: |
+          time() - max without (instance, pod) (vet_probe_check_last_run_timestamp_seconds{job="vetscribe-probe",check="audit_chain"})
+          > 2 * max without (instance, pod) (vet_probe_check_interval_seconds{job="vetscribe-probe",check="audit_chain"})
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Audit chain verification has not run for two intervals"
+          description: "The probe has not finished an audit chain verification in twice its configured interval."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#audit-chain-verification"
+      - alert: VetScribeAuditChainVerificationMissing
+        expr: |
+          absent(vet_probe_check_success{job="vetscribe-probe",check="audit_chain"})
+          and on ()
+          (count(up{job="vetscribe-probe"} == 1) > 0)
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "No audit chain verification is configured"
+          description: "The ops probe is up but reports no audit_chain check."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#audit-chain-verification"
+      - alert: VetScribeProbeCheckFailed
+        expr: min without (instance, pod) (vet_probe_check_success{job="vetscribe-probe",check!="audit_chain"}) == 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "A verification command run by the ops probe failed"
+          description: "A configured check other than audit_chain (for example datastore) did not exit 0."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#verification-command-failed"
+      - alert: VetScribeOpsProbeAbsent
+        expr: absent(up{job="vetscribe-probe"} == 1)
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The ops probe is not being scraped"
+          description: "Without it, readiness, audit chain, certificate and credential alerts cannot fire."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#ops-probe-absent"
+
+      - alert: VetScribeTlsCertificateExpiring
+        expr: vetscribe:tls_certificate_expiry_seconds:min < 1209600 and vetscribe:tls_certificate_expiry_seconds:min >= 259200
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "A TLS certificate expires within 14 days"
+          description: "Renew it before the 3-day page."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#tls-certificate-expiry"
+      - alert: VetScribeTlsCertificateExpiringCritical
+        expr: vetscribe:tls_certificate_expiry_seconds:min < 259200 and vetscribe:tls_certificate_expiry_seconds:min > 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "A TLS certificate expires within 3 days"
+          description: "Browsers and the scraper will refuse the clinic when it expires."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#tls-certificate-expiry"
+      - alert: VetScribeTlsCertificateExpired
+        expr: vetscribe:tls_certificate_expiry_seconds:min <= 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "A TLS certificate has expired"
+          description: "The certificate's expiry time has passed."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#tls-certificate-expiry"
+      - alert: VetScribeTlsCertificateProbeFailed
+        expr: min without (instance, pod) (vet_tls_certificate_probe_success{job="vetscribe-probe"}) == 0
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "A TLS certificate could not be read"
+          description: "The probe could not read the certificate file or complete a handshake; its expiry is unknown."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#tls-certificate-expiry"
+
+      - alert: VetScribeCredentialExpiring
+        expr: vetscribe:credential_expiry_seconds:min < 1209600 and vetscribe:credential_expiry_seconds:min >= 259200
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "A credential expires within 14 days"
+          description: "Rotate it before the 3-day page; the expiry comes from the credential inventory."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#credential-expiry"
+      - alert: VetScribeCredentialExpiringCritical
+        expr: vetscribe:credential_expiry_seconds:min < 259200 and vetscribe:credential_expiry_seconds:min > 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "A credential expires within 3 days"
+          description: "Rotate it now; the expiry comes from the credential inventory."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#credential-expiry"
+      - alert: VetScribeCredentialExpired
+        expr: vetscribe:credential_expiry_seconds:min <= 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "A credential has expired"
+          description: "Its inventory expiry time has passed."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#credential-expiry"
+      - alert: VetScribeProbeInventoryInvalid
+        expr: max without (instance, pod) (vet_probe_inventory_success{job="vetscribe-probe"}) == 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The credential inventory cannot be read"
+          description: "No credential expiry is known until the inventory is valid again."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#credential-expiry"
