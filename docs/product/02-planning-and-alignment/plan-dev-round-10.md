@@ -291,4 +291,49 @@ When Codex reports no blocker or important findings and every suite passes:
 - **Reading the database clock adds one query per write transaction on PostgreSQL.** It is cached per transaction. #143 measures performance later.
 
 ## Results
-_To be filled in after validation._
+**Developers:** five Claude developer workers built the five items in parallel, test-first, each with an SDD folder under `specs/`.
+
+**Validation:** the Codex validator merged them onto `r10/integration` in plan order and validated in seven passes. Each finding went back to the developer who owned it, with a reproduction script, and was fixed test-first. Full evidence: `specs/round-10-validation/converge.md`.
+
+| Check (final merged head) | Result |
+|---|---|
+| `npm test` with PostgreSQL 16 | 1,448 pass, 0 fail, 0 skipped |
+| `npm test` without PostgreSQL | 1,361 pass, 0 fail, 23 skipped (PostgreSQL-only) |
+| Browser | 53 / 53 |
+| Docker | 28 / 28 |
+| Archive | 16 pass, 1 skipped (PostgreSQL-only) |
+| Clinical eval replay | 36 cases, capture and safety 100% |
+| Rx eval replay | 24 cases, all thresholds 100% |
+| `actionlint`, audit gate, `git diff --check origin/main...HEAD` | Pass |
+
+**Findings and fixes:**
+
+| ID | Severity | Item | Finding | Fix |
+|---|---|---|---|---|
+| F1 | Blocker | #190 | MCP `bulk_intake` saved rows with no identity in production or with no mode set | Refused without a clinic identity unless `VET_MODE=development` |
+| F2 | Important | #178 | An absolute OIDC deadline was rebased, so on a slow host a session outlived its token | Explicit `ttlMs` and `notAfter`; the expiry check is on database time |
+| F3 | Important | #87 | A store read failure before a proposal reached the model as raw text | Every tool rejection goes through `publicMessage` |
+| F4 | Nit | #190 | The development fallback applied to any caller | Development only under the Node test runner |
+| F5 | Nit | #178 | `Retry-After` used the host clock | Uses the transaction time |
+| N1 | Important | #178 | The OIDC library refused a live token on a fast host | The database clock offset goes to openid-client's `clockSkew`; `iat` is checked on database time |
+| N2, N5 | Nit | #87, #177, #190 | Trailing whitespace in evidence logs | Stripped |
+| N3 | Important | #190 | A `Production`/`PRODUCTION` environment name bypassed the deploy guard | Development is allowed only for `staging` and `dev`, compared case-insensitively |
+| N4 | Important | #190 | Old `export`/spaced `VET_MODE` lines survived in the VM `.env` | Every Compose-readable form is replaced |
+| N6 | Important | #190 | A byte-order mark hid an old assignment from the check | BOM and CRLF are stripped; the mode is verified with `docker compose config` |
+| N7 | Important | #190 | An interruption could leave an unchecked `.env` | The candidate is verified before one atomic `mv`; there is no restore path |
+| N8 | Important | #190 | `COMPOSE_*` login variables could change what the final deploy read | They are unset, with explicit `-f` and `--env-file` on every Compose call |
+| N9 | Important | #190 | A broad `\|\| true` hid a normalisation failure and dropped settings | `PIPESTATUS` is checked and non-managed key names must match |
+| N10 | Nit | #190 | The runbook said "three" managed settings | Corrected to four at release |
+| N11 | Nit | pre-existing (#139 test) | A 50 ms timer in `durable-state-integration` flaked under load once | Passed alone and in the full rerun; left as a follow-up |
+
+**Product owner decisions this round:**
+- **HA-01 targets:** 99.99% monthly, 24×7, for the whole service including AI. Region loss is excluded.
+  - Database: RTO of 2 minutes or less, and RPO of 5 minutes or less with an asynchronous standby.
+  - The full table is in the ADR.
+- **HA-10 (#214):** filed. The second AI provider is the OpenAI API, scheduled first in round 11.
+- **Staging:** `VET_MODE=development`, set as a GitHub Environment variable. Staging has no server yet (`DEPLOY_HOST` unset).
+
+**Follow-ups:**
+- N11: the test timer.
+- The callers of `sessionRegistry`, `pendingStore`, `integrationProposals` and the OIDC state put could move to `ttlMs`. Optional, because they are correct today.
+- #68 stays blocked upstream.
