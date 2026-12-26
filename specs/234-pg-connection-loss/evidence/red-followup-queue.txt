@@ -1,8 +1,8 @@
 # RED for the coordinator follow-up (msg_6eee885b9942): loss race disabled, so the attempt awaits the paused callback/beforeCommit as in the first draft
 # node --test --test-name-pattern='paused indefinitely' --test-timeout=3000 test/pg-connection-loss-unit.test.js
   'test timed out after 3000ms'
-✖ #234 unit: loss while the beforeCommit is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens 
-✖ #234 unit: loss while the callback is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens 
+✖ #234 unit: loss while the beforeCommit is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens
+✖ #234 unit: loss while the callback is paused indefinitely rejects promptly, and a fresh transaction runs before the barrier opens
 ℹ cancelled 2
 ℹ fail 0
 ✖ failing tests:

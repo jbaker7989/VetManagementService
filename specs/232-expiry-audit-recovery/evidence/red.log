@@ -40,9 +40,9 @@ test at test/approval-expiry-recovery-e2e.test.js:55:1
 test at test/approval-expiry-recovery-integration.test.js:33:3
 ✖ integration (SQLite): reproduction - a sweep whose terminal append fails neither counts it nor loses it (138.036042ms)
   AssertionError [ERR_ASSERTION]: a failed terminal append is not an expiry
-  
+
   1 !== 0
-  
+
     generatedMessage: false,
     code: 'ERR_ASSERTION',
     actual: 1,
@@ -62,9 +62,9 @@ test at test/approval-expiry-recovery-integration.test.js:112:3
 test at test/approval-expiry-recovery-integration.test.js:33:3
 ✖ integration (PostgreSQL): reproduction - a sweep whose terminal append fails neither counts it nor loses it (366.849166ms)
   AssertionError [ERR_ASSERTION]: a failed terminal append is not an expiry
-  
+
   1 !== 0
-  
+
     generatedMessage: false,
     code: 'ERR_ASSERTION',
     actual: 1,

@@ -1,6 +1,6 @@
 # RED on base 04b5977 (before the fix): VET_PG_TEST_URL=<disposable PG 16> node --test test/pg-connection-loss-e2e.test.js
-✖ #234 e2e: a 25P03 idle-in-transaction timeout behind GET /api/patients returns a sanitized 503, the process survives and the next request succeeds 
-✖ #234 e2e: pg_terminate_backend of the request's checked-out connection returns a sanitized 503, the process survives and the next request succeeds 
+✖ #234 e2e: a 25P03 idle-in-transaction timeout behind GET /api/patients returns a sanitized 503, the process survives and the next request succeeds
+✖ #234 e2e: pg_terminate_backend of the request's checked-out connection returns a sanitized 503, the process survives and the next request succeeds
 ℹ tests 2
 ℹ suites 0
 ℹ pass 0
@@ -12,21 +12,21 @@
 ✖ failing tests:
 
 test at test/pg-connection-loss-e2e.test.js:98:3
-✖ #234 e2e: a 25P03 idle-in-transaction timeout behind GET /api/patients returns a sanitized 503, the process survives and the next request succeeds 
+✖ #234 e2e: a 25P03 idle-in-transaction timeout behind GET /api/patients returns a sanitized 503, the process survives and the next request succeeds
   Error: request failed (UND_ERR_SOCKET); server exits [{"code":1,"signal":null}]
     severity: 'FATAL',
     code: '25P03',
   }
-  
+
   Node.js v24.20.0
-  
+
 
 test at test/pg-connection-loss-e2e.test.js:107:3
-✖ #234 e2e: pg_terminate_backend of the request's checked-out connection returns a sanitized 503, the process survives and the next request succeeds 
+✖ #234 e2e: pg_terminate_backend of the request's checked-out connection returns a sanitized 503, the process survives and the next request succeeds
   Error: request failed (ECONNRESET); server exits [{"code":1,"signal":null}]
     severity: 'FATAL',
     code: '57P01',
   }
-  
+
   Node.js v24.20.0
-  
+
