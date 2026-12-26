@@ -1,0 +1,11 @@
+✔ HA-02 F5 unit (host slow by 5 minutes): Retry-After is the window's remaining database time (0.897167ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 519.943875
+
+VALIDATOR_EXIT_CODE=0

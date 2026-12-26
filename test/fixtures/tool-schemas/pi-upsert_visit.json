@@ -1,0 +1,275 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "properties": {
+    "assignedVeterinarian": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "checkedInAt": {
+      "maxLength": 40,
+      "type": "string"
+    },
+    "costs": {
+      "items": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "item": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "reason": {
+            "description": "Required reason for a discount",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "type": {
+            "description": "Use discount for negative adjustments with a reason. Charges must be nonnegative. Mark the veterinarian's professional fee as 'vet-fee'. Do NOT add an 'office-charge' line yourself; the server computes it from the vet fee.",
+            "enum": [
+              "vet-fee",
+              "office-charge",
+              "medication",
+              "procedure",
+              "other",
+              "discount"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "amount",
+          "type"
+        ],
+        "type": "object"
+      },
+      "maxItems": 51,
+      "type": "array"
+    },
+    "diagnosis": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "followUp": {
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scheduled": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "id": {
+      "description": "Existing visit id to update; omit to create new",
+      "maxLength": 50,
+      "type": "string"
+    },
+    "intakeType": {
+      "enum": [
+        "scheduled",
+        "walk-in"
+      ],
+      "type": "string"
+    },
+    "medications": {
+      "items": {
+        "properties": {
+          "administeredAt": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dosage": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "extraLabel": {
+            "const": true,
+            "description": "true only when the veterinarian explicitly records extra-label (off-label, AMDUCA) use; omit otherwise",
+            "type": "boolean"
+          },
+          "extraLabelDeparture": {
+            "description": "Required with extraLabel: which labeled use this departs from (species, dose, indication, route)",
+            "items": {
+              "enum": [
+                "species",
+                "dose",
+                "indication",
+                "route"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          },
+          "extraLabelJustification": {
+            "description": "Required with extraLabel: the veterinarian's justification, 20 to 1000 characters",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "fdaReference": {
+            "description": "FDA approval citation the dose came from, e.g. '21 CFR 520.304', when the Rx recommendation agent supplied it",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "frequency": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "instructions": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "prescribedBy": {
+            "description": "Prescribing veterinarian's name exactly as on the clinic roster; defaults to the visit's assigned veterinarian",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "quantity": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "quantityDispensed": {
+            "description": "Total quantity dispensed; required for a controlled (DEA-scheduled) drug",
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "type": "number"
+          },
+          "quantityUnits": {
+            "description": "Units of quantityDispensed; required with it",
+            "enum": [
+              "tablets",
+              "capsules",
+              "mL",
+              "mg",
+              "g",
+              "patches",
+              "units"
+            ],
+            "type": "string"
+          },
+          "route": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "withdrawalTime": {
+            "description": "Extra-label only: the extended withdrawal time; required for food-animal species",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "dosage",
+          "frequency",
+          "route",
+          "instructions"
+        ],
+        "type": "object"
+      },
+      "maxItems": 50,
+      "type": "array"
+    },
+    "patientId": {
+      "maxLength": 50,
+      "type": "string"
+    },
+    "reasonForVisit": {
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "scheduledAt": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "enum": [
+        "checked-in",
+        "in-treatment",
+        "awaiting-followup",
+        "closed"
+      ],
+      "type": "string"
+    },
+    "treatmentLog": {
+      "items": {
+        "properties": {
+          "note": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "performedBy": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "timestamp": {
+            "maxLength": 40,
+            "type": "string"
+          }
+        },
+        "required": [
+          "performedBy",
+          "note"
+        ],
+        "type": "object"
+      },
+      "maxItems": 50,
+      "type": "array"
+    }
+  },
+  "type": "object"
+}

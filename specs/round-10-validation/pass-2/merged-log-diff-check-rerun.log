@@ -1,0 +1,14 @@
+specs/087-public-errors/evidence/red-f3.log:21: trailing whitespace.
++
+specs/087-public-errors/evidence/red-f3.log:24: trailing whitespace.
++
+specs/087-public-errors/evidence/red-f3.log:40: trailing whitespace.
++
+specs/087-public-errors/evidence/red-f3.log:43: trailing whitespace.
++
+specs/087-public-errors/evidence/red-f3.log:59: trailing whitespace.
++
+specs/087-public-errors/evidence/red-f3.log:62: trailing whitespace.
++
+
+VALIDATOR_EXIT_CODE=2

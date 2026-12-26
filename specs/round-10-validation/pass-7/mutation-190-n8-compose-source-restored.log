@@ -1,0 +1,11 @@
+✔ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (1295.293792ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1444.988792
+
+VALIDATOR_EXIT_CODE=0

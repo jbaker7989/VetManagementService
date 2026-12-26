@@ -1,0 +1,47 @@
+# RED: Codex pass 6 N8/N9 on 64d0afe, 2026-12-26T07:59:33Z, node v24.20.0, Docker 29.10.2, Compose 5.8.1
+
+## node --test test/workflows.test.js
+✔ Story 4: CI triggers and required check names match the runbook (2.185959ms)
+✔ 29: eval CI always replays and gates capped live mode on PR agent paths and a secret (0.128083ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (0.652708ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (11.684625ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.350417ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (45.381292ms)
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+✔ Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys (741.335375ms)
+✔ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (543.759625ms)
+✔ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (394.546875ms)
+✔ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (4140.80325ms)
+✔ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (4057.39525ms)
+✔ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (4265.726833ms)
+✖ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (450.661292ms)
+✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (133.58075ms)
+✔ 70: CI audit job runs Node 24 production gate (0.126667ms)
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (0.296791ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (0.35425ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 16
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14959.046
+✖ failing tests:
+test at test/workflows.test.js:580:1
+✖ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (450.661292ms)
+  AssertionError [ERR_ASSERTION]: COMPOSE_ENV_FILES=dev.env, production intended: the final up resolves the verified mode
+  + actual - expected
+  + 'development'
+  - 'production'
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'development',
+    expected: 'production',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+## N9 probe (same fakes, current settings step; synthetic .env)
+normalisation fails (exit 74): exit 0; .env unchanged: false; non-managed keys kept: false
+filter drops the preserved keys: exit 0; .env unchanged: false; non-managed keys kept: false

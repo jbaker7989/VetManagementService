@@ -1,0 +1,43 @@
+npm notice run vet-agent-build@1.0.0 test:docker
+npm notice run node --test --test-concurrency=1 --test-timeout=300000 test/docker/*.docker.test.js
+▶ DEVOPS-001 Docker acceptance
+  ✔ Story 1: runs as non-root (297.465ms)
+  ✔ Story 1: excludes development and secret files (226.280958ms)
+  ✔ Story 2: declares persistent data volume (45.857292ms)
+  ✔ Story 2: preserves data across down and up, then removes it with down -v (12492.956209ms)
+  ✔ Story 2: dev override enables watch mode and source bind mount (65.726958ms)
+  ✔ Story 3: starts healthy and serves health endpoint (5647.338666ms)
+  ✔ Story 3: SIGTERM exits cleanly (5716.469167ms)
+  ✔ #137: volume uses database binding and explicit JSON exports (5961.559625ms)
+  ✔ Story 3: SIGINT exits cleanly (5815.159542ms)
+Story 8 measured image size: 604.9 MB (650 MB budget).
+  ✔ Story 7: runtime key is present but absent from image metadata and layers (7553.098667ms)
+  ✔ Story 8: image fits the 650 MB budget and has expected launch config (48.563292ms)
+  ✔ Story 8: reuses npm ci layer after only public file changes (1492.788166ms)
+  ✔ Story 10: app logs go to Docker and it creates no .log files (6717.093667ms)
+  ✔ SEC-002: read-only clinic storage keeps the app live but unavailable for traffic (1177.562625ms)
+  ✔ SEC-002: local HTTPS proxy exposes only the proxy and preserves browser, machine, and probe access (13557.1315ms)
+  ✔ PR26: bind-mounted clinic storage fixture is writable by the image's node user only through the shared group (382.161542ms)
+  ✔ SEC-002: readiness detects malformed persisted rows and recovers after volume repair (1534.773125ms)
+✔ DEVOPS-001 Docker acceptance (69930.977834ms)
+✔ Story 4/5/6: actionlint accepts the GitHub Actions workflows (311.469916ms)
+✔ Story 6/9: deploy Compose requires image inputs and resolves locked-down runtime settings (190.6035ms)
+✔ Story 6: deployed Compose project starts, serves health, and records the old image tag (12726.619208ms)
+✔ AC6: docker-compose.yml stays on SQLite without the postgres profile (46.613125ms)
+✔ AC6: docker-compose.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (46.142209ms)
+✔ AC6: docker-compose.deploy.yml stays on SQLite without the postgres profile (50.795041ms)
+✔ AC6: docker-compose.deploy.yml postgres profile adds postgres:16 with a named volume and healthcheck, and migrate runs first (46.599833ms)
+✔ AC6/AC4/AC7: Compose rehearsal on PostgreSQL: migrate, ready, idempotent restart, graceful stop (19850.822375ms)
+✔ #190 Docker: the image runs in production by default and refuses to start without staff identity (3001.474917ms)
+✔ #190 Docker: local Compose is explicitly development and the deploy Compose file defaults to production (193.468ms)
+✔ #190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form (6386.513542ms)
+ℹ tests 28
+ℹ suites 1
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 114756.131375
+
+VALIDATOR_EXIT_CODE=0

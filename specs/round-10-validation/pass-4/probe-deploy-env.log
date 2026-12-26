@@ -1,0 +1,28 @@
+[
+  {
+    "syntaxKind": "canonical",
+    "githubModeUnset": true,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "export-prefix",
+    "githubModeUnset": true,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "leading-space",
+    "githubModeUnset": true,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "spaced-assignment",
+    "githubModeUnset": true,
+    "resolvedMode": "production",
+    "passed": true
+  }
+]
+
+VALIDATOR_EXIT_CODE=0

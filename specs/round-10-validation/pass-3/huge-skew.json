@@ -1,0 +1,26 @@
+[
+  {
+    "case": "fast-live",
+    "exit": 0
+  },
+  {
+    "case": "fast-expired",
+    "exit": 0
+  },
+  {
+    "case": "slow-live",
+    "exit": 0
+  },
+  {
+    "case": "slow-expired",
+    "exit": 0
+  },
+  {
+    "case": "fast-near-expired",
+    "exit": 0
+  },
+  {
+    "case": "slow-near-expired",
+    "exit": 0
+  }
+]

@@ -1,0 +1,11 @@
+✔ unit: the gap statement names the closing stories and the filed AI-failover story HA-10 (#214) with acceptance criteria (1.37325ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39.113334
+
+VALIDATOR_EXIT_CODE=0

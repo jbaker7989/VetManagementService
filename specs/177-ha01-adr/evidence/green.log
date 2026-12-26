@@ -1,0 +1,37 @@
+# GREEN (round 3: HA-10 filed as #214; targets from plan 8c4abe6) for #177 on r10/177-ha01-adr (base 650b194). Node v24.20.0. Synthetic data only.
+
+## node --test test/docs-ha-adr.test.js
+✔ unit: Markdown helpers parse headings, tables, links and anchors (2.683708ms)
+✔ unit: the ADR exists with status, context, decision, consequences and alternatives considered (0.802ms)
+✔ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.299084ms)
+✔ unit: the per-dependency table has one complete row for each dependency (0.432292ms)
+✔ unit: targets are decided by the product owner: whole service incl. AI, 24x7, monthly, 99.99%, no maintenance exclusion (0.269375ms)
+✔ unit: targets: MTTR, MTTD, MTTA and MTBF (0.158542ms)
+✔ unit: targets: RPO/RTO for the database, app servers, region disaster and archive (0.317625ms)
+✔ unit: targets: AI features at 99.99%, latency, deploys, capacity and the error budget policy (0.326084ms)
+✔ unit: the gap statement names the closing stories and the filed AI-failover story HA-10 (#214) with acceptance criteria (0.502292ms)
+✔ unit: the story mapping gives the property each of HA-02 to HA-10 delivers (0.325875ms)
+✔ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.422667ms)
+✔ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.475708ms)
+✔ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (1.605125ms)
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+ℹ skipped 0
+
+## npm test (node --test --test-concurrency=2 test/*.test.js) with VET_PG_TEST_URL on a throwaway postgres:16 container vet-pg-r10-177 (127.0.0.1, random port, generated password, removed afterwards)
+ℹ tests 1347
+ℹ suites 1
+ℹ pass 1347
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 136619.36775
+
+## eval replays below are from round 2 (no agent-home, prompt or code change since)
+## npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+
+## npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}

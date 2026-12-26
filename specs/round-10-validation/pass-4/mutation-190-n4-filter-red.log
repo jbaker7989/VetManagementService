@@ -1,0 +1,33 @@
+Mutation: .github/workflows/deploy.yml
+Command: node --test --test-name-pattern=N4 deploy replaces every Compose form test/workflows.test.js
+✖ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (278.206166ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 311.631875
+
+✖ failing tests:
+
+test at test/workflows.test.js:373:1
+✖ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (278.206166ms)
+  AssertionError [ERR_ASSERTION]: "export VET_MODE=development" -> unset: VET_MODE in vet-agent/.env would resolve to an unexpected mode; .env was not changed
+
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-vqei8ttu/test/workflows.test.js:391:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

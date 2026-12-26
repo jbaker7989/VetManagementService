@@ -1,0 +1,33 @@
+[
+  {
+    "syntaxKind": "canonical",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "utf8-bom",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "development",
+    "passed": false
+  },
+  {
+    "syntaxKind": "bom-export",
+    "githubModeUnset": true,
+    "settingsExit": 0,
+    "readbackRefused": false,
+    "resolvedMode": "development",
+    "passed": false
+  }
+]
+Traceback (most recent call last):
+  File "/Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-4/probe-deploy-bom-linux.py", line 26, in <module>
+    assert all(r['passed'] for r in rows),'clearing the GitHub mode must remove all Compose-supported old mode assignments'
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: clearing the GitHub mode must remove all Compose-supported old mode assignments
+
+VALIDATOR_EXIT_CODE=1

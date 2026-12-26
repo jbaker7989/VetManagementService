@@ -1,0 +1,4 @@
+{"mode":"production","result":{"content":[{"type":"text","text":"Error: Bulk intake without VET_CLINIC_ID is available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID"}],"isError":true},"before":0,"after":0,"unauthenticatedWrite":false}
+{"mode":"missing","result":{"content":[{"type":"text","text":"Error: Bulk intake without VET_CLINIC_ID is available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID"}],"isError":true},"before":0,"after":0,"unauthenticatedWrite":false}
+
+VALIDATOR_EXIT_CODE=0

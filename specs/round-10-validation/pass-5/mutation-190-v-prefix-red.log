@@ -1,0 +1,49 @@
+Mutation: .github/workflows/deploy.yml
+Command: node --test --test-name-pattern=N6 deploy strips a BOM test/workflows.test.js
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (3123.837292ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3277.530208
+
+✖ failing tests:
+
+test at test/workflows.test.js:416:1
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (3123.837292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + [
+  +   'BOM with unset: exit 1',
+  +   'BOM with unset: BOM or CR kept',
+  +   'BOM export with unset: exit 1',
+  +   'BOM export with unset: BOM or CR kept',
+  +   'BOM spaced with unset: exit 1',
+  +   'BOM spaced with unset: BOM or CR kept',
+  +   'CRLF with unset: exit 1',
+  +   'CRLF with unset: BOM or CR kept',
+  +   'CRLF export with unset: exit 1',
+  +   'CRLF export with unset: BOM or CR kept',
+  +   'CRLF spaced with unset: exit 1',
+  +   'CRLF spaced with unset: BOM or CR kept',
+  +   'BOM CRLF with unset: exit 1',
+  +   'BOM CRLF with unset: BOM or CR kept'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-t0w975jc/test/workflows.test.js:456:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'BOM with unset: exit 1', 'BOM with unset: BOM or CR kept', 'BOM export with unset: exit 1', 'BOM export with unset: BOM or CR kept', 'BOM spaced with unset: exit 1', 'BOM spaced with unset: BOM or CR kept', 'CRLF with unset: exit 1', 'CRLF with unset: BOM or CR kept', 'CRLF export with unset: exit 1', 'CRLF export with unset: BOM or CR kept', 'CRLF spaced with unset: exit 1', 'CRLF spaced with unset: BOM or CR kept', 'BOM CRLF with unset: exit 1', 'BOM CRLF with unset: BOM or CR kept' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

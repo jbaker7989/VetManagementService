@@ -1,0 +1,33 @@
+[
+  {
+    "syntaxKind": "canonical",
+    "githubModeUnset": true,
+    "resolvedMode": "production",
+    "passed": true
+  },
+  {
+    "syntaxKind": "export-prefix",
+    "githubModeUnset": true,
+    "resolvedMode": "development",
+    "passed": false
+  },
+  {
+    "syntaxKind": "leading-space",
+    "githubModeUnset": true,
+    "resolvedMode": "development",
+    "passed": false
+  },
+  {
+    "syntaxKind": "spaced-assignment",
+    "githubModeUnset": true,
+    "resolvedMode": "development",
+    "passed": false
+  }
+]
+Traceback (most recent call last):
+  File "/Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-3/probe-deploy-env.py", line 24, in <module>
+    assert all(r['passed'] for r in rows),'clearing the GitHub mode must remove all Compose-supported old mode assignments'
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: clearing the GitHub mode must remove all Compose-supported old mode assignments
+
+VALIDATOR_EXIT_CODE=1

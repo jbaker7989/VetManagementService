@@ -19,6 +19,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { createAudit } from "../../lib/audit.js";
+import { logError } from "../../lib/log.js";
+import { publicMessage } from "../../lib/publicError.js";
 import { createStore } from "../../lib/store.js";
 import { configuredAuthority } from "../../lib/storage/select.js";
 import { commitIntake, parseUpload, planIntake, sanitizeFilename } from "../../lib/intake.js";
@@ -32,6 +34,7 @@ import {
 } from "../../lib/modelViews.js";
 import { patientFields, visitFields } from "../../lib/schema.js";
 import { createClinicIdentity } from "../../lib/clinicIdentity.js";
+import { operatingMode } from "../../lib/startupChecks.js";
 import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
 import { boundedScope } from "../../lib/auditEvents.js";
 import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
@@ -49,7 +52,10 @@ if (identity.clinicId && !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(process.env.VET_MCP
   throw new Error("VET_MCP_INTEGRATION_ID is required for clinic-scoped MCP deployments");
 }
 const permissions = mcpPermissions(process.env.VET_MCP_PERMISSIONS);
-const directWrites = !identity.clinicId && process.env.VET_MCP_DIRECT_WRITES === "true";
+// #190: MCP clients start this process outside server.js, so a missing VET_MODE fails closed (production): unscoped
+// direct writes need an explicit VET_MODE=development as well as the opt-in.
+const developmentMode = operatingMode(process.env, { fallback: "production" }) === "development";
+const directWrites = developmentMode && !identity.clinicId && process.env.VET_MCP_DIRECT_WRITES === "true";
 if (directWrites) console.error("vet-clinic-mcp: development-only direct writes enabled; no staff approval");
 if (identity.clinicId && permissions.has("propose") && (process.env.VET_MCP_API_URL || process.env.VET_MCP_API_TOKEN)) {
   try {
@@ -79,8 +85,10 @@ function textResult(value) {
   return { content: [{ type: "text", text: toDataBlock(value) }] };
 }
 
+// #87 (K3): only exposed or allowlisted errors reach the MCP client; the detail goes to stderr with a reason code.
 function errorResult(err) {
-  return { content: [{ type: "text", text: `Error: ${err.message}` }], isError: true };
+  const message = publicMessage(err, "The request could not be completed. Nothing was saved.", { context: "mcp tool", log: logError });
+  return { content: [{ type: "text", text: `Error: ${message}` }], isError: true };
 }
 
 // The integration itself executes MCP operations; it is also the run's initiator. The run holds a
@@ -90,7 +98,7 @@ const workflow = createWorkflowAudit({ dataStore: store, executor: actor, diagno
 let mcpRun; // started once the clinic binding has been verified (below)
 let heartbeat;
 
-const inputError = (message) => Object.assign(new Error(message), { status: 400 });
+const inputError = (message) => Object.assign(new Error(message), { status: 400, expose: true });
 const leaseLost = () => Object.assign(new Error("Workflow lease lost; reconnect"), { code: "LEASE_FENCED" });
 
 // Durable tool call: start event first, then the operation; an unrecorded failure is recorded here.
@@ -109,7 +117,7 @@ async function traced(tool, fn) {
   try {
     if (!permissions.has(TOOL_PERMISSIONS[tool])) {
       await workflow.toolOutcome(mcpRun, operation, { outcome: "denied", reason: "permission_denied" });
-      throw Object.assign(new Error(`Permission ${TOOL_PERMISSIONS[tool]} required`), { workflowOutcomeRecorded: true });
+      throw Object.assign(new Error(`Permission ${TOOL_PERMISSIONS[tool]} required`), { workflowOutcomeRecorded: true, expose: true });
     }
     return await fn(operation);
   } catch (error) {
@@ -139,7 +147,10 @@ const mutated = (tool, collection, write, view = (record) => record) => traced(t
 const proposed = (tool, params, collection, write, view = record => record) => {
   if (!identity.clinicId && directWrites) return mutated(tool, collection, write, view);
   return traced(tool, async operation => {
-    if (!identity.clinicId) throw inputError("Upserts require VET_MCP_DIRECT_WRITES=true in development-only local mode");
+    if (!identity.clinicId) {
+      throw inputError(developmentMode ? "Upserts require VET_MCP_DIRECT_WRITES=true in development-only local mode"
+        : "Direct writes are available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID and staff approval");
+    }
     const result = await awaitIntegrationProposal({ url: process.env.VET_MCP_API_URL, token: process.env.VET_MCP_API_TOKEN, tool, params });
     await workflow.toolOutcome(mcpRun, operation, {
       outcome: result.status === "approved" ? "success" : result.status === "rejected" ? "denied" : "failure",
@@ -260,12 +271,16 @@ server.registerTool(
       try {
         upload = parseUpload(name, content);
       } catch (err) {
-        throw inputError(err.message);
+        throw inputError(err instanceof SyntaxError ? "Content is not valid JSON" : err.message); // JSON.parse text quotes the content
       }
       if (!upload.records) throw inputError("Content is not structured CSV or JSON patient data");
       if (upload.records.length === 0) throw inputError("No records found in file");
 
       // Each row commits with its own derived request ID and this tool call as causation (lib/intake.js rowContext).
+      // #190 F1: an unscoped bulk write is a development-only path, like the upsert tools' direct writes.
+      if (!identity.clinicId && !developmentMode) {
+        throw inputError("Bulk intake without VET_CLINIC_ID is available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID");
+      }
       let plan;
       if (identity.clinicId) {
         const { allowed, needsProposal } = safeIntakeRows(upload.records);

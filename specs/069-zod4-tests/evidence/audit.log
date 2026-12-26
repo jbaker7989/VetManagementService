@@ -1,0 +1,35 @@
+# npm audit --omit=dev (2026-12-25T22:26:16Z, head 650b194, zod 4.6.7)
+# npm audit report
+
+semver  7.0.0 - 7.8.5
+Severity: moderate
+node-semver has Regular Expression Denial of Service (ReDoS) in range parsing - https://github.com/advisories/GHSA-rfgr-cjwv-66j6
+fix available via `npm audit fix`
+node_modules/semver
+  @earendil-works/pi-coding-agent  0.79.4 - 1.11.0
+  Depends on vulnerable versions of semver
+  node_modules/@earendil-works/pi-coding-agent
+
+2 moderate severity vulnerabilities
+
+To address all issues, run:
+  npm audit fix
+exit=1
+
+# zod advisories in npm audit --omit=dev --json
+packages with advisories: @earendil-works/pi-coding-agent, semver
+zod advisory: none
+
+# npm ls zod
+vet-agent-build@1.0.0 <repo>
+├─┬ @earendil-works/pi-coding-agent@1.11.0
+│ └─┬ @earendil-works/pi-ai@1.11.0
+│   ├─┬ @anthropic-ai/sdk@0.129.0
+│   │ └── zod@4.6.7 deduped
+│   └─┬ openai@7.59.0
+│     └── zod@4.6.7 deduped
+├─┬ @modelcontextprotocol/sdk@1.32.3
+│ ├─┬ zod-to-json-schema@3.25.2
+│ │ └── zod@4.6.7 deduped
+│ └── zod@4.6.7 deduped
+└── zod@4.6.7

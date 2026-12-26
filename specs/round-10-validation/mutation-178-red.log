@@ -1,0 +1,58 @@
+Mutation: lib/durableState.js
+Command: node --test --test-name-pattern=on a database clock, durable state compares test/ha02-db-clock-unit.test.js
+✖ HA-02 unit: on a database clock, durable state compares against t.now(), not the injected host clock (1.128125ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66.215917
+
+✖ failing tests:
+
+test at test/ha02-db-clock-unit.test.js:25:1
+✖ HA-02 unit: on a database clock, durable state compares against t.now(), not the injected host clock (1.128125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   1000,
+  +   1000,
+  +   1000,
+  +   1000,
+  +   1000,
+  +   1000,
+  +   1000
+  -   5000000,
+  -   5000000,
+  -   5000000,
+  -   5000000,
+  -   5000000,
+  -   5000000,
+  -   5000000
+    ]
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-01qnheoc/test/ha02-db-clock-unit.test.js:36:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [
+      1000, 1000,
+      1000, 1000,
+      1000, 1000,
+      1000
+    ],
+    expected: [
+      5000000, 5000000,
+      5000000, 5000000,
+      5000000, 5000000,
+      5000000
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

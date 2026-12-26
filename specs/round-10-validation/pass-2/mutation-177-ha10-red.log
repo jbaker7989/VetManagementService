@@ -1,0 +1,31 @@
+Mutation: docs/devops/adr-ha-01-consistency-and-availability.md
+Command: node --test --test-name-pattern=the filed AI-failover story test/docs-ha-adr.test.js
+✖ unit: the gap statement names the closing stories and the filed AI-failover story HA-10 (#214) with acceptance criteria (1.023ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39.398209
+
+✖ failing tests:
+
+test at test/docs-ha-adr.test.js:238:1
+✖ unit: the gap statement names the closing stories and the filed AI-failover story HA-10 (#214) with acceptance criteria (1.023ms)
+  AssertionError [ERR_ASSERTION]: the gap names the filed story HA-10 (#214)
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-5bk7ayyr/test/docs-ha-adr.test.js:247:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

@@ -1,0 +1,52 @@
+# GREEN: Codex pass 6 N8/N9 fixes, 2026-12-26T08:05:34Z, node v24.20.0, Docker 29.10.2, Compose 5.8.1
+
+## actionlint (rhysd/actionlint:1.7.12, shellcheck 0.11.0)
+exit 0, no findings
+
+## npm test -- --test-concurrency=3 (PostgreSQL 16, throwaway)
+ℹ {"all":{"total":589,"parsed":568},"dog":{"total":319,"parsed":312},"cat":{"total":157,"parsed":150}}
+ℹ Species subsections: 568/589 (96.43%); gating overall/dog/cat coverage is checked in rx-conditions-coverage.test.js
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 1366
+ℹ suites 1
+ℹ pass 1366
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64089.2925
+
+## npm run test:docker
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+ℹ skipped 0
+✔ #190 Docker: the image runs in production by default and refuses to start without staff identity (3017.090666ms)
+✔ #190 Docker: local Compose is explicitly development and the deploy Compose file defaults to production (199.444875ms)
+✔ #190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form (6986.206667ms)
+
+## node --test test/workflows.test.js
+✔ Story 4: CI triggers and required check names match the runbook (2.407834ms)
+✔ 29: eval CI always replays and gates capped live mode on PR agent paths and a secret (0.134792ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (1.263458ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (10.881084ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.330083ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (44.67625ms)
+✔ Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys (875.046334ms)
+✔ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (479.422833ms)
+✔ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (346.6385ms)
+✔ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (4498.698375ms)
+✔ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (4243.638041ms)
+✔ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (4234.082792ms)
+✔ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (1151.317125ms)
+✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (179.6815ms)
+✔ 70: CI audit job runs Node 24 production gate (0.123292ms)
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (0.458ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (0.61775ms)
+ℹ tests 17
+ℹ pass 17
+ℹ fail 0
+
+## N9 probe after the fix (synthetic .env)
+normalisation fails (exit 74): exit 1; .env unchanged: true; non-managed keys kept: true
+filter drops the preserved keys: exit 1; .env unchanged: true; non-managed keys kept: true

@@ -1,4 +1,6 @@
 import "dotenv/config";
+// #190: refuses a missing, unknown or under-configured VET_MODE before anything else loads.
+import "./lib/startupGuard.js";
 import { catalogFlagsConfig, matchingCatalogDiff, readCatalogFlagsDiff, readFlagsCatalog } from "./lib/catalogFlags.js";
 import { catalogAge, catalogAgeConfig, readCatalogManifest, catalogResponse, catalogWarning, withCatalogWarning, CATALOG_EXPIRED } from "./lib/rx/catalogAge.js";
 import { createRxEnablement } from "./lib/rx/enablement.js";
@@ -25,15 +27,17 @@ import { createTurnLocks } from "./lib/turnLocks.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
 import { createDurableState, createMemoryState } from "./lib/durableState.js";
+import { createClockMonitor } from "./lib/clockSkew.js";
 import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
+import { publicMessage } from "./lib/publicError.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { intSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
-import { assertPrescriberLinks, assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
+import { DEVELOPMENT_WARNING, assertOperatingMode, assertPrescriberLinks, assertSafeAgentSettings, embeddedMode, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { ROSTER_ADMIN_ACTION, createDatabaseRoster } from "./lib/rosterStore.js";
 import { prepareReferenceData, refreshActiveCatalog } from "./lib/referenceData.js";
 import { activeCatalog, isDatabaseCatalogRequired, requireDatabaseCatalog } from "./lib/rx/activeCatalog.js";
@@ -101,7 +105,13 @@ export function createApp({
   // #136: PostgreSQL readiness ({ status, migrationVersion }, or null for SQLite). Defaults to the configured
   // process authority only for the process store; an injected store has no database of its own to report.
   databaseHealth = dataStore === store ? () => databaseReadiness(configuredAuthority()) : async () => null,
+  // #178 HA-02: which clock decides leases and expiries, and the sampled database-to-host skew (reported on /health).
+  clock = createClockMonitor({ authority: dataStore?.authority, env, log: logError }),
 } = {}) {
+  // #190 K1: start() requires an explicit VET_MODE. Built in-process without one, the app is development only under the
+  // Node test runner and production for any other embedder (F4), which then needs the full staff identity.
+  const mode = embeddedMode(env);
+  if (mode === "production") assertOperatingMode({ ...env, VET_MODE: mode });
   const trustProxy = resolveTrustProxy(env);
   const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
@@ -166,7 +176,7 @@ export function createApp({
     env, audit, recordDenial, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
   });
   const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests, state });
-  if (identity.clinicId && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
+  if ((identity.clinicId || mode === "production") && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
   // #48 startup: coordinator-authorized roster linkage and shared decision policy.
   assertPrescriberLinks({ veterinarians, env });
   approvals.configurePrescribers?.({ env, roster: veterinarians });
@@ -295,11 +305,9 @@ export function createApp({
   }
 
   // MA-28: provider and runtime errors can carry URLs and internals; staff see fixed text, operators see the log.
-  const turnErrorMessage = (err) => {
-    if (err.expose) return err.message;
-    logError(`agent turn failed: ${err.message}`);
-    return "The assistant could not finish this request. Try again.";
-  };
+  // #87 (K3): exposed and allowlisted errors keep their text; the rest is logged with a closed reason code.
+  const turnErrorMessage = (err) =>
+    publicMessage(err, "The assistant could not finish this request. Try again.", { context: "agent turn failed", log: logError });
   const turnLocks = createTurnLocks();
   const busy = (res) => rejectRequest(res, 409, { code: "SESSION_BUSY", error: "The assistant is still answering your previous message. Wait for it to finish." }, "conflict");
 
@@ -377,10 +385,13 @@ export function createApp({
     }
   };
   let checkingStorage;
-  app.get(["/health", "/readyz"], async (_req, res) => {
+  app.get(["/health", "/readyz"], async (req, res) => {
     res.set("Cache-Control", "no-store");
     // Only { status, migrationVersion } is ever added, and only for PostgreSQL; never details or error text.
-    const withDatabase = (body, database) => (database ? { ...body, database } : body);
+    // #178: /health also reports the database clock ({ source, skewMs }) on PostgreSQL; skew never fails readiness.
+    const clockStatus = req.path === "/health" ? clock.status() : null;
+    const withClock = (body) => (clockStatus?.source === "database" ? { ...body, clock: clockStatus } : body);
+    const withDatabase = (body, database) => withClock(database ? { ...body, database } : body);
     // #138: before the active database catalog is installed there is no catalog to report (and the probe is 503).
     const currentCatalog = () => { try { return currentCatalogAge(); } catch { return null; } };
     if (isDraining()) return res.status(503).json(withDatabase({ status: "unavailable", catalog: currentCatalog() }, unavailableDatabase()));
@@ -495,6 +506,9 @@ export function createApp({
   });
 
   // Staff UI capabilities and propose-client identity discovery; machine scopes grant no staff capabilities.
+  // #190: the operating mode, for the UI's development banner. Nothing else about the configuration is disclosed.
+  get("/config", [], (_req, res) => res.set("Cache-Control", "no-store").json({ mode }));
+
   get("/me", ["propose"], (_req, res) => {
     const actor = res.locals.actor;
     const staff = actor?.type === "staff";
@@ -971,6 +985,12 @@ export function createApp({
 
   for (const decision of ["approve", "reject"]) {
     post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
+      // #190: in production only a verified staff session decides a proposal (the gate refuses anything else too).
+      if (mode === "production" && res.locals.actor?.type !== "staff") {
+        if (!await recordDenial(eventFor(res, { action: `approval_${decision}`, target: { type: "approval_action", id: req.params.id }, outcome: "denied",
+          metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
+        return res.status(403).json({ error: "Approval needs a signed-in staff member" });
+      }
       const { sessionId } = req.body;
       const notFound = () => res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
       const proposalSession = await approvals.sessionForStaff(req.params.id, sessionId, isShared);
@@ -1005,7 +1025,7 @@ export function createApp({
         });
         if (found) await approvals.whenSettled?.(req.params.id);
       } catch (error) {
-        if (error?.code === "PRESCRIBER_REQUIRED") {
+        if (error?.code === "PRESCRIBER_REQUIRED" || error?.code === "STAFF_REQUIRED") {
           if (!await recordDenial(eventFor(res, { action: "approval_apply", target: review.target, outcome: "denied",
             causationId: decided.eventId, metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
           return res.status(403).json({ error: error.message });
@@ -1113,6 +1133,7 @@ export function createApp({
     } finally { release(); }
   });
 
+  const CONFIRM_FAILED = "The upload could not be saved. Nothing more was changed; check the patient list and try again.";
   post("/upload/confirm", ["upload"], knownSession, async (req, res) => {
     const { sessionId, pendingId } = req.body;
     let plan;
@@ -1130,7 +1151,7 @@ export function createApp({
       send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor, requestId: res.locals.requestId })) });
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: err.message });
+      send({ type: "error", message: publicMessage(err, CONFIRM_FAILED, { context: "upload confirm", log: logError }) });
     } finally {
       res.end();
     }
@@ -1200,6 +1221,7 @@ export function createApp({
     Boolean((runId && turnWorkflow.isActiveRun(runId)) || (proposalId && approvals.isLocal?.(proposalId)));
   // #139: the expiry sweep in start() uses the same durable state.
   app.locals.durableState = state;
+  app.locals.clock = clock;
   // #138: follow the database's active catalog version (an activation by another replica or the operator CLI). On a
   // change, catalog flags (#103) are processed for the new version; age (#102) and the readers follow automatically.
   app.locals.refreshCatalog = async () => {
@@ -1223,6 +1245,8 @@ export function start({
   shutdownTimeoutMs = intSetting(process.env, "SHUTDOWN_TIMEOUT_MS"),
   recoveryIntervalMs = intSetting(process.env, "VET_RECOVERY_INTERVAL_MS"),
 } = {}) {
+  // #190 K1: an explicit, fully configured mode before anything else; development says so loudly.
+  if (assertOperatingMode(process.env) === "development") logError(DEVELOPMENT_WARNING);
   const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();
@@ -1305,8 +1329,10 @@ export function start({
   })().catch((error) => logError(`recovery: interrupted workflow recovery failed (${reasonFor(error)})`));
   // Lease-based recovery repeats: runs of crashed/stalled MCP connections and delivery attempts are only
   // recoverable once their persisted leases expire, which may be after this server started.
+  app.locals.clock.sample(); // #178 HA-02: database-to-host skew, sampled on start and on the recovery interval
   setInterval(() => {
     sweepExpired().catch((error) => logError(`recovery: expired lease sweep failed (${reasonFor(error)})`));
+    app.locals.clock.sample();
   }, recoveryIntervalMs).unref();
   const agentWorker = defaultAgentJobs ? startAgentWorker(defaultAgentJobs, { before: ensureReferenceData, diagnostics: logError }) : null;
   const server = app.listen(port, host, () => {

@@ -1,0 +1,134 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "properties": {
+    "allergies": {
+      "description": "Known drug or other allergies and the reaction seen, or 'none known' when staff say so",
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "approximateAge": {
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "breed": {
+      "maxLength": 200,
+      "type": "string"
+    },
+    "currentMedications": {
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "dateOfBirth": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deathDate": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "distinguishingCharacteristics": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "environment": {
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "id": {
+      "description": "Existing patient id to update; omit to create new",
+      "maxLength": 50,
+      "type": "string"
+    },
+    "isActive": {
+      "description": "Set false if the pet has died",
+      "type": "boolean"
+    },
+    "name": {
+      "maxLength": 200,
+      "type": "string"
+    },
+    "neutered": {
+      "type": "boolean"
+    },
+    "owner": {
+      "properties": {
+        "address": {
+          "maxLength": 500,
+          "type": "string"
+        },
+        "email": {
+          "maxLength": 254,
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "phone": {
+          "maxLength": 50,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "pregnancyLactation": {
+      "maxLength": 500,
+      "type": "string"
+    },
+    "sex": {
+      "enum": [
+        "male",
+        "female",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "species": {
+      "maxLength": 100,
+      "type": "string"
+    },
+    "supplements": {
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "weightDateCorrection": {
+      "maxLength": 100,
+      "type": "string"
+    },
+    "weightKg": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}

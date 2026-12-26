@@ -1,0 +1,31 @@
+[
+  {
+    "signal": "none-readback-mismatch",
+    "remoteExit": 1,
+    "envExists": true,
+    "restored": true,
+    "backupFiles": 0,
+    "candidateFiles": 0,
+    "sameFilesystem": true
+  },
+  {
+    "signal": "HUP",
+    "remoteExit": 129,
+    "envExists": true,
+    "restored": true,
+    "backupFiles": 0,
+    "candidateFiles": 0,
+    "sameFilesystem": true
+  },
+  {
+    "signal": "TERM",
+    "remoteExit": 143,
+    "envExists": true,
+    "restored": true,
+    "backupFiles": 0,
+    "candidateFiles": 0,
+    "sameFilesystem": true
+  }
+]
+
+VALIDATOR_EXIT_CODE=0

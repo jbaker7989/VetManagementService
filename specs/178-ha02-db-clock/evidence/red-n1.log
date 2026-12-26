@@ -1,0 +1,95 @@
+$ node --test test/ha02-oidc-expiry.test.js   # before the N1 fix
+✔ HA-02 F2 integration (host 5 minutes slow): a live token signs in, and the staff session never outlives the token's exp (78.945042ms)
+✔ HA-02 F2 integration (host 5 minutes fast): a live token signs in, and the staff session never outlives the token's exp (31.386709ms)
+✔ HA-02 F2 unit: durable state stores relative TTLs on the transaction clock and absolute deadlines as-is (0.671958ms)
+✔ HA-02 F5 unit (host slow by 5 minutes): Retry-After is the window's remaining database time (0.158834ms)
+✔ HA-02 F5 unit (host fast by 5 minutes): Retry-After is the window's remaining database time (0.045916ms)
+✔ HA-02 N1 integration (Date.now 5 minutes slow): a token live on database time is accepted and its session ends at exp (40.141791ms)
+✔ HA-02 N1 integration (Date.now 5 minutes slow): a token expired on database time is refused (31.571375ms)
+✖ HA-02 N1 integration (Date.now 5 minutes slow): a token issued in the future beyond the allowed skew is refused (92.467167ms)
+✖ HA-02 N1 integration (Date.now 5 minutes fast): a token live on database time is accepted and its session ends at exp (32.203167ms)
+✔ HA-02 N1 integration (Date.now 5 minutes fast): a token expired on database time is refused (35.506667ms)
+✖ HA-02 N1 integration (Date.now 5 minutes fast): a token issued in the future beyond the allowed skew is refused (44.745584ms)
+✖ HA-02 N1 control (no skew): live accepted; expired, future-issued and not-yet-valid tokens refused (126.723208ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 8
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1521.629375
+
+✖ failing tests:
+
+test at test/ha02-oidc-expiry.test.js:129:3
+✖ HA-02 N1 integration (Date.now 5 minutes slow): a token issued in the future beyond the allowed skew is refused (92.467167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  302 !== 401
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:131:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 302,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-oidc-expiry.test.js:113:3
+✖ HA-02 N1 integration (Date.now 5 minutes fast): a token live on database time is accepted and its session ends at exp (32.203167ms)
+  AssertionError [ERR_ASSERTION]: a live token is not refused because the host clock is skewed
+
+  401 !== 302
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:115:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-oidc-expiry.test.js:129:3
+✖ HA-02 N1 integration (Date.now 5 minutes fast): a token issued in the future beyond the allowed skew is refused (44.745584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  302 !== 401
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:131:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 302,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-oidc-expiry.test.js:136:1
+✖ HA-02 N1 control (no skew): live accepted; expired, future-issued and not-yet-valid tokens refused (126.723208ms)
+  AssertionError [ERR_ASSERTION]: {"iat":120,"exp":600}
+
+  302 !== 401
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 302,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

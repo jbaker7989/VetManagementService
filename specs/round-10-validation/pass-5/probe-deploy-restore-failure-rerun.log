@@ -1,0 +1,16 @@
+[
+  {
+    "trigger": "restore-mv-command-failure",
+    "remoteExit": 66,
+    "envExists": true,
+    "restored": false,
+    "backupFiles": 0
+  }
+]
+Traceback (most recent call last):
+  File "/Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-5/probe-deploy-restore-failure.py", line 31, in <module>
+    assert all(r['restored'] for r in rows),'every failed/interrupted settings step must restore the previous file'
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: every failed/interrupted settings step must restore the previous file
+
+VALIDATOR_EXIT_CODE=1

@@ -1,0 +1,26 @@
+specs/177-ha01-adr/evidence/red-2.log:47: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red-2.log:58: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red-2.log:77: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red-2.log:88: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red-2.log:107: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red-2.log:109: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red-2.log:128: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red-2.log:130: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red.log:133: trailing whitespace.
++
+specs/177-ha01-adr/evidence/red.log:135: trailing whitespace.
++
+specs/190-sec03a-production-mode/evidence/green.log:20: trailing whitespace.
++
+specs/190-sec03a-production-mode/evidence/red.log:256: trailing whitespace.
++  AssertionError [ERR_ASSERTION]: image Env:
+
+VALIDATOR_EXIT_CODE=2

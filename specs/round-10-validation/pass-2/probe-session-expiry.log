@@ -1,0 +1,3 @@
+{"hostSkewMs":-300000,"tokenExpiry":1798267579000,"storedExpiry":1798267579000,"extensionMs":0,"dbTimeAtSessionRead":1798267580000,"stillAuthenticatedAfterTokenExpiry":false}
+
+VALIDATOR_EXIT_CODE=0

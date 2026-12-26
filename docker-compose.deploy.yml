@@ -10,6 +10,10 @@ services:
     # Holds OPENROUTER_API_KEY and ALLOWED_HOSTS; created once on the VM (see docs/devops/production-runbook.md).
     env_file: .env
     environment:
+      # #190: production unless the VM's .env sets VET_MODE (the deploy workflow writes vars.VET_MODE, and refuses
+      # development for the production environment). Production refuses to start without VET_CLINIC_ID, staff OIDC
+      # (VET_OIDC_*) and VET_STAFF_MEMBERS in .env; any other value is refused by the app at startup.
+      VET_MODE: "${VET_MODE:-production}"
       # Bind all container interfaces; the host-side publish below is what limits exposure.
       HOST: 0.0.0.0
       ALLOW_PUBLIC_BIND: "true"

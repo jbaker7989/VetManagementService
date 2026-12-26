@@ -1,0 +1,200 @@
+[
+  {
+    "environment": "production",
+    "mode": "",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "production",
+    "mode": "production",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "production",
+    "mode": "development",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "production",
+    "mode": "Development",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "production",
+    "mode": " production",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "production",
+    "mode": "development ",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "production",
+    "mode": "development\t",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "Production",
+    "mode": "",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "Production",
+    "mode": "production",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "Production",
+    "mode": "development",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "Production",
+    "mode": "Development",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "Production",
+    "mode": " production",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "Production",
+    "mode": "development ",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "Production",
+    "mode": "development\t",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "PRODUCTION",
+    "mode": "",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "PRODUCTION",
+    "mode": "production",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "PRODUCTION",
+    "mode": "development",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "PRODUCTION",
+    "mode": "Development",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "PRODUCTION",
+    "mode": " production",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "PRODUCTION",
+    "mode": "development ",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "PRODUCTION",
+    "mode": "development\t",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "staging",
+    "mode": "",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "staging",
+    "mode": "production",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "staging",
+    "mode": "development",
+    "exit": 0,
+    "mustRefuse": false,
+    "passed": true
+  },
+  {
+    "environment": "staging",
+    "mode": "Development",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "staging",
+    "mode": " production",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "staging",
+    "mode": "development ",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  },
+  {
+    "environment": "staging",
+    "mode": "development\t",
+    "exit": 1,
+    "mustRefuse": true,
+    "passed": true
+  }
+]
+
+VALIDATOR_EXIT_CODE=0

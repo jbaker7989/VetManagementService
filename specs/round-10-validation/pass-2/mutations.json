@@ -1,0 +1,66 @@
+[
+  {
+    "item": "177-ha10",
+    "file": "docs/devops/adr-ha-01-consistency-and-availability.md",
+    "test": "test/docs-ha-adr.test.js",
+    "pattern": "the filed AI-failover story",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-f1",
+    "file": "agent-home/mcp/server.js",
+    "test": "test/production-mode-integration.test.js",
+    "pattern": "refuses unscoped bulk_intake",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-f4",
+    "file": "lib/startupChecks.js",
+    "test": "test/production-mode-integration.test.js",
+    "pattern": "separate launcher embedding createApp",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "178-f2",
+    "file": "lib/durableState.js",
+    "test": "test/ha02-oidc-expiry.test.js",
+    "pattern": "F2 integration.*slow",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "178-f5",
+    "file": "lib/rateLimiter.js",
+    "test": "test/ha02-oidc-expiry.test.js",
+    "pattern": "F5 unit.*slow",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "87-f3",
+    "file": "lib/tools.js",
+    "test": "test/public-error-tool-wrapper.test.js",
+    "pattern": "a proposal whose findPatient throws",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "69-snapshot",
+    "file": "test/fixtures/tool-schemas/pi-upsert_visit.json",
+    "test": "test/zod4-unit.test.js",
+    "pattern": "JSON Schemas match their snapshots",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "69-oversized",
+    "file": "lib/schema.js",
+    "test": "test/zod4-unit.test.js",
+    "pattern": "100,000 items in visit.costs",
+    "redExit": 1,
+    "restoredExit": 0
+  }
+]

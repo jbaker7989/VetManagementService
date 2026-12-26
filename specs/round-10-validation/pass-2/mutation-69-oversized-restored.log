@@ -1,0 +1,11 @@
+✔ 69 unit AC4: 100,000 items in visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (388.608542ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 753.033
+
+VALIDATOR_EXIT_CODE=0

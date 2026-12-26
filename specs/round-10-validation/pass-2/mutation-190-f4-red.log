@@ -1,0 +1,33 @@
+Mutation: lib/startupChecks.js
+Command: node --test --test-name-pattern=separate launcher embedding createApp test/production-mode-integration.test.js
+✖ integration AC3/AC5: a separate launcher embedding createApp and the gate with env {} gets production behaviour (420.91825ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 840.414875
+
+✖ failing tests:
+
+test at test/production-mode-integration.test.js:202:1
+✖ integration AC3/AC5: a separate launcher embedding createApp and the gate with env {} gets production behaviour (420.91825ms)
+  AssertionError [ERR_ASSERTION]: no anonymous app is built without a mode
+
+  'built' !== 'refused'
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-5bk7ayyr/test/production-mode-integration.test.js:208:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'built',
+    expected: 'refused',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

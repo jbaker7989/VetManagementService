@@ -30,8 +30,9 @@ Staging and production run the identical `deploy.yml`. Until `DEPLOY_HOST` is se
    | Variable | `VET_CLINIC_LOCATION` | Clinic name and address printed on every prescription record, e.g. `Main Street Vet, 12 Main St, Springfield, IL`. Required: a deploy fails without it. At most 300 characters; no `$`, `"`, backslashes or line breaks. |
    | Variable | `VET_AGENT_PROVIDER` | Model provider for both agents, e.g. `openrouter`. Required. |
    | Variable | `VET_AGENT_MODEL` | Model ID for both agents, e.g. `minimax/minimax-m2.7`. Required. |
+   | Variable | `VET_MODE` | Optional operating mode (#190), written into the VM's `.env` by each deploy. Unset: production (the image default). `development` is allowed only for the `staging` and `dev` environments (names compared case-insensitively); the deploy refuses it for any other environment, refuses any value other than exactly `development` or `production`, and replaces every older `VET_MODE` line form in `.env` (with `export`, indentation, spaces or a `:`, after removing a byte-order mark and CRLF endings). The new `.env` is built as a candidate file beside the old one, and the deploy reads the app's effective `VET_MODE` from it with `docker compose --env-file <candidate> config`. Only if that is the intended mode (production when unset) is the candidate installed, with one atomic `mv`; otherwise, or if the deploy is interrupted, the old `.env` is left untouched and the candidate is removed. A `VET_MODE` exported by the VM's own login environment also fails the check. Every remote `docker compose` command unsets `COMPOSE_ENV_FILES`, `COMPOSE_DISABLE_ENV_FILE`, `COMPOSE_FILE` and `COMPOSE_PROJECT_NAME` and passes `-f docker-compose.deploy.yml` and `--env-file` explicitly, so the check and the deploy resolve the same mode. A failure while reading the old `.env`, or a new file that would lose any other setting, aborts with `.env` unchanged. |
 
-   Every deploy writes the last three into the VM's `~/vet-agent/.env` before the containers are recreated. It replaces only those three lines and leaves everything else, including the API key, untouched. Change them in GitHub, not on the VM; an edit on the VM is overwritten by the next deploy. A deploy to a VM that has no `.env` yet fails, instead of creating one without the API key.
+   Every deploy writes the last four (`VET_CLINIC_LOCATION`, `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` and `VET_MODE`) into the VM's `~/vet-agent/.env` before the containers are recreated. It replaces only those four settings and leaves everything else, including the API key, untouched. Change them in GitHub, not on the VM; an edit on the VM is overwritten by the next deploy. A deploy to a VM that has no `.env` yet fails, instead of creating one without the API key.
 
    `OPENROUTER_API_KEY` is **not** a GitHub secret. It lives only in the VM's `.env` (below) and is never baked into the image.
 3. **Packages**: the image is private by default. Deploys work as-is: the deploy job logs the VM in to ghcr.io with its short-lived job token for the pull, then logs out. If the package is linked to a different repository, grant this repository read access under the package's settings.
@@ -56,12 +57,35 @@ install -m 600 /dev/null .env
 $EDITOR .env
 ```
 
-Minimum `.env` (see `.env.example` for every option; `VET_CLINIC_LOCATION`, `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL` are added by each deploy from the GitHub environment):
+Minimum `.env` (see `.env.example` for every option; `VET_CLINIC_LOCATION`, `VET_AGENT_PROVIDER`, `VET_AGENT_MODEL` and, when set, `VET_MODE` are added by each deploy from the GitHub environment):
 
 ```
 OPENROUTER_API_KEY=<key>
 ALLOWED_ORIGINS=https://clinic.internal # exact origin clients and the smoke test use
+VET_CLINIC_ID=<clinic-id>
+VET_OIDC_ISSUER=<https issuer URL>
+VET_OIDC_CLIENT_ID=<client id>
+VET_OIDC_CLIENT_SECRET=<secret, for a confidential client>
+VET_OIDC_REDIRECT_URI=https://clinic.internal/auth/callback
+VET_STAFF_MEMBERS=<JSON staff map, see docs/security/aud-001-oidc-setup.md>
 ```
+
+### Operating mode (`VET_MODE`, #190)
+
+`docker-compose.deploy.yml` runs in production unless the GitHub Environment variable `vars.VET_MODE` is set (the deploy
+writes it into the VM's `.env`). `development` is allowed only for the `staging` and `dev` environments, and the
+deploy refuses it for any other environment, including `production` in any letter case. In production the clinic identity and staff sign-in settings above are
+required: without them the container exits at startup, listing every missing or invalid setting by name (never its
+value). There is no anonymous production deployment. Set up the identity provider first
+([AUD-001 setup](../security/aud-001-oidc-setup.md)).
+
+| `VET_MODE` | Where it is set | Staff identity | Approvals and prescriptions | Unscoped MCP direct writes | Shown to staff |
+|---|---|---|---|---|---|
+| `production` | Docker image default (`ENV VET_MODE=production`); the default in `docker-compose.deploy.yml` | Required: startup refuses without `VET_CLINIC_ID`, `VET_OIDC_ISSUER`, `VET_OIDC_CLIENT_ID`, `VET_OIDC_REDIRECT_URI` and a non-empty, valid `VET_STAFF_MEMBERS` | Only a signed-in staff member; prescriptions only by the linked veterinarian | Refused (startup refuses `VET_MCP_DIRECT_WRITES`; the MCP server refuses the write) | Nothing extra |
+| `development` | `.env.example`; `docker-compose.yml`; test helpers; `vars.VET_MODE` for the staging or dev environment only | Optional (anonymous local mode without `VET_CLINIC_ID`) | Anonymous local approval without `VET_CLINIC_ID` ("Local development approval") | Only with `VET_MCP_DIRECT_WRITES=true` and `VET_MODE=development` in the MCP process | One startup line, "VetScribe is running in DEVELOPMENT mode: not for real clinic data", and a page banner |
+| missing or anything else | | Startup refuses with a value-free message naming `VET_MODE` | | The MCP server treats a missing value as `production` | |
+
+A development instance must never hold real clinic data.
 
 Add the deploy public key to the SSH user's `~/.ssh/authorized_keys`.
 
@@ -540,7 +564,7 @@ On SIGTERM the app stops accepting connections, lets in-flight requests finish, 
 
 ## Constraints
 
-- **Single replica.** State is one SQLite datastore on one named volume. Processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but never run two app containers on the same volume or scale the service. Multiple replicas on PostgreSQL are planned under HA-001 ([#170](https://github.com/jbaker7989/VetManagementService/issues/170)); until HA-02 to HA-05 land, run one app replica on PostgreSQL as well. SQLite in production is deprecated ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
+- **Replicas and availability.** The consistency model, the 99.99% availability target, RPO and RTO are in [ADR HA-01](adr-ha-01-consistency-and-availability.md). Today's deployment is one app replica and does not meet that target; until HA-02 to HA-05 land, run one app replica on PostgreSQL as well. The stories that close the gap are HA-02 ([#178](https://github.com/jbaker7989/VetManagementService/issues/178)), HA-03 ([#179](https://github.com/jbaker7989/VetManagementService/issues/179)), HA-04 ([#180](https://github.com/jbaker7989/VetManagementService/issues/180)), HA-05 ([#181](https://github.com/jbaker7989/VetManagementService/issues/181)), HA-06 ([#182](https://github.com/jbaker7989/VetManagementService/issues/182)) and HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)). On SQLite, never run two app containers on the same volume or scale the service: processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but SQLite is single-host. SQLite in production is deprecated ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
 - **Image size.** About 566 MB against a 650 MB budget, enforced by `npm run test:docker`. The original 200 MB target was dropped as unachievable with the `node:24-slim` base plus the app's production dependencies.
 - Downtime during a deploy is the container restart (a few seconds); `up -d --wait` returns once the healthcheck passes.
 

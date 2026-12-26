@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import * as envConfig from "../lib/envConfig.js";
 import * as backupsModule from "../lib/backups.js";
 import { createTempStore } from "./helpers/app.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const positiveIntEnv = (...args) => envConfig.positiveIntEnv(...args);
@@ -132,7 +133,7 @@ test("#86 integration: createStore refuses an invalid BACKUP_MAX_CHANGES and rot
 });
 
 function run(args, env = {}, { until, timeoutMs = 20000 } = {}) {
-  const child = spawn(process.execPath, args, { cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, args, { cwd: ROOT, env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, ...env }), stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "";
   let stderr = "";
   child.stdout.setEncoding("utf8").on("data", (c) => { stdout += c; if (until?.test(stdout)) child.kill("SIGTERM"); });

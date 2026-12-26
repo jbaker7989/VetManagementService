@@ -1,0 +1,2 @@
+{"hostSkewMs":-300000,"expectedRetryAfter":60,"Retry-After":"360","status":429,"body":{"error":"Too many requests; slow down and try again shortly"}}
+{"hostSkewMs":300000,"expectedRetryAfter":60,"Retry-After":"1","status":429,"body":{"error":"Too many requests; slow down and try again shortly"}}

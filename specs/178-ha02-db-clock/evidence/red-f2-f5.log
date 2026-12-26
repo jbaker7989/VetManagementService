@@ -1,0 +1,135 @@
+$ node --test test/ha02-oidc-expiry.test.js   # before the F2/F5 fix
+✖ HA-02 F2 integration (host 5 minutes slow): a live token signs in, and the staff session never outlives the token's exp (49.82475ms)
+✖ HA-02 F2 integration (host 5 minutes fast): a live token signs in, and the staff session never outlives the token's exp (36.583875ms)
+✖ HA-02 F2 unit: durable state stores relative TTLs on the transaction clock and absolute deadlines as-is (0.756334ms)
+✖ HA-02 F5 unit (host slow by 5 minutes): Retry-After is the window's remaining database time (0.1775ms)
+✖ HA-02 F5 unit (host fast by 5 minutes): Retry-After is the window's remaining database time (0.070667ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 943.928458
+
+✖ failing tests:
+
+test at test/ha02-oidc-expiry.test.js:53:3
+✖ HA-02 F2 integration (host 5 minutes slow): a live token signs in, and the staff session never outlives the token's exp (49.82475ms)
+  AssertionError [ERR_ASSERTION]: the cookie lives as long as the token has left on database time (got 359)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:58:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/ha02-oidc-expiry.test.js:53:3
+✖ HA-02 F2 integration (host 5 minutes fast): a live token signs in, and the staff session never outlives the token's exp (36.583875ms)
+  AssertionError [ERR_ASSERTION]: a token with a minute of database time left is not refused
+
+  401 !== 302
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:55:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 302,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-oidc-expiry.test.js:69:1
+✖ HA-02 F2 unit: durable state stores relative TTLs on the transaction clock and absolute deadlines as-is (0.756334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'a',
+  +     undefined
+  -     9060000
+      ],
+      [
+        'b',
+  +     undefined
+  -     9030000
+      ],
+      [
+        'c',
+  +     undefined
+  -     9030000
+      ],
+      [
+        'd',
+  +     undefined
+  -     9010000
+      ],
+      [
+        'e',
+  +     undefined
+  -     9005000
+      ],
+      [
+        's',
+  +     undefined
+  -     9007000
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:79:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'a', undefined ], [ 'b', undefined ], [ 'c', undefined ], [ 'd', undefined ], [ 'e', undefined ], [ 's', undefined ] ],
+    expected: [ [ 'a', 9060000 ], [ 'b', 9030000 ], [ 'c', 9030000 ], [ 'd', 9010000 ], [ 'e', 9005000 ], [ 's', 9007000 ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-oidc-expiry.test.js:88:3
+✖ HA-02 F5 unit (host slow by 5 minutes): Retry-After is the window's remaining database time (0.1775ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  '360' !== '60'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:97:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '360',
+    expected: '60',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-oidc-expiry.test.js:88:3
+✖ HA-02 F5 unit (host fast by 5 minutes): Retry-After is the window's remaining database time (0.070667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  '1' !== '60'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-oidc-expiry.test.js:97:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '1',
+    expected: '60',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

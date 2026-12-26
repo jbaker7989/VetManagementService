@@ -1,0 +1,29 @@
+Mutation: .github/workflows/deploy.yml
+Command: node --test --test-name-pattern=N6 deploy strips a BOM test/workflows.test.js
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (4345.922375ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4780.932917
+
+✖ failing tests:
+
+test at test/workflows.test.js:416:1
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (4345.922375ms)
+  AssertionError [ERR_ASSERTION]: the read-back refuses development when production is intended
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-t0w975jc/test/workflows.test.js:464:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 0,
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

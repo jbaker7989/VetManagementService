@@ -1,0 +1,38 @@
+# #69 GREEN: new tests with the recorded fixtures (2026-12-25T22:31:04Z, base 650b194)
+$ node --test test/zod4-unit.test.js test/zod4-integration.test.js test/zod4-e2e.test.js
+✔ 69 e2e AC3: the MCP server lists exactly the snapshotted tool input schemas (145.685166ms)
+✔ 69 e2e AC3: the MCP server still refuses a cost amount that is not whole cents (105.607625ms)
+✔ 69 e2e AC4: 100,000 cost lines and 100,000 upload rows are refused by their limits in bounded time (169.907625ms)
+✔ 69 integration AC3: a caller's office-charge line is recomputed by the store after the tool schema check (20.502042ms)
+✔ 69 integration AC4: the HTTP body limit refuses 100,000 cost lines before validation (68.368209ms)
+✔ 69 integration AC4: 100,000 compact cost lines inside the body limit are refused by the schema's .max() (37.65975ms)
+✔ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (3.470666ms)
+✔ 69 unit AC3: a schema difference fails with a line diff and the one-line update instruction (5.742625ms)
+✔ 69 unit AC3: the converted schema keeps the limits and the office-charge instruction, not the refinements (0.741083ms)
+✔ 69 unit AC3: the pi upsert_visit tool enforces the cents and charge rules before any proposal exists (0.7035ms)
+✔ 69 unit AC4: every array in the agent and MCP tool schemas has a maxItems limit (0.481208ms)
+✔ 69 unit AC4: 100,000 items in visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (446.617584ms)
+✔ 69 unit AC4: 100,000 items in visit.medications are rejected by the limit, in under 2 s and 256 MB of heap (360.192208ms)
+✔ 69 unit AC4: 100,000 items in visit.treatmentLog are rejected by the limit, in under 2 s and 256 MB of heap (349.645291ms)
+✔ 69 unit AC4: 100,000 items in medication.extraLabelDeparture are rejected by the limit, in under 2 s and 256 MB of heap (362.611208ms)
+✔ 69 unit AC4: 100,000 items in integration.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (393.843541ms)
+✔ 69 unit AC4: 100,000 items in pi.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (560.080625ms)
+✔ 69 unit AC4: 100,000 items in upload.rows are rejected by the limit, in under 2 s and 256 MB of heap (367.103542ms)
+✔ 69 unit AC1: zod is ^4.6.7 in package.json and the installed version has the GHSA-mrhx-c7xc-m3w5 fix (0.59525ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3532.1915
+
+# oversized probe measurements (node --expose-gc test/helpers/oversized-probe.js <case>)
+visit.costs                      rejected=true issues=1 ms=0.8 heapMB=0.2 {"code":"too_big","path":["costs"],"maximum":51}
+visit.medications                rejected=true issues=1 ms=0.9 heapMB=0.2 {"code":"too_big","path":["medications"],"maximum":50}
+visit.treatmentLog               rejected=true issues=1 ms=0.8 heapMB=0.2 {"code":"too_big","path":["treatmentLog"],"maximum":50}
+medication.extraLabelDeparture   rejected=true issues=1 ms=1.4 heapMB=0.4 {"code":"too_big","path":["medications",0,"extraLabelDeparture"],"maximum":4}
+integration.upsert_visit.costs   rejected=true issues=1 ms=0.9 heapMB=0.3 {"code":"too_big","path":["params","costs"],"maximum":51}
+pi.upsert_visit.costs            rejected=true issues=1 ms=122.0 heapMB=59.0 {"code":"pi_validation","message":"Validation failed for tool \"upsert_visit\":   - costs: expected at most 51 items"}
+upload.rows                      rejected=true issues=1 ms=1.6 heapMB=6.1 {"code":"upload_limit","message":"Uploads are limited to 500 rows"}

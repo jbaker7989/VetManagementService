@@ -1,0 +1,25 @@
+# Mutation: verification skipped (if false) in the N7 settings step, 2026-12-26T07:42:18Z
+✔ Story 4: CI triggers and required check names match the runbook (2.59325ms)
+✔ 29: eval CI always replays and gates capped live mode on PR agent paths and a secret (0.149166ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (0.696042ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (10.857875ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.309917ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (43.618708ms)
+✔ Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys (505.7435ms)
+✔ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (479.664958ms)
+✔ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (349.306458ms)
+✔ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (3778.91775ms)
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (3779.18125ms)
+✖ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (3788.653291ms)
+✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (135.784708ms)
+✔ 70: CI audit job runs Node 24 production gate (0.133125ms)
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (0.481209ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (0.370333ms)
+ℹ tests 16
+ℹ pass 14
+ℹ fail 2
+✖ failing tests:
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (3779.18125ms)
+  AssertionError [ERR_ASSERTION]: the read-back refuses development when production is intended
+✖ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (3788.653291ms)
+  AssertionError [ERR_ASSERTION]: verification command fails: the deploy step fails

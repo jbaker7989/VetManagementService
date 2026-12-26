@@ -26,4 +26,16 @@ Set the MCP host's `VET_MCP_INTEGRATION_ID=mcp-clinic` to that same client ID. T
 
 `VET_MCP_PERMISSIONS` controls local tool access (`read,upload,propose` by default). These permissions are independent of the web bearer client's scopes. Scoped upserts always enter the web service's existing staff approval queue and never fall back to direct writes; grant `propose` on both sides. Scoped MCP without HTTP settings can still serve reads and intake; upserts fail until HTTP proposal settings are configured. API availability is checked again for each proposal.
 
-Local development without `VET_CLINIC_ID` remains anonymous. The test-only loopback OIDC option is injected in tests and is not an environment setting. Do not enable clinic data until the identity provider, staff subject map, isolated persistent volume, HTTPS ingress, and operational secret store have been configured and verified for the deployment.
+## Operating mode (`VET_MODE`, #190)
+
+Every process states its mode. Production (the Docker image default) refuses to start unless the clinic identity and
+the staff sign-in settings in this document are configured; startup lists every missing or invalid setting by name,
+never by value. `VET_OIDC_CLIENT_SECRET` is needed for a confidential client; a public client signs in with PKCE alone.
+
+| `VET_MODE` | Where it is set | Staff identity | Approvals and prescriptions | Unscoped MCP direct writes | Shown to staff |
+|---|---|---|---|---|---|
+| `production` | Docker image default (`ENV VET_MODE=production`); the default in `docker-compose.deploy.yml` | Required: startup refuses without `VET_CLINIC_ID`, `VET_OIDC_ISSUER`, `VET_OIDC_CLIENT_ID`, `VET_OIDC_REDIRECT_URI` and a non-empty, valid `VET_STAFF_MEMBERS` | Only a signed-in staff member; prescriptions only by the linked veterinarian | Refused (startup refuses `VET_MCP_DIRECT_WRITES`; the MCP server refuses the write) | Nothing extra |
+| `development` | `.env.example`; `docker-compose.yml`; test helpers; `vars.VET_MODE` for the staging or dev environment only | Optional (anonymous local mode without `VET_CLINIC_ID`) | Anonymous local approval without `VET_CLINIC_ID` ("Local development approval") | Only with `VET_MCP_DIRECT_WRITES=true` and `VET_MODE=development` in the MCP process | One startup line, "VetScribe is running in DEVELOPMENT mode: not for real clinic data", and a page banner |
+| missing or anything else | | Startup refuses with a value-free message naming `VET_MODE` | | The MCP server treats a missing value as `production` | |
+
+Local development (`VET_MODE=development`) without `VET_CLINIC_ID` remains anonymous. The test-only loopback OIDC option is injected in tests and is not an environment setting. Do not enable clinic data until the identity provider, staff subject map, isolated persistent volume, HTTPS ingress, and operational secret store have been configured and verified for the deployment.

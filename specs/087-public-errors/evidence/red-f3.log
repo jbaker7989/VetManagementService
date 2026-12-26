@@ -1,0 +1,72 @@
+# #87 F3 red run on 0d50547 (tool-wrapper tests added, lib/tools.js not yet changed), 2026-12-26T05:22:36Z, node v24.20.0
+✖ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (15.032542ms)
+✖ integration F3: an untraced read tool that throws gives the model generic text (1.860667ms)
+✖ integration F3: the Rx agent's consult-scoped read gives the model generic text (1.56325ms)
+✔ integration F3: exposed errors still reach the model through the wrapper and through saving (20.166292ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 374.018584
+
+✖ failing tests:
+
+test at test/public-error-tool-wrapper.test.js:43:1
+✖ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (15.032542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error'
+  - 'The upsert_patient tool failed; nothing was saved.'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-tool-wrapper.test.js:48:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error',
+    expected: 'The upsert_patient tool failed; nothing was saved.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/public-error-tool-wrapper.test.js:53:1
+✖ integration F3: an untraced read tool that throws gives the model generic text (1.860667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error'
+  - 'The list_patients tool failed; no data was returned.'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-tool-wrapper.test.js:61:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error',
+    expected: 'The list_patients tool failed; no data was returned.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/public-error-tool-wrapper.test.js:66:1
+✖ integration F3: the Rx agent's consult-scoped read gives the model generic text (1.56325ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error'
+  - 'The find_patient tool failed; no data was returned.'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-tool-wrapper.test.js:74:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error',
+    expected: 'The find_patient tool failed; no data was returned.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

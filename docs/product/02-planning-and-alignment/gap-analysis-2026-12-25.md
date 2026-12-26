@@ -40,7 +40,7 @@ This review filed **7 features and 39 stories (#170–#212)**. Six of the featur
 
 | Finding | Evidence | Story |
 |---|---|---|
-| No written consistency model or availability targets | The runbook still says "Single replica" | HA-01 (#177) |
+| No written consistency model or availability targets | The runbook still said "Single replica" | HA-01 (#177): done, see [ADR HA-01](../../devops/adr-ha-01-consistency-and-availability.md) |
 | Leases, session expiry, job claims and approval expiry use each app server's clock, even on PostgreSQL | `lib/durableState.js` passes `Date.now()`; `lib/leases.js` assumes processes "share a host clock" | HA-02 (#178) |
 | Every replica takes its own scheduled snapshot and runs its own sweeps | `server.js` starts `setInterval` snapshot and sweep timers per process | HA-03 (#179) |
 | Chat and intake model sessions, and the one-turn lock, live in process memory | `lib/agentSession.js` `sessions` Map; `lib/turnLocks.js` | HA-04 (#180) |
@@ -104,10 +104,9 @@ These gaps were found but already have issues, so nothing new was filed:
 
 ## Backlog hygiene (to verify and close)
 
-These open issues appear to be done. Each needs a check against its acceptance criteria before it's closed:
-- **#68 and #69:** the lockfile has `@earendil-works/pi-coding-agent` 1.11.0 and `zod` 4.6.7.
-- **#138, #142 and #131:** merged through #153.
-- **#57–#63 (MA-15 to MA-21):** delivered by #168, but their checkboxes are not ticked.
+Checked against their acceptance criteria on 2026-12-25:
+- **#138, #142 and #131:** closed (merged through #153).
+- **#57–#63 (MA-15 to MA-21), #68 and #69:** remain open, because some acceptance criteria aren't met yet on `main`; their comments list what is left. #168 delivered most of MA-15, MA-16 and MA-18 to MA-21 but not MA-17 (#59); #68 has pi-coding-agent 1.11.0 and #69 has `zod` 4.6.7, each with work still open.
 
 ## Recommended order
 

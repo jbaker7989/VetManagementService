@@ -1,0 +1,21 @@
+[
+  {
+    "case": "no-unmanaged-keys",
+    "exit": 0,
+    "mode": "production"
+  },
+  {
+    "case": "filter-silently-drops-all-keys",
+    "exit": 1,
+    "oldUnchanged": true,
+    "candidates": 0
+  },
+  {
+    "case": "filter-error-exit-2",
+    "exit": 1,
+    "oldUnchanged": true,
+    "candidates": 0
+  }
+]
+
+VALIDATOR_EXIT_CODE=0

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "postgres-rerun-start",
+    "command": "docker run -d --name vet-pg-r10-validate -p 127.0.0.1::5432 -e POSTGRES_PASSWORD postgres:16",
+    "exit": 0,
+    "seconds": 0.3
+  },
+  {
+    "name": "npm-test-postgres-rerun",
+    "command": "/bin/zsh -c node --test --test-concurrency=2 test/*.test.js",
+    "exit": 0,
+    "seconds": 160.0
+  },
+  {
+    "name": "postgres-rerun-cleanup",
+    "command": "docker rm -f -v vet-pg-r10-validate",
+    "exit": 0,
+    "seconds": 0.5
+  }
+]

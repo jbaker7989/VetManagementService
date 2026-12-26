@@ -1,0 +1,33 @@
+[
+  {
+    "composeEnvFiles": "default",
+    "disableDefaultEnv": "false",
+    "settingsExit": 0,
+    "wanted": "production",
+    "finalMode": "production",
+    "passed": true
+  },
+  {
+    "composeEnvFiles": "alternate.env",
+    "disableDefaultEnv": "false",
+    "settingsExit": 0,
+    "wanted": "production",
+    "finalMode": "development",
+    "passed": false
+  },
+  {
+    "composeEnvFiles": "default",
+    "disableDefaultEnv": "true",
+    "settingsExit": 0,
+    "wanted": "development",
+    "finalMode": "production",
+    "passed": false
+  }
+]
+Traceback (most recent call last):
+  File "/Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-6/probe-compose-interpolation.py", line 17, in <module>
+    assert all(r['passed'] for r in rows),'verified candidate and final up interpolation must resolve the same intended mode'
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: verified candidate and final up interpolation must resolve the same intended mode
+
+VALIDATOR_EXIT_CODE=1

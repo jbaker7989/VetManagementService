@@ -1,0 +1,50 @@
+[
+  {
+    "item": "177",
+    "file": "docs/devops/adr-ha-01-consistency-and-availability.md",
+    "test": "test/docs-ha-adr.test.js",
+    "pattern": "unit: the ADR exists",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190",
+    "file": "lib/startupChecks.js",
+    "test": "test/production-mode-unit.test.js",
+    "pattern": "every production problem",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "178",
+    "file": "lib/durableState.js",
+    "test": "test/ha02-db-clock-unit.test.js",
+    "pattern": "on a database clock, durable state compares",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "69-snapshot",
+    "file": "test/fixtures/tool-schemas/pi-upsert_visit.json",
+    "test": "test/zod4-unit.test.js",
+    "pattern": "JSON Schemas match their snapshots",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "69-oversized",
+    "file": "lib/schema.js",
+    "test": "test/zod4-unit.test.js",
+    "pattern": "100,000 items in visit.costs",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "87",
+    "file": "lib/publicError.js",
+    "test": "test/public-error.test.js",
+    "pattern": "an unmarked internal error",
+    "redExit": 1,
+    "restoredExit": 0
+  }
+]

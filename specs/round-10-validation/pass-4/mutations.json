@@ -1,0 +1,26 @@
+[
+  {
+    "item": "190-n3",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N3 deploy guard:",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-n4-filter",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N4 deploy replaces every Compose form",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-readback-coverage",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N4 deploy replaces every Compose form",
+    "redExit": 0,
+    "restoredExit": 0
+  }
+]

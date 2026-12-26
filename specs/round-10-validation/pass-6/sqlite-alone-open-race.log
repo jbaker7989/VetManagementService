@@ -1,0 +1,15 @@
+✔ #36 unit: waitForLine resolves only on the complete line, even split across chunks (103.926ms)
+✔ #36 unit: waitForLine rejects, with what was read, when the stream ends or the bound passes without the line (21.926709ms)
+✔ #36 unit: isPending tells a waiting promise from a settled one (51.117167ms)
+✔ #36 integration: the child holds the lock until it is told to release, however long that takes (901.311833ms)
+✔ #36 e2e: node server.js started while another process creates the database becomes ready once the lock is released (1682.363042ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2832.211125
+
+VALIDATOR_EXIT_CODE=0

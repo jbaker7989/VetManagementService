@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { createStore } from "../lib/store.js";
 import { createApp } from "../server.js";
 import { browserFetch } from "./helpers/app.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Imported lazily so the HTTP/E2E reproductions report the real defect (200) before the module exists.
@@ -269,7 +270,7 @@ async function startServer(dataDir, extraEnv = {}) {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: ROOT,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), ...extraEnv },
+    env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), ...extraEnv }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";

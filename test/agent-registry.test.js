@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 function fixture(t) {
@@ -101,7 +102,7 @@ test("55 e2e AC2: real server startup rejects an invalid agent definition before
   definition.allowedTools.push("direct_database_write");
   writeFileSync(config, JSON.stringify(definition));
   const result = spawnSync(process.execPath, ["server.js"], { cwd: directory, encoding: "utf8", timeout: 15000,
-    env: { ...process.env, VET_DATA_DIR: path.join(directory, "data"), PORT: "0" } });
+    env: devServerEnv({ ...process.env, VET_DATA_DIR: path.join(directory, "data"), PORT: "0" }) });
   assert.notEqual(result.status, 0);
   assert.equal(result.error, undefined);
   assert.match(result.stderr, /clinic.*unknown tool.*direct_database_write/i);

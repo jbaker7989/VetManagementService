@@ -1,0 +1,163 @@
+# #69 RED run 1: new tests before the snapshot fixtures exist (2026-12-25T22:25:06Z, head 650b194)
+$ node --test test/zod4-unit.test.js test/zod4-integration.test.js test/zod4-e2e.test.js
+✖ 69 e2e AC3: the MCP server lists exactly the snapshotted tool input schemas (187.341833ms)
+✔ 69 e2e AC3: the MCP server still refuses a cost amount that is not whole cents (108.36325ms)
+✔ 69 e2e AC4: 100,000 cost lines and 100,000 upload rows are refused by their limits in bounded time (174.401167ms)
+✔ 69 integration AC3: a caller's office-charge line is recomputed by the store after the tool schema check (20.230209ms)
+2026-12-25T22:25:07.391Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T22:25:07.399Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"lab-69","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+✔ 69 integration AC4: the HTTP body limit refuses 100,000 cost lines before validation (79.650792ms)
+2026-12-25T22:25:07.431Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-25T22:25:07.452Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"lab-69","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+✔ 69 integration AC4: 100,000 compact cost lines inside the body limit are refused by the schema's .max() (48.100708ms)
+✖ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (2.762542ms)
+✔ 69 unit AC3: a schema difference fails with a line diff and the one-line update instruction (4.100833ms)
+✔ 69 unit AC3: the converted schema keeps the limits and the office-charge instruction, not the refinements (0.856792ms)
+✔ 69 unit AC3: the pi upsert_visit tool enforces the cents and charge rules before any proposal exists (0.7815ms)
+✔ 69 unit AC4: every array in the agent and MCP tool schemas has a maxItems limit (0.570416ms)
+✔ 69 unit AC4: 100,000 items in visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (451.13ms)
+✔ 69 unit AC4: 100,000 items in visit.medications are rejected by the limit, in under 2 s and 256 MB of heap (395.942708ms)
+✔ 69 unit AC4: 100,000 items in visit.treatmentLog are rejected by the limit, in under 2 s and 256 MB of heap (417.256042ms)
+✔ 69 unit AC4: 100,000 items in medication.extraLabelDeparture are rejected by the limit, in under 2 s and 256 MB of heap (380.922708ms)
+✔ 69 unit AC4: 100,000 items in integration.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (390.065125ms)
+✔ 69 unit AC4: 100,000 items in pi.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (541.476833ms)
+✔ 69 unit AC4: 100,000 items in upload.rows are rejected by the limit, in under 2 s and 256 MB of heap (461.13175ms)
+✔ 69 unit AC1: zod is ^4.6.7 in package.json and the installed version has the GHSA-mrhx-c7xc-m3w5 fix (0.939084ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 17
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3759.89625
+
+✖ failing tests:
+
+test at test/zod4-e2e.test.js:42:1
+✖ 69 e2e AC3: the MCP server lists exactly the snapshotted tool input schemas (187.341833ms)
+  AssertionError [ERR_ASSERTION]: Tool schema snapshot test/fixtures/tool-schemas/mcp-tools.json is missing. If this change is intentional, re-record with UPDATE_TOOL_SCHEMAS=1 npm test and explain the difference in the PR.
+      at matchToolSchemaSnapshot (file://<repo>/test/helpers/toolSchemaSnapshot.js:50:10)
+      at TestContext.<anonymous> (file://<repo>/test/zod4-e2e.test.js:47:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/zod4-unit.test.js:31:1
+✖ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (2.762542ms)
+  AssertionError [ERR_ASSERTION]: Tool schema snapshot test/fixtures/tool-schemas/pi-upsert_patient.json is missing. If this change is intentional, re-record with UPDATE_TOOL_SCHEMAS=1 npm test and explain the difference in the PR.
+      at matchToolSchemaSnapshot (file://<repo>/test/helpers/toolSchemaSnapshot.js:50:10)
+      at TestContext.<anonymous> (file://<repo>/test/zod4-unit.test.js:33:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+
+# RED mutation: costs array loses its .max(MAX_COST_LINES + 1)
+# temporary edit to lib/schema.js, reverted afterwards
+$ node --test test/zod4-unit.test.js test/zod4-integration.test.js test/zod4-e2e.test.js
+✖ 69 e2e AC3: the MCP server lists exactly the snapshotted tool input schemas (210.918209ms)
+✔ 69 e2e AC3: the MCP server still refuses a cost amount that is not whole cents (200.3155ms)
+✖ 69 e2e AC4: 100,000 cost lines and 100,000 upload rows are refused by their limits in bounded time (246.700666ms)
+✔ 69 integration AC3: a caller's office-charge line is recomputed by the store after the tool schema check (30.403792ms)
+✔ 69 integration AC4: the HTTP body limit refuses 100,000 cost lines before validation (70.173917ms)
+✔ 69 integration AC4: 100,000 compact cost lines inside the body limit are refused by the schema's .max() (327.258625ms)
+✖ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (9.145958ms)
+✔ 69 unit AC3: a schema difference fails with a line diff and the one-line update instruction (5.248ms)
+✖ 69 unit AC3: the converted schema keeps the limits and the office-charge instruction, not the refinements (1.394ms)
+✔ 69 unit AC3: the pi upsert_visit tool enforces the cents and charge rules before any proposal exists (3.329ms)
+✖ 69 unit AC4: every array in the agent and MCP tool schemas has a maxItems limit (1.739208ms)
+✖ 69 unit AC4: 100,000 items in visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (642.933ms)
+✔ 69 unit AC4: 100,000 items in visit.medications are rejected by the limit, in under 2 s and 256 MB of heap (411.710917ms)
+✔ 69 unit AC4: 100,000 items in visit.treatmentLog are rejected by the limit, in under 2 s and 256 MB of heap (404.111875ms)
+✔ 69 unit AC4: 100,000 items in medication.extraLabelDeparture are rejected by the limit, in under 2 s and 256 MB of heap (388.914209ms)
+✖ 69 unit AC4: 100,000 items in integration.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (443.000958ms)
+✖ 69 unit AC4: 100,000 items in pi.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (505.00075ms)
+✔ 69 unit AC4: 100,000 items in upload.rows are rejected by the limit, in under 2 s and 256 MB of heap (389.236709ms)
+✔ 69 unit AC1: zod is ^4.6.7 in package.json and the installed version has the GHSA-mrhx-c7xc-m3w5 fix (0.597042ms)
+ℹ tests 19
+ℹ pass 11
+ℹ fail 8
+✖ failing tests:
+  AssertionError [ERR_ASSERTION]: Tool schema snapshot mcp-tools.json differs from the schema the tools now produce:
+  -         "maxItems": 51,
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /too_big|at most 51|<=51/i. Input:
+  AssertionError [ERR_ASSERTION]: Tool schema snapshot pi-upsert_visit.json differs from the schema the tools now produce:
+  -       "maxItems": 51,
+  AssertionError [ERR_ASSERTION]: 50 caller lines plus the server's office-charge line
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  + [
+  +   'visit.properties.costs'
+  + ]
+  - []
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + 'custom'
+  - 'too_big'
+
+# RED mutation: upsert_visit tool stops checking costs before proposing
+# temporary edit to lib/tools.js, reverted afterwards
+$ node --test test/zod4-unit.test.js
+✔ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (2.741167ms)
+✔ 69 unit AC3: a schema difference fails with a line diff and the one-line update instruction (3.16275ms)
+✔ 69 unit AC3: the converted schema keeps the limits and the office-charge instruction, not the refinements (0.771625ms)
+✖ 69 unit AC3: the pi upsert_visit tool enforces the cents and charge rules before any proposal exists (0.843333ms)
+✔ 69 unit AC4: every array in the agent and MCP tool schemas has a maxItems limit (0.577458ms)
+✔ 69 unit AC4: 100,000 items in visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (431.8435ms)
+✔ 69 unit AC4: 100,000 items in visit.medications are rejected by the limit, in under 2 s and 256 MB of heap (395.173125ms)
+✔ 69 unit AC4: 100,000 items in visit.treatmentLog are rejected by the limit, in under 2 s and 256 MB of heap (444.779ms)
+✔ 69 unit AC4: 100,000 items in medication.extraLabelDeparture are rejected by the limit, in under 2 s and 256 MB of heap (408.258292ms)
+✔ 69 unit AC4: 100,000 items in integration.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (392.397084ms)
+✔ 69 unit AC4: 100,000 items in pi.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (544.576583ms)
+✔ 69 unit AC4: 100,000 items in upload.rows are rejected by the limit, in under 2 s and 256 MB of heap (436.007125ms)
+✔ 69 unit AC1: zod is ^4.6.7 in package.json and the installed version has the GHSA-mrhx-c7xc-m3w5 fix (1.343292ms)
+ℹ tests 13
+ℹ pass 12
+ℹ fail 1
+✖ failing tests:
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /must be in whole cents/. Input:
+
+# RED mutation: a tool description drifts (discount reason)
+# temporary edit to lib/schema.js, reverted afterwards
+$ node --test test/zod4-unit.test.js test/zod4-e2e.test.js
+✖ 69 e2e AC3: the MCP server lists exactly the snapshotted tool input schemas (139.083959ms)
+✔ 69 e2e AC3: the MCP server still refuses a cost amount that is not whole cents (137.238417ms)
+✔ 69 e2e AC4: 100,000 cost lines and 100,000 upload rows are refused by their limits in bounded time (200.178167ms)
+✖ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (4.275292ms)
+✔ 69 unit AC3: a schema difference fails with a line diff and the one-line update instruction (3.818958ms)
+✔ 69 unit AC3: the converted schema keeps the limits and the office-charge instruction, not the refinements (1.779459ms)
+✔ 69 unit AC3: the pi upsert_visit tool enforces the cents and charge rules before any proposal exists (1.001042ms)
+✔ 69 unit AC4: every array in the agent and MCP tool schemas has a maxItems limit (0.613291ms)
+✔ 69 unit AC4: 100,000 items in visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (446.213542ms)
+✔ 69 unit AC4: 100,000 items in visit.medications are rejected by the limit, in under 2 s and 256 MB of heap (418.878416ms)
+✔ 69 unit AC4: 100,000 items in visit.treatmentLog are rejected by the limit, in under 2 s and 256 MB of heap (400.484667ms)
+✔ 69 unit AC4: 100,000 items in medication.extraLabelDeparture are rejected by the limit, in under 2 s and 256 MB of heap (408.306875ms)
+✔ 69 unit AC4: 100,000 items in integration.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (401.167ms)
+✔ 69 unit AC4: 100,000 items in pi.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (520.366666ms)
+✔ 69 unit AC4: 100,000 items in upload.rows are rejected by the limit, in under 2 s and 256 MB of heap (405.724417ms)
+✔ 69 unit AC1: zod is ^4.6.7 in package.json and the installed version has the GHSA-mrhx-c7xc-m3w5 fix (0.58925ms)
+ℹ tests 16
+ℹ pass 14
+ℹ fail 2
+✖ failing tests:
+  AssertionError [ERR_ASSERTION]: Tool schema snapshot mcp-tools.json differs from the schema the tools now produce:
+  +               "description": "Reason for a discount",
+  -               "description": "Required reason for a discount",
+  AssertionError [ERR_ASSERTION]: Tool schema snapshot pi-upsert_visit.json differs from the schema the tools now produce:
+  +             "description": "Reason for a discount",
+  -             "description": "Required reason for a discount",

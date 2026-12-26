@@ -1,0 +1,4 @@
+2026-12-26T07:13:20.301Z tool upsert_patient: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error
+{"toolCall":{"type":"toolCall","id":"validator-call","name":"upsert_patient","arguments":{"id":"p-validator","breed":"Synthetic breed"}},"result":{"content":[{"type":"text","text":"The upsert_patient tool failed; nothing was saved."}],"details":{}},"isError":true,"durationMs":1}
+
+VALIDATOR_EXIT_CODE=0
