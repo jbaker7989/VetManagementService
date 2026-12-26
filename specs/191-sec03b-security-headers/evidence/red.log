@@ -1,0 +1,194 @@
+# #191 RED: lib/securityHeaders.js stub (constants only, no-op middleware, not wired); node v24.20.0
+# cmd: node --test test/security-headers-{unit,integration,e2e}.test.js test/browser/security-headers.browser.test.js (QA_CHROME=Google Chrome)
+✖ Chromium: real clinic UI signs in via OIDC and initializes under the real CSP, which blocks injected inline script and eval (53.514625ms)
+✖ e2e AC1/AC2: node server.js sends the policy on UI, API and errors, and HSTS only via a trusted TLS hop (423.105208ms)
+✖ integration AC1/AC2: UI, static, probe, API, redirect and error responses all carry the policy over HTTP (51.873416ms)
+✖ integration AC1: HSTS only for trusted TLS (direct HTTP, untrusted and trusted forwarded protocol) (42.352292ms)
+✖ integration AC1: a direct TLS socket gets HSTS on UI, API and error responses (80.8855ms)
+✔ unit AC1: the CSP forbids inline and eval script, framing, plugins and base rewriting, and names only UI sources (0.655542ms)
+✖ unit AC1: securityHeaders gives the full policy and adds HSTS only for TLS (0.502958ms)
+✖ unit AC1: HSTS follows the trusted-proxy TLS decision for direct and forwarded requests (0.401792ms)
+✖ unit AC1: the policy is reasserted when headers are written, replacing a later framework CSP (0.2455ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 1
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1131.925083
+
+✖ failing tests:
+
+test at test/browser/security-headers.browser.test.js:45:1
+✖ Chromium: real clinic UI signs in via OIDC and initializes under the real CSP, which blocks injected inline script and eval (53.514625ms)
+  AssertionError [ERR_ASSERTION]: the relay keeps the app's policy
+  + actual - expected
+  
+  + null
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/browser/security-headers.browser.test.js:83:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security-headers-e2e.test.js:54:1
+✖ e2e AC1/AC2: node server.js sends the policy on UI, API and errors, and HSTS only via a trusted TLS hop (423.105208ms)
+  AssertionError [ERR_ASSERTION]: UI page: CSP
+  + actual - expected
+  
+  + null
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at assertPolicy (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-e2e.test.js:47:10)
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-e2e.test.js:59:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security-headers-integration.test.js:38:1
+✖ integration AC1/AC2: UI, static, probe, API, redirect and error responses all carry the policy over HTTP (51.873416ms)
+  AssertionError [ERR_ASSERTION]: UI root redirect to sign-in: CSP
+  + actual - expected
+  
+  + undefined
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at assertPolicy (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-integration.test.js:21:10)
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-integration.test.js:61:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security-headers-integration.test.js:81:1
+✖ integration AC1: HSTS only for trusted TLS (direct HTTP, untrusted and trusted forwarded protocol) (42.352292ms)
+  AssertionError [ERR_ASSERTION]: direct HTTP: CSP
+  + actual - expected
+  
+  + undefined
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at assertPolicy (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-integration.test.js:21:10)
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-integration.test.js:84:3)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security-headers-integration.test.js:97:1
+✖ integration AC1: a direct TLS socket gets HSTS on UI, API and error responses (80.8855ms)
+  AssertionError [ERR_ASSERTION]: direct TLS /: CSP
+  + actual - expected
+  
+  + undefined
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at assertPolicy (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-integration.test.js:21:10)
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-integration.test.js:118:5)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security-headers-unit.test.js:30:1
+✖ unit AC1: securityHeaders gives the full policy and adds HSTS only for TLS (0.502958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-unit.test.js:32:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security-headers-unit.test.js:58:1
+✖ unit AC1: HSTS follows the trusted-proxy TLS decision for direct and forwarded requests (0.401792ms)
+  AssertionError [ERR_ASSERTION]: direct HTTP: CSP always
+  + actual - expected
+  
+  + undefined
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-unit.test.js:73:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/security-headers-unit.test.js:77:1
+✖ unit AC1: the policy is reasserted when headers are written, replacing a later framework CSP (0.2455ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + "default-src 'none'"
+  - "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'"
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r13-191/test/security-headers-unit.test.js:92:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: "default-src 'none'",
+    expected: "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; frame-ancestors 'none'",
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
