@@ -53,3 +53,18 @@ up to date
 {"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"up","instance":"127.0.0.1:19090","job":"self"},"value":[...,"1"]}]}}
 wget: can't connect to remote host (<bridge ip>): Connection refused
 # (Docker Desktop here has host networking disabled, so --network host itself was not exercised on this Mac.)
+
+## follow-up: Prometheus fixture readable by the image's non-root user (native Linux modes)
+# check (before the fix): named volume on the Docker VM's ext4 (native modes), dir 0700 / file 0600 owned by 1000:1000,
+# read by prom/prometheus:v3.5.0's default user nobody (65534)
+cat: can't open '/v/d/prometheus.yml': Permission denied
+# Docker Desktop bind mounts hide this: --user 12345 sees the mkdtemp dir as owned by 12345 and reads it.
+# after the fix: the helper's own startPrometheus output (host modes 755/644) copied with modes into the volume,
+# re-owned to 1000:1000, checked as nobody
+as nobody: 0  SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+control 0700/0600 as nobody: 1  promtool: error: stat /etc/prometheus/prometheus.yml: permission denied
+# macOS regression: unit 12, integration 1, e2e 1
+ℹ tests 14
+ℹ pass 14
+ℹ fail 0
+# no vet-188-prom-* temp dirs or Prometheus containers left after the run
