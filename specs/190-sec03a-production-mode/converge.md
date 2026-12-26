@@ -118,3 +118,26 @@ The one full-suite failure was `open-race` #36. Under load, its lock-holder chil
   N6 test fails (`evidence/mutation-deploy-readback.log`). The settings tests need a Docker daemon (the CI test job is
   `ubuntu-latest`); without one they are skipped with a reason.
 - RED: `evidence/red-deploy-n6.log`. GREEN: `evidence/green-deploy-n6.log`.
+
+## Codex pass 5 (N7)
+- **N7 (important), fixed by removing the restore path.** The settings step writes the new `.env` to
+  `.env.candidate.XXXXXX` (`mktemp`, mode 600) in the same directory. It gets the effective mode from the candidate
+  without touching `.env`, using `docker compose --env-file "$candidate" -f docker-compose.deploy.yml config --format
+  json app`. Only if that mode is exactly the intended one (production when unset) does it run one atomic
+  `mv "$candidate" .env`. The EXIT trap only removes the candidate. The HUP, INT and TERM traps exit with 129, 130 and
+  143, which runs the EXIT trap. Nothing touches `.env` except that `mv`, and no backup file exists. After any
+  interruption or failure, `.env` is either the old file untouched or the new, verified one.
+- **`--env-file` semantics (Compose 5.8.1, checked).** `--env-file` replaces only the interpolation source. The app's
+  `VET_MODE` comes from `environment: "${VET_MODE:-production}"`, which overrides `env_file: .env`. With the old
+  `.env` installed and the candidate as `--env-file`, `config` shows the candidate's mode. After the `mv`, plain
+  `config` (what `up` uses) shows the same mode, and a `VET_MODE` from the VM shell wins in both cases. During the
+  check the app's other values still come from the installed `.env`, but only `VET_MODE` is compared.
+- **Tests.** The `test/workflows.test.js` N7 case reruns Codex's interruption cases through the fake VM. A fake
+  `docker` sends HUP, TERM or INT to the remote shell while verification is pending, a failing `docker` and a
+  disagreeing VM login `VET_MODE` cover failed verification, and a fake `mv` fails the install. In each case the step
+  fails, `.env` is byte for byte the old file and still 0600, no candidate or other file is left, and nothing from
+  `.env` or the config is printed. On success the verified new file is installed. The test also asserts the step
+  verifies via `--env-file "$candidate"`, installs with `mv "$candidate" .env`, and has no backup or previous path. The
+  BOM, CRLF and N4 tests are unchanged and pass. Mutation check: skipping the verification (`if false`) fails both N6
+  and N7 (`evidence/mutation-deploy-readback-n7.log`).
+- RED: `evidence/red-deploy-n7.log` (HUP leaves the unchecked new `.env`). GREEN: `evidence/green-deploy-n7.log`.

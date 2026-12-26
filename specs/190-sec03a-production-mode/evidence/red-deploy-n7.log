@@ -1,0 +1,47 @@
+# RED: Codex pass 5 N7 on 51aee1d, 2026-12-26T07:41:01Z, node v24.20.0, Docker 29.10.2, Compose 5.8.1
+
+## node --test test/workflows.test.js
+✔ Story 4: CI triggers and required check names match the runbook (2.606708ms)
+✔ 29: eval CI always replays and gates capped live mode on PR agent paths and a secret (0.1495ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (0.658833ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (10.982208ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.318875ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (44.129291ms)
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+✔ Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys (511.189583ms)
+✔ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (492.833875ms)
+✔ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (330.404792ms)
+✔ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (4005.192541ms)
+✔ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (4062.726875ms)
+✖ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (1376.855291ms)
+✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (153.062791ms)
+✔ 70: CI audit job runs Node 24 production gate (0.13975ms)
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (0.261625ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (0.347625ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11143.442167
+✖ failing tests:
+test at test/workflows.test.js:486:1
+✖ #190 N7 deploy verifies the candidate before installing it; interruptions and failures keep the old .env (1376.855291ms)
+  AssertionError [ERR_ASSERTION]: HUP during verification: the old .env is untouched
+  + actual - expected
+  + 'OPENROUTER_API_KEY=sk-secret-value\n' +
+  +   'OTHER=1\n' +
+  +   'VET_CLINIC_LOCATION="Clinic, 1 Main St"\n' +
+  +   'VET_AGENT_PROVIDER=openrouter\n' +
+  +   'VET_AGENT_MODEL=minimax/minimax-m2.7\n' +
+  +   'VET_MODE=development\n'
+  - 'OPENROUTER_API_KEY=sk-secret-value\nVET_MODE=production\nOTHER=1\n'
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'OPENROUTER_API_KEY=sk-secret-value\nOTHER=1\nVET_CLINIC_LOCATION="Clinic, 1 Main St"\nVET_AGENT_PROVIDER=openrouter\nVET_AGENT_MODEL=minimax/minimax-m2.7\nVET_MODE=development\n',
+    expected: 'OPENROUTER_API_KEY=sk-secret-value\nVET_MODE=production\nOTHER=1\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
