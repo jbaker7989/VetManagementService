@@ -23,6 +23,22 @@ async function request(url, options = {}) {
 const NONE = Object.freeze({ deployed: false, agents: [] });
 export const loadAgents = () => request("/api/agents").then((body) => (body?.deployed === true && Array.isArray(body.agents) ? body : NONE), () => NONE);
 
+// #185 HA-09 (K3): the unavailable banner follows GET /api/agents/status. Polled on the breaker's own retry cadence; an
+// unreadable status leaves the banner as it was, so a network blip neither raises nor clears it.
+export const PROVIDER_STATUS_INTERVAL_MS = 15000;
+export function watchProviderStatus(banner, { intervalMs = PROVIDER_STATUS_INTERVAL_MS } = {}) {
+  if (!banner) return { refresh: async () => {} };
+  const refresh = async () => {
+    try {
+      const status = await request("/api/agents/status");
+      if (typeof status?.available === "boolean") banner.hidden = status.available;
+    } catch { /* keep the current state */ }
+  };
+  refresh();
+  setInterval(refresh, intervalMs);
+  return { refresh };
+}
+
 // Switches: everyone sees what is on; the server lets only an administrator change it.
 export function renderAgentSwitches(container, { deployed, agents }, { canChange, onChanged }) {
   container.replaceChildren();
