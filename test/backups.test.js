@@ -189,15 +189,16 @@ test("CLI can rehearse recovery from an approved malicious-looking mutation", as
   t.after(() => temp.close());
   const priorContent = (await temp.store.listPatients());
   await temp.store.snapshot(); // the hourly scheduled snapshot before the incident
-  await temp.store.upsertPatient(
-    { id: "p-0001", isActive: false, notes: "false clinical alert" },
-    { source: "chat", sessionId: "incident" },
-  );
+  // #74: the store refuses a new prescription for a deceased patient, so the injected entry is saved first.
   await temp.store.upsertVisit(
     {
       id: "v-0001",
       medications: [{ name: "Injected drug", dosage: "1000", frequency: "hourly", route: "oral", prescribedBy: "Dr. Priya Nair" }],
     },
+    { source: "chat", sessionId: "incident" },
+  );
+  await temp.store.upsertPatient(
+    { id: "p-0001", isActive: false, notes: "false clinical alert" },
     { source: "chat", sessionId: "incident" },
   );
   assert.equal((await temp.store.listPatients())[0].isActive, false);

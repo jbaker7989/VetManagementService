@@ -11,6 +11,7 @@ import express from "express";
 
 import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, agentJobs as defaultAgentJobs, providerPool as defaultProviderPool, rxAgent as defaultRxAgent, workflow as agentWorkflow, veterinarians as processRoster } from "./lib/agentSession.js";
 import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
+import { deceasedBody, isDeceased } from "./lib/patientStatus.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
@@ -559,7 +560,7 @@ export function createApp({
       return internalError(res);
     }
     return sendPage(req, res, patients, {
-      action: "patient_list_read", target: { type: "patient" }, project: (p) => ({ ...summarizePatient(p), flagged: flagged(p) }),
+      action: "patient_list_read", target: { type: "patient" }, project: (p) => ({ ...summarizePatient(p), flagged: flagged(p), isActive: p.isActive !== false }), // #74: hides Ask Rx
     });
   });
 
@@ -870,6 +871,15 @@ export function createApp({
       return unavailable(res);
     }
     if (!visit || !patient) return rejectRequest(res, 404, { error: "Visit or patient not found" }, "not_found");
+    // #74: a deceased patient is refused before any audit of a turn, A2A message or model call.
+    if (isDeceased(patient)) {
+      const denied = await recordDenial(eventFor(res, {
+        action: "rx_consultation", outcome: "denied", target: { type: "visit", id: req.params.id },
+        metadata: { source: "ui", reason: "patient_deceased", status: 409 },
+      }));
+      if (!denied) return unavailable(res);
+      return res.set("Cache-Control", "no-store").status(409).json(deceasedBody());
+    }
     res.locals.rxVisit = visit;
     res.locals.rxPatient = patient;
     // Reuse the recorded limiter with a server-derived veterinarian key; local mode uses the IP.
@@ -891,8 +901,8 @@ export function createApp({
       result = { ok: false, code: "agent_failed" };
     }
     try {
-      await turnWorkflow.endRun(run, { outcome: result.ok ? "success" : result.denied || result.code === "not_veterinarian" ? "denied" : "failure",
-        ...(result.ok ? {} : { reason: result.denied || result.code === "not_veterinarian" ? "permission_denied" : result.code === "provider_unavailable" ? "provider_unavailable" : "agent_error" }) });
+      await turnWorkflow.endRun(run, { outcome: result.ok ? "success" : result.denied || result.code === "not_veterinarian" || result.code === "patient_deceased" ? "denied" : "failure",
+        ...(result.ok ? {} : { reason: result.code === "patient_deceased" ? "patient_deceased" : result.denied || result.code === "not_veterinarian" ? "permission_denied" : result.code === "provider_unavailable" ? "provider_unavailable" : "agent_error" }) });
     } catch {
       return unavailable(res);
     }
@@ -904,15 +914,16 @@ export function createApp({
       return res.status(503).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: PROVIDER_UNAVAILABLE_MESSAGE, code: PROVIDER_UNAVAILABLE });
     }
     const status = result.denied || result.code === "not_veterinarian" ? 403
-      : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
+      : result.code === "disabled" || result.code === "patient_deceased" ? 409 : result.code === "not_found" ? 404
       : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
       : (result.code === "unverifiable" || result.code === "invalid_species") ? 422 : 502;
     const recorded = await record(eventFor(res, {
-      action: "rx_consultation_result", outcome: status === 403 ? "denied" : "failure",
+      action: "rx_consultation_result", outcome: status === 403 || result.code === "patient_deceased" ? "denied" : "failure",
       target: { type: "visit", id: req.params.id }, runId: run.runId,
-      metadata: { source: "ui", status },
+      metadata: { source: "ui", status, ...(result.code === "patient_deceased" ? { reason: "patient_deceased" } : {}) },
     }));
     if (!recorded) return unavailable(res);
+    if (result.code === "patient_deceased") return res.status(409).json({ catalog: catalogResponse(res.locals.rxCatalogAge), ...deceasedBody() });
     return res.status(status).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: status === 409 ? "Prescription recommendations are switched off"
       : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found"
       : status === 422 ? (result.code === "invalid_species" ? INVALID_SPECIES : RX_UNVERIFIABLE) : RX_FAILED });

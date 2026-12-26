@@ -1,0 +1,49 @@
+# #74 green: new tests on SQLite + PostgreSQL 16
+✔ patient mutation stays pending until the session approves its reviewed diff (895.752459ms)
+✔ visit mutation stays pending and flags appended medications and replaced costs (357.706208ms)
+✔ rejection and timeout cancel proposed writes without changing stored data (48.269166ms)
+✔ model-facing tools expose no approval capability and intake has only gated writes (99.848125ms)
+✔ approval endpoints require a valid guarded request and bind each action to its session (74.106166ms)
+✔ sixth pending proposal for a session is refused and failed approval writes return 500 (315.227708ms)
+✔ tool allowlists are context-specific, bounded, and exclude network and email skills (59.367209ms)
+✔ model views keep owner contact details out of patient, visit, and mutation outputs (0.858292ms)
+✔ patient summary and deliberate contact route enforce their data boundary (267.956166ms)
+✔ MCP read tools import the same redaction helpers and stored injections do not alter result shape (47.151875ms)
+✔ each store mutation and committed intake records its pre-change state and source in the change log (688.131125ms)
+✔ a scheduled snapshot keeps the state from before later mutations and safety retention keeps the newest (69.844708ms)
+✔ JSON writes leave no temporary file on success and preserve existing data when rename fails (94.238209ms)
+✔ parallel writes and snapshots preserve every authority patient (127.0035ms)
+✔ restore, revert, refusal, forced revert, and command errors work through the recovery CLI (3135.61575ms)
+✔ CLI can rehearse recovery from an approved malicious-looking mutation (944.398084ms)
+✔ CLI restore rejects snapshot identifiers that escape the backups directory (320.636292ms)
+✔ #74 browser: no Ask Rx button for a deceased patient; a live patient keeps it (5421.317833ms)
+✔ #74 browser: a stale page that still shows the button shows the 409 deceased message (800.192708ms)
+✔ #74 end-to-end: Ask Rx works, is refused once the patient is recorded deceased, and works again after revival (6140.869959ms)
+✔ #74 integration: an active patient gets 200 and reaches the Rx model (3626.875583ms)
+✔ #74 integration: an inactive patient gets 409 before any A2A row, model call or workflow run, audited denied/patient_deceased (809.284959ms)
+✔ #74 integration: a patient revived after death (isActive true again) gets 200 (1669.407958ms)
+✔ #74 integration: defence in depth — a death recorded between the route's check and the Rx agent's lookup still refuses with 409 (434.33575ms)
+✔ #74 integration: the staff patient list carries isActive and still no contact details (178.227875ms)
+✔ #74 integration: an Ask Rx prescription proposal and an MCP proposal for a deceased patient are refused before queueing (395.974ms)
+✔ #74 integration (sqlite): no new prescription for a deceased patient; history and other visit changes are unchanged; revival restores prescribing (244.801875ms)
+✔ #74 integration (sqlite): revert and snapshot restore of existing prescription history are not blocked by the rule (58.629209ms)
+✔ #74 integration (sqlite): the approval gate and the chat tool refuse a new prescription for a deceased patient (106.212208ms)
+✔ #74 integration (postgres): no new prescription for a deceased patient; history and other visit changes are unchanged; revival restores prescribing (671.587958ms)
+✔ #74 integration (postgres): revert and snapshot restore of existing prescription history are not blocked by the rule (516.749833ms)
+✔ #74 integration (postgres): the approval gate and the chat tool refuse a new prescription for a deceased patient (490.026ms)
+✔ #74 unit: only isActive false is deceased; the message is fixed and value-free (0.737541ms)
+✔ #74 unit: the Rx agent refuses an inactive patient before any A2A row or model session (10.90075ms)
+✔ #74 unit: a revived patient (isActive true again) reaches the Rx session (111.10725ms)
+✔ #74 unit: both closed audit vocabularies keep reason patient_deceased (1.333375ms)
+✔ #74 unit: the store's refusal is a public, value-free prescription error (0.436125ms)
+✔ #74 unit (UI): no Ask Rx for an inactive patient, and the 409 refusal text is shown as sent (1.176417ms)
+✔ GET /api/patients reads patients from the temporary store (499.882417ms)
+✔ POST /api/chat streams the stub session response (119.36225ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14858.118125

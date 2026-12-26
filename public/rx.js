@@ -76,7 +76,10 @@ function field(form, name, title, value, { multiline = false, required = false, 
   return input;
 }
 const formValues = (form) => Object.fromEntries(new FormData(form));
-const failureMessage = (error) => error.message === 'The FDA drug catalog is out of date' ? error.message : error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
+// #74: no Ask Rx for a patient recorded as deceased (the server refuses it too).
+export const patientCanAskRx = (patient) => Boolean(patient) && patient.isActive !== false;
+// A stale page's deceased refusal shows the server's own fixed text, not the generic 409 ("switched off") text.
+export const failureMessage = (error) => error.code === 'PATIENT_DECEASED' || error.message === 'The FDA drug catalog is out of date' ? error.message : error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
 async function jsonRequest(url, body, getSession) {
   const response = await fetch(url, {
     headers: { 'X-Requested-With': 'vet-agent', ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -84,7 +87,7 @@ async function jsonRequest(url, body, getSession) {
     signal: AbortSignal.timeout(body?.question ? 175000 : 10000),
   });
   const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error || rxMessage(response.status)), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(result.error || rxMessage(response.status)), { status: response.status, code: result.code });
   return result;
 }
 

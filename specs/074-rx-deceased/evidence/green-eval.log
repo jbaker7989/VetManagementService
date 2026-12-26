@@ -1,0 +1,7 @@
+# #74 green: both eval replays (stub/recorded responses only; no model call, no API key)
+## npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+exit 0
+## npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
+exit 0
