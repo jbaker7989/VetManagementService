@@ -11,7 +11,6 @@ import { createPostgresAuthority } from '../lib/storage/postgresAuthority.js';
 import { postgresFactory } from './storage-contract/postgresFactory.js';
 
 const url = process.env.VET_PG_TEST_URL;
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sanitized = (error) => error?.name === 'StorageError' && error.code === 'STORAGE_UNAVAILABLE' && error.status === 503
   && error.message === 'Clinic storage unavailable';
 const event = (id) => ({ eventId: `evt-234-${id}`, requestId: `req-234-${id}`, action: 'synthetic.test', at: '2026-12-26T00:00:00.000Z' });
@@ -55,30 +54,42 @@ async function healthyFollowUp(f, id) {
   assert.equal(await f.authority.read(async (tx) => tx.getMeta(`synthetic-234-${id}`)), 'committed');
 }
 
+// A callback that signals when it is between statements and then waits on an explicit release barrier, so the test,
+// not a timer, decides when the abandoned work resumes. `done` settles with the callback's later statement.
+function pausedCallback(between, after) {
+  let ready, release;
+  const readyPromise = new Promise((resolve) => { ready = resolve; });
+  const barrier = new Promise((resolve) => { release = resolve; });
+  const state = { ready: readyPromise, release, done: null };
+  state.work = async (tx) => {
+    await between(tx);
+    state.done = (async () => { ready(); await barrier; return after(tx); })();
+    return state.done;
+  };
+  return state;
+}
+const outcome = (promise) => promise.then((value) => ({ value }), (error) => ({ error }));
+
 if (url) {
   test('#234 integration: SQLSTATE 25P03 idle-in-transaction timeout during a write rejects sanitized, leaves no partial write, and the next write succeeds', { timeout: 30000 }, async (t) => {
     const f = await faultAuthority(t, { idleInTransactionMs: 300 });
     await healthyFollowUp(f, 'before');
     let afterCommit = 0;
-    let callbackDone;
-    const started = Date.now();
-    const error = await f.authority.write(async (tx) => {
+    const paused = pausedCallback(async (tx) => {
       await tx.now();
       await tx.insertEvent(event('lost'), 'fingerprint');
       await tx.setMeta('synthetic-234-lost', 'partial');
-      callbackDone = (async () => {
-        await pause(1500); // the server ends the idle-in-transaction session while the callback is between statements
-        return tx.setMeta('synthetic-234-lost-2', 'partial');
-      })();
-      return callbackDone;
-    }, { afterCommit() { afterCommit++; } }).then(() => assert.fail('a lost write must not be reported as committed'), (rejected) => rejected);
-    const elapsed = Date.now() - started;
-    assert.ok(sanitized(error), `sanitized storage-unavailable (got ${error?.code})`);
+    }, (tx) => tx.setMeta('synthetic-234-lost-2', 'partial'));
+    const operation = outcome(f.authority.write(paused.work, { afterCommit() { afterCommit++; } }));
+    await paused.ready;
+    // The barrier stays closed: the server's timeout alone must end the operation.
+    const { error } = await operation;
+    assert.ok(sanitized(error), `a lost write is rejected, not committed (got ${error?.code ?? 'success'})`);
     assert.equal(error.cause?.code, '25P03', 'the private cause records the server timeout');
-    assert.ok(elapsed < 1400, `rejected when the server ended the session, not when the callback resumed (${elapsed} ms)`);
     // While the abandoned callback is still paused, the same authority commits on a fresh connection.
     await healthyFollowUp(f, 'during');
-    await assert.rejects(callbackDone, sanitized, 'the abandoned callback\'s later statement fails');
+    paused.release();
+    await assert.rejects(paused.done, sanitized, 'the abandoned callback\'s later statement fails');
     assert.equal(afterCommit, 0);
     assert.deepEqual(await f.persisted(), { events: [['evt-234-before', 1], ['evt-234-during', 2]], meta: [['synthetic-234-before', 'committed'], ['synthetic-234-during', 'committed']] }, 'no partial state; sequences stay contiguous');
     await healthyFollowUp(f, 'after');
@@ -88,43 +99,52 @@ if (url) {
 
   test('#234 integration: SQLSTATE 25P03 during a read rejects sanitized and the next read succeeds', { timeout: 30000 }, async (t) => {
     const f = await faultAuthority(t, { idleInTransactionMs: 300 });
-    const error = await f.authority.read(async (tx) => { await tx.now(); await pause(1500); return tx.getMeta('synthetic-234-none'); })
-      .then(() => assert.fail('a lost read must reject'), (rejected) => rejected);
-    assert.ok(sanitized(error));
+    const paused = pausedCallback((tx) => tx.now(), (tx) => tx.getMeta('synthetic-234-none'));
+    const operation = outcome(f.authority.read(paused.work));
+    await paused.ready;
+    const { error } = await operation;
+    assert.ok(sanitized(error), `a lost read is rejected (got ${error?.code ?? 'success'})`);
     assert.equal(error.cause?.code, '25P03');
     await healthyFollowUp(f, 'after-read');
+    paused.release();
+    await assert.rejects(paused.done, sanitized);
+    assert.deepEqual(f.destroyed, ['25P03']);
   });
 
   test('#234 integration: pg_terminate_backend between statements (57P01) rejects sanitized, leaves no partial write, and the next transaction succeeds', { timeout: 30000 }, async (t) => {
     const f = await faultAuthority(t);
-    let terminated;
-    const error = await f.authority.write(async (tx) => {
+    const paused = pausedCallback(async (tx) => {
       await tx.insertEvent(event('terminated'), 'fingerprint');
       await tx.setMeta('synthetic-234-terminated', 'partial');
-      terminated = await f.terminate(); // a separate authorized fixture connection ends exactly this backend
-      await pause(200); // let the FATAL and the socket end arrive while no statement is active
-      await tx.setMeta('synthetic-234-terminated-2', 'partial');
-    }).then(() => assert.fail('a terminated write must not be reported as committed'), (rejected) => rejected);
-    assert.deepEqual(terminated, [true], 'exactly the authority\'s idle-in-transaction backend was terminated');
-    assert.ok(sanitized(error));
+    }, (tx) => tx.setMeta('synthetic-234-terminated-2', 'partial'));
+    const operation = outcome(f.authority.write(paused.work)); // its rejection is captured before the kill
+    await paused.ready; // the callback is between statements; its backend is idle in transaction
+    // A separate authorized fixture connection ends exactly this backend, from the test's own control flow.
+    assert.deepEqual(await f.terminate(), [true], 'exactly the authority\'s idle-in-transaction backend was terminated');
+    const { error } = await operation;
+    assert.ok(sanitized(error), `a terminated write is rejected, not committed (got ${error?.code ?? 'success'})`);
     assert.equal(error.cause?.code, '57P01', 'the private cause records the termination');
-    assert.deepEqual(await f.persisted(), { events: [], meta: [] }, 'no partial state');
+    paused.release();
+    await assert.rejects(paused.done, sanitized, 'the abandoned callback\'s later statement fails');
+    assert.deepEqual(await f.persisted(), { events: [], meta: [] }, 'no partial state: the transaction rolled back');
     await healthyFollowUp(f, 'after-terminate');
     assert.deepEqual(f.destroyed, ['57P01'], 'the terminated client was destroyed exactly once');
-    const reads = await f.authority.read(async (tx) => {
-      const value = await tx.getMeta('synthetic-234-after-terminate');
-      return value;
-    });
-    assert.equal(reads, 'committed');
+    assert.equal(await f.authority.read(async (tx) => tx.getMeta('synthetic-234-after-terminate')), 'committed');
   });
 
   test('#234 integration: pg_terminate_backend during a read rejects sanitized; the process and pool keep serving', { timeout: 30000 }, async (t) => {
     const f = await faultAuthority(t);
-    const error = await f.authority.read(async (tx) => { await tx.now(); await f.terminate(); await pause(200); return tx.getMeta('x'); })
-      .then(() => assert.fail('must reject'), (rejected) => rejected);
-    assert.ok(sanitized(error));
+    const paused = pausedCallback((tx) => tx.now(), (tx) => tx.getMeta('x'));
+    const operation = outcome(f.authority.read(paused.work));
+    await paused.ready;
+    assert.deepEqual(await f.terminate(), [true]);
+    const { error } = await operation;
+    assert.ok(sanitized(error), `a terminated read is rejected (got ${error?.code ?? 'success'})`);
     assert.equal(error.cause?.code, '57P01');
+    paused.release();
+    await assert.rejects(paused.done, sanitized);
     await healthyFollowUp(f, 'after-read-terminate');
+    assert.deepEqual(f.destroyed, ['57P01']);
   });
 } else {
   test('#234 integration skipped: set VET_PG_TEST_URL to a disposable PostgreSQL 16 database', { skip: true }, () => {});

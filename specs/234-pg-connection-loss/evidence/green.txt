@@ -52,3 +52,14 @@
 ℹ cancelled 0
 ℹ skipped 0
 # Note: one earlier --test-concurrency=4 run failed HA-03 e2e (PostgreSQL) once (246/247, snapshot recordCount assertion under host load); it passed alone on this branch and on base 04b5977, and in the serial run above.
+
+# Follow-up (Codex integrated run 1786/1787: integration line 108 saw terminated === undefined, because the prompt
+# rejection settled the operation before the admin query inside the abandoned callback assigned it). Test-only change:
+# the four integration tests now use an explicit callback-ready barrier and a release barrier. The kill and its
+# [true] assertion run in the test's control flow after the callback is between statements; the operation's rejection
+# is captured before the kill; the 25P03 tests assert rejection while the release barrier is still closed (replaces the
+# 1400 ms stopwatch). Rollback, no-partial-state, single destroy and fresh-connection assertions are kept.
+# VET_PG_TEST_URL=<pg-url> node --test test/pg-connection-loss-integration.test.js   x5 sequential: 4/4 pass each
+# 4 concurrent copies of the same file: 4/4 pass each
+# node --test test/pg-connection-loss-{unit,integration,e2e}.test.js: tests 19, pass 19, fail 0
+# without VET_PG_TEST_URL: integration file 1 skipped, 0 fail

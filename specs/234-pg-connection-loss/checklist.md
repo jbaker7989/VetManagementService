@@ -11,7 +11,7 @@
 - [x] A listener is present from acquisition until the pool takes the client back, then removed (unit `listenerCount` = 0).
 - [x] Exactly one release per checkout; lost clients are released with an error (destroyed) (unit `releases.length === 1`; integration pool `release` event).
 - [x] No COMMIT is sent on a lost transaction; `afterCommit` does not run (unit).
-- [x] A paused callback or `beforeCommit` does not hold the queue (unit AC4 barriers; integration elapsed under 1400 ms with a healthy write during the pause).
+- [x] A paused callback or `beforeCommit` does not hold the queue (unit AC4 barriers; integration rejection before the release barrier opens, with a healthy write during the pause).
 - [x] Process survival: the integration test process and the spawned server.js keep running (`/livez` 200, no exit).
 
 ## Test discipline (constitution II/III)
