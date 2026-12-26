@@ -41,3 +41,19 @@
 - `npm run test:eval -- --suite rx --replay`: PASS, 24 cases.
 - `npm run test:docker`: **29 tests, 29 pass**, including `ha10-providers.docker.test.js`. That test failed once: its root-owned `/tmp/pi` stopped pi opening its credential store. The test setup was fixed.
 - `npm run test:browser`: not run. This item changes no UI.
+
+## Fix round (Codex round 11 validation N1, N3), branch r11/fix-214 from b6667e9
+- **N1 (important):** `.github/workflows/deploy.yml` now passes `VET_AGENT_MODELS: ${{ vars.VET_AGENT_MODELS }}`.
+  - It's validated before SSH: comma-separated `provider/model-id` in the app's grammar, at most 2000 characters, with no space or character that Compose would interpolate or quote.
+  - It travels v-prefixed and base64-encoded as the seventh remote argument, and is in the managed `keys` list. Every older Compose form of the line is replaced, and the other-key retention check covers it.
+  - It's written only when set. Unset, it writes no line and removes old ones, so the legacy pair serves.
+  - Test: `test/workflows.test.js` "#214 N1 deploy passes, validates and writes vars.VET_AGENT_MODELS". The runbook's variable table and managed-settings paragraph name it.
+- **N3 (nit):** with no configured model in production, `installFailover` keeps its wrapper and the pool refuses every turn with `PROVIDER_UNAVAILABLE`, reason `no_model`. That's logged once and alerted once, and the runtime default model is never prompted. Development keeps pi's default model and now logs one warning.
+  - Tests: unit "#214 N3 production: with no model configured…" and "K1 development: with no model configured…".
+- Red: `evidence/red-fix.log` (3 failing tests), committed before the fix (f83ba97).
+- Results:
+  - `npm test -- --test-concurrency=2` with PostgreSQL 16: **1558 tests, 1551 pass, 7 fail**. All 7 fail identically at b6667e9 without these changes. They are Codex's N4 and N5 (`ha09-provider-outage-integration`, #185) and N6 (`mcp-bulk-sensitive-updates`, #208/#88), outside this item.
+  - Both eval replays: PASS (clinical 36 cases, capture and safety 100%; Rx 24 cases).
+  - `npm run test:docker`: 29/29.
+  - `actionlint` (with shellcheck): clean.
+  - `git diff --check origin/main...HEAD` on this item's files: clean.
