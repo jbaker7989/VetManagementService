@@ -1,0 +1,60 @@
+# RED (round 3): node --test test/docs-ha-adr.test.js at 9beb87b, test updated for HA-10 filed as #214; the ADR still says 'not yet filed' and has no HA-10 mapping row.
+✔ unit: Markdown helpers parse headings, tables, links and anchors (3.738875ms)
+✔ unit: the ADR exists with status, context, decision, consequences and alternatives considered (0.720875ms)
+✔ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.407542ms)
+✔ unit: the per-dependency table has one complete row for each dependency (0.388667ms)
+✔ unit: targets are decided by the product owner: whole service incl. AI, 24x7, monthly, 99.99%, no maintenance exclusion (0.252667ms)
+✔ unit: targets: MTTR, MTTD, MTTA and MTBF (0.134459ms)
+✔ unit: targets: RPO/RTO for the database, app servers, region disaster and archive (0.279792ms)
+✔ unit: targets: AI features at 99.99%, latency, deploys, capacity and the error budget policy (0.246792ms)
+✖ unit: the gap statement names the closing stories and the filed AI-failover story HA-10 (#214) with acceptance criteria (0.59075ms)
+✖ unit: the story mapping gives the property each of HA-02 to HA-10 delivers (0.203708ms)
+✔ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.472625ms)
+✔ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.36175ms)
+✔ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (1.33375ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 11
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53.360375
+
+✖ failing tests:
+
+test at test/docs-ha-adr.test.js:238:1
+✖ unit: the gap statement names the closing stories and the filed AI-failover story HA-10 (#214) with acceptance criteria (0.59075ms)
+  AssertionError [ERR_ASSERTION]: the gap names the filed story HA-10 (#214)
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:247:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:275:1
+✖ unit: the story mapping gives the property each of HA-02 to HA-10 delivers (0.203708ms)
+  AssertionError [ERR_ASSERTION]: a row for HA-10
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:282:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

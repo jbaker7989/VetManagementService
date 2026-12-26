@@ -235,7 +235,7 @@ test("unit: targets: AI features at 99.99%, latency, deploys, capacity and the e
   assert.match(body, /feature releases pause/i);
 });
 
-test("unit: the gap statement names the closing stories and proposes an AI-failover story with acceptance criteria", () => {
+test("unit: the gap statement names the closing stories and the filed AI-failover story HA-10 (#214) with acceptance criteria", () => {
   const md = read(ADR);
   const gap = section(md, /^Today's deployment/i);
   assert.ok(gap, "a section states how today's deployment compares with the targets");
@@ -244,11 +244,17 @@ test("unit: the gap statement names the closing stories and proposes an AI-failo
     assert.ok(gap.body.includes(id), `the gap names ${id}`);
   }
   assert.match(gap.body, /AI[- ]failover gap|AI features[^.]*gap/i);
-  const story = section(md, /^Proposed story/i);
-  assert.ok(story, "a proposed story section exists");
+  assert.ok(gap.body.includes(`HA-10 ([#214](${ISSUES}214))`), "the gap names the filed story HA-10 (#214)");
+  assert.doesNotMatch(gap.body, /no story covers it/i);
+  const story = section(md, /^Story HA-10\b/);
+  assert.ok(story, "a section for the filed story HA-10 exists");
+  assert.equal(section(md, /^Proposed story/i), undefined, "the section no longer calls the story proposed");
   assert.match(story.text, /model provider failover|AI.*failover/i, "the story has a title");
   assert.match(story.body, /new scope/i);
-  assert.match(story.body, /not (?:yet )?filed|to be filed/i, "the story is proposed, not filed");
+  assert.match(story.body, /\bfiled as\b/i);
+  assert.ok(story.body.includes(`(${ISSUES}214)`), "the story links issue #214");
+  assert.ok(story.body.includes(`(${ISSUES}170)`), "the story is under HA-001 (#170)");
+  assert.doesNotMatch(story.body, /not (?:yet )?filed|to be filed|\bproposed\b/i, "the story is filed, not proposed");
   const criteria = story.body.split(/\r?\n/).filter((l) => /^\s*- \[ \]/.test(l));
   assert.ok(criteria.length >= 4, "at least four acceptance criteria");
   const all = criteria.join(" ");
@@ -263,13 +269,15 @@ const HA_STORIES = [
   ["HA-02", 178], ["HA-03", 179], ["HA-04", 180], ["HA-05", 181],
   ["HA-06", 182], ["HA-07", 183], ["HA-08", 184], ["HA-09", 185],
 ];
+// HA-10 (#214) was filed on 2026-12-26 from the ADR's AI-failover gap; it is not in the 2026-12-25 gap analysis.
+const MAPPED_STORIES = [...HA_STORIES, ["HA-10", 214]];
 
-test("unit: the story mapping gives the property each of HA-02 to HA-09 delivers", () => {
+test("unit: the story mapping gives the property each of HA-02 to HA-10 delivers", () => {
   const s = section(read(ADR), /story mapping/i);
   assert.ok(s, "a story mapping section exists");
   const [header, ...rows] = tableRows(s.body);
   assert.ok(header.some((c) => /property/i.test(c)), "a property column");
-  for (const [id, issue] of HA_STORIES) {
+  for (const [id, issue] of MAPPED_STORIES) {
     const row = rows.find((r) => r[0].includes(id));
     assert.ok(row, `a row for ${id}`);
     assert.ok(row[0].includes(`${ISSUES}${issue})`), `${id} links issue #${issue}`);

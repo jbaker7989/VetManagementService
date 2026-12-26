@@ -31,9 +31,9 @@ toward the same target.
   - latency (reads p95 < 300 ms; saves and approvals p95 < 500 ms, p99 < 1 s), deploys (rollback ≤ 2 min, change
     failure rate < 5%), capacity (N+1 at peak, about 50% CPU headroom), and the error budget policy.
 - **AC3a Gap and proposed story.** The ADR states that today's single-replica deployment does not meet the targets and
-  names HA-02 to HA-08, OBS-01 to OBS-04, #145 and the AI-failover gap; it proposes that story (title, user story and
-  acceptance criteria), not yet filed. The "Model provider down" row fails over to a second provider or region first.
-- **AC4 Story mapping.** For each of HA-02 to HA-09 (#178–#185), the property it delivers, with its issue link.
+  names HA-02 to HA-08, OBS-01 to OBS-04, #145 and the AI-failover gap; it describes that story (title, user story and
+  acceptance criteria), filed on 2026-12-26 as HA-10 (#214) under #170, with a HA-10 row in the story mapping. The "Model provider down" row fails over to a second provider or region first.
+- **AC4 Story mapping.** For each of HA-02 to HA-10 (#178–#185, #214), the property it delivers, with its issue link.
 - **AC5 Runbook.** The production runbook's "Single replica" constraint is replaced by a short pointer to the ADR and
   HA-02 to HA-07; the factual warning that two app containers must not share one SQLite volume stays.
 - **AC6 Gap analysis.** The HA-01 row is marked done with a link to the ADR; the backlog-hygiene list matches the
@@ -53,5 +53,5 @@ toward the same target.
 2. **Status is Accepted**, with every target recorded as decided by the product owner on 2026-12-25.
 3. **Table rows are the target contract.** Where current behaviour differs (the 503 body is "Clinic storage
    unavailable" today), the ADR says HA-08 brings it in line rather than claiming it is already true.
-4. **The AI-failover story is proposed in the ADR, not filed.** Workers never edit issues; the coordinator decides
-   whether to file it (suggested ID HA-10).
+4. **The AI-failover story was proposed in the ADR**; the coordinator filed it as HA-10 (#214) on 2026-12-26, and the
+   ADR now links it as filed. The gap analysis is unchanged (it predates #214).

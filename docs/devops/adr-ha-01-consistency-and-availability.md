@@ -35,7 +35,7 @@ This is the target behaviour. HA-08 ([#184](https://github.com/jbaker7989/VetMan
 |---|---|---|---|---|
 | PostgreSQL unreachable or failing over | Every clinical read and write returns 503. Nothing is cached for writing later. Readiness fails, so the load balancer stops routing to the replica. | "Records unavailable, nothing was saved." A change in progress must be entered again once records return. | Static pages and sign-in pages load; no clinical data is shown or saved. | The pool discards broken connections and reconnects with backoff; readiness recovers by itself when a writable primary is reachable, within the database RTO (HA-07, [#183](https://github.com/jbaker7989/VetManagementService/issues/183)). |
 | OIDC provider down (staff sign-in) | New staff sign-ins and token refreshes fail. | A clear message that sign-in is unavailable and to try again shortly; staff already signed in are not interrupted. | Existing sessions continue until they expire, because sessions are stored in the clinic database. | Sign-in works again as soon as the provider answers; no operator action. |
-| Model provider down | Chat, intake, Ask Rx and draft jobs cannot reach one model provider or region. Traffic fails over to the second provider or region; only a model that has passed its live evaluation serves. | Nothing while a failover provider serves. If all are down: chat, intake and Ask Rx are shown as unavailable, with a message to use the standard screens. | Deterministic screens and approvals keep working: records, visits, approvals, billing previews and the formulary checks done in code. | Failover is automatic (the proposed AI-failover story below). If all are down, draft jobs stay queued and retry with backoff (HA-09, [#185](https://github.com/jbaker7989/VetManagementService/issues/185)), and chat works again when a provider answers; that time counts against the error budget. |
+| Model provider down | Chat, intake, Ask Rx and draft jobs cannot reach one model provider or region. Traffic fails over to the second provider or region; only a model that has passed its live evaluation serves. | Nothing while a failover provider serves. If all are down: chat, intake and Ask Rx are shown as unavailable, with a message to use the standard screens. | Deterministic screens and approvals keep working: records, visits, approvals, billing previews and the formulary checks done in code. | Failover is automatic (HA-10, [#214](https://github.com/jbaker7989/VetManagementService/issues/214)). If all are down, draft jobs stay queued and retry with backoff (HA-09, [#185](https://github.com/jbaker7989/VetManagementService/issues/185)), and chat works again when a provider answers; that time counts against the error budget. |
 | Archive storage down (Object Lock bucket) | Archive batches cannot be uploaded. | Nothing in the clinic screens; operators get an alert. | All clinical work. Batches queue in the database and an alert is raised. Retention deletes nothing. | The next scheduled run uploads the queued batches in order and reconciles them ([archive runbook](archive-runbook.md#incident-procedures)). |
 | Mail or delivery service down | Owner messages and reminders cannot be sent. | The message shows as waiting to send, never as sent. | Everything else. Messages stay in the outbox (`lib/deliveryOutbox.js`); an attempt with no recorded outcome counts as not delivered. | The outbox retries; a later attempt records the outcome once. |
 | FDA source down (catalog refresh) | The scheduled catalog refresh cannot download a new version. | Nothing until the catalog ages; then the usual catalog-age warning on prescribing screens. | The active catalog version stays in use, and catalog-age warnings apply as it ages ([catalog refresh](catalog-refresh.md#failure-handling)). | The next scheduled refresh installs a new version through the normal gates. |
@@ -59,7 +59,7 @@ All targets were decided by the product owner on 2026-12-25.
 | Region disaster (outside the SLO) | ≤ 5 minutes | ≤ 1 hour | Recover into a second region from the WAL archive. |
 | Archive | 24 hours (daily batch) | 4 hours | The archive is not in the request path. Batches not yet uploaded stay in the clinic database, so an archive outage loses nothing retained. |
 
-- **AI features at 99.99%:** at least two model providers or regions, with automatic failover. Each Ask Rx and clinical model must pass its live evaluation before it can serve. If every provider is down, deterministic screens and approvals keep working, and that time counts against the budget. This is new scope: see the AI-failover story below.
+- **AI features at 99.99%:** at least two model providers or regions, with automatic failover. Each Ask Rx and clinical model must pass its live evaluation before it can serve. If every provider is down, deterministic screens and approvals keep working, and that time counts against the budget. This is new scope: HA-10 (#214), below.
 - **Latency:** reads p95 < 300 ms. Saves and approvals p95 < 500 ms, p99 < 1 s.
 - **Deploys:** rollback ≤ 2 minutes; change failure rate under 5%.
 - **Capacity:** N+1 at peak, with about 50% CPU headroom.
@@ -71,13 +71,13 @@ Today's single-replica deployment does not meet these targets. Every deploy rest
 - HA-02 (one clock), HA-03 (background work once), HA-04 (sessions survive a replica), HA-05 (multiple replicas across zones and rolling deploys), HA-06 (compatible migrations), HA-07 (failover to a standby) and HA-08 (the outage contract, fault-tested).
 - OBS-01, OBS-02, OBS-03 and OBS-04 ([#186](https://github.com/jbaker7989/VetManagementService/issues/186)–[#189](https://github.com/jbaker7989/VetManagementService/issues/189)): metrics, tracing, SLOs and alert rules for MTTD and MTTA, and central logs.
 - DB-12 ([#145](https://github.com/jbaker7989/VetManagementService/issues/145)): WAL archiving, point-in-time recovery and restore drills.
-- The AI-failover gap: no story covers it yet; see the proposed story below.
+- The AI-failover gap: HA-10 ([#214](https://github.com/jbaker7989/VetManagementService/issues/214)), below.
 
 HA-09 keeps agent work through model outages. Until HA-02 to HA-05 land, run one app replica, on PostgreSQL as well.
 
-### Proposed story: AI model provider failover with live-eval gating
+### Story HA-10: AI model provider failover with live-eval gating
 
-New scope from the 2026-12-25 targets, not yet filed; to be filed under HA-001 ([#170](https://github.com/jbaker7989/VetManagementService/issues/170)). Proposed as **HA-10: AI features at 99.99% through model provider failover**.
+New scope from the 2026-12-25 targets, filed as HA-10 ([#214](https://github.com/jbaker7989/VetManagementService/issues/214)), **AI features at 99.99% through model provider failover**, under HA-001 ([#170](https://github.com/jbaker7989/VetManagementService/issues/170)). The acceptance criteria below are the ones this ADR set out; the issue is authoritative.
 
 As a clinic, I want chat, intake, Ask Rx and draft agents to keep working when one model provider or region fails, so that the AI features meet the same 99.99% target as the rest of the service.
 
@@ -100,6 +100,7 @@ As a clinic, I want chat, intake, Ask Rx and draft agents to keep working when o
 | HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)) | A primary failover is a short write pause that recovers by itself within the 2-minute RTO, through an asynchronous standby in another zone, proven by a drill. |
 | HA-08 ([#184](https://github.com/jbaker7989/VetManagementService/issues/184)) | The per-dependency outage contract above, implemented and proven by fault-injection tests. |
 | HA-09 ([#185](https://github.com/jbaker7989/VetManagementService/issues/185)) | Draft jobs survive a model-provider outage longer than the current 1- and 5-minute backoff. |
+| HA-10 ([#214](https://github.com/jbaker7989/VetManagementService/issues/214)) | AI features meet 99.99% through automatic failover across at least two model providers or regions, and only models that pass their live evaluation serve. |
 
 ## Consequences
 
@@ -108,7 +109,7 @@ As a clinic, I want chat, intake, Ask Rx and draft agents to keep working when o
 - **A managed PostgreSQL with automatic failover is needed** to meet the 2-minute RTO, plus a WAL archive in a second region for disaster recovery; a single self-run database cannot.
 - **No offline mode.** The app never accepts clinical writes it cannot commit. A future offline mode would need a new ADR with its own conflict rules.
 - **An asynchronous standby can lose the last few seconds of committed writes on failover.** The RPO allows up to 5 minutes and replication lag is alerted; a synchronous standby was not chosen because it adds write latency against the 500 ms save target.
-- **AI features need a second provider and live-eval gating** before they can count toward 99.99%; until the proposed story is delivered they are the largest single gap.
+- **AI features need a second provider and live-eval gating** before they can count toward 99.99%; until HA-10 (#214) is delivered they are the largest single gap.
 - **Dependencies other than PostgreSQL degrade, not fail.** Sign-in, model, archive, mail and FDA outages each keep the core clinical screens working, as listed above.
 - **SQLite stays single-host.** Two app containers must never share one SQLite volume; SQLite cannot meet these targets and is deprecated for production.
 
