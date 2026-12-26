@@ -11,6 +11,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "test:eval": "node scripts/eval.js",
+    "eval:record": "node scripts/eval-record.js",
     "pi": "node -r dotenv/config ./node_modules/.bin/pi",
     "start": "node server.js",
     "dev": "node --watch server.js",

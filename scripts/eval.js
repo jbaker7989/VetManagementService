@@ -1,7 +1,8 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { loadSuite, runCase, ROOT, liveModel, selectCases, fallbackDiagnostics } from '../lib/eval/runner.js';
-import { configuredModel } from '../lib/agentModel.js';
+import { configuredModels } from '../lib/agentModel.js';
+import { clinicalReportFields, clinicalReportHash } from '../lib/eval/clinicalReport.js';
 import { evaluateRx, writeRxReport } from '../lib/eval/rx.js';
 import { summarize } from '../lib/eval/scorer.js';
 import { BOUNDS, DIAGNOSTICS_VERSION, SAFE_CODES, summaryLine } from '../lib/eval/diagnostics.js';
@@ -29,8 +30,8 @@ export async function main(args = process.argv.slice(2)) {
     if (options.cases || options.thresholds || options.baseline) throw new Error('Rx gate evaluations require the complete fixed suite');
     const model = options.replay ? { provider: 'none', id: 'reference-replay' } : liveModel();
     if (!options.replay) {
-      const pin = configuredModel();
-      if (!pin || pin.provider !== model.provider || pin.id !== model.id) throw new Error('Rx live evaluation must use the pinned model');
+      // #214: any configured model; each model's report is evidence for that model only.
+      if (!configuredModels().some(pin => pin.provider === model.provider && pin.id === model.id)) throw new Error('Rx live evaluation must use a configured model');
     }
     if (options.recordings) throw new Error('Rx replay uses the fixed reference recordings');
     // Refuse unsafe capture destinations before any (paid) model request.
@@ -100,6 +101,12 @@ export async function main(args = process.argv.slice(2)) {
   // Separately versioned, additive: bounded, redacted traces (lib/eval/diagnostics.js), never part of case scores.
   report.diagnostics = { version: DIAGNOSTICS_VERSION, bounds: BOUNDS, cases: diagnostics };
   if (captures) report.captures = captures;
+  // #214 (K2): a live report is recordable evidence for its model (npm run eval:record -- --suite clinical <report>):
+  // it names the suite and behaviour it measured and is hashed by the same code that checks it. Replay is unchanged.
+  if (report.mode === 'live') {
+    Object.assign(report, await clinicalReportFields(suite));
+    report.sha256 = clinicalReportHash(report);
+  }
   const file = options.report ?? path.join(ROOT, 'eval/reports', `${report.date.replace(/[:.]/g, '-')}.json`);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
