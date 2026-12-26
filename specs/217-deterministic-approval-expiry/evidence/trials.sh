@@ -22,7 +22,10 @@ for i in $(seq 1 "$count"); do
     fail=$((fail + 1))
     if [ -z "$first" ]; then first=$i; sanitize <"$log" >"$out/first-failure-$label.log"; fi
   fi
-  [ "$i" = 1 ] && grep -E '^ℹ (tests|pass|fail|skipped)' "$log" | tr '\n' ' ' | sed 's/^/per-trial counts: /' && echo
+  if [ "$i" = 1 ]; then
+    printf "per-trial counts: "
+    grep -E "^ℹ (tests|pass|fail|skipped)" "$log" | paste -sd " " -
+  fi
   rm -f "$log"
 done
 echo "label=$label trials=$count pass=$pass fail=$fail first_failure=${first:-none} busy_loops=$busy seconds=$(( $(date +%s) - start ))"
