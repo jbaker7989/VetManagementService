@@ -1,0 +1,75 @@
+# GREEN: #190 on r10/190-sec03a-production-mode, 2026-12-26T03:46:03Z, node v24.20.0, Docker 29.10.2, PostgreSQL postgres:16 (throwaway)
+
+## npm test -- --test-concurrency=3 (VET_PG_TEST_URL set)
+ℹ {"all":{"total":589,"parsed":568},"dog":{"total":319,"parsed":312},"cat":{"total":157,"parsed":150}}
+ℹ Species subsections: 568/589 (96.43%); gating overall/dog/cat coverage is checked in rx-conditions-coverage.test.js
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 1354
+ℹ suites 1
+ℹ pass 1353
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111577.610375
+✖ failing tests:
+
+test at test/open-race.test.js:98:1
+✖ #36 e2e: node server.js started while another process creates the database becomes ready once the lock is released (2491.756417ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+
+## node --test test/open-race.test.js, 5 repeated runs
+5/5 runs: pass 5, fail 0
+
+## npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+
+## npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationF
+
+## QA_CHROME=<Chrome> npm run test:browser
+ℹ tests 53
+ℹ pass 53
+ℹ fail 0
+
+## npm run test:docker (VET_PG_TEST_URL set)
+ℹ tests 27
+ℹ pass 27
+ℹ fail 0
+ℹ skipped 0
+
+## #190 files (spec reporter)
+✔ e2e AC1: node server.js refuses to start without VET_MODE or with an unknown value, without echoing it (838.819416ms)
+✔ e2e AC2: production lists every missing staff-identity setting at once, by name only (438.708125ms)
+✔ e2e AC6: development mode starts with one loud warning and the browser config says development (428.246875ms)
+✔ integration AC3: in production the approval gate refuses a reviewer who is not verified staff; nothing is saved (11.946417ms)
+✔ integration AC3 regression: development keeps the anonymous local approval path (7.798083ms)
+✔ integration AC5: in production a missing clinic identity is never local prescriber approval (17.227ms)
+✔ integration AC5 regression: development keeps local prescriber approval without a clinic (10.582ms)
+✔ integration AC3: an app built in production mode without staff OIDC refuses to build (0.938334ms)
+✔ integration AC6: GET /api/config reports development mode to the browser (28.02725ms)
+✔ integration AC3/AC6: production requires a verified staff session for the approval routes and reports its mode (65.183042ms)
+✔ integration AC4: the MCP server refuses unscoped direct writes with VET_MODE=production (112.8865ms)
+✔ integration AC4: the MCP server refuses unscoped direct writes with no VET_MODE (fails closed) (101.918125ms)
+✔ integration AC4 regression: VET_MODE=development keeps the explicit direct-write opt-in (99.604916ms)
+✔ unit AC1: operatingMode returns the two modes and nothing else (0.471333ms)
+✔ unit AC1: a fallback applies only to a missing value, never to an unknown one (0.069958ms)
+✔ unit AC2: a fully configured production environment has no problems (0.471417ms)
+✔ unit AC2: every production problem is listed at once, by variable name only (0.175ms)
+✔ unit AC2: invalid or empty staff maps and blank values are refused without echoing them (0.150584ms)
+✔ unit AC1/AC6: development mode needs nothing else and has one fixed warning line (0.048875ms)
+✔ unit AC5: local approval is a development-only path without a clinic (0.050584ms)
+ℹ tests 20
+ℹ pass 20
+ℹ fail 0
+✔ Chromium: the real development app shows the persistent development-mode banner (1645.552709ms)
+✔ Chromium: no development banner for production (468.1545ms)
+✔ Chromium: no development banner for an unreadable mode (459.896833ms)
+✔ Chromium: the stubbed development mode banner stays visible after the page has settled (424.190375ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+✔ #190 Docker: the image runs in production by default and refuses to start without staff identity (2786.918459ms)
+✔ #190 Docker: local Compose is explicitly development and the deploy Compose file pins production (152.434541ms)

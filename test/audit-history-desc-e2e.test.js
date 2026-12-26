@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { createStore } from "../lib/store.js";
 import { createTempStore } from "./helpers/app.js";
 import { TOKENS, call, clinicEnv, machine, seedAuditRows, systemActor } from "./helpers/audit-history.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const json = (response) => JSON.parse(response.body);
@@ -26,7 +27,7 @@ async function freePort() {
 
 async function startServer(t, dataDir) {
   const port = await freePort();
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, ...clinicEnv(), HOST: "127.0.0.1", PORT: String(port) };
+  const env = devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, ...clinicEnv(), HOST: "127.0.0.1", PORT: String(port) });
   const child = spawn(process.execPath, [path.join(ROOT, "server.js")], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
   child.stdout.on("data", (chunk) => { output += chunk; });

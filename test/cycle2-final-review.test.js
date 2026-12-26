@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { createDeliveryOutbox } from "../lib/deliveryOutbox.js";
 import { createStore } from "../lib/store.js";
 import { createTempStore } from "./helpers/app.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const seed = { patients: [{ id: "p-1", name: "Synthetic Cat", species: "cat", owner: { name: "Ari Example", phone: "555-0100" } }] };
@@ -189,7 +190,7 @@ test("C2F-17-1 e2e (spawned server): the periodic recovery sweep resolves expire
   const port = await freePort();
   const server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: temp.directory,
-    env: { ...cleanEnv(), VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000", VET_RECOVERY_INTERVAL_MS: "100" },
+    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000", VET_RECOVERY_INTERVAL_MS: "100" }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";

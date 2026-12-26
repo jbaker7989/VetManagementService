@@ -70,7 +70,8 @@ export async function startTestApp({
   const approvalGate = approvals ?? createApprovalGate({ store: temp.store, timeoutMs: 1000 });
   const app = createApp({
     dataStore: temp.store,
-    env,
+    // K1 (#190): test servers run in development mode unless a test is about production mode.
+    env: { VET_MODE: "development", ...env },
     sessions: sessionRegistry,
     pendingIntakes,
     approvals: approvalGate,

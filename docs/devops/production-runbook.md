@@ -61,7 +61,28 @@ Minimum `.env` (see `.env.example` for every option; `VET_CLINIC_LOCATION`, `VET
 ```
 OPENROUTER_API_KEY=<key>
 ALLOWED_ORIGINS=https://clinic.internal # exact origin clients and the smoke test use
+VET_CLINIC_ID=<clinic-id>
+VET_OIDC_ISSUER=<https issuer URL>
+VET_OIDC_CLIENT_ID=<client id>
+VET_OIDC_CLIENT_SECRET=<secret, for a confidential client>
+VET_OIDC_REDIRECT_URI=https://clinic.internal/auth/callback
+VET_STAFF_MEMBERS=<JSON staff map, see docs/security/aud-001-oidc-setup.md>
 ```
+
+### Operating mode (`VET_MODE`, #190)
+
+`docker-compose.deploy.yml` pins `VET_MODE=production`, so the clinic identity and staff sign-in settings above are
+required: without them the container exits at startup, listing every missing or invalid setting by name (never its
+value). There is no anonymous production deployment. Set up the identity provider first
+([AUD-001 setup](../security/aud-001-oidc-setup.md)).
+
+| `VET_MODE` | Where it is set | Staff identity | Approvals and prescriptions | Unscoped MCP direct writes | Shown to staff |
+|---|---|---|---|---|---|
+| `production` | Docker image default (`ENV VET_MODE=production`); pinned in `docker-compose.deploy.yml` | Required: startup refuses without `VET_CLINIC_ID`, `VET_OIDC_ISSUER`, `VET_OIDC_CLIENT_ID`, `VET_OIDC_REDIRECT_URI` and a non-empty, valid `VET_STAFF_MEMBERS` | Only a signed-in staff member; prescriptions only by the linked veterinarian | Refused (startup refuses `VET_MCP_DIRECT_WRITES`; the MCP server refuses the write) | Nothing extra |
+| `development` | `.env.example`; `docker-compose.yml`; test helpers | Optional (anonymous local mode without `VET_CLINIC_ID`) | Anonymous local approval without `VET_CLINIC_ID` ("Local development approval") | Only with `VET_MCP_DIRECT_WRITES=true` and `VET_MODE=development` in the MCP process | One startup line, "VetScribe is running in DEVELOPMENT mode: not for real clinic data", and a page banner |
+| missing or anything else | | Startup refuses with a value-free message naming `VET_MODE` | | The MCP server treats a missing value as `production` | |
+
+A development instance must never hold real clinic data.
 
 Add the deploy public key to the SSH user's `~/.ssh/authorized_keys`.
 

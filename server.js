@@ -1,4 +1,6 @@
 import "dotenv/config";
+// #190: refuses a missing, unknown or under-configured VET_MODE before anything else loads.
+import "./lib/startupGuard.js";
 import { catalogFlagsConfig, matchingCatalogDiff, readCatalogFlagsDiff, readFlagsCatalog } from "./lib/catalogFlags.js";
 import { catalogAge, catalogAgeConfig, readCatalogManifest, catalogResponse, catalogWarning, withCatalogWarning, CATALOG_EXPIRED } from "./lib/rx/catalogAge.js";
 import { createRxEnablement } from "./lib/rx/enablement.js";
@@ -33,7 +35,7 @@ import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { intSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
-import { assertPrescriberLinks, assertSafeAgentSettings, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
+import { DEVELOPMENT_WARNING, assertOperatingMode, assertPrescriberLinks, assertSafeAgentSettings, operatingMode, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { ROSTER_ADMIN_ACTION, createDatabaseRoster } from "./lib/rosterStore.js";
 import { prepareReferenceData, refreshActiveCatalog } from "./lib/referenceData.js";
 import { activeCatalog, isDatabaseCatalogRequired, requireDatabaseCatalog } from "./lib/rx/activeCatalog.js";
@@ -102,6 +104,9 @@ export function createApp({
   // process authority only for the process store; an injected store has no database of its own to report.
   databaseHealth = dataStore === store ? () => databaseReadiness(configuredAuthority()) : async () => null,
 } = {}) {
+  // #190 K1: start() requires an explicit VET_MODE; an app built in-process without one is development.
+  const mode = operatingMode(env, { fallback: "development" });
+  if (mode === "production") assertOperatingMode(env);
   const trustProxy = resolveTrustProxy(env);
   const { activeDays } = catalogFlagsConfig(env);
   const ageConfig = catalogAgeConfig(env);
@@ -166,7 +171,7 @@ export function createApp({
     env, audit, recordDenial, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
   });
   const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests, state });
-  if (identity.clinicId && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
+  if ((identity.clinicId || mode === "production") && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
   // #48 startup: coordinator-authorized roster linkage and shared decision policy.
   assertPrescriberLinks({ veterinarians, env });
   approvals.configurePrescribers?.({ env, roster: veterinarians });
@@ -495,6 +500,9 @@ export function createApp({
   });
 
   // Staff UI capabilities and propose-client identity discovery; machine scopes grant no staff capabilities.
+  // #190: the operating mode, for the UI's development banner. Nothing else about the configuration is disclosed.
+  get("/config", [], (_req, res) => res.set("Cache-Control", "no-store").json({ mode }));
+
   get("/me", ["propose"], (_req, res) => {
     const actor = res.locals.actor;
     const staff = actor?.type === "staff";
@@ -971,6 +979,12 @@ export function createApp({
 
   for (const decision of ["approve", "reject"]) {
     post(`/actions/:id/${decision}`, [], knownSession, async (req, res) => {
+      // #190: in production only a verified staff session decides a proposal (the gate refuses anything else too).
+      if (mode === "production" && res.locals.actor?.type !== "staff") {
+        if (!await recordDenial(eventFor(res, { action: `approval_${decision}`, target: { type: "approval_action", id: req.params.id }, outcome: "denied",
+          metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
+        return res.status(403).json({ error: "Approval needs a signed-in staff member" });
+      }
       const { sessionId } = req.body;
       const notFound = () => res.status(404).json({ error: "No pending action found for this session (it may have expired)" });
       const proposalSession = await approvals.sessionForStaff(req.params.id, sessionId, isShared);
@@ -1005,7 +1019,7 @@ export function createApp({
         });
         if (found) await approvals.whenSettled?.(req.params.id);
       } catch (error) {
-        if (error?.code === "PRESCRIBER_REQUIRED") {
+        if (error?.code === "PRESCRIBER_REQUIRED" || error?.code === "STAFF_REQUIRED") {
           if (!await recordDenial(eventFor(res, { action: "approval_apply", target: review.target, outcome: "denied",
             causationId: decided.eventId, metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
           return res.status(403).json({ error: error.message });
@@ -1223,6 +1237,8 @@ export function start({
   shutdownTimeoutMs = intSetting(process.env, "SHUTDOWN_TIMEOUT_MS"),
   recoveryIntervalMs = intSetting(process.env, "VET_RECOVERY_INTERVAL_MS"),
 } = {}) {
+  // #190 K1: an explicit, fully configured mode before anything else; development says so loudly.
+  if (assertOperatingMode(process.env) === "development") logError(DEVELOPMENT_WARNING);
   const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();

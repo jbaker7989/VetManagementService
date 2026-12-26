@@ -18,6 +18,7 @@ import { createSessionTools } from "../lib/tools.js";
 import { WORKFLOW_ACTIONS, agentExecutor, createWorkflowAudit } from "../lib/workflowAudit.js";
 import { browserFetch, createTempStore, issueSession } from "./helpers/app.js";
 import { createStore } from "../lib/store.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MCP_SERVER = path.join(ROOT, "agent-home/mcp/server.js");
@@ -254,7 +255,7 @@ test("17 e2e AC2/AC3: the real server process records restart recovery, schedule
   const port = await freePort();
   const server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: temp.directory,
-    env: { ...cleanEnv(), VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), BACKUP_INTERVAL_MS: "150", SHUTDOWN_TIMEOUT_MS: "5000", VET_RECOVERY_INTERVAL_MS: "100" },
+    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), BACKUP_INTERVAL_MS: "150", SHUTDOWN_TIMEOUT_MS: "5000", VET_RECOVERY_INTERVAL_MS: "100" }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";

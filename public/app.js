@@ -29,6 +29,11 @@ let catalogFlags = [];
 let catalogMine = true;
 let catalogPanel;
 let catalogListGeneration = 0;
+// #190: a persistent banner while the server runs in development mode; production or an unreadable mode shows none.
+fetch("/api/config", { headers: { "X-Requested-With": "vet-agent" } })
+  .then(async (res) => {
+    if (res.ok && (await res.json()).mode === "development") document.getElementById("devModeBanner").hidden = false;
+  }).catch(() => {});
 const capabilitiesReady = fetch("/api/me", { headers: { "X-Requested-With": "vet-agent" } })
   .then(async (res) => {
     if (!res.ok) return;

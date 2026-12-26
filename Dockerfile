@@ -9,6 +9,9 @@ RUN npm ci --omit=dev && rm -rf node_modules/@types
 
 FROM node:24-slim
 ENV NODE_ENV=production
+# #190: production by default; it refuses to start without VET_CLINIC_ID, staff OIDC and VET_STAFF_MEMBERS.
+# Local work sets VET_MODE=development explicitly (docker-compose.yml, or docker run -e VET_MODE=development).
+ENV VET_MODE=production
 WORKDIR /app
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json server.js ./

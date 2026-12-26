@@ -10,6 +10,9 @@ services:
     # Holds OPENROUTER_API_KEY and ALLOWED_HOSTS; created once on the VM (see docs/devops/production-runbook.md).
     env_file: .env
     environment:
+      # #190: pinned, so neither .env nor the shell can switch a deployment to development mode. Production refuses to
+      # start without VET_CLINIC_ID, staff OIDC (VET_OIDC_*) and VET_STAFF_MEMBERS in .env.
+      VET_MODE: production
       # Bind all container interfaces; the host-side publish below is what limits exposure.
       HOST: 0.0.0.0
       ALLOW_PUBLIC_BIND: "true"
