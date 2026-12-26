@@ -62,6 +62,8 @@ export function authorityContract(name, factory) {
         updateState: ['chat_sessions', 's', {}], takeState: ['chat_sessions', 's'], listState: ['chat_sessions'], countState: ['chat_sessions'],
         deleteState: ['chat_sessions', 's'], takeExpiredState: ['pending_approvals', { now: 1 }], sweepState: [{ now: 1 }],
         hitRateWindow: [{ key: 'k', windowMs: 10, now: 1 }],
+        // #186 OBS-01 metrics aggregate
+        stateStats: ['agent_jobs', { now: 1, groupBy: 'status' }],
         // #178 HA-02 (K2) transaction time
         now: [],
         // #138 roster and versioned catalog

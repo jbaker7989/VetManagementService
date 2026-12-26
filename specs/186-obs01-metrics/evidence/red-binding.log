@@ -1,0 +1,10 @@
+# #186 follow-up red (Codex review: early machine scrape read a misbound volume). Base 152d0d7 + new tests only.
+2026-12-26T17:51:00Z
+    actual: false,
+    actual: undefined,
+    expected: 0,
+    expected: true,
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  AssertionError [ERR_ASSERTION]: no vet_approval_queue_depth from the other clinic's volume
+✖ OBS-01 integration AC1: a hanging clinic binding check is bounded and coalesced across scrapes (78.011292ms)
+✖ OBS-01 integration AC1/AC2: a volume bound to another clinic serves process counters only, never its durable counts (85.207334ms)

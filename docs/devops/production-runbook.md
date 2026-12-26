@@ -572,6 +572,12 @@ npm run archive -- reconcile --config archive.config.json      # operator identi
 
 Legal holds use the existing archive hold procedure. Disposition after five years needs the approved disposition manifest. Nothing in the clinic authority is ever deleted.
 
+## Operational metrics (OBS-01, #186)
+
+Set `VET_METRICS_ENABLED=true` and give Prometheus a `VET_API_CLIENTS` credential with only the `metrics-read` scope.
+Scrape each replica at `/api/metrics`. [metrics.md](metrics.md) lists the metric families and explains what a missing
+value means.
+
 ## Secret rotation
 
 - **`OPENROUTER_API_KEY`**: edit `~/vet-agent/.env` on the VM, then `docker compose -f docker-compose.deploy.yml up -d --force-recreate` (with `IMAGE_REPO` and `IMAGE_TAG` set; `.env` is only read at container creation). Revoke the old key at the provider. No GitHub change is needed.
