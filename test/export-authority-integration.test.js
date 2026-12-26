@@ -126,3 +126,40 @@ if (url) {
 } else {
   test("#238 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16", { skip: true }, () => {});
 }
+
+// --- AC2: failure cleanup removes only the directories the export created (nested --out) ---
+
+// Makes the success audit insert fail, after both export files were written: the cleanup path.
+async function rejectExportAudit(dataDir) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(path.join(dataDir, "vetscribe.sqlite"));
+  try { db.exec("CREATE TRIGGER reject_export BEFORE INSERT ON audit_events WHEN NEW.action = 'data.exported' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"); }
+  finally { db.close(); }
+}
+
+test("#238 integration (SQLite, AC2): a nested --out under a fresh parent leaves no new directories when the audit write fails", async (t) => {
+  const dataDir = await tempDir(t);
+  await seedSqlite(dataDir, { name: SQLITE_PATIENT });
+  await rejectExportAudit(dataDir);
+  const before = (await readdir(dataDir)).sort();
+  const out = path.join(dataDir, "fresh", "a", "b", "out");
+  await assert.rejects(exportCollections({ dataDir, out }, { env: {} }), /could not commit/);
+  assert.equal(existsSync(path.join(dataDir, "fresh")), false, "every directory the export created is removed");
+  assert.deepEqual((await readdir(dataDir)).filter((name) => !name.startsWith("vetscribe.sqlite")).sort(),
+    before.filter((name) => !name.startsWith("vetscribe.sqlite")));
+});
+
+test("#238 integration (SQLite, AC2): a pre-existing parent with other files is untouched when a nested --out export fails", async (t) => {
+  const dataDir = await tempDir(t);
+  await seedSqlite(dataDir, { name: SQLITE_PATIENT });
+  await rejectExportAudit(dataDir);
+  const parent = path.join(dataDir, "existing");
+  await mkdir(path.join(parent, "kept"), { recursive: true });
+  const { writeFile, readFile } = await import("node:fs/promises");
+  await writeFile(path.join(parent, "operator-notes.txt"), "synthetic\n");
+  const out = path.join(parent, "new", "deeper", "out");
+  await assert.rejects(exportCollections({ dataDir, out }, { env: {} }), /could not commit/);
+  assert.deepEqual((await readdir(parent)).sort(), ["kept", "operator-notes.txt"], "only the new directories are removed");
+  assert.deepEqual(await readdir(path.join(parent, "kept")), [], "the existing empty directory is kept");
+  assert.equal(await readFile(path.join(parent, "operator-notes.txt"), "utf8"), "synthetic\n");
+});

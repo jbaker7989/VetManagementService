@@ -219,3 +219,22 @@ test at test/export-authority-integration.test.js:114:3
 test at test/export-authority-unit.test.js:1:1
 ✖ test/export-authority-unit.test.js (102.405625ms)
   'test failed'
+
+## Follow-up: nested --out cleanup (AC2), red, on 4ca3be4
+# node --test --test-name-pattern='nested --out' test/export-authority-integration.test.js
+# Result: tests 2, pass 0, fail 2 (the new parent directories are left behind)
+✖ #238 integration (SQLite, AC2): a nested --out under a fresh parent leaves no new directories when the audit write fails (47.312125ms)
+✖ #238 integration (SQLite, AC2): a pre-existing parent with other files is untouched when a nested --out export fails (62.1735ms)
+ℹ tests 2
+ℹ pass 0
+ℹ fail 2
+ℹ skipped 0
+✖ failing tests:
+✖ #238 integration (SQLite, AC2): a nested --out under a fresh parent leaves no new directories when the audit write fails (47.312125ms)
+  AssertionError [ERR_ASSERTION]: every directory the export created is removed
+    actual: true,
+    expected: false,
+✖ #238 integration (SQLite, AC2): a pre-existing parent with other files is untouched when a nested --out export fails (62.1735ms)
+  AssertionError [ERR_ASSERTION]: only the new directories are removed
+    actual: [ 'kept', 'new', 'operator-notes.txt' ],
+    expected: [ 'kept', 'operator-notes.txt' ],

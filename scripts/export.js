@@ -22,6 +22,17 @@ async function writeExport(file, rows, written) {
   } finally { await rm(temporary, { force: true }); }
 }
 
+// The directories mkdir -p would create for `dir`, deepest first: everything below its deepest existing ancestor.
+// Only these are removed on failure (#238 AC2).
+function missingDirectories(dir) {
+  const missing = [];
+  for (let current = dir; !existsSync(current); current = path.dirname(current)) {
+    missing.push(current);
+    if (path.dirname(current) === current) break;
+  }
+  return missing;
+}
+
 // Closed vocabulary only: never a path, message or value in the audit trail.
 const failureReason = (error) => ['EACCES', 'EPERM', 'EROFS'].includes(error?.code) ? 'permission_denied' : 'storage_unavailable';
 
@@ -84,11 +95,15 @@ export async function exportCollections({ dataDir, out }, { env = process.env, l
     const state = await store.readState();
     const counts = { patientCount: state.patients.length, visitCount: state.visits.length };
     const actor = { type: 'system', id: 'export-cli', role: 'service', clinicId: authorityClinicId };
-    const createdOut = !existsSync(out);
+    const created = missingDirectories(out);
     const written = [];
     const discard = async () => {
       for (const file of written) await rm(file, { force: true });
-      if (createdOut) await rmdir(out).catch(() => {});
+      // Deepest first, and only while empty: rmdir refuses a directory that holds anything else, and the walk
+      // stops there, so an existing ancestor or a directory with unrelated content is never removed.
+      for (const directory of created) {
+        try { await rmdir(directory); } catch (error) { if (error.code !== 'ENOENT') break; }
+      }
     };
     try {
       await mkdir(out, { recursive: true, mode: 0o700 });

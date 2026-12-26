@@ -6,6 +6,7 @@
 - [x] T4 Implement `exportBackend` and the configured-authority path in `scripts/export.js`.
 - [x] T5 Green: the targeted tests, the full `npm test` with and without PostgreSQL, `git diff --check`. Saved in `evidence/green.log`.
 - [x] T6 `converge.md`.
+- [x] T7 Follow-up (AC2): failure cleanup removes only the directories the export created. It records the missing ancestors of `--out` below the deepest existing one and removes them deepest first, only while empty. Test-first: the red run had 2 tests, both failing (the new parents were left behind).
 
 ## AC-to-test map
 | AC | Level | File | Test |
@@ -23,6 +24,7 @@
 | AC2 (audit-failure cleanup) | Integration (PostgreSQL) | same | `when the success audit cannot commit, no export files remain and nothing is audited` |
 | AC2 (failure audit) | Integration (PostgreSQL) | same | `an unwritable --out leaves no files and audits a closed-reason failure in PostgreSQL` |
 | AC2 (unready, no DDL) | Integration (PostgreSQL) | same | `an unmigrated database refuses without DDL, files or credentials in the error` |
+| AC2 (nested `--out` cleanup) | Integration (SQLite) | `test/export-authority-integration.test.js` | `a nested --out under a fresh parent leaves no new directories when the audit write fails`; `a pre-existing parent with other files is untouched when a nested --out export fails` |
 | AC1, AC4 | E2E | `test/export-authority-e2e.test.js` | `(fake PostgreSQL driver, AC1/AC4): npm run export with VET_STORAGE=postgres exports only the PostgreSQL patient and audits there` |
 | AC1 | E2E | same | `(fake PostgreSQL driver, AC1): a fresh PostgreSQL volume with no SQLite file ...` |
 | AC2 | E2E | same | `(real driver, AC2): an unreachable PostgreSQL refuses with exit 1, no files, no SQLite database and no credentials` |

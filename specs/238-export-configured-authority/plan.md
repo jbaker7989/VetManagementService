@@ -27,6 +27,7 @@ export async function exportCollections({ dataDir, out }, { env = process.env, l
    - `store.checkReady()`, then `store.getClinicBinding()`. When `clinicId` is set and differs from `authorityClinicId` (including `null`), export refuses with `CLINIC_BINDING_MISMATCH` before anything is written.
    - `store.readState()` is the snapshot: one `authority.read`. On PostgreSQL that is `REPEATABLE READ READ ONLY`, and on SQLite it is one read transaction. Both collections come from it.
    - The audit actor is `export-cli` with the verified clinic. `appendAuditEvent` writes to the same store, which means the same authority.
+   - Cleanup on failure (follow-up): before `mkdir -p`, export records every missing directory from `--out` up to its deepest existing ancestor. On failure it removes them deepest first with `rmdir`, which removes only empty directories, and stops at the first one that isn't empty. An existing directory, or a new one that gained unrelated content, is never removed.
    - File writing, modes (`0700` directory, `0600` files, `wx` then rename), the failure audit, the closed failure reasons and the cleanup when the success audit can't commit are unchanged.
    - `store.close()` in `finally` closes the PostgreSQL authority and drains its pool.
 3. CLI: unchanged fixed failure line, exit code 1.
