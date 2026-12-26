@@ -1,0 +1,96 @@
+# RED: Codex pass 4 N6 on b92cec9, 2026-12-26T07:23:29Z, node v24.20.0, Docker 29.10.2
+# The fake ssh now joins arguments like real ssh; this also exposes the empty-$4 (unset VET_MODE) failure.
+
+## node --test test/workflows.test.js
+✔ Story 4: CI triggers and required check names match the runbook (2.974ms)
+✔ 29: eval CI always replays and gates capped live mode on PR agent paths and a secret (0.156583ms)
+✔ Story 4/5/6/9: workflow jobs have time limits and least-privilege permissions (0.695167ms)
+✔ Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only (11.059792ms)
+✔ Story 6/9: deploy scripts take untrusted values from environment and keep SSH host checking (0.314041ms)
+✔ Story 6: deploy target script validates its tag and reports configured state (44.957084ms)
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+✖ Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys (113.554458ms)
+✖ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (150.694625ms)
+✔ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (319.309125ms)
+✖ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (92.439666ms)
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (163.539792ms)
+✔ Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure (143.827958ms)
+✔ 70: CI audit job runs Node 24 production gate (0.104625ms)
+✔ 70: weekly audit reports failures with least privilege and serialized issue updates (0.256875ms)
+✔ 70: Dependabot weekly npm and Actions security update groups (0.406334ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 11
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1180.629584
+✖ failing tests:
+test at test/workflows.test.js:252:1
+✖ Deploy writes the app settings from the GitHub Environment into the VM's .env, replacing only those keys (113.554458ms)
+  AssertionError [ERR_ASSERTION]: bash: line 10: $4: unbound variable
+  1 !== 0
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test at test/workflows.test.js:299:1
+✖ #190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing (150.694625ms)
+  AssertionError [ERR_ASSERTION]: bash: line 10: $4: unbound variable
+  1 !== 0
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test at test/workflows.test.js:385:1
+✖ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (92.439666ms)
+  AssertionError [ERR_ASSERTION]: "VET_MODE=development" -> unset: bash: line 10: $4: unbound variable
+  1 !== 0
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test at test/workflows.test.js:416:1
+✖ #190 N6 deploy strips a BOM and CRLF, then verifies the effective VET_MODE with real docker compose config (163.539792ms)
+  AssertionError [ERR_ASSERTION]: compose config
+  1 !== 0
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+## node --test --test-name-pattern 'old .env form' test/docker/production-mode.docker.test.js
+✖ #190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form (105.323125ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 257.225167
+✖ failing tests:
+test at test/docker/production-mode.docker.test.js:114:1
+✖ #190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form (105.323125ms)
+  AssertionError [ERR_ASSERTION]: bash: line 10: $4: unbound variable
+  1 !== 0
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

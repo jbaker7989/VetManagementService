@@ -97,3 +97,24 @@ The one full-suite failure was `open-race` #36. Under load, its lock-holder chil
   shows no change). `git diff --check origin/main...HEAD` is clean on this branch. The #177 file Codex also named is
   not on this branch.
 - RED: `evidence/red-deploy-n3-n4.log`. GREEN: `evidence/green-deploy-n3-n4.log`.
+
+## Codex pass 4 (N6)
+- **N6 (important), fixed.** Before filtering, the settings step strips a leading UTF-8 BOM and CR line endings
+  (portable `LC_ALL=C sed` with literal bytes). It no longer uses the hand-written read-back. Instead it copies
+  `docker-compose.deploy.yml` to the VM, installs the new `.env` (keeping a backup), and reads the app service's
+  effective `VET_MODE` from `docker compose -f docker-compose.deploy.yml config --format json app`, using the same
+  `.env` and VM environment that `up` uses. If the result is not exactly the intended mode (production when unset), it
+  restores the backup and fails. The only output is `VET_MODE: expected X, got Y`, where Y is lowercase letters only,
+  or `unreadable`. `.env` and the config output are never printed.
+- **Latent bug found and fixed.** `ssh` joins its arguments with spaces, so the empty base64 argument for an unset
+  `VET_MODE` vanished on the VM, and `$4` was then unbound under `set -u`. That would have failed every deploy with
+  `vars.VET_MODE` unset. Every value now carries a `v` prefix. The tests' fake `ssh` now runs the joined command in a
+  fresh environment, like a real login, and a fake `scp` copies into the VM home.
+- **Tests.** `test/workflows.test.js` N6 covers 7 forms (BOM, BOM + export, BOM + spacing, CRLF, CRLF + export,
+  CRLF + spacing, BOM + CRLF), each with the mode unset, production and development, checked with real
+  `docker compose config`. It also covers a VM login environment that exports `VET_MODE`, which no `.env` filter can
+  fix: the deploy fails, prints only the two modes, restores `.env` byte for byte and leaves no backup. The Docker
+  suite's real-Compose test adds the BOM and CRLF forms. Mutation check: with the read-back skipped (`if false`), the
+  N6 test fails (`evidence/mutation-deploy-readback.log`). The settings tests need a Docker daemon (the CI test job is
+  `ubuntu-latest`); without one they are skipped with a reason.
+- RED: `evidence/red-deploy-n6.log`. GREEN: `evidence/green-deploy-n6.log`.

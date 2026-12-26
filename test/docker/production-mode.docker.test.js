@@ -118,16 +118,21 @@ test("#190 Docker: after the deploy settings step, Compose resolves production w
   const vm = path.join(dir, "vm", "vet-agent");
   await mkdir(bin, { recursive: true });
   await mkdir(vm, { recursive: true });
-  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  // Like a remote login: fresh environment, joined command; scp copies into the VM home.
+  await writeFile(path.join(bin, "ssh"), '#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec env -i PATH="$PATH" HOME="$HOME" bash -c "$*"\n', { mode: 0o755 });
+  await writeFile(path.join(bin, "scp"), '#!/usr/bin/env bash\ncp "$1" "$VM_HOME/${2#target:}"\n', { mode: 0o755 });
   await writeFile(path.join(vm, "docker-compose.deploy.yml"), await readFile(path.join(root, "docker-compose.deploy.yml"), "utf8"));
   const script = settingsStep(await readFile(path.join(root, ".github/workflows/deploy.yml"), "utf8"));
   const forms = ["VET_MODE=development", "export VET_MODE=development", "  VET_MODE=development", "VET_MODE = development",
-    'VET_MODE="development"', "VET_MODE: development", "VET_MODE=development # old", 'export  VET_MODE = "development"'];
+    'VET_MODE="development"', "VET_MODE: development", "VET_MODE=development # old", 'export  VET_MODE = "development"',
+    // N6: a UTF-8 byte-order mark before the first line, and CRLF line endings.
+    "\ufeffVET_MODE=development", "\ufeffexport VET_MODE=development", "VET_MODE=development\r", "export VET_MODE = development\r"];
   const results = [];
   for (const form of forms) {
     for (const [mode, expected] of [["", "production"], ["development", "development"], ["production", "production"]]) {
-      await writeFile(path.join(vm, ".env"), `OPENROUTER_API_KEY=placeholder\n${form}\n`, { mode: 0o600 });
-      const settings = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`,
+      await writeFile(path.join(vm, ".env"), `${form}\nOPENROUTER_API_KEY=placeholder\n`, { mode: 0o600 });
+      const settings = spawnSync("bash", ["-c", script], { cwd: root, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`,
+        IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-abc1234",
         VM_HOME: path.dirname(vm), VET_CLINIC_LOCATION: "Clinic, 1 Main St", VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "m", VET_MODE: mode } });
       assert.equal(settings.status, 0, settings.stderr);
       const resolved = composeConfig(path.join(vm, "docker-compose.deploy.yml"), { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-abc1234" }).VET_MODE;
