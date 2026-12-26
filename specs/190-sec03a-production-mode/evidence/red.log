@@ -253,7 +253,7 @@ test at test/browser/dev-mode-banner.browser.test.js:77:1
 ✖ failing tests:
 test at test/docker/production-mode.docker.test.js:26:1
 ✖ #190 Docker: the image runs in production by default and refuses to start without staff identity (2373.49425ms)
-  AssertionError [ERR_ASSERTION]: image Env: 
+  AssertionError [ERR_ASSERTION]: image Env:
     generatedMessage: false,
     code: 'ERR_ASSERTION',
     actual: false,

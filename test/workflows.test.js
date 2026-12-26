@@ -300,7 +300,7 @@ test("#190 deploy passes, validates and writes vars.VET_MODE, and an unset value
   }
   const guarded = check({ ENVIRONMENT: "production", VET_MODE: "development" });
   assert.notEqual(guarded.status, 0, "development is refused for the production environment");
-  assert.match(guarded.stdout, /::error::VET_MODE=development is not allowed in the production environment/);
+  assert.match(guarded.stdout, /::error::VET_MODE=development is allowed only for the staging or dev environment/);
   for (const [ENVIRONMENT, VET_MODE] of [["staging", "development"], ["staging", "production"], ["production", "production"], ["production", ""]]) {
     const ok = check({ ENVIRONMENT, VET_MODE });
     assert.doesNotMatch(ok.stdout, /VET_MODE/, `${ENVIRONMENT}/${VET_MODE || "unset"}: ${ok.stdout}`);
@@ -330,6 +330,72 @@ test("#190 deploy passes, validates and writes vars.VET_MODE, and an unset value
   written = await readFile(envPath, "utf8");
   assert.doesNotMatch(written, /VET_MODE/, "an unset VET_MODE writes nothing, so the image default (production) applies");
   assert.match(written, /^OPENROUTER_API_KEY=sk-test$/m);
+});
+
+// N3 (Codex pass 3): GitHub environment names are case-insensitive. Development is allowed only for an explicit
+// allowlist of non-production environments (staging, dev), compared after trimming and lowercasing; VET_MODE itself
+// must be exactly development or production (odd case or whitespace is refused, never normalised).
+test("#190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE", () => {
+  const target = stepRun(workflows.deploy, "target");
+  const check = (ENVIRONMENT, VET_MODE) => spawnSync(process.env.BASH ?? "bash", ["-c", target], { encoding: "utf8", env: {
+    ...process.env, IMAGE_TAG: "sha-1a2b3c4", DEPLOY_HOST: "vm.example", DEPLOY_USER: "deploy", APP_URL: "https://clinic.internal",
+    VET_CLINIC_LOCATION: "Clinic, 1 Main St", VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7",
+    GITHUB_REPOSITORY: "owner/repo", GITHUB_OUTPUT: "/dev/null", GITHUB_ENV: "/dev/null", ENVIRONMENT, VET_MODE,
+  } });
+  const environments = ["production", "Production", "PRODUCTION", " production", "production ", "Production\t", "prod",
+    "staging", "Staging", " STAGING ", "dev", "Dev", "qa", ""];
+  const allowlisted = (name) => ["staging", "dev"].includes(name.trim().toLowerCase());
+  const modes = ["", "development", "production", "Development", "PRODUCTION", " development", "development ", "development\t", "production\n"];
+  const failures = [];
+  for (const environment of environments) {
+    for (const mode of modes) {
+      const result = check(environment, mode);
+      const label = `${JSON.stringify(environment)} x ${JSON.stringify(mode)}`;
+      const refusedMode = /::error::VET_MODE must be development or production/.test(result.stdout);
+      const refusedEnv = /::error::VET_MODE=development is allowed only for the staging or dev environment/.test(result.stdout);
+      let expected = "accepted";
+      if (mode !== "" && !["development", "production"].includes(mode)) expected = "invalid";
+      else if (mode === "development" && !allowlisted(environment)) expected = "guarded";
+      const actual = refusedMode ? "invalid" : refusedEnv ? "guarded" : /VET_MODE/.test(result.stdout) ? "other" : "accepted";
+      if (actual !== expected || (expected !== "accepted" && result.status === 0)) failures.push(`${label}: expected ${expected}, got ${actual} (${result.status})`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+// N4 (Codex pass 3): every assignment form Compose reads from .env (export, indentation, spaces around = or a YAML
+// colon, quotes, trailing comments) is replaced, so clearing vars.VET_MODE really means production on the VM.
+const COMPOSE_FORMS = ["VET_MODE=development", "export VET_MODE=development", "  VET_MODE=development", "\tVET_MODE=development",
+  "VET_MODE = development", 'VET_MODE="development"', "VET_MODE='development'", "VET_MODE=development # old", "VET_MODE: development",
+  'export  VET_MODE = "development"'];
+// Lines Compose would read as an assignment to VET_MODE (comments are not assignments).
+const composeAssignments = (text) => text.split("\n").filter((line) => /^\s*(export\s+)?VET_MODE\s*[=:]/.test(line));
+test("#190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none", async (t) => {
+  const script = stepRun(workflows.deploy, "settings");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-forms-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(bin, { recursive: true });
+  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  const envPath = path.join(vmHome, "vet-agent", ".env");
+  await mkdir(path.dirname(envPath), { recursive: true });
+  const write = (VET_MODE) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+    VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE,
+  } });
+  for (const form of COMPOSE_FORMS) {
+    for (const [mode, expected] of [["", []], ["production", ["VET_MODE=production"]], ["development", ["VET_MODE=development"]]]) {
+      await writeFile(envPath, `OPENROUTER_API_KEY=sk-test\n${form}\n# VET_MODE=development (a comment stays)\nOTHER=1\n`, { mode: 0o600 });
+      const result = write(mode);
+      assert.equal(result.status, 0, `${JSON.stringify(form)} -> ${mode || "unset"}: ${result.stderr}`);
+      const written = await readFile(envPath, "utf8");
+      assert.deepEqual(composeAssignments(written), expected, `${JSON.stringify(form)} -> ${mode || "unset"}`);
+      assert.match(written, /^OPENROUTER_API_KEY=sk-test$/m);
+      assert.match(written, /^OTHER=1$/m);
+      assert.match(written, /^# VET_MODE=development \(a comment stays\)$/m);
+    }
+  }
 });
 
 test("Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure", async (t) => {

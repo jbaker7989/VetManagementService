@@ -1,0 +1,83 @@
+# RED: Codex pass 3 N3/N4 on e001c84, 2026-12-26T07:08:03Z, node v24.20.0, Docker 29.10.2
+
+## node --test --test-name-pattern 'N3|N4' test/workflows.test.js
+✖ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (255.303667ms)
+✖ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (195.787959ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 483.3765
+✖ failing tests:
+test at test/workflows.test.js:338:1
+✖ #190 N3 deploy guard: development only for the staging/dev allowlist, case- and whitespace-insensitive; exact VET_MODE (255.303667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  + [
+  +   '"production" x "development": expected guarded, got other (1)',
+  +   '"Production" x "development": expected guarded, got accepted (1)',
+  +   '"PRODUCTION" x "development": expected guarded, got accepted (1)',
+  +   '" production" x "development": expected guarded, got accepted (1)',
+  +   '"production " x "development": expected guarded, got accepted (1)',
+  +   '"Production\\t" x "development": expected guarded, got accepted (1)',
+  +   '"prod" x "development": expected guarded, got accepted (1)',
+  +   '"qa" x "development": expected guarded, got accepted (1)',
+  +   '"" x "development": expected guarded, got accepted (1)'
+  + ]
+  - []
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '"production" x "development": expected guarded, got other (1)', '"Production" x "development": expected guarded, got accepted (1)', '"PRODUCTION" x "development": expected guarded, got accepted (1)', '" production" x "development": expected guarded, got accepted (1)', '"production " x "development": expected guarded, got accepted (1)', '"Production\\t" x "development": expected guarded, got accepted (1)', '"prod" x "development": expected guarded, got accepted (1)', '"qa" x "development": expected guarded, got accepted (1)', '"" x "development": expected guarded, got accepted (1)' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+test at test/workflows.test.js:373:1
+✖ #190 N4 deploy replaces every Compose form of an old VET_MODE line; unset leaves none (195.787959ms)
+  AssertionError [ERR_ASSERTION]: "export VET_MODE=development" -> unset
+  + actual - expected
+  + [
+  +   'export VET_MODE=development'
+  + ]
+  - []
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'export VET_MODE=development' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+## node --test --test-name-pattern 'old .env form' test/docker/production-mode.docker.test.js
+✖ #190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form (1785.16025ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1926.7715
+✖ failing tests:
+test at test/docker/production-mode.docker.test.js:114:1
+✖ #190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form (1785.16025ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  + [
+  +   '"export VET_MODE=development" with unset: development',
+  +   '"  VET_MODE=development" with unset: development',
+  +   '"VET_MODE = development" with unset: development',
+  +   '"VET_MODE: development" with unset: development',
+  +   '"export  VET_MODE = \\"development\\"" with unset: development'
+  + ]
+  - []
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '"export VET_MODE=development" with unset: development', '"  VET_MODE=development" with unset: development', '"VET_MODE = development" with unset: development', '"VET_MODE: development" with unset: development', '"export  VET_MODE = \\"development\\"" with unset: development' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
