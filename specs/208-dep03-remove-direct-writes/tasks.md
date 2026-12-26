@@ -43,5 +43,14 @@
 - [x] T17 `docs/security/aud-001-oidc-setup.md`: the "Unscoped MCP direct writes" column is removed, with a pointer to
   deprecations row 3. `SKILL.md`: the bulk-intake rule now covers weight and owner contact changes.
 
+## Validation fixes (Codex round 11: N6, N10), branch `r11/fix-208` from the integration head `b6667e9`
+- [x] T18 N6: reproduce on the integration head. 5/6 fail, because #88 rejects every row for a patient named twice in
+  one file, before the sensitive-update check runs (`evidence/red-n6-fixtures.log`).
+- [x] T19 N6: give each case its own patient (integration on both adapters, and e2e), and add a separate duplicate-file
+  test on both adapters. 8/8 pass (`evidence/green-n6-fixtures.log`). Mutation (no comparison): the 6 sensitive tests
+  fail and the 2 duplicate tests still pass (`evidence/mutation-n6-fixtures.log`). No production code change.
+- [x] T20 N10: trailing whitespace stripped from the four evidence logs (38 lines, content unchanged; `git diff -w` is
+  empty). The new logs are stripped too.
+
 ## Verify
 - [x] T13 `npm test` with PostgreSQL 16 (`vet-pg-r11-208`), both eval replays, `npm run test:docker`.

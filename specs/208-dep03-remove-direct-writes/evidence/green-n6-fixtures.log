@@ -1,0 +1,22 @@
+✔ unit: only a changed weightKg or owner phone, email or address on an existing patient is sensitive (0.63025ms)
+intake: updated patient p-0005 (row 5)
+intake: updated patient p-0006 (row 6)
+intake: created patient p-0007 (row 7)
+✔ integration (SQLite): weight and owner contact changes on existing patients are held; unchanged values and new patients commit (25.219625ms)
+✔ integration (SQLite): disguised and colliding keys cannot change weight or contacts (JSON and CSV) (12.542416ms)
+✔ integration (SQLite): a file with two rows for one patient is rejected as a duplicate and changes nothing (#88) (5.714333ms)
+intake: updated patient p-0005 (row 5)
+intake: updated patient p-0006 (row 6)
+intake: created patient p-0007 (row 7)
+✔ integration (PostgreSQL): weight and owner contact changes on existing patients are held; unchanged values and new patients commit (375.515875ms)
+✔ integration (PostgreSQL): disguised and colliding keys cannot change weight or contacts (JSON and CSV) (274.569917ms)
+✔ integration (PostgreSQL): a file with two rows for one patient is rejected as a duplicate and changes nothing (#88) (180.644125ms)
+✔ e2e: clinic-scoped MCP bulk_intake holds weight and owner contact changes for a staff proposal and saves the rest (114.12375ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1684.380167

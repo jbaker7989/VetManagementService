@@ -26,10 +26,10 @@ test at test/mcp-direct-writes-removed.test.js:42:1
 ✖ unit AC2: the removed-variable check is true for any non-blank value and false when unset or blank (0.859292ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'undefined'
   - 'function'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:43:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -64,9 +64,9 @@ test at test/mcp-direct-writes-removed.test.js:48:1
 test at test/mcp-direct-writes-removed.test.js:58:1
 ✖ unit AC4: production no longer lists VET_MCP_DIRECT_WRITES (the MCP server cannot honour it) (0.073416ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   true !== false
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:59:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -101,10 +101,10 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 ✖ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES set to true) (107.253125ms)
   AssertionError [ERR_ASSERTION]: upsert_patient
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -180,9 +180,9 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 test at test/mcp-direct-writes-removed.test.js:93:1
 ✖ integration AC2: the startup error never echoes the variable's value (106.076375ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /VET_MCP_DIRECT_WRITES has been removed and is ignored/. Input:
-  
+
   '{"ts":"2026-12-26T08:29:36.868Z","level":"info","event":"tool_call","tool":"list_patients","args":{},"sessionId":"b5a38c5f-4ef3-4b87-8347-0269b397e6cc","source":"mcp","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}\n'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:98:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -198,9 +198,9 @@ test at test/mcp-direct-writes-removed.test.js:93:1
 test at test/mcp-direct-writes-removed.test.js:105:1
 ✖ e2e AC2/AC3: with the old variable set, a clinic-scoped MCP upsert still waits in the staff queue and saves only on approval (230.403958ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:132:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
