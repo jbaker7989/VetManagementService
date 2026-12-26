@@ -80,7 +80,9 @@ const formValues = (form) => Object.fromEntries(new FormData(form));
 export const patientCanAskRx = (patient) => Boolean(patient) && patient.isActive !== false;
 // A stale page's deceased refusal shows the server's own fixed text, not the generic 409 ("switched off") text.
 // #185 (Codex N2): so does the provider outage 503 (PROVIDER_UNAVAILABLE); other 503s are the recommendation log.
-export const failureMessage = (error) => error.code === 'PATIENT_DECEASED' || error.code === 'PROVIDER_UNAVAILABLE' || error.message === 'The FDA drug catalog is out of date' ? error.message : error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
+// #73: so do the patient-record refusals (404 PATIENT_NOT_FOUND, 422 SPECIES_MISSING or INVALID_SPECIES); other 422s are unverifiable.
+const SERVER_TEXT_CODES = ['PATIENT_DECEASED', 'PROVIDER_UNAVAILABLE', 'PATIENT_NOT_FOUND', 'SPECIES_MISSING', 'INVALID_SPECIES'];
+export const failureMessage = (error) => SERVER_TEXT_CODES.includes(error.code) || error.message === 'The FDA drug catalog is out of date' ? error.message : error.name === 'TimeoutError' || error.name === 'AbortError' ? rxMessage('timeout') : error.status ? rxMessage(error.status) : error.message || rxMessage();
 async function jsonRequest(url, body, getSession) {
   const response = await fetch(url, {
     headers: { 'X-Requested-With': 'vet-agent', ...(body ? { 'Content-Type': 'application/json' } : {}) },

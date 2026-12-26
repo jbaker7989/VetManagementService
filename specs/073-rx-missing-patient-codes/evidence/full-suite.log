@@ -1,0 +1,30 @@
+# Full suite runs (summary lines from node --test)
+$ env -u VET_PG_TEST_URL npm test
+ℹ tests 1599
+ℹ suites 1
+ℹ pass 1561
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 38
+ℹ todo 0
+exit 0
+
+$ VET_PG_TEST_URL=postgres://postgres:<openssl rand -hex 16>@127.0.0.1:<random port>/postgres npm test   # throwaway postgres:16 in Docker
+ℹ tests 1686
+ℹ suites 1
+ℹ pass 1686
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+exit 0
+
+$ (same, under load: 10 `yes > /dev/null` busy loops on 10 cores) npm test
+ℹ tests 1686
+ℹ suites 1
+ℹ pass 1686
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+exit 0
