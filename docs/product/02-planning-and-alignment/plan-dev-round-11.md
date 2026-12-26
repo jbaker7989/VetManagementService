@@ -77,6 +77,7 @@ These are the same rules as round 10 (`plan-dev-round-10.md`, "How every develop
    - `public/app.js`: #88, #74 and #185.
 
    Keep edits small and local.
+10. **Known flake:** `test/durable-state-integration.test.js` (a 50 ms timer, round 10's N11) can fail under heavy load. Rerun it alone and report both runs. Don't change it unless your item touches it.
 
 ## Shared contracts
 
@@ -190,7 +191,7 @@ Implement K3 against the K1 stub.
 
 **Files:**
 - `lib/agents/jobs.js`, `lib/agents/jobRecords.js`;
-- `lib/storage/sqliteAuthority.js`, `lib/storage/postgresAuthority.js` and a PostgreSQL migration if the job state needs a schema change. Use the next free migration number after round 10, and check `lib/storage/migrations/pg/`.
+- `lib/storage/sqliteAuthority.js`, `lib/storage/postgresAuthority.js` and a PostgreSQL migration if the job state needs a schema change. Use `006-agent-job-deferral.sql`, the next free number; `005` is the last on `main`.
 - `lib/storage/authorityPort.js`, `test/storage-contract/authority.test.js`;
 - `lib/agentSession.js` and `lib/rxAgent.js` (catching `ProviderUnavailableError` only);
 - `server.js` (the status route and the NDJSON error mapping only);
