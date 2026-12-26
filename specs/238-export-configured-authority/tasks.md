@@ -25,6 +25,7 @@
 | AC2 (failure audit) | Integration (PostgreSQL) | same | `an unwritable --out leaves no files and audits a closed-reason failure in PostgreSQL` |
 | AC2 (unready, no DDL) | Integration (PostgreSQL) | same | `an unmigrated database refuses without DDL, files or credentials in the error` |
 | AC2 (nested `--out` cleanup) | Integration (SQLite) | `test/export-authority-integration.test.js` | `a nested --out under a fresh parent leaves no new directories when the audit write fails`; `a pre-existing parent with other files is untouched when a nested --out export fails` |
+| AC2 (V-8: leftover `.clinic-id`) | Unit / Integration (SQLite, PostgreSQL) | `test/export-authority-unit.test.js`, `test/export-authority-integration.test.js` | `(AC2, V-8): a leftover .clinic-id marker is refused; export writes no binding and leaves the marker alone`; `(SQLite, AC2, V-8)` and `(PostgreSQL, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change` |
 | AC1, AC4 | E2E | `test/export-authority-e2e.test.js` | `(fake PostgreSQL driver, AC1/AC4): npm run export with VET_STORAGE=postgres exports only the PostgreSQL patient and audits there` |
 | AC1 | E2E | same | `(fake PostgreSQL driver, AC1): a fresh PostgreSQL volume with no SQLite file ...` |
 | AC2 | E2E | same | `(real driver, AC2): an unreachable PostgreSQL refuses with exit 1, no files, no SQLite database and no credentials` |
@@ -33,3 +34,4 @@
 | AC2, AC3 regression | existing | `test/no-json-copies.test.js` | the #137 export tests (permissions, audit cleanup, missing database), unchanged and passing |
 
 Shared fixtures: `test/helpers/exportFixtures.js` (synthetic stores, SQLite fingerprints, a throwaway PostgreSQL database in the `vetscribe` schema).
+- [x] T8 V-8 (validator): reproduced test-first (3 tests, all failing). A leftover `.clinic-id` marker now refuses before storage is opened (D2a).

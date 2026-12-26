@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile, rename, rm, rmdir } from 'node:fs/promises';
+import { lstat, mkdir, writeFile, rename, rm, rmdir } from 'node:fs/promises';
 import { createStore } from '../lib/store.js';
 import { readStorageConfig } from '../lib/storage/config.js';
 import { selectAuthority } from '../lib/storage/select.js';
@@ -53,6 +53,7 @@ export function exportOptions(args, env = process.env) {
 
 // Fixed, value-free refusals: never a path, host, URL or clinic identifier.
 const refusal = (message, code) => Object.assign(new Error(message), { code, expose: true });
+const unboundAuthority = () => refusal('Export refused: clinic storage is not bound to the configured clinic', 'CLINIC_BINDING_MISMATCH');
 
 // #238: the backend and clinic this export must use, from the same settings the server reads (VET_STORAGE,
 // DATABASE_URL, VET_MODE, VET_CLINIC_ID). Throws before any storage is touched. Decision D3 (plan.md): production
@@ -79,6 +80,9 @@ export async function exportCollections({ dataDir, out }, { env = process.env, l
   // Read-only from an existing authority: never create a database or run the legacy import here. On PostgreSQL
   // the SQLite path is never opened; ready() verifies migrations and never runs DDL.
   if (!authority && !existsSync(path.join(dataDir, 'vetscribe.sqlite'))) throw new Error('No clinic database in the data directory');
+  // V-8: the store migrates a legacy .clinic-id marker into the authority's binding (a write) and renames it. Export
+  // is read-only, so a marker of any kind refuses before any storage is opened; starting the server migrates it.
+  if (await lstat(path.join(dataDir, '.clinic-id')).then(() => true, (error) => error.code !== 'ENOENT')) throw unboundAuthority();
   const store = createStore({ patientsPath: path.join(dataDir, 'patients.json'), visitsPath: path.join(dataDir, 'visits.json'), authority });
   try {
     try { await store.checkReady(); } catch (error) {
@@ -89,7 +93,7 @@ export async function exportCollections({ dataDir, out }, { env = process.env, l
     const { authorityClinicId } = await store.getClinicBinding();
     // Verified, never created: export does not bind an unbound authority (binding is a write).
     if (backend.clinicId && authorityClinicId !== backend.clinicId) {
-      throw refusal('Export refused: clinic storage is not bound to the configured clinic', 'CLINIC_BINDING_MISMATCH');
+      throw unboundAuthority();
     }
     // One read transaction for both collections (PostgreSQL: REPEATABLE READ READ ONLY).
     const state = await store.readState();

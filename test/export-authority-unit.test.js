@@ -155,3 +155,23 @@ test("#238 unit (AC2): an unbound authority is refused when a clinic is configur
   const pg = createStore(storePaths(pgDir));
   try { assert.equal((await pg.getClinicBinding()).bound, false, "export did not bind the authority"); } finally { await pg.close(); }
 });
+
+// V-8: a leftover legacy .clinic-id marker in the data directory must not let export bind an unbound authority.
+test("#238 unit (AC2, V-8): a leftover .clinic-id marker is refused; export writes no binding and leaves the marker alone", async (t) => {
+  const { readFile, writeFile } = await import("node:fs/promises");
+  for (const env of [{ ...PG, VET_CLINIC_ID: "north" }, PG]) {
+    const dataDir = await tempDir(t, "vet-238-data-");
+    const pgDir = await tempDir(t, "vet-238-pg-");
+    await seed(createStore(storePaths(pgDir)), { name: PG_PATIENT }); // unbound
+    const marker = path.join(dataDir, ".clinic-id");
+    await writeFile(marker, "north\n");
+    const out = path.join(dataDir, "out");
+    await assert.rejects(exportCollections({ dataDir, out }, { env, loaders: fakeLoaders(pgDir) }),
+      (error) => error.code === "CLINIC_BINDING_MISMATCH" && !/north/.test(error.message));
+    assert.equal(await readFile(marker, "utf8"), "north\n", "the marker is neither consumed nor rewritten");
+    assert.equal(existsSync(`${marker}.migrated`), false);
+    assert.equal(existsSync(out), false);
+    const pg = createStore(storePaths(pgDir));
+    try { assert.equal((await pg.getClinicBinding()).bound, false, "no binding was written"); } finally { await pg.close(); }
+  }
+});

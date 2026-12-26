@@ -238,3 +238,26 @@ test at test/export-authority-unit.test.js:1:1
   AssertionError [ERR_ASSERTION]: only the new directories are removed
     actual: [ 'kept', 'new', 'operator-notes.txt' ],
     expected: [ 'kept', 'operator-notes.txt' ],
+
+## V-8: leftover .clinic-id marker binds an unbound authority through export, red, on r14/integration 568aa53
+# VET_PG_TEST_URL=<pg-url> node --test --test-name-pattern='V-8' test/export-authority-unit.test.js test/export-authority-integration.test.js
+# Result: tests 3, pass 0, fail 3. Export succeeded, because the store migrated the marker into the authority's binding (with VET_CLINIC_ID=north, an unbound authority would otherwise have been refused).
+✖ #238 integration (PostgreSQL, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change (316.157583ms)
+✖ #238 integration (SQLite, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change (16.054625ms)
+✖ #238 unit (AC2, V-8): a leftover .clinic-id marker is refused; export writes no binding and leaves the marker alone (18.834584ms)
+ℹ tests 3
+ℹ pass 0
+ℹ fail 3
+ℹ skipped 0
+✖ failing tests:
+✖ #238 integration (PostgreSQL, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change (316.157583ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    actual: undefined,
+    expected: { code: 'CLINIC_BINDING_MISMATCH' },
+✖ #238 integration (SQLite, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change (16.054625ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    actual: undefined,
+    expected: { code: 'CLINIC_BINDING_MISMATCH' },
+✖ #238 unit (AC2, V-8): a leftover .clinic-id marker is refused; export writes no binding and leaves the marker alone (18.834584ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    actual: undefined,

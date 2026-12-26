@@ -22,6 +22,11 @@
 - Before the fix, failure cleanup removed only the last segment of a new `--out`, so new parent directories remained. It now removes exactly the directories the export created, deepest first and only while empty.
 - Red: 2 tests, 0 pass, 2 fail. Targeted without PostgreSQL: 29 tests, 27 pass, 2 skipped. `npm test` without PostgreSQL: 1557 tests, 1520 pass, 0 fail, 37 skipped. `git diff --check`: clean.
 
+## V-8: leftover `.clinic-id` marker
+- Reproduced. Export succeeded with an unbound authority because the store migrated the marker into the binding and renamed it. Export now refuses a marker before opening storage and leaves it untouched (D2a).
+- Red: 3 tests, 0 pass, 3 fail. Export tests: 35/35 with PostgreSQL; without it, 31 tests, 29 pass, 2 skipped. `npm test` without PostgreSQL: 1586 tests, 1548 pass, 0 fail, 38 skipped. `git diff --check`: clean.
+- Remaining window: the marker check runs just before the store opens. A marker created by another process in that instant would still be migrated by the store. Closing that needs a read-only binding API in `lib/store.js`, which #238 doesn't own.
+
 ## Open items
 - **D3 follow-up:** once SEC-03a's startup refusal of SQLite in production lands (deprecation 6), export should refuse production SQLite too.
 - **TLS for the clinic check:** a clinic-bound PostgreSQL export (`VET_CLINIC_ID` set) needs `VET_PG_SSL=require|verify-full` (`readStorageConfig`). The real PostgreSQL tests use a TLS-less local container, so the clinic-binding check on PostgreSQL is covered with the fake driver (unit and e2e), not on real PostgreSQL 16.

@@ -123,6 +123,22 @@ if (url) {
     const { rows } = await pg.sql.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema')");
     assert.equal(rows[0].n, 0, "export created no tables or schema");
   });
+
+  test("#238 integration (PostgreSQL, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change", async (t) => {
+    const { readFile, writeFile } = await import("node:fs/promises");
+    const { pg, dataDir, out, pgDir } = await conflicting(t);
+    await seed(pg.store(pgDir), { name: PG_PATIENT }); // unbound
+    const meta = async () => (await pg.sql.query("SELECT key, value FROM vetscribe.meta ORDER BY key")).rows;
+    const before = await meta();
+    assert.equal(before.some((row) => row.key === "clinic_id"), false);
+    const marker = path.join(dataDir, ".clinic-id");
+    await writeFile(marker, "north\n");
+    await assert.rejects(exportCollections({ dataDir, out }, { env: pg.env }), { code: "CLINIC_BINDING_MISMATCH" });
+    assert.deepEqual(await meta(), before, "no binding row and no meta change");
+    assert.equal(await readFile(marker, "utf8"), "north\n");
+    assert.equal(existsSync(`${marker}.migrated`), false);
+    assert.equal(existsSync(out), false);
+  });
 } else {
   test("#238 integration (PostgreSQL) skipped: set VET_PG_TEST_URL to run against PostgreSQL 16", { skip: true }, () => {});
 }
@@ -162,4 +178,26 @@ test("#238 integration (SQLite, AC2): a pre-existing parent with other files is 
   assert.deepEqual((await readdir(parent)).sort(), ["kept", "operator-notes.txt"], "only the new directories are removed");
   assert.deepEqual(await readdir(path.join(parent, "kept")), [], "the existing empty directory is kept");
   assert.equal(await readFile(path.join(parent, "operator-notes.txt"), "utf8"), "synthetic\n");
+});
+
+// --- V-8: a leftover .clinic-id marker never binds an unbound authority through export ---
+
+test("#238 integration (SQLite, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change", async (t) => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { readFile, writeFile } = await import("node:fs/promises");
+  const dataDir = await tempDir(t);
+  await seedSqlite(dataDir, { name: SQLITE_PATIENT }); // unbound
+  const meta = () => { const db = new DatabaseSync(path.join(dataDir, "vetscribe.sqlite")); try { return db.prepare("SELECT key, value FROM meta ORDER BY key").all().map((row) => ({ ...row })); } finally { db.close(); } };
+  const before = meta();
+  assert.equal(before.some((row) => row.key === "clinic_id"), false);
+  const marker = path.join(dataDir, ".clinic-id");
+  await writeFile(marker, "north\n");
+  const files = sqliteFingerprint(dataDir);
+  const out = path.join(dataDir, "out");
+  await assert.rejects(exportCollections({ dataDir, out }, { env: { VET_STORAGE: "sqlite", VET_CLINIC_ID: "north" } }), { code: "CLINIC_BINDING_MISMATCH" });
+  assert.deepEqual(sqliteFingerprint(dataDir), files, "the SQLite files were not opened for writing");
+  assert.deepEqual(meta(), before, "no binding row and no meta change");
+  assert.equal(await readFile(marker, "utf8"), "north\n");
+  assert.equal(existsSync(`${marker}.migrated`), false);
+  assert.equal(existsSync(out), false);
 });

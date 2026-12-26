@@ -144,3 +144,23 @@
 ℹ skipped 37
 ℹ todo 0
 # git diff --check: clean
+
+## V-8 green
+# VET_PG_TEST_URL=<pg-url> node --test test/export-authority-unit.test.js test/export-authority-integration.test.js test/export-authority-e2e.test.js test/no-json-copies.test.js
+ℹ tests 35
+ℹ pass 35
+ℹ fail 0
+ℹ skipped 0
+# same four files without PostgreSQL
+ℹ tests 31
+ℹ pass 29
+ℹ fail 0
+ℹ skipped 2
+# npm test   (VET_PG_TEST_URL unset)
+ℹ tests 1586
+ℹ pass 1548
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 38
+ℹ todo 0
+# git diff --check: clean
