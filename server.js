@@ -58,7 +58,7 @@ import { createIntegrationProposals, parseIntegrationProposal } from "./lib/inte
 import { canonicalSpecies } from "./lib/rx/species.js";
 import { defaultScheduleOf } from "./lib/prescriberGate.js";
 import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
-import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, collectOperationalGauges, metrics as processMetrics, metricsEnabled, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
+import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, collectOperationalGauges, metrics as processMetrics, metricsEnabled, modelAvailability, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -316,6 +316,9 @@ export function createApp({
       // #214: the model that served the turn (provider and model ids only), when one did.
       await turnWorkflow.endRun(run, { outcome, ...(reason ? { reason } : {}), toolCount: stats.toolCalls, served: session?.servedModel ?? null })
         .catch((error) => logError(`workflow: run end not recorded (${reasonFor(error)})`));
+      // #188 OBS-03: the stream already answered 200, so the turn's own outcome is what availability counts.
+      try { metrics.observeAgentTurn?.({ source: audited?.source, outcome: outcome === "success" ? "success" : reason }); }
+      catch { /* metrics never change a response */ }
     }
   }
 
@@ -471,6 +474,8 @@ export function createApp({
     try {
       durable = await collectOperationalGauges({ authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
         catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight,
+        // #188 OBS-03: whether this process's provider pool could serve now (vet_model_available); no pool, no sample.
+        models: providerPool ? async () => modelAvailability(await providerPool.status()) : null,
         // Durable clinic gauges only once this volume is verified for the configured clinic (bounded, coalesced).
         binding: ensureClinicBinding });
     } catch {

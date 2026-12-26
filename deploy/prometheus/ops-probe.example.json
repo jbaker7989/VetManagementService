@@ -1,0 +1,14 @@
+{
+  "configFormat": 1,
+  "http": [{ "target": "readyz", "url": "https://clinic.example/readyz", "intervalSeconds": 30 }],
+  "checks": [
+    { "check": "audit_chain", "argv": ["node", "/opt/vetscribe/scripts/archive.js", "verify", "--config", "/etc/vetscribe/archive.json"], "intervalSeconds": 86400, "timeoutMs": 1800000 },
+    { "check": "datastore", "argv": ["npm", "--prefix", "/opt/vetscribe", "run", "restore", "--", "verify"], "intervalSeconds": 3600 }
+  ],
+  "certificates": [
+    { "certificate": "public", "host": "clinic.example", "port": 443 },
+    { "certificate": "proxy", "file": "/etc/ssl/clinic/fullchain.pem" }
+  ],
+  "credentialInventory": "/etc/vetscribe/credential-inventory.json",
+  "inventoryIntervalSeconds": 300
+}

@@ -1,0 +1,40 @@
+# #188 green run (2026-12-26T19:46:04Z), node v24.20.0, adapter: SQLite (synthetic temp volumes), Prometheus/promtool: prom/prometheus:v3.5.0 via Docker 29.10.2
+## promtool test rules deploy/prometheus/tests/vetscribe-slo.test.yml deploy/prometheus/tests/vetscribe-ops.test.yml
+  SUCCESS
+  SUCCESS
+## promtool check rules
+Checking deploy/prometheus/rules/vetscribe-slo.rules.yml
+  SUCCESS: 68 rules found
+Checking deploy/prometheus/rules/vetscribe-ops.rules.yml
+  SUCCESS: 33 rules found
+## node scripts/generate-slo-rules.js --check
+up to date
+## node --test test/obs03-slo-alerts-{unit,integration,e2e}.test.js (unit, integration, end-to-end)
+✔ OBS-03 e2e: synthetic app and probe metrics drive the real rules into firing and back to resolved (76723.951416ms)
+✔ OBS-03 integration AC1/AC2: actual rules load and evaluate on production families, gauges are not doubled, links reach three-check runbook sections (8059.662333ms)
+✔ OBS-03 unit AC1a/AC1b: Prometheus rule unit tests pass (boundaries, burns, low traffic, no data, duplicate gauges) (11352.427375ms)
+✔ OBS-03 unit AC1a: the committed SLO rule file is the generator's output (6.813333ms)
+✔ OBS-03 unit AC1a: the read latency threshold has its own histogram bucket (2.78575ms)
+✔ OBS-03 unit F1: streamed agent turn outcomes use closed vocabularies (0.458875ms)
+✔ OBS-03 unit F1/C8: model availability is a scrape-time gauge; no pool means no sample, a failing pool is source down (4.144208ms)
+✔ OBS-03 unit F1/C8: a model counts as available only while an evaluated provider's breaker is closed (0.149416ms)
+✔ OBS-03 unit AC1b: probe config is strict, names are bounded, and values are never echoed (3.201833ms)
+✔ OBS-03 unit AC1b: the credential inventory carries names and expiry times only; secret-shaped keys are refused (0.712542ms)
+✔ OBS-03 unit AC1b: certificate expiry is read from a public PEM (3.353542ms)
+✔ OBS-03 unit AC1b: the probe exposition reports checks, readiness, certificates and credentials with bounded labels only (2.278875ms)
+ℹ tests 12
+ℹ pass 12
+ℹ fail 0
+ℹ skipped 0
+## regression: OBS-01 metrics, HA-09, HA-10, runbook/docs/dependency/audit-gate tests
+ℹ tests 115
+ℹ pass 110
+ℹ fail 0
+ℹ skipped 5
+(skipped: PostgreSQL-only cases; no VET_PG_TEST_URL here)
+## mutation: renaming the runbook heading 'Snapshot stale' fails the integration test
+✖ OBS-03 integration AC1/AC2: actual rules load and evaluate on production families, gauges are not doubled, links reach three-check runbook sections (8060.385625ms)
+ℹ pass 0
+ℹ fail 1
+## node scripts/audit-gate.js
+
