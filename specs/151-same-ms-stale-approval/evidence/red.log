@@ -1,0 +1,88 @@
+# #151 red run: new tests before any implementation (base 57f4870 + tests only)
+# 2026-12-26T17:30:27Z  node v24.20.0  PostgreSQL 16 via VET_PG_TEST_URL (value omitted)
+$ node --test test/stale-proposal-seq-unit.test.js test/stale-proposal-seq-integration.test.js test/stale-proposal-seq-e2e.test.js test/storage-contract/sqlite.test.js test/storage-contract/postgres*.test.js
+✖ e2e: AC1/AC3 a same-millisecond staff edit makes an MCP visit proposal conflict over HTTP; the newer values survive (106.312041ms)
+✔ e2e: AC1 with the clock still frozen, an MCP patient proposal with no edit in between is approved over HTTP (38.110792ms)
+✖ integration (SQLite): AC3 two visit saves in one frozen millisecond, then the proposal based on the first conflicts (61.825167ms)
+✖ integration (SQLite): AC1 a patient proposal conflicts when another live store saves in the same millisecond (26.571458ms)
+✖ integration (SQLite): AC1 the bulk upload row check also catches a same-millisecond edit (15.021667ms)
+✖ integration (SQLite): AC2 a legacy pending row (updatedAt only) survives a restart and still compares by updatedAt (12.269417ms)
+✖ integration (SQLite): AC2 a new-shape pending row survives a restart and still catches a same-millisecond edit (16.788291ms)
+✖ integration (PostgreSQL): AC3 two visit saves in one frozen millisecond, then the proposal based on the first conflicts (344.24725ms)
+✖ integration (PostgreSQL): AC1 a patient proposal conflicts when another live store saves in the same millisecond (343.876417ms)
+✖ integration (PostgreSQL): AC1 the bulk upload row check also catches a same-millisecond edit (252.523666ms)
+✖ integration (PostgreSQL): AC2 a legacy pending row (updatedAt only) survives a restart and still compares by updatedAt (249.415042ms)
+✖ integration (PostgreSQL): AC2 a new-shape pending row survives a restart and still catches a same-millisecond edit (327.274708ms)
+✖ integration (SQLite): AC2 a record seeded before the revision log is versioned as sequence 0 and its first save conflicts (10.769584ms)
+✖ unit: an update proposal records revisionSeq from the same versioned read as its record (8.99075ms)
+✔ unit: a new-record proposal keeps the { id: null } shape with no revisionSeq (1.237041ms)
+✖ unit: the store reads a record and its revision sequence together; a never-revised record has sequence 0 (26.707ms)
+✖ unit: the store compares revisionSeq, accepts the legacy updatedAt-only shape and refuses a malformed sequence (25.003334ms)
+✖ unit: an append-only visit proposal still skips the comparison and keeps its re-checks (6.48475ms)
+✖ SQLite contract: every transaction operation returns a promise (7.001875ms)
+✖ SQLite contract: records, revisions, metadata, import ledger and write probe (7.078209ms)
+ℹ tests 55
+ℹ pass 37
+ℹ fail 18
+ℹ skipped 0
+✖ failing tests:
+✖ e2e: AC1/AC3 a same-millisecond staff edit makes an MCP visit proposal conflict over HTTP; the newer values survive (106.312041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  200 !== 409
+✖ integration (SQLite): AC3 two visit saves in one frozen millisecond, then the proposal based on the first conflicts (61.825167ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ integration (SQLite): AC1 a patient proposal conflicts when another live store saves in the same millisecond (26.571458ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ integration (SQLite): AC1 the bulk upload row check also catches a same-millisecond edit (15.021667ms)
+  AssertionError [ERR_ASSERTION]: the row was not saved over the newer edit
+  1 !== 0
+✖ integration (SQLite): AC2 a legacy pending row (updatedAt only) survives a restart and still compares by updatedAt (12.269417ms)
+  AssertionError [ERR_ASSERTION]: the new release records the sequence
+✖ integration (SQLite): AC2 a new-shape pending row survives a restart and still catches a same-millisecond edit (16.788291ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ integration (PostgreSQL): AC3 two visit saves in one frozen millisecond, then the proposal based on the first conflicts (344.24725ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ integration (PostgreSQL): AC1 a patient proposal conflicts when another live store saves in the same millisecond (343.876417ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ integration (PostgreSQL): AC1 the bulk upload row check also catches a same-millisecond edit (252.523666ms)
+  AssertionError [ERR_ASSERTION]: the row was not saved over the newer edit
+  1 !== 0
+✖ integration (PostgreSQL): AC2 a legacy pending row (updatedAt only) survives a restart and still compares by updatedAt (249.415042ms)
+  AssertionError [ERR_ASSERTION]: the new release records the sequence
+✖ integration (PostgreSQL): AC2 a new-shape pending row survives a restart and still catches a same-millisecond edit (327.274708ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ integration (SQLite): AC2 a record seeded before the revision log is versioned as sequence 0 and its first save conflicts (10.769584ms)
+  TypeError: store.findVersion is not a function
+✖ unit: an update proposal records revisionSeq from the same versioned read as its record (8.99075ms)
+  AssertionError [ERR_ASSERTION]: upsert_patient reads through findVersion
+✖ unit: the store reads a record and its revision sequence together; a never-revised record has sequence 0 (26.707ms)
+  TypeError: store.findVersion is not a function
+✖ unit: the store compares revisionSeq, accepts the legacy updatedAt-only shape and refuses a malformed sequence (25.003334ms)
+  TypeError: store.findVersion is not a function
+✖ unit: an append-only visit proposal still skips the comparison and keeps its re-checks (6.48475ms)
+  TypeError: store.findVersion is not a function
+✖ SQLite contract: every transaction operation returns a promise (7.001875ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+✖ SQLite contract: records, revisions, metadata, import ledger and write probe (7.078209ms)
+  TypeError: tx.latestRevisionSeq is not a function
+# #151 red run 2 (coordinator review msg_0ec4d472f7e9: whole-state restore in the same millisecond)
+# 2026-12-26T17:36:32Z  per-record-only latestRevisionSeq (restore half removed), tests at their final state
+$ node --test --test-name-pattern="restore|contract: records, revisions" test/stale-proposal-seq-integration.test.js test/storage-contract/sqlite.test.js test/postgres-authority.test.js
+✖ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (476.161542ms)
+✖ integration (SQLite): AC1 a whole-state restore in the same millisecond makes a pending proposal conflict (305.78325ms)
+✖ integration (PostgreSQL): AC1 a whole-state restore in the same millisecond makes a pending proposal conflict (1033.071208ms)
+✖ SQLite contract: records, revisions, metadata, import ledger and write probe (27.808875ms)
+ℹ tests 4
+ℹ pass 0
+ℹ fail 4
+✖ failing tests:
+✖ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (476.161542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  6 !== 7
+✖ integration (SQLite): AC1 a whole-state restore in the same millisecond makes a pending proposal conflict (305.78325ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ integration (PostgreSQL): AC1 a whole-state restore in the same millisecond makes a pending proposal conflict (1033.071208ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (conflict).
+✖ SQLite contract: records, revisions, metadata, import ledger and write probe (27.808875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  6 !== 7

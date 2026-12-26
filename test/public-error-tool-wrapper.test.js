@@ -42,7 +42,9 @@ async function fixture(t, storeOverrides) {
 
 test("integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code", async (t) => {
   const lines = capturingLog(t);
-  const { tools } = await fixture(t, { findPatient: async () => { throw new Error(IOERR); } });
+  const failing = async () => { throw new Error(IOERR); };
+  // #151: a proposal reads its record (and revision sequence) through findVersion; both reads fail here.
+  const { tools } = await fixture(t, { findPatient: failing, findVersion: failing });
   const outcome = await callTool(tools, "upsert_patient", { id: "p-1", breed: "Synthetic breed" });
   assert.equal(outcome.isError, true);
   assert.equal(textOf(outcome), "The upsert_patient tool failed; nothing was saved.");
@@ -78,7 +80,7 @@ test("integration F3: the Rx agent's consult-scoped read gives the model generic
 test("integration F3: exposed errors still reach the model through the wrapper and through saving", async (t) => {
   const lines = capturingLog(t);
   const exposed = Object.assign(new Error("No patient with id p-1"), { expose: true });
-  const thrown = await fixture(t, { findPatient: async () => { throw exposed; } });
+  const thrown = await fixture(t, { findPatient: async () => { throw exposed; }, findVersion: async () => { throw exposed; } });
   const shown = await callTool(thrown.tools, "upsert_patient", { id: "p-1", breed: "x" });
   assert.equal(shown.isError, true);
   assert.equal(textOf(shown), "No patient with id p-1");

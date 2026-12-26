@@ -1,0 +1,80 @@
+# #151 green run (implementation + review fix), 2026-12-26T17:47:11Z, node v24.20.0, PostgreSQL 16 via VET_PG_TEST_URL (value omitted)
+
+## New tests, SQLite + PostgreSQL
+$ node --test test/stale-proposal-seq-unit.test.js test/stale-proposal-seq-integration.test.js test/stale-proposal-seq-e2e.test.js
+✔ e2e: AC1/AC3 a same-millisecond staff edit makes an MCP visit proposal conflict over HTTP; the newer values survive (425.834125ms)
+✔ e2e: AC1 with the clock still frozen, an MCP patient proposal with no edit in between is approved over HTTP (108.012208ms)
+✔ integration (SQLite): AC3 two visit saves in one frozen millisecond, then the proposal based on the first conflicts (258.02175ms)
+✔ integration (SQLite): AC1 a patient proposal conflicts when another live store saves in the same millisecond (70.683375ms)
+✔ integration (SQLite): AC1 the bulk upload row check also catches a same-millisecond edit (96.525792ms)
+✔ integration (SQLite): AC1 a whole-state restore in the same millisecond makes a pending proposal conflict (45.043667ms)
+✔ integration (SQLite): AC2 a legacy pending row (updatedAt only) survives a restart and still compares by updatedAt (68.870416ms)
+✔ integration (SQLite): AC2 a new-shape pending row survives a restart and still catches a same-millisecond edit (16.852958ms)
+✔ integration (PostgreSQL): AC3 two visit saves in one frozen millisecond, then the proposal based on the first conflicts (787.671167ms)
+✔ integration (PostgreSQL): AC1 a patient proposal conflicts when another live store saves in the same millisecond (966.501125ms)
+✔ integration (PostgreSQL): AC1 the bulk upload row check also catches a same-millisecond edit (772.019209ms)
+✔ integration (PostgreSQL): AC1 a whole-state restore in the same millisecond makes a pending proposal conflict (802.263083ms)
+✔ integration (PostgreSQL): AC2 a legacy pending row (updatedAt only) survives a restart and still compares by updatedAt (1430.355916ms)
+✔ integration (PostgreSQL): AC2 a new-shape pending row survives a restart and still catches a same-millisecond edit (880.024417ms)
+✔ integration (SQLite): AC2 a record seeded before the revision log is versioned as sequence 0 and its first save conflicts (12.7115ms)
+✔ unit: an update proposal records revisionSeq from the same versioned read as its record (66.079084ms)
+✔ unit: a new-record proposal keeps the { id: null } shape with no revisionSeq (3.532542ms)
+✔ unit: the store reads a record and its revision sequence together; a never-revised record has sequence 0 (136.066708ms)
+✔ unit: the store compares revisionSeq, accepts the legacy updatedAt-only shape and refuses a malformed sequence (120.002833ms)
+✔ unit: an append-only visit proposal still skips the comparison and keeps its re-checks (53.08775ms)
+ℹ tests 20
+ℹ pass 20
+ℹ fail 0
+ℹ skipped 0
+
+## Targeted regressions (#34, storage contract, migrations, #87 F3, #88 bulk upload, approval security), SQLite + PostgreSQL
+$ node --test test/stale-proposal-unit.test.js test/stale-proposal-integration.test.js test/stale-proposal-e2e.test.js test/storage-contract/sqlite.test.js test/postgres-authority.test.js test/batch138142-grants-integration.test.js test/public-error-tool-wrapper.test.js test/intake.test.js test/bulk-upload-diff-unit.test.js test/bulk-upload-diff-integration.test.js test/bulk-upload-diff-e2e.test.js test/approval-security.test.js
+ℹ tests 155
+ℹ pass 155
+ℹ fail 0
+ℹ skipped 0
+
+## Full suite (run before the green-log regeneration; same code)
+$ VET_PG_TEST_URL=<omitted> npm test
+ℹ tests 1582
+ℹ pass 1581
+ℹ fail 1
+ℹ skipped 0
+✖ failing tests:
+✖ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (294.055167ms)
+$ npm test   (no VET_PG_TEST_URL)
+ℹ tests 1503
+ℹ pass 1473
+ℹ fail 0
+ℹ skipped 30
+
+## The one PostgreSQL-run failure is the pre-existing #217 wall-clock flake (test/durable-state-integration.test.js, not touched here)
+$ node --test --test-name-pattern='two processes cannot both settle' test/durable-state-integration.test.js   x5 each
+this branch:                   fail, pass, pass, pass, fail
+base 57f4870 (clean worktree): fail, fail, pass, pass, pass
+
+## Query plans (synthetic 200000-row revisions table, throwaway schema)
+PostgreSQL 16 plan (200000 synthetic revisions):
+  Result  (cost=10.68..10.70 rows=1 width=8)
+    InitPlan 2 (returns $1)
+      ->  Result  (cost=2.22..2.23 rows=1 width=8)
+            InitPlan 1 (returns $0)
+              ->  Limit  (cost=0.42..2.22 rows=1 width=8)
+                    ->  Index Only Scan Backward using revisions_record on revisions  (cost=0.42..180.42 rows=100 width=8)
+                          Index Cond: ((collection = 'visits'::text) AND (record_id = 'v-17'::text) AND (seq IS NOT NULL))
+    InitPlan 3 (returns $3)
+      ->  Aggregate  (cost=8.44..8.45 rows=1 width=8)
+            ->  Index Scan using revisions_record on revisions revisions_1  (cost=0.42..8.44 rows=1 width=8)
+                  Index Cond: ((collection IS NULL) AND (record_id IS NULL))
+                  Filter: (kind = 'restore'::text)
+SQLite plan:
+  CO-ROUTINE (subquery-2)
+  COMPOUND QUERY
+  LEFT-MOST SUBQUERY
+  SEARCH revisions USING COVERING INDEX revisions_record (collection=? AND record_id=?)
+  UNION ALL
+  SEARCH revisions USING INDEX revisions_record (collection=? AND record_id=?)
+  SEARCH (subquery-2)
+
+$ git diff --check
+(clean)
