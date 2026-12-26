@@ -56,7 +56,7 @@ intake: created patient p-0002 (row 1)
 test at test/browser/bulk-upload-diff.browser.test.js:49:1
 ✖ #88 browser: the upload preview shows the diff, flags high risk, and confirm sends the ticked rows (1637.891458ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-bulk-diff="passed"/. Input:
-  
+
   '<!DOCTYPE html>\n' +
     '<html lang="en"><head>\n' +
     '    <meta charset="UTF-8">\n' +
@@ -213,7 +213,7 @@ test at test/browser/bulk-upload-diff.browser.test.js:49:1
     `    if(url==='/api/upload')return stream([{type:'session',sessionId:'s'},{type:'parsed',count:3},{"type":"preview","pendingId":"pend-88","created":0,"updated":3,"rejected":[],"patients":[{"action":"updated","name":"Biscuit"},{"action":"updated","name":"Moss"},{"action":"updated","name":"Moss"}]},{type:'done'}]);\n` +
     "    if(url==='/api/upload/confirm'){confirms.push(JSON.parse(options.body));return stream([{type:'session',sessionId:'s'},{type:'summary',created:0,updated:1,rejected:[],skipped:[{row:2,name:'Moss',fields:['breed']}],patients:[]},{type:'done'}]);}\n" +
     ' '... 1544 more characters
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/browser/bulk-upload-diff.browser.test.js:81:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -229,10 +229,10 @@ test at test/bulk-upload-diff-e2e.test.js:36:1
 ✖ #88 e2e AC1/AC2: the deceased flag previews as high-risk, the row is refused and the patient stays active (66.517166ms)
   AssertionError [ERR_ASSERTION]: nothing is left to confirm
   + actual - expected
-  
+
   + '21382d8e-dfbf-46fc-90c3-21525a7d455b'
   - null
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:39:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -249,7 +249,7 @@ test at test/bulk-upload-diff-e2e.test.js:49:1
 ✖ #88 e2e AC2: a weight change without the tick is skipped; with the tick it saves; values stay out of audit and logs (18.485042ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   undefined,
   -   1,
@@ -257,7 +257,7 @@ test at test/bulk-upload-diff-e2e.test.js:49:1
   +   undefined
   -   true
     ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:55:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -274,13 +274,13 @@ test at test/bulk-upload-diff-e2e.test.js:75:1
 ✖ #88 e2e AC3: a patient created between preview and confirm is updated, never duplicated (14.207125ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   1,
       0,
   -   1
     ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:81:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -297,7 +297,7 @@ test at test/bulk-upload-diff-e2e.test.js:85:1
 ✖ #88 e2e AC3: a row whose patient changed since preview is rejected and nothing is saved for it (12.088875ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + []
   - [
   -   {
@@ -307,7 +307,7 @@ test at test/bulk-upload-diff-e2e.test.js:85:1
   -     row: 1
   -   }
   - ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:90:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -324,13 +324,13 @@ test at test/bulk-upload-diff-e2e.test.js:94:1
 ✖ #88 e2e AC3: duplicate rows for one patient in a file are both rejected, naming the rows (9.776458ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + []
   - [
   -   1,
   -   3
   - ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-e2e.test.js:97:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -359,9 +359,9 @@ test at test/bulk-upload-diff-integration.test.js:48:3
 test at test/bulk-upload-diff-integration.test.js:71:3
 ✖ #88 integration (SQLite): a patient created between preview and confirm becomes an update, not a duplicate (10.317291ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   1 !== 0
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-integration.test.js:77:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -376,9 +376,9 @@ test at test/bulk-upload-diff-integration.test.js:71:3
 test at test/bulk-upload-diff-integration.test.js:82:3
 ✖ #88 integration (SQLite): a create racing confirm's own re-plan is caught in the write transaction, never duplicated (10.682041ms)
   AssertionError [ERR_ASSERTION]: the stale create was not saved
-  
+
   1 !== 0
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-integration.test.js:87:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -394,7 +394,7 @@ test at test/bulk-upload-diff-integration.test.js:91:3
 ✖ #88 integration (SQLite): an update racing confirm is re-planned and rejected when its diff no longer matches (13.901708ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + []
   - [
   -   {
@@ -404,7 +404,7 @@ test at test/bulk-upload-diff-integration.test.js:91:3
   -     row: 1
   -   }
   - ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-integration.test.js:96:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -419,9 +419,9 @@ test at test/bulk-upload-diff-integration.test.js:91:3
 test at test/bulk-upload-diff-unit.test.js:43:1
 ✖ #88 AC1 unit: an update row previews a buildDiff before/after with the bulk high-risk fields flagged (3.214959ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   undefined !== 1
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:46:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -437,10 +437,10 @@ test at test/bulk-upload-diff-unit.test.js:56:1
 ✖ #88 AC1 unit: a re-confirmed weight and a new patient's fields are shown but not high-risk (0.796666ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + undefined
   - false
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:59:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -456,7 +456,7 @@ test at test/bulk-upload-diff-unit.test.js:66:1
 ✖ #88 AC1/AC2 unit: marking deceased shows isActive as high-risk and is refused; reviving and creating deceased are refused too (0.91525ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + [
   +   {
   +     action: 'updated',
@@ -497,7 +497,7 @@ test at test/bulk-upload-diff-unit.test.js:66:1
   +   }
   + ]
   - []
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:74:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -513,7 +513,7 @@ test at test/bulk-upload-diff-unit.test.js:81:1
 ✖ #88 AC3 unit: two or more rows for the same patient in one file are all rejected, naming the rows (0.282584ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   1,
   +   2,
@@ -521,7 +521,7 @@ test at test/bulk-upload-diff-unit.test.js:81:1
   +   4,
       5
     ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:89:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -537,7 +537,7 @@ test at test/bulk-upload-diff-unit.test.js:97:1
 ✖ #88 AC2 unit: an unticked high-risk row is skipped with field names only; ticked, it saves (1.456834ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + undefined
   - [
   -   {
@@ -549,7 +549,7 @@ test at test/bulk-upload-diff-unit.test.js:97:1
   -     row: 1
   -   }
   - ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:101:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -564,9 +564,9 @@ test at test/bulk-upload-diff-unit.test.js:97:1
 test at test/bulk-upload-diff-unit.test.js:114:1
 ✖ #88 AC3 unit: confirm re-plans; a row whose record changed since preview is rejected and nothing is written (0.447917ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   1 !== 0
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:119:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -582,7 +582,7 @@ test at test/bulk-upload-diff-unit.test.js:124:1
 ✖ #88 AC3 unit: an update is written with the re-planned record version; a create with an owner carries the match (0.36375ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   undefined,
   +   undefined,
@@ -605,7 +605,7 @@ test at test/bulk-upload-diff-unit.test.js:124:1
   -     id: null
   -   }
     ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:128:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -620,9 +620,9 @@ test at test/bulk-upload-diff-unit.test.js:124:1
 test at test/bulk-upload-diff-unit.test.js:135:1
 ✖ #88 AC3 unit: a create whose patient now exists becomes an update only if staff saw every change (0.132083ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   1 !== 0
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:140:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -637,9 +637,9 @@ test at test/bulk-upload-diff-unit.test.js:135:1
 test at test/bulk-upload-diff-unit.test.js:153:1
 ✖ #88 AC3 unit: an in-transaction conflict re-plans the row, and a persistent conflict rejects it (0.3315ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-88/test/bulk-upload-diff-unit.test.js:167:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
