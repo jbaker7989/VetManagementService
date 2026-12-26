@@ -1,0 +1,142 @@
+# #217 red evidence (base origin/main 57f4870, test-only change; no production code is modified)
+# 2026-12-26T17:33:39Z  node v24.20.0  Darwin arm64  hw.ncpu=10
+#
+# R1. Reproduce the reported failure under controlled ordering. test/zz-red217-old-ordering.test.js is a
+# temporary verbatim copy of the old test (deleted afterwards) with one stall() = Atomics.wait inserted. A 60 ms
+# block stands in for a loaded machine. The old test fails at its first settle, deterministically.
+
+## R1a: RED_STALL_AFTER_RECORD=0 (block after releaseLocal, before process B rejects)
+$ RED_STALL_AFTER_RECORD=0 node --test test/zz-red217-old-ordering.test.js
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/zz-red217-old-ordering.test.js:51:10)
+    actual: false,
+    expected: true,
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+ℹ fail 1
+✖ failing tests:
+✖ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (182.366791ms)
+ℹ pass 0
+ℹ tests 1
+test at test/zz-red217-old-ordering.test.js:34:1
+
+## R1a: RED_STALL_AFTER_RECORD=60 (block after releaseLocal, before process B rejects)
+$ RED_STALL_AFTER_RECORD=60 node --test test/zz-red217-old-ordering.test.js
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/zz-red217-old-ordering.test.js:51:10)
+    actual: false,
+    expected: true,
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+ℹ fail 1
+✖ failing tests:
+✖ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (106.951292ms)
+ℹ pass 0
+ℹ tests 1
+test at test/zz-red217-old-ordering.test.js:34:1
+
+## R1b: RED_STALL_BETWEEN=60 (block between recording proposal One and proposing Two)
+$ RED_STALL_BETWEEN=60 node --test test/zz-red217-old-ordering.test.js
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/zz-red217-old-ordering.test.js:51:10)
+    actual: false,
+    expected: true,
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+ℹ fail 1
+✖ failing tests:
+✖ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (150.112417ms)
+ℹ pass 0
+ℹ tests 1
+test at test/zz-red217-old-ordering.test.js:34:1
+
+# Line 51 of the copy is: assert.equal(await b.reject("s1", ids[0], null), true)
+
+## R2: drop the 80 ms real sleep but keep clock += 1000 (the injected clock alone should be enough, and is not)
+$ RED_DROP_SLEEP=1 node --test test/zz-red217-old-ordering.test.js
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/zz-red217-old-ordering.test.js:56:10)
+    actual: 0,
+    expected: 1,
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+ℹ fail 1
+✖ failing tests:
+✖ integration: two processes cannot both settle one proposal; expiry is recorded once by the sweep (38.380917ms)
+ℹ pass 0
+ℹ tests 1
+test at test/zz-red217-old-ordering.test.js:34:1
+# Line 56 of the copy is: assert.equal(await a.sweepExpired(), 1)
+
+# R3. Mutation check: the new tests detect the old timing configuration. The helper was temporarily edited
+# (then restored byte for byte) so that (M1) the gate TTL is the old 50 ms, and (M2) durable state reads the real
+# host clock instead of the injected one, as the old test's createDurableState({ authority }) did.
+
+## M1: LONG_TTL_MS = 50
+1
+✖ e2e (SQLite): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (310.539417ms)
+✖ e2e (PostgreSQL): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (540.948375ms)
+✔ unit (AC1): a proposal is pending 1 ms before its injected-clock deadline and expires exactly once at it, whatever the real delay (126.83175ms)
+✔ unit (AC1): expirePending moves the injected host clock to the deadline and makes every pending row due (0.182833ms)
+✔ unit (AC1): on a database clock expirePending seeds each deadline from a transaction-time reading and leaves the host clock alone (0.309292ms)
+✔ integration: the process store exposes its authority read-only for durable state (2.708625ms)
+✔ integration: a chat session survives a restart, and a pending upload is single use across two processes (53.925625ms)
+✔ integration: a pending approval survives a restart, is listed and approved by the new process, and recovery leaves it open (11.70825ms)
+✖ integration (SQLite): two processes cannot both settle one proposal; expiry is recorded once by the sweep (382.199916ms)
+✖ integration (PostgreSQL): two processes cannot both settle one proposal; expiry is recorded once by the sweep (595.436958ms)
+✔ integration: an MCP proposal outcome is durable and readable after a restart (29.657708ms)
+✔ integration: server shutdown no longer cancels pending approvals; the sweep runs on the recovery interval (1.082875ms)
+ℹ tests 12
+ℹ pass 8
+ℹ fail 4
+✖ e2e (SQLite): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (310.539417ms)
+  AssertionError [ERR_ASSERTION]: replica B lists both durable proposals
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-expiry-e2e.test.js:44:12)
+    actual: [ 'fffb3721-eddc-478c-8be2-34b5b5013761' ],
+    expected: [ '51155636-edfe-4d7c-92cb-8ba84a222445', 'fffb3721-eddc-478c-8be2-34b5b5013761' ],
+✖ e2e (PostgreSQL): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (540.948375ms)
+  AssertionError [ERR_ASSERTION]: replica B lists both durable proposals
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-expiry-e2e.test.js:44:12)
+    actual: [],
+    expected: [ '3142326b-33dd-44c7-a1dc-5fb0b24b1803', '710f76fc-86ff-40c4-b73d-14c412a289eb' ],
+✖ integration (SQLite): two processes cannot both settle one proposal; expiry is recorded once by the sweep (382.199916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-integration.test.js:118:12)
+    actual: false,
+    expected: true,
+✖ integration (PostgreSQL): two processes cannot both settle one proposal; expiry is recorded once by the sweep (595.436958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-integration.test.js:118:12)
+    actual: false,
+    expected: true,
+
+## M2: state(authority) = createDurableState({ authority }) (real host clock)
+1
+✖ e2e (SQLite): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (296.380666ms)
+✖ e2e (PostgreSQL): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (491.239958ms)
+✔ unit (AC1): a proposal is pending 1 ms before its injected-clock deadline and expires exactly once at it, whatever the real delay (123.29875ms)
+✔ unit (AC1): expirePending moves the injected host clock to the deadline and makes every pending row due (0.151917ms)
+✔ unit (AC1): on a database clock expirePending seeds each deadline from a transaction-time reading and leaves the host clock alone (0.244084ms)
+✔ integration: the process store exposes its authority read-only for durable state (2.753375ms)
+✔ integration: a chat session survives a restart, and a pending upload is single use across two processes (51.434792ms)
+✔ integration: a pending approval survives a restart, is listed and approved by the new process, and recovery leaves it open (18.833833ms)
+✖ integration (SQLite): two processes cannot both settle one proposal; expiry is recorded once by the sweep (371.146208ms)
+✖ integration (PostgreSQL): two processes cannot both settle one proposal; expiry is recorded once by the sweep (566.121667ms)
+✔ integration: an MCP proposal outcome is durable and readable after a restart (29.360833ms)
+✔ integration: server shutdown no longer cancels pending approvals; the sweep runs on the recovery interval (1.35325ms)
+ℹ tests 12
+ℹ pass 8
+ℹ fail 4
+✖ e2e (SQLite): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (296.380666ms)
+  AssertionError [ERR_ASSERTION]: replica B lists both durable proposals
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-expiry-e2e.test.js:44:12)
+    actual: [],
+    expected: [ '3d08b033-7e8d-4eb8-8364-8f1c0e18973b', '5a4364ca-e026-4c8b-8694-4445e983ed75' ],
+✖ e2e (PostgreSQL): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (491.239958ms)
+  AssertionError [ERR_ASSERTION]: replica B lists both durable proposals
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-expiry-e2e.test.js:44:12)
+    actual: [],
+    expected: [ '52be4117-69cf-40a7-bdc8-b684c5694c9e', 'ebfd071f-63fd-4fe2-b2aa-6e4237aa3a91' ],
+✖ integration (SQLite): two processes cannot both settle one proposal; expiry is recorded once by the sweep (371.146208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-integration.test.js:118:12)
+    actual: false,
+    expected: true,
+✖ integration (PostgreSQL): two processes cannot both settle one proposal; expiry is recorded once by the sweep (566.121667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+      at TestContext.<anonymous> (file://~/orca/workspaces/vet-agent-build/r12-217/test/durable-state-integration.test.js:118:12)
+    actual: false,
+    expected: true,
+# helper restored (cmp identical)
