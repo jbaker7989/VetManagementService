@@ -15,3 +15,6 @@
 - [x] T13 RED: `test/ha02-oidc-expiry.test.js` (F2 real callback at −5 and +5 min; F5 at both skews) → `evidence/red-f2-f5.log`.
 - [x] T14 Explicit `ttlMs`/`notAfter` in durable state; the expiry lines in staffOidc on database time; `hit()` returns its time; jobs use `ttlMs`.
 - [x] T15 GREEN: npm test with PostgreSQL 16 and both eval replays.
+- [x] T16 RED: N1 cases in `test/ha02-oidc-expiry.test.js` (global `Date.now` ±5 min; live, expired, future iat; control) → `evidence/red-n1.log`.
+- [x] T17 Read the database clock before validation; openid-client `clockSkew` set to the measured offset; iat checked on database time; `state.clockSource`.
+- [x] T18 GREEN: npm test with PostgreSQL 16, both eval replays.

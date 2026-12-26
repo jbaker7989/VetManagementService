@@ -21,14 +21,22 @@ function databaseClockOver(authority, clock) {
   return { clockSource: "database", read: (work) => authority.read((t) => work(wrap(t))), write: (work, hooks) => authority.write((t) => work(wrap(t)), hooks) };
 }
 
-async function signIn(t, skewMs) {
+// skewMs shifts the host clock the app is given (now); globalSkewMs shifts the process's own Date.now, which is what
+// the OIDC library checks token times against (N1). Token times are set on database time.
+async function signIn(t, skewMs, { globalSkewMs = 0, claims = (db) => ({ exp: db / 1000 + 60 }) } = {}) {
+  const realNow = Date.now;
   const temp = await createTempStore();
   t.after(() => temp.close());
-  const clock = { db: Date.now() };
-  const tokenExpiry = Math.floor(clock.db / 1000) * 1000 + 60_000; // one minute of database time left on the token
-  const provider = await startOidcProvider({ subject: "ha02", claims: { exp: tokenExpiry / 1000 } });
+  const clock = { db: Math.floor(realNow() / 1000) * 1000 };
+  const tokenClaims = claims(clock.db);
+  const tokenExpiry = tokenClaims.exp * 1000;
+  const provider = await startOidcProvider({ subject: "ha02", claims: tokenClaims });
   t.after(() => provider.close());
-  const hostNow = () => clock.db + skewMs;
+  if (globalSkewMs) {
+    Date.now = () => realNow() + globalSkewMs;
+    t.after(() => { Date.now = realNow; });
+  }
+  const hostNow = () => (globalSkewMs ? Date.now() : clock.db + skewMs);
   const state = createDurableState({ authority: databaseClockOver(temp.store.authority, clock), now: hostNow });
   const app = express();
   const server = app.listen(0, "127.0.0.1");
@@ -97,3 +105,44 @@ for (const skewMs of SKEWS) {
     assert.equal(headers["Retry-After"], "60");
   });
 }
+
+// N1: the process's own Date.now is skewed, so the OIDC library's exp/nbf checks would run on the wrong clock unless
+// they are given database time. iat in the future beyond the 30 s tolerance is refused on database time.
+for (const globalSkewMs of SKEWS) {
+  const label = `Date.now ${globalSkewMs > 0 ? "5 minutes fast" : "5 minutes slow"}`;
+  test(`HA-02 N1 integration (${label}): a token live on database time is accepted and its session ends at exp`, async (t) => {
+    const { callback, staff, clock, tokenExpiry, state, oidc } = await signIn(t, 0, { globalSkewMs, claims: (db) => ({ iat: db / 1000, exp: db / 1000 + 60 }) });
+    assert.equal(callback.status, 302, "a live token is not refused because the host clock is skewed");
+    const [row] = await state.list("staff_sessions");
+    assert.equal(row.expiresAt, tokenExpiry);
+    const req = { headers: { cookie: staff.split(";")[0] } };
+    assert.equal((await oidc.actorFor(req)).type, "staff");
+    clock.db = tokenExpiry + 1_000;
+    assert.notEqual((await oidc.actorFor(req)).type, "staff");
+  });
+  test(`HA-02 N1 integration (${label}): a token expired on database time is refused`, async (t) => {
+    const { callback, staff, state } = await signIn(t, 0, { globalSkewMs, claims: (db) => ({ iat: db / 1000 - 600, exp: db / 1000 - 60 }) });
+    assert.equal(callback.status, 401);
+    assert.equal(staff, undefined);
+    assert.deepEqual(await state.list("staff_sessions"), []);
+  });
+  test(`HA-02 N1 integration (${label}): a token issued in the future beyond the allowed skew is refused`, async (t) => {
+    const { callback, staff } = await signIn(t, 0, { globalSkewMs, claims: (db) => ({ iat: db / 1000 + 120, exp: db / 1000 + 600 }) });
+    assert.equal(callback.status, 401);
+    assert.equal(staff, undefined);
+  });
+}
+
+test("HA-02 N1 control (no skew): live accepted; expired, future-issued and not-yet-valid tokens refused", async (t) => {
+  const cases = [
+    [(db) => ({ iat: db / 1000, exp: db / 1000 + 60 }), 302],
+    [(db) => ({ iat: db / 1000 + 10, exp: db / 1000 + 60 }), 302], // within the 30 s tolerance
+    [(db) => ({ iat: db / 1000 - 600, exp: db / 1000 - 60 }), 401],
+    [(db) => ({ iat: db / 1000 + 120, exp: db / 1000 + 600 }), 401],
+    [(db) => ({ iat: db / 1000, nbf: db / 1000 + 120, exp: db / 1000 + 600 }), 401],
+  ];
+  for (const [claims, status] of cases) {
+    const { callback } = await signIn(t, 0, { claims });
+    assert.equal(callback.status, status, JSON.stringify(claims(0)));
+  }
+});
