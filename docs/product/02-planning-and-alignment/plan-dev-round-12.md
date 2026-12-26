@@ -88,4 +88,8 @@ The [gap analysis](gap-analysis-2026-12-25.md) puts #207 before clinic data and 
 
 ## Results
 
-Pending implementation and independent validation.
+All five Claude branches were integrated and accepted by Codex. The release candidate `7ca7005` passed 60 focused tests, 1,616 tests with PostgreSQL and 1,502 tests without PostgreSQL. The browser suite passed 60 tests, Docker 29 and archive 17. Both eval replays and the audit, workflow and diff checks passed. The #217 worker recorded 200 consecutive stress trials per authority. [Independent convergence and acceptance evidence](../../../specs/round-12-validation/converge.md)
+
+The initial simultaneous broad runs showed timing failures under load. The PostgreSQL, SQLite and browser suites passed when rerun separately on the same candidate.
+
+Codex filed [#231](https://github.com/jbaker7989/VetManagementService/issues/231), [#232](https://github.com/jbaker7989/VetManagementService/issues/232), [#233](https://github.com/jbaker7989/VetManagementService/issues/233) and [#234](https://github.com/jbaker7989/VetManagementService/issues/234) for confirmed findings.
