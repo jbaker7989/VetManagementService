@@ -1,0 +1,167 @@
+# RED: node --test test/docs-ha-adr.test.js on r10/177-ha01-adr at 650b194 (origin/main), with only the new test added: no ADR, runbook or gap-analysis edits yet. Targets per the 2026-12-25 product-owner change (99.99%).
+✔ unit: Markdown helpers parse headings, tables, links and anchors (3.344791ms)
+✖ unit: the ADR exists with status, context, decision, consequences and alternatives considered (0.268792ms)
+✖ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.057625ms)
+✖ unit: the per-dependency table has one complete row for each dependency (0.070584ms)
+✖ unit: targets: 99.99% monthly with no maintenance exclusion, RPO/RTO for the database and archive, error budget policy (0.089ms)
+✖ unit: the story mapping gives the property each of HA-02 to HA-09 delivers (0.051042ms)
+✖ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.25425ms)
+✖ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.382459ms)
+✖ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (0.326625ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 1
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42.963667
+
+✖ failing tests:
+
+test at test/docs-ha-adr.test.js:101:1
+✖ unit: the ADR exists with status, context, decision, consequences and alternatives considered (0.268792ms)
+  AssertionError [ERR_ASSERTION]: docs/devops/adr-ha-01-consistency-and-availability.md must exist
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:102:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:117:1
+✖ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.057625ms)
+  Error: ENOENT: no such file or directory, open '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+      at readFileSync (node:fs:484:20)
+      at read (file://<repo>/test/docs-ha-adr.test.js:16:24)
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:118:28)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+  }
+
+test at test/docs-ha-adr.test.js:137:1
+✖ unit: the per-dependency table has one complete row for each dependency (0.070584ms)
+  Error: ENOENT: no such file or directory, open '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+      at readFileSync (node:fs:484:20)
+      at read (file://<repo>/test/docs-ha-adr.test.js:16:24)
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:138:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+  }
+
+test at test/docs-ha-adr.test.js:157:1
+✖ unit: targets: 99.99% monthly with no maintenance exclusion, RPO/RTO for the database and archive, error budget policy (0.089ms)
+  Error: ENOENT: no such file or directory, open '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+      at readFileSync (node:fs:484:20)
+      at read (file://<repo>/test/docs-ha-adr.test.js:16:24)
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:158:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+  }
+
+test at test/docs-ha-adr.test.js:203:1
+✖ unit: the story mapping gives the property each of HA-02 to HA-09 delivers (0.051042ms)
+  Error: ENOENT: no such file or directory, open '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+      at readFileSync (node:fs:484:20)
+      at read (file://<repo>/test/docs-ha-adr.test.js:16:24)
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:204:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '<repo>/docs/devops/adr-ha-01-consistency-and-availability.md'
+  }
+
+test at test/docs-ha-adr.test.js:218:1
+✖ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.25425ms)
+  AssertionError [ERR_ASSERTION]: the old Single replica constraint is gone
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:222:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '# Production Runbook\n\nHow the vet agent is built, deployed, verified, rolled back, backed up and kept secure. Pipeline files: `.github/workflows/{ci,cd,deploy,production}.yml`; VM stack: `docker-compose.deploy.yml`.\n\n## How it fits together\n\n| Event | Workflow | Result |\n|---|---|---|\n| Pull request to `main` | `ci.yml` | `test` (unit tests) and `docker` (`npm run test:docker`, builds the image and runs it) |\n| Push to `main` | `cd.yml` | CI, then publish `ghcr.io/<owner>/<repo>` tagged `sha-<short>` and `latest`, then deploy that `sha-` tag to **staging** |\n| Push of a `v*` tag | `cd.yml` | CI, then publish `1.2.3` and `1.2` tags. No deploy. |\n| Manual run | `production.yml` | Deploy a chosen, already-published tag to **production**, after reviewer approval |\n\nPublishing authenticates with the built-in `GITHUB_TOKEN` (`packages: write` on the publish job only). There is no registry secret to create or rotate. The image name is derived from the repository and lower-cased automatically.\n\nStaging and production run the identical `deploy.yml`. Until `DEPLOY_HOST` is set on an environment, its deploy job logs a notice (“Deploy skipped”) and succeeds, so CD stays green before infrastructure exists.\n\n## One-time repository setup\n\n1. **Environments** (Settings → Environments): create `staging` and `production`. On `production`, enable **Required reviewers** (and optionally restrict deployment branches).\n2. **Per environment**, set exactly these (values differ between staging and production):\n\n   | Kind | Name | Value |\n   |---|---|---|\n   | Secret | `DEPLOY_SSH_KEY` | Private key of a dedicated deploy key pair (e.g. `ssh-keygen -t ed25519 -f deploy_key -N \'\'`) |\n   | Secret | `DEPLOY_KNOWN_HOSTS` | The VM\'s pinned host key line(s): `ssh-keyscan -t ed25519 <host>` run from a trusted network, checked against the fingerprint printed on the VM (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) |\n   | Variable | `DEPLOY_HOST` | VM hostname or IP. Leave unset to keep the environment a no-op. |\n   | Variable | `DEPLOY_USER` | SSH user on the VM (must be able to run `docker`) |\n   | Variable | `APP_URL` | URL the smoke test calls, e.g. `https://clinic.internal` (no trailing slash) |\n   | Variable | `VET_CLINIC_LOCATION` | Clinic name and address printed on every prescription record, e.g. `Main Street Vet, 12 Main St, Springfield, IL`. Required: a deploy fails without it. At most 300 characters; no `$`, `"`, backslashes or line breaks. |\n   | Variable | `VET_AGENT_PROVIDER` | Model provider for both agents, e.g. `openrouter`. Required. |\n   | Variable | `VET_AGENT_MODEL` | Model ID for both agents, e.g. `minimax/minimax-m2.7`. Required. |\n\n   Every deploy writes the last three into the VM\'s `~/vet-agent/.env` before the containers are recreated. It replaces only those three lines and leaves everything else, including the API key, untouched. Change them in GitHub, not on the VM; an edit on the VM is overwritten by the next deploy. A deploy to a VM that has no `.env` yet fails, instead of creating one without the API key.\n\n   `OPENROUTER_API_KEY` is **not** a GitHub secret. It lives only in the VM\'s `.env` (below) and is never baked into the image.\n3. **Packages**: the image is private by default. Deploys work as-is: the deploy job logs the VM in to ghcr.io with its short-lived job token for the pull, then logs out. If the package is linked to a different repository, grant this repository read access under the package\'s settings.\n   Clinical eval uses separate **repository** configuration (see [eval suite](eval-suite.md)):\n\n   | Kind | Name | Value |\n   |---|---|---|\n   | Secret | `VET_EVAL_API_KEY` | Optional model-provider key for capped live eval; replay always runs without it. |\n   | Variable | `VET_AGENT_PROVIDER` | Explicit provider ID for live eval. |\n   | Variable | `VET_AGENT_MODEL` | Explicit model ID for live eval. |\n   | Variable | `VET_EVAL_MODEL` | Optional `provider/model-id` override for both values. |\n\n4. **Branch protection** on `main` (Settings → Branches): require status checks to pass, selecting **`test`**, **`docker`**, **`eval`** and **`audit`** (these are the job names as GitHub displays them for PRs; they only appear in the picker after CI has run once). Require branches to be up to date and block direct pushes. The audit check also holds catalog refresh PRs when a new high or critical dependency advisory appears; see [dependency audit triage](dependency-audit.md).\n\n## VM bootstrap (once per environment)\n\nRequirements: Linux, Docker Engine with the Compose plugin v2, and an SSH user in the `docker` group.\n\n```bash\nmkdir -p ~/vet-agent && cd ~/vet-agent\ninstall -m 600 /dev/null .env\n$EDITOR .env\n```\n\nMinimum `.env` (see `.env.example` for every option; `VET_CLINIC_LOCATION`, `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL` are added by each deploy from the GitHub environment):\n\n```\nOPENROUTER_API_KEY=<key>\nALLOWED_ORIGINS=https://clinic.internal # exact origin clients and the smoke test use\n```\n\nAdd the deploy public key to the SSH user\'s `~/.ssh/authorized_keys`.\n\n**Network exposure.** The app has no login. The compose file publishes it on `127.0.0.1:3000` only, so it is unreachable from the network until you put an **authenticating reverse proxy** on the VM (TLS plus basic auth, SSO, or an IP allowlist) that forwards to `127.0.0.1:3000`. Never publish port 3000 on `0.0.0.0`. Exposing patient data to the public internet is unsupported (see README, security section).\n\n**Proxy client addresses.** Set `TRUST_PROXY` in the app environment to match the\nactual ingress: decimal hop count `1`–`5`, `loopback` for a loopback proxy, or a\ncomma-separated list of IPv4/IPv6 CIDRs (for example `10.20.0.0/24,fd00:20::/64`).\nUnset, empty or whitespace-only values trust no proxy. Trust-all `/0` CIDRs,\nboolean, hostname and unsupported values stop startup.\nThe bundled nginx forwards `X-Forwarded-For $proxy_add_x_forwarded_for` and\n`X-Real-IP $remote_addr`. Chat/upload limits use authenticated staff actor IDs or\nmachine client IDs; anonymous limits and audit IPs use Express `req.ip`. Hop trust\nis safe only when every request follows that many proxies: block direct access\nto the app and avoid shorter alternate ingress paths. Prefer explicit proxy\nCIDRs when path lengths vary, and ensure ingress appends the observed peer address\nso client-supplied forwarding headers cannot replace it. Verify audit IPs with a\nsynthetic request after deployment; an unset configuration must ignore spoofed\nforwarded headers. Limit buckets are stored in the database (#139), so every replica shares them: on PostgreSQL in an `UNLOGGED` table, which is cleared after a database crash restart (the windows simply restart).\n\n**Proxy credentials.** Consume browser Basic credentials at ingress where possible. If the proxy forwards them, the app still applies its same-origin browser checks. Machine clients need an ingress route that preserves their Bearer header.\n\n**Host allowlist.** Include the exact `APP_URL` origin in `ALLOWED_ORIGINS` and preserve its external Host header at the proxy. Existing `ALLOWED_HOSTS` entries still work as exact legacy HTTPS authorities. A 403 from the smoke test means the request did not pass the boundary checks.\n\nThe first pipeline run copies `docker-compose.deploy.yml` into `~/vet-agent` and starts the stack as compose project `vet-agent`; the data volume is `vet-agent_vet-memory`.\n\n## PostgreSQL storage (optional, #136)\n\nThe stack runs on SQLite unless you opt in. To use the bundled `postgres:16` service:\n\n1. Copy `deploy/postgres-init.sh` into `~/vet-agent/deploy/` next to the compose file. On first start it creates the\n   `vetscribe` schema and the unprivileged `vetscribe_app` login role.\n2. Choose two long random passwords. Export the owner values in the deploy shell rather than `.env`, because every\n   `.env` variable reaches the app container:\n   `VET_PG_OWNER_PASSWORD`, `VET_PG_MIGRATE_URL=postgres://vetscribe:<owner-password>@postgres:5432/vetscribe`.\n   Put the app values in `.env`: `VET_STORAGE=postgres`, `VET_PG_APP_PASSWORD`,\n   `DATABASE_URL=postgres://vetscribe_app:<app-password>@postgres:5432/vetscribe` and `VET_PG_SSL=require`\n   (`require` or `verify-full` is mandatory with `VET_CLINIC_ID`).\n3. Start with the profile: `COMPOSE_PROFILES=postgres docker compose -f docker-compose.deploy.yml up -d --wait`.\n   Compose waits for `pg_isready`, then runs the one-shot `migrate` service (`npm run db:migrate`), then the app.\n   Data lives in the named volume `vet-agent_vet-postgres`. The database port is never published.\n\nIf `migrate` fails, `up --wait` fails. Compose still starts the app, because the dependency is optional\noutside the profile. The app stays unready (503) until the migrations match. Read `docker compose logs migrate`:\nfailures show only a code, never the URL.\n\nThe bundled server enables TLS with the image\'s self-signed certificate. That is enough for `require` on the Compose\nnetwork. For `verify-full`, or a managed database, use a CA-issued certificate (add a private CA with\n`NODE_EXTRA_CA_CERTS`) and point `DATABASE_URL` at it. With `VET_PG_SSL` set, the URL must not carry `ssl*` options.\n\n`curl /health` then includes `"database":{"status":"ok","migrationVersion":...}`. To rotate the app password,\n`ALTER ROLE vetscribe_app PASSWORD ...` as the owner, update `.env`, then recreate the app container.\n\n## Cutover: move an existing SQLite clinic to PostgreSQL (#141)\n\n`npm run migrate:sqlite-to-pg` (`scripts/migrate-sqlite-to-pg.js`) copies every authority table from `vetscribe.sqlite`\ninto a migrated PostgreSQL schema and proves that nothing was lost or altered. It opens the SQLite file read-only and\nnever writes it, so that file remains the rollback point. Plan a short maintenance window: the clinic cannot record\nchanges between steps 1 and 7.\n\n1. **Stop the service.** `docker compose -f docker-compose.deploy.yml stop app`. Stopping takes the shutdown snapshot,\n   and from then on nothing writes the SQLite '... 43610 more characters,
+    expected: /\*\*Single replica\.\*\*/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:234:1
+✖ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.382459ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\bDone\b/i. Input:
+  
+  '| No written consistency model or availability targets | The runbook still says "Single replica" | HA-01 (#177) |'
+  
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:238:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '| No written consistency model or availability targets | The runbook still says "Single replica" | HA-01 (#177) |',
+    expected: /\bDone\b/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:259:1
+✖ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (0.326625ms)
+  AssertionError [ERR_ASSERTION]: the runbook links the ADR
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:261:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

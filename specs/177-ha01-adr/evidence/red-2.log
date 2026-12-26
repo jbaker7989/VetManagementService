@@ -1,0 +1,162 @@
+# RED (round 2): node --test test/docs-ha-adr.test.js at b936b9e with only the test extended for the product owner's 2026-12-25 targets (plan 8c4abe6); the ADR still has the earlier targets.
+✔ unit: Markdown helpers parse headings, tables, links and anchors (4.822125ms)
+✔ unit: the ADR exists with status, context, decision, consequences and alternatives considered (1.116625ms)
+✔ unit: the CAP decision is consistency first: one PostgreSQL primary, serializable, fail closed, no split writes (0.45375ms)
+✖ unit: the per-dependency table has one complete row for each dependency (0.538792ms)
+✖ unit: targets are decided by the product owner: whole service incl. AI, 24x7, monthly, 99.99%, no maintenance exclusion (0.849542ms)
+✖ unit: targets: MTTR, MTTD, MTTA and MTBF (0.4055ms)
+✖ unit: targets: RPO/RTO for the database, app servers, region disaster and archive (0.491042ms)
+✖ unit: targets: AI features at 99.99%, latency, deploys, capacity and the error budget policy (0.335458ms)
+✖ unit: the gap statement names the closing stories and proposes an AI-failover story with acceptance criteria (0.533333ms)
+✔ unit: the story mapping gives the property each of HA-02 to HA-09 delivers (0.355ms)
+✔ integration: the runbook replaces the Single replica constraint with a pointer to the ADR and HA-02 to HA-07 (0.688583ms)
+✔ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (1.173375ms)
+✔ e2e: from the runbook, the ADR is reachable and every relative link in it resolves, anchors included (1.8405ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 7
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72.698208
+
+✖ failing tests:
+
+test at test/docs-ha-adr.test.js:137:1
+✖ unit: the per-dependency table has one complete row for each dependency (0.538792ms)
+  AssertionError [ERR_ASSERTION]: Model provider down mentions /fails? over to the second provider or region/i
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:152:45)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'Model provider down Chat, intake and Ask Rx cannot reach the model. Chat, intake and Ask Rx are shown as unavailable, with a message to use the standard screens. Deterministic screens keep working: records, visits, approvals, billing previews and the formulary checks done in code. Draft jobs stay queued and retry with backoff (HA-09, [#185](https://github.com/jbaker7989/VetManagementService/issues/185)); chat works again when the provider answers.',
+    expected: /fails? over to the second provider or region/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:163:1
+✖ unit: targets are decided by the product owner: whole service incl. AI, 24x7, monthly, 99.99%, no maintenance exclusion (0.849542ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /decided by the product owner on 2026-12-25/i. Input:
+  
+  '\n' +
+    'The availability target was set by the product owner on 2026-12-25. The database and archive targets follow from it.\n' +
+    '\n' +
+    '- **Clinic service availability:** 99.99% monthly, about 4 minutes 23 seconds of downtime a month. Maintenance is not excluded, so deploys and migrations must cause no downtime (HA-05, HA-06). Availability is measured as the share of minutes in which clinical requests succeed (OBS-03, [#188](https://github.com/jbaker7989/VetManagementService/issues/188)).\n' +
+    '- **Error budget policy:** the error budget is the 0.01% of the month the service may be unavailable. When the monthly budget is spent, feature releases pause for reliability work until the cause is fixed. Releases that only fix reliability or security continue.\n' +
+    '\n' +
+    '| Scope | RPO | RTO | How |\n' +
+    '|---|---|---|---|\n' +
+    '| Clinic database | 5 minutes through continuous WAL archiving (DB-12, [#145](https://github.com/jbaker7989/VetManagementService/issues/145)); near zero for committed writes once a synchronous standby is in place (HA-07) | 5 minutes or less | Automatic primary failover to a standby (HA-07, [#183](https://github.com/jbaker7989/VetManagementService/issues/183)). A 1-hour recovery would use 14 months of error budget, so a manual restore is the disaster path only, not the availability path. |\n' +
+    '| Archive | 24 hours (daily batch) | 4 hours | The archive is not in the request path. Batches not yet uploaded stay in the clinic database, so an archive outage loses nothing retained. |\n'
+  
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:165:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\nThe availability target was set by the product owner on 2026-12-25. The database and archive targets follow from it.\n\n- **Clinic service availability:** 99.99% monthly, about 4 minutes 23 seconds of downtime a month. Maintenance is not excluded, so deploys and migrations must cause no downtime (HA-05, HA-06). Availability is measured as the share of minutes in which clinical requests succeed (OBS-03, [#188](https://github.com/jbaker7989/VetManagementService/issues/188)).\n- **Error budget policy:** the error budget is the 0.01% of the month the service may be unavailable. When the monthly budget is spent, feature releases pause for reliability work until the cause is fixed. Releases that only fix reliability or security continue.\n\n| Scope | RPO | RTO | How |\n|---|---|---|---|\n| Clinic database | 5 minutes through continuous WAL archiving (DB-12, [#145](https://github.com/jbaker7989/VetManagementService/issues/145)); near zero for committed writes once a synchronous standby is in place (HA-07) | 5 minutes or less | Automatic primary failover to a standby (HA-07, [#183](https://github.com/jbaker7989/VetManagementService/issues/183)). A 1-hour recovery would use 14 months of error budget, so a manual restore is the disaster path only, not the availability path. |\n| Archive | 24 hours (daily batch) | 4 hours | The archive is not in the request path. Batches not yet uploaded stay in the clinic database, so an archive outage loses nothing retained. |\n',
+    expected: /decided by the product owner on 2026-12-25/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:182:1
+✖ unit: targets: MTTR, MTTD, MTTA and MTBF (0.4055ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /MTTR[^\n]*≤ 5 minutes[^\n]*≤ 2 minutes[^\n]*automated failover/i. Input:
+  
+  '\n' +
+    'The availability target was set by the product owner on 2026-12-25. The database and archive targets follow from it.\n' +
+    '\n' +
+    '- **Clinic service availability:** 99.99% monthly, about 4 minutes 23 seconds of downtime a month. Maintenance is not excluded, so deploys and migrations must cause no downtime (HA-05, HA-06). Availability is measured as the share of minutes in which clinical requests succeed (OBS-03, [#188](https://github.com/jbaker7989/VetManagementService/issues/188)).\n' +
+    '- **Error budget policy:** the error budget is the 0.01% of the month the service may be unavailable. When the monthly budget is spent, feature releases pause for reliability work until the cause is fixed. Releases that only fix reliability or security continue.\n' +
+    '\n' +
+    '| Scope | RPO | RTO | How |\n' +
+    '|---|---|---|---|\n' +
+    '| Clinic database | 5 minutes through continuous WAL archiving (DB-12, [#145](https://github.com/jbaker7989/VetManagementService/issues/145)); near zero for committed writes once a synchronous standby is in place (HA-07) | 5 minutes or less | Automatic primary failover to a standby (HA-07, [#183](https://github.com/jbaker7989/VetManagementService/issues/183)). A 1-hour recovery would use 14 months of error budget, so a manual restore is the disaster path only, not the availability path. |\n' +
+    '| Archive | 24 hours (daily batch) | 4 hours | The archive is not in the request path. Batches not yet uploaded stay in the clinic database, so an archive outage loses nothing retained. |\n'
+  
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:184:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '\nThe availability target was set by the product owner on 2026-12-25. The database and archive targets follow from it.\n\n- **Clinic service availability:** 99.99% monthly, about 4 minutes 23 seconds of downtime a month. Maintenance is not excluded, so deploys and migrations must cause no downtime (HA-05, HA-06). Availability is measured as the share of minutes in which clinical requests succeed (OBS-03, [#188](https://github.com/jbaker7989/VetManagementService/issues/188)).\n- **Error budget policy:** the error budget is the 0.01% of the month the service may be unavailable. When the monthly budget is spent, feature releases pause for reliability work until the cause is fixed. Releases that only fix reliability or security continue.\n\n| Scope | RPO | RTO | How |\n|---|---|---|---|\n| Clinic database | 5 minutes through continuous WAL archiving (DB-12, [#145](https://github.com/jbaker7989/VetManagementService/issues/145)); near zero for committed writes once a synchronous standby is in place (HA-07) | 5 minutes or less | Automatic primary failover to a standby (HA-07, [#183](https://github.com/jbaker7989/VetManagementService/issues/183)). A 1-hour recovery would use 14 months of error budget, so a manual restore is the disaster path only, not the availability path. |\n| Archive | 24 hours (daily batch) | 4 hours | The archive is not in the request path. Batches not yet uploaded stay in the clinic database, so an archive outage loses nothing retained. |\n',
+    expected: /MTTR[^\n]*≤ 5 minutes[^\n]*≤ 2 minutes[^\n]*automated failover/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:190:1
+✖ unit: targets: RPO/RTO for the database, app servers, region disaster and archive (0.491042ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /≤ 2 minutes/. Input:
+  
+  '5 minutes or less'
+  
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:199:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '5 minutes or less',
+    expected: /≤ 2 minutes/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:222:1
+✖ unit: targets: AI features at 99.99%, latency, deploys, capacity and the error budget policy (0.335458ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /AI features at 99\.99\s?%/i. Input:
+  
+  ''
+  
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:225:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /AI features at 99\.99\s?%/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/docs-ha-adr.test.js:238:1
+✖ unit: the gap statement names the closing stories and proposes an AI-failover story with acceptance criteria (0.533333ms)
+  AssertionError [ERR_ASSERTION]: the gap names OBS-01
+      at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:244:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
