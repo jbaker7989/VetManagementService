@@ -30,7 +30,7 @@ Staging and production run the identical `deploy.yml`. Until `DEPLOY_HOST` is se
    | Variable | `VET_CLINIC_LOCATION` | Clinic name and address printed on every prescription record, e.g. `Main Street Vet, 12 Main St, Springfield, IL`. Required: a deploy fails without it. At most 300 characters; no `$`, `"`, backslashes or line breaks. |
    | Variable | `VET_AGENT_PROVIDER` | Model provider for both agents, e.g. `openrouter`. Required. |
    | Variable | `VET_AGENT_MODEL` | Model ID for both agents, e.g. `minimax/minimax-m2.7`. Required. |
-   | Variable | `VET_MODE` | Optional operating mode (#190), written into the VM's `.env` by each deploy. Unset: production (the image default). `development` is allowed only for non-production environments such as staging; the deploy refuses it for `production`, and any value other than `development` or `production`. |
+   | Variable | `VET_MODE` | Optional operating mode (#190), written into the VM's `.env` by each deploy. Unset: production (the image default). `development` is allowed only for the `staging` and `dev` environments (names compared case-insensitively); the deploy refuses it for any other environment, refuses any value other than exactly `development` or `production`, and replaces every older `VET_MODE` line form in `.env` (with `export`, indentation, spaces or a `:`), checking the effective mode before installing the file. |
 
    Every deploy writes the last three into the VM's `~/vet-agent/.env` before the containers are recreated. It replaces only those three lines and leaves everything else, including the API key, untouched. Change them in GitHub, not on the VM; an edit on the VM is overwritten by the next deploy. A deploy to a VM that has no `.env` yet fails, instead of creating one without the API key.
 
@@ -73,8 +73,8 @@ VET_STAFF_MEMBERS=<JSON staff map, see docs/security/aud-001-oidc-setup.md>
 ### Operating mode (`VET_MODE`, #190)
 
 `docker-compose.deploy.yml` runs in production unless the GitHub Environment variable `vars.VET_MODE` is set (the deploy
-writes it into the VM's `.env`). `development` is allowed only for non-production environments such as staging, and the
-deploy refuses it for `production`. In production the clinic identity and staff sign-in settings above are
+writes it into the VM's `.env`). `development` is allowed only for the `staging` and `dev` environments, and the
+deploy refuses it for any other environment, including `production` in any letter case. In production the clinic identity and staff sign-in settings above are
 required: without them the container exits at startup, listing every missing or invalid setting by name (never its
 value). There is no anonymous production deployment. Set up the identity provider first
 ([AUD-001 setup](../security/aud-001-oidc-setup.md)).
@@ -82,7 +82,7 @@ value). There is no anonymous production deployment. Set up the identity provide
 | `VET_MODE` | Where it is set | Staff identity | Approvals and prescriptions | Unscoped MCP direct writes | Shown to staff |
 |---|---|---|---|---|---|
 | `production` | Docker image default (`ENV VET_MODE=production`); the default in `docker-compose.deploy.yml` | Required: startup refuses without `VET_CLINIC_ID`, `VET_OIDC_ISSUER`, `VET_OIDC_CLIENT_ID`, `VET_OIDC_REDIRECT_URI` and a non-empty, valid `VET_STAFF_MEMBERS` | Only a signed-in staff member; prescriptions only by the linked veterinarian | Refused (startup refuses `VET_MCP_DIRECT_WRITES`; the MCP server refuses the write) | Nothing extra |
-| `development` | `.env.example`; `docker-compose.yml`; test helpers; `vars.VET_MODE` for staging (never the production environment) | Optional (anonymous local mode without `VET_CLINIC_ID`) | Anonymous local approval without `VET_CLINIC_ID` ("Local development approval") | Only with `VET_MCP_DIRECT_WRITES=true` and `VET_MODE=development` in the MCP process | One startup line, "VetScribe is running in DEVELOPMENT mode: not for real clinic data", and a page banner |
+| `development` | `.env.example`; `docker-compose.yml`; test helpers; `vars.VET_MODE` for the staging or dev environment only | Optional (anonymous local mode without `VET_CLINIC_ID`) | Anonymous local approval without `VET_CLINIC_ID` ("Local development approval") | Only with `VET_MCP_DIRECT_WRITES=true` and `VET_MODE=development` in the MCP process | One startup line, "VetScribe is running in DEVELOPMENT mode: not for real clinic data", and a page banner |
 | missing or anything else | | Startup refuses with a value-free message naming `VET_MODE` | | The MCP server treats a missing value as `production` | |
 
 A development instance must never hold real clinic data.

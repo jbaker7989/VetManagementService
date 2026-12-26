@@ -77,3 +77,23 @@ The one full-suite failure was `open-race` #36. Under load, its lock-holder chil
 - Test: `test/workflows.test.js` "#190 deploy passes, validates and writes vars.VET_MODE". RED against 9a3b79e is in
   `evidence/red-deploy-mode.log`. Docs: a runbook Environment variable row, the `.env` note, the mode section and
   table, the AUD-001 table, and `.env.example`.
+
+## Codex pass 3 (N3, N4, N5)
+- **N3 (important), fixed.** The target step trims and lowercases `inputs.environment` (whitespace removed; `tr`, so
+  Bash 3 works). It allows `VET_MODE=development` only for the explicit allowlist `staging` and `dev`. The message is
+  "VET_MODE=development is allowed only for the staging or dev environment". `VET_MODE` itself must be exactly
+  `development` or `production`; odd case and whitespace are refused, not normalised. Test: the
+  `test/workflows.test.js` N3 matrix, 14 environment names (including `Production`, `PRODUCTION`, padded and
+  tab-suffixed names, `prod`, `qa` and empty) × 9 mode values (including unset, mixed case, padded and tab-suffixed).
+- **N4 (important), fixed.** The settings step removes every assignment form Compose reads for the four managed keys:
+  optional `export`, indentation, spaces around `=` or a YAML `:`. Values are covered whether quoted or followed by a
+  trailing comment, and comments themselves are kept. It then reads the result back the way Compose does (last
+  assignment wins; quotes and trailing comments dropped), and if the effective `VET_MODE` is not the intended value
+  (production when unset) it exits without installing the file. Tests: the `test/workflows.test.js` N4 case runs 10
+  line forms × unset/production/development. The Docker case `#190 Docker: after the deploy settings step, Compose
+  resolves …` runs the real settings step and then real `docker compose config` on the deploy file, for 8 forms × 3
+  modes. The read-back check is defence in depth: with the broader filter in place, no test input reaches it.
+- **N5 (nit), fixed.** I stripped trailing whitespace from this item's evidence logs (whitespace only; `git diff -w`
+  shows no change). `git diff --check origin/main...HEAD` is clean on this branch. The #177 file Codex also named is
+  not on this branch.
+- RED: `evidence/red-deploy-n3-n4.log`. GREEN: `evidence/green-deploy-n3-n4.log`.

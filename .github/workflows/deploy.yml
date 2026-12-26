@@ -59,10 +59,14 @@ jobs:
             { echo "::error::VET_CLINIC_LOCATION must be at most 300 characters without \$, \", backslashes or control characters"; exit 1; }
           [[ "$VET_AGENT_PROVIDER" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || { echo "::error::Invalid VET_AGENT_PROVIDER"; exit 1; }
           [[ "$VET_AGENT_MODEL" =~ ^[A-Za-z0-9._:/-]{1,128}$ ]] || { echo "::error::Invalid VET_AGENT_MODEL"; exit 1; }
+          # VET_MODE must be exactly development or production (odd case or whitespace is refused, not normalised).
+          # Development is allowed only for an explicit allowlist of non-production environments. GitHub environment
+          # names are case-insensitive, so the name is trimmed and lowercased before the comparison.
           if [ -n "$VET_MODE" ]; then
             [[ "$VET_MODE" =~ ^(development|production)$ ]] || { echo "::error::VET_MODE must be development or production"; exit 1; }
-            if [ "$VET_MODE" = development ] && [ "$ENVIRONMENT" = production ]; then
-              echo "::error::VET_MODE=development is not allowed in the production environment"; exit 1
+            environment_name=$(printf '%s' "$ENVIRONMENT" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+            if [ "$VET_MODE" = development ] && [ "$environment_name" != staging ] && [ "$environment_name" != dev ]; then
+              echo "::error::VET_MODE=development is allowed only for the staging or dev environment"; exit 1
             fi
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -116,9 +120,29 @@ jobs:
           dec() { printf '%s' "$1" | base64 -d; }
           tmp=$(mktemp .env.XXXXXX)
           trap 'rm -f "$tmp"' EXIT
-          grep -v -E '^(VET_CLINIC_LOCATION|VET_AGENT_PROVIDER|VET_AGENT_MODEL|VET_MODE)=' .env > "$tmp" || true
+          # Every form Compose reads as an assignment: optional export, indentation, spaces around = or a YAML colon.
+          keys='VET_CLINIC_LOCATION|VET_AGENT_PROVIDER|VET_AGENT_MODEL|VET_MODE'
+          grep -v -E "^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]" .env > "$tmp" || true
           printf 'VET_CLINIC_LOCATION="%s"\nVET_AGENT_PROVIDER=%s\nVET_AGENT_MODEL=%s\n' "$(dec "$1")" "$(dec "$2")" "$(dec "$3")" >> "$tmp"
-          if [ -n "$4" ]; then printf 'VET_MODE=%s\n' "$(dec "$4")" >> "$tmp"; fi
+          intended=$(dec "$4")
+          if [ -n "$intended" ]; then printf 'VET_MODE=%s\n' "$intended" >> "$tmp"; fi
+          # Read the result back as Compose would (last assignment wins; quotes and trailing comments dropped) and
+          # refuse to install it unless the effective mode is the intended one (production when unset).
+          effective=production
+          assignment='^[[:space:]]*(export[[:space:]]+)?VET_MODE[[:space:]]*[=:][[:space:]]*(.*)$'
+          while IFS= read -r line || [ -n "$line" ]; do
+            [[ "$line" =~ $assignment ]] || continue
+            value=${BASH_REMATCH[2]}
+            value=${value%%[[:space:]]#*}
+            value=${value%"${value##*[![:space:]]}"}
+            value=${value#[\"\']}
+            value=${value%[\"\']}
+            effective=${value:-production}
+          done < "$tmp"
+          if [ "$effective" != "${intended:-production}" ]; then
+            echo "VET_MODE in vet-agent/.env would resolve to an unexpected mode; .env was not changed" >&2
+            exit 1
+          fi
           chmod 600 "$tmp"
           mv "$tmp" .env
           trap - EXIT

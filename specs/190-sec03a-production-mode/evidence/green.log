@@ -17,7 +17,7 @@
 test at test/open-race.test.js:98:1
 ✖ #36 e2e: node server.js started while another process creates the database becomes ready once the lock is released (2491.756417ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   1 !== 0
 
 ## node --test test/open-race.test.js, 5 repeated runs

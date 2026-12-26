@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -94,4 +94,45 @@ test("#190 Docker: local Compose is explicitly development and the deploy Compos
   assert.equal(composeConfig(deployFile, image).VET_MODE, "development", "the VM .env sets the mode (staging)");
   await writeFile(path.join(dir, ".env"), "VET_MODE=production\n");
   assert.equal(composeConfig(deployFile, image).VET_MODE, "production");
+});
+
+// The deploy workflow's "settings" run block (same extraction rule as test/workflows.test.js).
+function settingsStep(source) {
+  const lines = source.split(/\r?\n/);
+  const index = lines.findIndex((line) => line.trim() === "- id: settings");
+  const runIndex = lines.findIndex((line, i) => i > index && /^\s+run:/.test(line));
+  const indent = lines[runIndex].match(/^\s*/)[0].length;
+  const body = [];
+  for (let cursor = runIndex + 1; cursor < lines.length; cursor++) {
+    if (lines[cursor].trim() && lines[cursor].match(/^\s*/)[0].length <= indent) break;
+    body.push(lines[cursor].slice(Math.min(indent + 2, lines[cursor].length)));
+  }
+  return body.join("\n");
+}
+
+// N4 (Codex pass 3): after the real deploy settings step, real Compose resolves the intended mode for every old line form.
+test("#190 Docker: after the deploy settings step, Compose resolves production when vars.VET_MODE is unset, for every old .env form", { skip: !hasDaemon, timeout: 300000 }, async (t) => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "vet-mode-forms-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vm = path.join(dir, "vm", "vet-agent");
+  await mkdir(bin, { recursive: true });
+  await mkdir(vm, { recursive: true });
+  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec "$@"\n`, { mode: 0o755 });
+  await writeFile(path.join(vm, "docker-compose.deploy.yml"), await readFile(path.join(root, "docker-compose.deploy.yml"), "utf8"));
+  const script = settingsStep(await readFile(path.join(root, ".github/workflows/deploy.yml"), "utf8"));
+  const forms = ["VET_MODE=development", "export VET_MODE=development", "  VET_MODE=development", "VET_MODE = development",
+    'VET_MODE="development"', "VET_MODE: development", "VET_MODE=development # old", 'export  VET_MODE = "development"'];
+  const results = [];
+  for (const form of forms) {
+    for (const [mode, expected] of [["", "production"], ["development", "development"], ["production", "production"]]) {
+      await writeFile(path.join(vm, ".env"), `OPENROUTER_API_KEY=placeholder\n${form}\n`, { mode: 0o600 });
+      const settings = spawnSync("bash", ["-c", script], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`,
+        VM_HOME: path.dirname(vm), VET_CLINIC_LOCATION: "Clinic, 1 Main St", VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "m", VET_MODE: mode } });
+      assert.equal(settings.status, 0, settings.stderr);
+      const resolved = composeConfig(path.join(vm, "docker-compose.deploy.yml"), { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-abc1234" }).VET_MODE;
+      if (resolved !== expected) results.push(`${JSON.stringify(form)} with ${mode || "unset"}: ${resolved}`);
+    }
+  }
+  assert.deepEqual(results, []);
 });
