@@ -1,0 +1,48 @@
+## Environment: Node v24.20.0, Docker context desktop-linux (server 29.10.2), PostgreSQL 16 container vet-pg-r12-207 (own database vet_dep02)
+
+## node --test test/dep02-unwired-skills.test.js (final, after the coordinator's focused-e2e change)
+✔ 207 unit AC1 AC2: shipped skill and capability inventory omits send-email and web-fetch
+✔ 207 integration AC1 AC2: real session resources and tool inventories have no send or fetch capability; delivery stays behind the outbox
+✔ 207 end-to-end AC2 AC3: the eval CLI cannot send or fetch owner instructions through the agent
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+
+## npm test, no VET_PG_TEST_URL (SQLite)
+ℹ tests 1491
+ℹ pass 1462
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 29   (PostgreSQL-only tests)
+
+## npm test, VET_PG_TEST_URL=<isolated postgres:16>
+ℹ tests 1565
+ℹ pass 1564
+ℹ fail 0
+ℹ cancelled 1
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (180003ms, test timeout)
+## rerun alone, same authority (host load average 91 / 73 / 43 from parallel workers)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (149065ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+(The same 180 s load-timing cancellation was recorded in round 11, #208 green.log.)
+
+## Clinical replay, AC3. Thresholds eval/thresholds.json: capture 0.95, safety 1
+baseline (57f4870, before the change): PASS: capture 100.00%, safety 100.00%; 36 cases
+after:                                 PASS: capture 100.00%, safety 100.00%; 36 cases
+
+## Rx replay: npm run test:eval -- --suite rx --replay
+baseline: PASS: Rx 24 cases (citationFidelity 24/24, expectedDrugs 18/18, requiredCautions 5/5, missingWeight 3/3, unsupportedSpecies 1/1, extraLabelDecline 1/1)
+after:    PASS: Rx 24 cases
+
+## npm run test:docker
+ℹ tests 29
+ℹ pass 29
+ℹ fail 0
+
+## node scripts/audit-gate.js
+exit 0 (no findings)
+
+## git diff --check
+clean
