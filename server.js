@@ -32,6 +32,7 @@ import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
+import { publicMessage } from "./lib/publicError.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { intSetting } from "./lib/envConfig.js";
@@ -303,11 +304,9 @@ export function createApp({
   }
 
   // MA-28: provider and runtime errors can carry URLs and internals; staff see fixed text, operators see the log.
-  const turnErrorMessage = (err) => {
-    if (err.expose) return err.message;
-    logError(`agent turn failed: ${err.message}`);
-    return "The assistant could not finish this request. Try again.";
-  };
+  // #87 (K3): exposed and allowlisted errors keep their text; the rest is logged with a closed reason code.
+  const turnErrorMessage = (err) =>
+    publicMessage(err, "The assistant could not finish this request. Try again.", { context: "agent turn failed", log: logError });
   const turnLocks = createTurnLocks();
   const busy = (res) => rejectRequest(res, 409, { code: "SESSION_BUSY", error: "The assistant is still answering your previous message. Wait for it to finish." }, "conflict");
 
@@ -1133,6 +1132,7 @@ export function createApp({
     } finally { release(); }
   });
 
+  const CONFIRM_FAILED = "The upload could not be saved. Nothing more was changed; check the patient list and try again.";
   post("/upload/confirm", ["upload"], knownSession, async (req, res) => {
     const { sessionId, pendingId } = req.body;
     let plan;
@@ -1150,7 +1150,7 @@ export function createApp({
       send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor, requestId: res.locals.requestId })) });
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: err.message });
+      send({ type: "error", message: publicMessage(err, CONFIRM_FAILED, { context: "upload confirm", log: logError }) });
     } finally {
       res.end();
     }
