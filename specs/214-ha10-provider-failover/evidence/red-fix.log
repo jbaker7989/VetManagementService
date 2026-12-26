@@ -1,0 +1,12 @@
+# #214 fix round (Codex N1, N3) red run on r11/fix-214 from b6667e9, tests only
+# 2026-12-26T09:18:22Z
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+  AssertionError [ERR_ASSERTION]: VET_AGENT_MODELS comes from the GitHub Environment
+✖ #214 N1 deploy passes, validates and writes vars.VET_AGENT_MODELS; unset leaves the legacy pair (0.837416ms)
+✖ #214 N3 production: with no model configured nothing reaches the runtime default model; the turn fails closed (0.12425ms)
+ℹ fail 3
+✖ failing tests:
+✖ K1 development: with no model configured the session keeps pi's own default model and prompt, with one warning (0.605625ms)
+ℹ pass 33
+ℹ tests 36
