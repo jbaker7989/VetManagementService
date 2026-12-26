@@ -1,0 +1,22 @@
+# #191 regression runs (pre-commit), node v24.20.0
+## npm test (no PostgreSQL; PG-only tests skipped): 1547 tests, 1511 pass, 1 fail, 35 skipped
+## the single failure was test/docker-tests-host-imports.test.js (new Docker assertion imported lib/securityHeaders.js); fixed by reading values from deploy/local-proxy.conf; rerun: 1/1 pass
+## npm run test:browser: 61/61 pass
+## Docker SEC-002 (--test-name-pattern SEC-002 test/docker/docker.docker.test.js), after the fix: 3/3 pass incl. HTTPS proxy policy, HSTS and nginx-owned 413
+## nginx -t (nginx:stable-alpine, throwaway cert): syntax ok
+## mutation: writeHead reassertion removed -> 5 tests fail (unit reassert, integration x3, e2e 'UI 404: CSP'); reverted
+
+✖ docker tests import no app modules or npm packages, because CI runs them without host node_modules (5.103541ms)
+ℹ {"all":{"total":589,"parsed":568},"dog":{"total":319,"parsed":312},"cat":{"total":157,"parsed":150}}
+ℹ Species subsections: 568/589 (96.43%); gating overall/dog/cat coverage is checked in rx-conditions-coverage.test.js
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 1547
+ℹ suites 1
+ℹ pass 1511
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 35
+ℹ todo 0
+ℹ duration_ms 92302.171834
+✖ failing tests:
+✖ docker tests import no app modules or npm packages, because CI runs them without host node_modules (5.103541ms)

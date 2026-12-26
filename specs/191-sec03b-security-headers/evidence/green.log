@@ -1,0 +1,42 @@
+# #191 GREEN targeted: node v24.20.0, SQLite test adapter, Chromium via QA_CHROME
+# cmd: node --test test/security-headers-{unit,integration,e2e}.test.js test/browser/security-headers.browser.test.js test/docker-tests-host-imports.test.js
+{"ts":"2026-12-26T19:24:12.781Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-26T19:24:12.958Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T19:24:12.967Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-26T19:24:12.968Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-26T19:24:12.970Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-26T19:24:12.973Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-26T19:24:12.976Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ Chromium: real clinic UI signs in via OIDC and initializes under the real CSP, which blocks injected inline script and eval (883.887084ms)
+✔ docker tests import no app modules or npm packages, because CI runs them without host node_modules (2.143458ms)
+✔ e2e AC1/AC2: node server.js sends the policy on UI, API and errors, and HSTS only via a trusted TLS hop (1101.383666ms)
+{"ts":"2026-12-26T19:24:12.261Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+2026-12-26T19:24:12.266Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T19:24:12.268Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-26T19:24:12.269Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-26T19:24:12.271Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-26T19:24:12.273Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ integration AC1/AC2: UI, static, probe, API, redirect and error responses all carry the policy over HTTP (78.611834ms)
+2026-12-26T19:24:12.299Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T19:24:12.304Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-26T19:24:12.305Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ integration AC1/AC2: body-parse 400 and server-error 500 responses carry the policy (development app) (16.326042ms)
+{"ts":"2026-12-26T19:24:12.409Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ integration AC1: HSTS only for trusted TLS (direct HTTP, untrusted and trusted forwarded protocol) (105.919292ms)
+2026-12-26T19:24:12.488Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T19:24:12.489Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-26T19:24:12.490Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ integration AC1: a direct TLS socket gets HSTS on UI, API and error responses (93.423ms)
+✔ integration AC1: the deployed nginx TLS proxy falls back to the same policy and HSTS, and still clears X-Forwarded-Proto (1.489208ms)
+✔ unit AC1: the CSP forbids inline and eval script, framing, plugins and base rewriting, and names only UI sources (0.641791ms)
+✔ unit AC1: securityHeaders gives the full policy and adds HSTS only for TLS (0.174583ms)
+✔ unit AC1: HSTS follows the trusted-proxy TLS decision for direct and forwarded requests (1.351625ms)
+✔ unit AC1: the policy is reasserted when headers are written, replacing a later framework CSP (0.114167ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1781.500458

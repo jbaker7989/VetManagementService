@@ -109,6 +109,17 @@ forwarded headers. Limit buckets are stored in the database (#139), so every rep
 
 **Proxy credentials.** Consume browser Basic credentials at ingress where possible. If the proxy forwards them, the app still applies its same-origin browser checks. Machine clients need an ingress route that preserves their Bearer header.
 
+**Browser security headers (#191).** Every app response carries the policy in `lib/securityHeaders.js`: a
+`Content-Security-Policy` with no inline or eval script and `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: same-origin`, a restrictive `Permissions-Policy` and `X-Frame-Options: DENY`. The app adds
+`Strict-Transport-Security: max-age=31536000` only to requests it sees as TLS: a direct TLS socket, or
+`X-Forwarded-Proto: https` from a hop trusted by `TRUST_PROXY`. The bundled nginx (`deploy/local-proxy.conf`) clears
+`X-Forwarded-Proto`, so it sends HSTS itself and adds the same policy to any response that lacks it, such as its own
+413 or 502, without duplicating the app's headers. Any other TLS terminator must do the same: send HSTS on its HTTPS
+responses (or forward `X-Forwarded-Proto: https` from a trusted hop), add the policy to responses it generates itself,
+and never add a second, different CSP to forwarded responses. Check with
+`curl -sI https://<APP_URL>/ | grep -iE 'content-security|strict-transport'`.
+
 **Host allowlist.** Include the exact `APP_URL` origin in `ALLOWED_ORIGINS` and preserve its external Host header at the proxy. Existing `ALLOWED_HOSTS` entries still work as exact legacy HTTPS authorities. A 403 from the smoke test means the request did not pass the boundary checks.
 
 The first pipeline run copies `docker-compose.deploy.yml` into `~/vet-agent` and starts the stack as compose project `vet-agent`; the data volume is `vet-agent_vet-memory`.

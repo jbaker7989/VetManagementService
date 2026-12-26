@@ -30,6 +30,7 @@ import { createPendingStore } from "./lib/pendingStore.js";
 import { createDurableState, createMemoryState } from "./lib/durableState.js";
 import { createClockMonitor } from "./lib/clockSkew.js";
 import { resolveTrustProxy } from "./lib/trustProxy.js";
+import { securityHeadersMiddleware } from "./lib/securityHeaders.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
@@ -374,6 +375,8 @@ export function createApp({
     if (stop.failed) throw Object.assign(new Error("The assistant's model request failed. Nothing more was done; try again."), { code: "MODEL_FAILED", expose: true });
   }
 
+  // #191 SEC-03b: the browser response policy comes first so every response, including refusals and errors, has it.
+  app.use(securityHeadersMiddleware());
   app.use((_req, res, next) => { res.locals.requestId = randomUUID(); next(); });
   // #186 OBS-01: every finished response is counted by its registered route template (req.route after dispatch),
   // never by its raw path or query; a request no route matched is the fixed "unmatched" bucket.
