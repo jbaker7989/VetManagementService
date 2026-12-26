@@ -1,0 +1,22 @@
+{"globalHostSkewMs":300000,"databaseNow":1798267717050,"tokenExpiry":1798267777000,"callbackStatus":401,"callbackDatabaseClockReads":0,"hasStaffCookie":false}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: a token live on database time must sign in despite actual host-clock skew
+
+401 !== 302
+
+    at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-codex-validate/specs/round-10-validation/pass-2/probe-real-host-oidc.mjs:33:9
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 401,
+  expected: 302,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.20.0
+
+VALIDATOR_EXIT_CODE=1

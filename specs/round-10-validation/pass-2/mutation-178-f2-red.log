@@ -1,0 +1,36 @@
+Mutation: lib/durableState.js
+Command: node --test --test-name-pattern=F2 integration.*slow test/ha02-oidc-expiry.test.js
+✖ HA-02 F2 integration (host 5 minutes slow): a live token signs in, and the staff session never outlives the token's exp (80.088792ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 546.950625
+
+✖ failing tests:
+
+test at test/ha02-oidc-expiry.test.js:53:3
+✖ HA-02 F2 integration (host 5 minutes slow): a live token signs in, and the staff session never outlives the token's exp (80.088792ms)
+  AssertionError [ERR_ASSERTION]: the absolute token expiry is stored as-is, never rebased
+  + actual - expected
+
+  + 1798296419027
+  - 1798267679000
+         ^
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-5bk7ayyr/test/ha02-oidc-expiry.test.js:60:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1798296419027,
+    expected: 1798267679000,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

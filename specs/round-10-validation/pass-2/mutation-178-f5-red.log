@@ -1,0 +1,32 @@
+Mutation: lib/rateLimiter.js
+Command: node --test --test-name-pattern=F5 unit.*slow test/ha02-oidc-expiry.test.js
+✖ HA-02 F5 unit (host slow by 5 minutes): Retry-After is the window's remaining database time (0.751834ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 433.827167
+
+✖ failing tests:
+
+test at test/ha02-oidc-expiry.test.js:88:3
+✖ HA-02 F5 unit (host slow by 5 minutes): Retry-After is the window's remaining database time (0.751834ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  '360' !== '60'
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-5bk7ayyr/test/ha02-oidc-expiry.test.js:97:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '360',
+    expected: '60',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

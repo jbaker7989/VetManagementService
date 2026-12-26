@@ -1,5 +1,7 @@
 # Round 10 integration validation
 
+**Current status:** see the second-pass section below: the five original probes are fixed; all required commands pass; one important clock-validation edge and one evidence-whitespace nit remain. The first-pass result immediately below is historical.
+
 Result: **DO NOT CONVERGE**. Every required command passed, but review found **1 blocker, 2 important findings, and 2 nits**. No feature fixes were made. The coordinator should route F1/F4 to #190, F2/F5 to #178, and F3 to #87 before re-validation.
 
 ## Integration and scope
@@ -128,3 +130,105 @@ Performed in a disposable source copy with the installed dependencies symlinked.
 | #87 | Return raw message instead of fallback | `public-error`: unmarked internal error is generic | 1 fail | 1 pass |
 
 See [mutations.json](mutations.json) and each `mutation-*-red.log` / `mutation-*-restored.log` for exact commands and assertion failures. Those six expected red runs are mutation evidence, not suite regressions. The final live code is unchanged from `8992b4c`; all feature modifications in this validator worktree are confined to the three documented test environment resolutions.
+
+## Second pass — 2026-12-26
+
+**Latest result: DO NOT CONVERGE yet — 0 blockers, 1 important remaining edge case (N1), and 1 new nit (N2).** All five original probes now demonstrate their fixes, and all 11 required command invocations passed. The first-pass sections above are preserved as historical evidence, not the current list of open findings.
+
+### Updated integration
+
+Kept validation commit `e8e9242` and merged the supplied heads in order, with no textual conflicts and no validator edits to feature code:
+
+| Order | Supplied head | Integration merge |
+|---|---|---|
+| #177 ADR/HA-10 link | `e3f67db` | `5aee5dc` |
+| #190 production identity/F1/F4 | `9a3b79e` | `14a994b` |
+| #178 absolute expiry/F2/F5 | `f5a0c10` | `b47b2d0` |
+| #69 unchanged | `9a27c5c` | Already an ancestor; no new merge necessary |
+| #87 all tool rejections/F3 | `2896ce0` | `c8ff59f` |
+
+The exact feature head exercised below is **`c8ff59f6f28d33e36465d824ee3074ec62060df0`**; the evidence-only commit on top is the final branch head sent in worker_done. The first-pass `devServerEnv` resolutions remain intact. Overlapping startup/gate/MCP/tool and clock changes merged automatically. [Merge ancestry](pass-2/integration-merges.log).
+
+The coordinator subsequently notified this worker that an additional #190 deploy-workflow commit is forthcoming and explicitly authorized reporting if validation finishes before its head arrives. That forthcoming commit is **not part of this tested head**; merge/review plus actionlint and npm test on its resulting head remain a separate follow-up if it arrives after this report.
+
+### Second-pass command table
+
+All **11/11 required invocations passed**. Test/eval case totals: **2,939 pass / 0 fail / 24 skip**. The four non-test gates also passed. Every log is separate from the first pass under `pass-2/`; [commands.json](pass-2/commands.json) records durations and exit codes (npm ci is recorded in its own log).
+
+| Command | Result | Pass | Fail | Skip | Log |
+|---|---|---:|---:|---:|---|
+| `npm ci` | PASS | 1 | 0 | 0 | [log](pass-2/npm-ci.log) |
+| `VET_PG_TEST_URL=<ephemeral> npm test` | PASS | 1435 | 0 | 0 | [log](pass-2/npm-test-postgres.log) |
+| `npm test` without PostgreSQL | PASS | 1348 | 0 | 23 | [log](pass-2/npm-test-no-postgres.log) |
+| `QA_CHROME=<local Chrome> npm run test:browser` | PASS | 53 | 0 | 0 | [log](pass-2/browser.log) |
+| `npm run test:docker` | PASS | 27 | 0 | 0 | [log](pass-2/docker.log) |
+| `npm run test:archive` | PASS | 16 | 0 | 1 | [log](pass-2/archive.log) |
+| `npm run test:eval -- --replay` | PASS, capture/safety 100% | 36 | 0 | 0 | [log](pass-2/eval.log) |
+| `npm run test:eval -- --suite rx --replay` | PASS, all thresholds 100% | 24 | 0 | 0 | [log](pass-2/eval-rx.log) |
+| `actionlint` | PASS | 1 | 0 | 0 | [log](pass-2/actionlint.log) |
+| `node scripts/audit-gate.js` | PASS | 1 | 0 | 0 | [log](pass-2/audit-gate.log) |
+| `git diff --check` | PASS | 1 | 0 | 0 | [log](pass-2/diff-check.log) |
+
+Reused the required container name `vet-pg-r10-validate` with a **new** `openssl rand -hex 16` password held only in process environment, PostgreSQL 16, and a randomly published loopback port. The runner redacted that password from captured output if present, and removed the container and anonymous volumes before the non-PG run: [start](pass-2/postgres-start.log), [cleanup](pass-2/postgres-cleanup.log). No password was written to a file. Archive again has one explicit PostgreSQL-only skip because this independent command runs after the throwaway PG container is removed. The other 23 skips are the explicit PG cases in the no-PG root suite.
+
+Neither historical flake reproduced: `open-race` passed 5/5 alone with and without PG; `ma-autonomy-e2e` passed 4/4 alone in both environments, and both passed in both full runs. The #178 health file also passed 2/2 alone against PG. Logs: [open race PG](pass-2/pg-alone-open-race.log), [open race no PG](pass-2/sqlite-alone-open-race.log), [MA PG](pass-2/pg-alone-ma-autonomy-e2e.log), [MA no PG](pass-2/sqlite-alone-ma-autonomy-e2e.log), [health PG](pass-2/pg-alone-ha02-health-clock-e2e.log). No required suite failed, so no affected suite file needed a failure-triggered rerun. The new targeted N1 failure and extra N2 whitespace check were each rerun in isolation, as recorded below.
+
+### Five original probes rerun
+
+Copies of the first-pass probe programs were updated only to assert corrected behavior and use the new evidence-directory import paths. Original programs and logs remain unchanged. [Probe exit codes](pass-2/probes.json): **5/5 pass**.
+
+| Finding | Second-pass outcome | Evidence |
+|---|---|---|
+| F1 #190 | Explicit production and missing mode both return an exposed development-only refusal; patient count **0→0** in each case, with no direct-write opt-in | [program](pass-2/probe-mcp-production.mjs), [log](pass-2/probe-mcp-production.log) |
+| F2 #178 | Stored expiry equals signed `exp`, extension **0 ms**, and actor is no longer staff at DB time `exp + 1000 ms` | [program](pass-2/probe-session-expiry.mjs), [log](pass-2/probe-session-expiry.log) |
+| F3 #87 | SDK model-facing tool result is `The upsert_patient tool failed; nothing was saved.`; internal detail appears only in the operator reason-coded log | [program](pass-2/probe-model-error.mjs), [log](pass-2/probe-model-error.log) |
+| F4 #190 | Outside NODE_TEST_CONTEXT, `createApp({env:{}})` refuses with `PRODUCTION_NOT_CONFIGURED`; standalone gate refuses anonymous approval with `STAFF_REQUIRED`; no breed is saved | [program](pass-2/probe-factory-mode.mjs), [log](pass-2/probe-factory-mode.log) |
+| F5 #178 | Both −5 and +5 minute injected host skews return **Retry-After: 60** for a 60-second DB window | [program](pass-2/probe-rate-retry.mjs), [log](pass-2/probe-rate-retry.log) |
+
+The F2 probe and developer tests control the application-injected clock, which proves the absolute-deadline fix. They do not simulate the OIDC dependency's actual global host clock; that distinction produced N1 below. Thus F1/F3/F4/F5 are closed by the reviewed fixes, and the original session-extension scenario in F2 is closed, while real-host OIDC time validation remains incomplete.
+
+### Second-pass review and new findings
+
+**N1 — important — #178 — `lib/staffOidc.js:152` (before the new DB-clock read at line 158): real host skew still rejects a live token in the OIDC dependency.**
+
+Concrete scenario: a replica's actual system clock is five minutes fast, while the issuer and PostgreSQL agree. A signed token has approximately 60 seconds left on database time. The callback calls `oidc.authorizationCodeGrant` before it samples the durable state's clock. The installed openid-client/oauth4webapi stack validates JWT `exp` using global `Date.now()` (oauth4webapi `build/index.js:1815`, via `epochTime` at line 437), with the default 30-second tolerance and no DB-derived clock adjustment configured in `createStaffOidc`. It rejects the otherwise live token before the new application check can run. New sign-ins on that ready replica return **401** instead of **302**, making sign-in intermittently fail when traffic lands on a skewed host. This is a remaining host-clock dependency found by extending coverage, not a claim that the new patch introduced the underlying library behavior. It does not reopen the session-overrun vulnerability: stored sessions now end at token exp correctly.
+
+Evidence: [probe-real-host-oidc.mjs](pass-2/probe-real-host-oidc.mjs) runs the same real signed fixture/PKCE callback as the original F2 probe, but overrides **global Date.now** in its isolated process and fixes the remote issuer's `iat`/`exp` independently of that clock. The transaction port retains its independent controlled DB time. A no-skew control returns 302 and reads the callback DB clock once; +300,000 ms returns 401 with no staff cookie and **zero callback DB-clock reads**, proving the refusal occurs before the app's new check. This check makes no external provider call and changes no feature file.
+
+| New targeted run | Pass | Fail | Skip | Log |
+|---|---:|---:|---:|---|
+| Same signed-flow control, actual host skew 0 | 1 | 0 | 0 | [control](pass-2/probe-real-host-oidc-control.log) |
+| Actual host skew +5 min, expect live-token sign-in | 0 | 1 | 0 | [initial](pass-2/probe-real-host-oidc.log) |
+| Same affected probe alone, +5 min | 0 | 1 | 0 | [isolated rerun](pass-2/probe-real-host-oidc-rerun.log) |
+
+The new `test/ha02-oidc-expiry.test.js` “host 5 minutes fast” case injects `now` into app/durable state but does not change global `Date.now`, so it never exercises the dependency's clock. This is the coverage gap behind N1.
+
+**N2 — nit — #87 — `specs/087-public-errors/evidence/red-f3.log:21`: added evidence has six trailing-whitespace lines.**
+
+Concrete scenario: a reviewer/CI runs a branch-range whitespace gate (`git diff e8e9242..HEAD --check`) on the added commits. It exits 2 on whitespace-only assertion-diff lines 21, 24, 40, 43, 59 and 62 in this developer evidence log. The required worktree `git diff --check` command above passes, since the merged files are already committed; the stronger range check reveals the added-log whitespace. Rerunning the affected log alone also exits 2. This does not affect application behavior. The validator left developer-owned evidence unchanged and normalized trailing whitespace only in its own saved logs so the validation commit itself is clean: [initial range check](pass-2/merged-range-diff-check.log), [affected-file rerun](pass-2/merged-log-diff-check-rerun.log).
+
+Other reviewed edges:
+
+- **F4 launchers/CI:** production `server.js` still strictly requires its explicit mode before serving; default Docker/deploy Compose remain explicitly production, and local Compose remains explicitly development. The factory/gate fallback is now development only with NODE_TEST_CONTEXT; explicit production always wins. Repository search found no normal factory caller other than `start()` outside tests. The separate real-launcher test deliberately removes NODE_TEST_CONTEXT and now refuses missing-mode operation. Full root/browser/Docker tests and standalone replays passed, so no deterministic launcher/CI regression was found.
+- **Eval mode containment:** `runCase` sets `VET_MODE=development` only in the forked eval child's env object; it never assigns the parent process's environment. It always uses a temporary per-case data directory and fixture seed, including model-backed cases. Production HTTP/MCP modules do not call the eval runner; callers are the eval CLI and test harnesses. An extra [parent-mode probe](pass-2/probe-eval-parent-mode.mjs) starts from parent mode production, runs a reference replay, and confirms parent mode is still production afterwards: [log](pass-2/probe-eval-parent-mode.log). The synthetic worker's credential/home/network isolation remains exercised by the full suite. No production entry-point mode leak was found in the new assignment; live paid/provider evaluation was not part of the requested replay command table.
+- **F2 explicit deadline semantics:** `ttlMs` is computed relative to transaction time; `notAfter` is absolute, stripped from stored data, and wins when sooner. The original rebased bare `expiresAt` path remains for legacy relative callers, while staff OIDC now uses explicit `ttlMs` plus `notAfter`; malformed finite-value checks fail before writing. Both adapters' durable/memory ports understand the new inputs, and session lookups remain DB-clock comparisons. Cookie Max-Age now derives from database-relative lifetime. A delayed session insert cannot extend authentication past absolute exp. N1 is specifically the earlier SDK validation step.
+- **F5:** countedAt is returned with the rate-window mutation from the same transaction, avoiding a second clock sample or cross-clock subtraction. The fallback to the old state.now clock is only for older/custom state doubles that do not supply countedAt; both current state implementations do supply it.
+- **F3:** every tool object returned by createVetTools gets the rejection wrapper, including pre-proposal reads, untraced reads and Rx-scoped tools. Safe/exposed/validation messages still pass; the SDK receives only the sanitized rethrown message. The wrapper calls the original execute before its first await, preserving the synchronous proposal timing relied on by existing tests. Passing schema snapshots demonstrate tool definitions were preserved.
+- **#177:** the ADR now references filed HA-10 #214 in its gap, story section and mapping; the new documentation assertion fails if that link is changed. The previous error-budget/MTTR assessment is unchanged.
+
+### New-test mutation checks
+
+Used a disposable source copy excluding `agent-home/memory/`, with installed dependencies symlinked, and restored every mutated file before the corresponding green run. No integration feature file was changed. [Exact commands and exits](pass-2/mutations.json); each row has separate `mutation-*-red.log` and `mutation-*-restored.log` files. All **8 mutation checks** detected the missing protection; F1 selects both production/missing-mode cases, so the selected assertions total **9 expected failures then 9 passes**.
+
+| Fix | Removed protection | New test selected | Mutated | Restored |
+|---|---|---|---:|---:|
+| #177 HA-10 | Replace ADR issue 214 link with 999 | filed AI-failover story test | 1 fail | 1 pass |
+| #190 F1 | Disable unscoped bulk-intake mode refusal | unscoped bulk_intake production + missing mode | 2 fail | 2 pass |
+| #190 F4 | Restore unconditional development fallback | separate real factory/gate launcher | 1 fail | 1 pass |
+| #178 F2 | Drop absolute notAfter cap | slow-host real signed callback/session-exp test | 1 fail | 1 pass |
+| #178 F5 | Subtract host clock for Retry-After | slow-host DB rate-window test | 1 fail | 1 pass |
+| #87 F3 | Remove tool rejection wrappers | proposal findPatient failure through SDK | 1 fail | 1 pass |
+| #69 unchanged | Alter schema snapshot maxItems | runtime schema snapshot test | 1 fail | 1 pass |
+| #69 unchanged | Relax oversized cost limit | 100,000-item cost array test | 1 fail | 1 pass |
+
+The next required work is the #178 developer's N1 clock-validation fix with a test that skews the actual dependency clock, resolution/acceptance of N2's evidence whitespace, and re-validation; any subsequently supplied #190 deploy head must additionally be merged and checked as the coordinator requested. No push, PR, GitHub changes, or feature fixes were performed by this validator.

@@ -1,0 +1,34 @@
+Mutation: lib/tools.js
+Command: node --test --test-name-pattern=a proposal whose findPatient throws test/public-error-tool-wrapper.test.js
+✖ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (22.512ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 491.086584
+
+✖ failing tests:
+
+test at test/public-error-tool-wrapper.test.js:43:1
+✖ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (22.512ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error'
+  - 'The upsert_patient tool failed; nothing was saved.'
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-5bk7ayyr/test/public-error-tool-wrapper.test.js:48:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error',
+    expected: 'The upsert_patient tool failed; nothing was saved.',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1

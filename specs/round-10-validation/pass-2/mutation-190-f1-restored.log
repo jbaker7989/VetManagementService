@@ -1,0 +1,13 @@
+✔ integration AC4: the MCP server refuses unscoped bulk_intake with VET_MODE=production; the patient count is unchanged (114.425791ms)
+✔ integration AC4: the MCP server refuses unscoped bulk_intake with VET_MODE=production and the direct-write opt-in; the patient count is unchanged (104.338709ms)
+✔ integration AC4: the MCP server refuses unscoped bulk_intake with no VET_MODE (fails closed); the patient count is unchanged (105.826459ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 744.621959
+
+VALIDATOR_EXIT_CODE=0

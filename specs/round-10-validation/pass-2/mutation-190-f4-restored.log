@@ -1,0 +1,11 @@
+✔ integration AC3/AC5: a separate launcher embedding createApp and the gate with env {} gets production behaviour (434.027667ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 848.52875
+
+VALIDATOR_EXIT_CODE=0

@@ -1,0 +1,35 @@
+Mutation: test/fixtures/tool-schemas/pi-upsert_visit.json
+Command: node --test --test-name-pattern=JSON Schemas match their snapshots test/zod4-unit.test.js
+✖ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (3.895041ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 376.585792
+
+✖ failing tests:
+
+test at test/zod4-unit.test.js:31:1
+✖ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (3.895041ms)
+  AssertionError [ERR_ASSERTION]: Tool schema snapshot pi-upsert_visit.json differs from the schema the tools now produce:
+  +       "maxItems": 51,
+  -       "maxItems": 52,
+  If this change is intentional, re-record with UPDATE_TOOL_SCHEMAS=1 npm test and explain the difference in the PR.
+      at matchToolSchemaSnapshot (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-5bk7ayyr/test/helpers/toolSchemaSnapshot.js:52:35)
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-r10-mutation-5bk7ayyr/test/zod4-unit.test.js:34:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+VALIDATOR_EXIT_CODE=1
