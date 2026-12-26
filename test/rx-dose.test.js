@@ -56,7 +56,7 @@ test("unit: explicit alternative schedules remain separate and never summed", ()
 test("unit: exact conversion, displayed formula, half-up decimals and loading phases", () => {
   const result = dose("2 mg/lb once daily.");
   assert.equal(result.phases[0].minMg, 132.3);
-  assert.equal(result.phases[0].formula, "2 mg/lb × 66.1 lb = 132.3 mg once daily.");
+  assert.equal(result.phases[0].formula, "30 kg × 2.20462 = 66.14 lb; 2 mg/lb × 66.14 lb = 132.3 mg once daily."); // #94
   assert.equal(dose("1 mg/kg", { patient: { ...patient, weightKg: 1.05 } }).phases[0].minMg, 1.1);
   assert.equal(dose("0.1 mg/kg", { patient: { ...patient, weightKg: 10.5 } }).phases[0].minMg, 1.1);
   const quote = fixtures.find((f) => f.cfr.endsWith(" 520.1367")).labelAmountQuote;

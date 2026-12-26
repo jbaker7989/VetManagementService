@@ -1,0 +1,84 @@
+# #94 red evidence: the final tests run against the unchanged production code
+# lib/rx/dose.js as at r14/plan 4cf9e13 (git show HEAD:lib/rx/dose.js); 2026-12-26T19:53:37Z; node v24.20.0
+$ node --test test/rx-dose-formula.test.js test/rx-dose.test.js
+✖ #94 AC1 unit: 30 kg carprofen shows the explicit conversion and multiplies out (3.240625ms)
+✖ #94 AC1 unit: pounds gain decimals only when the rate needs them (0.59325ms)
+✖ #94 AC1b unit: per-kg doses show the recorded weight unrounded (0.145458ms)
+✖ #94 AC1c unit: ranges show both ends consistently for per-lb and per-kg rates (0.646208ms)
+✖ #94 AC1 unit: loading and maintenance phases each carry their own checkable formula (0.733583ms)
+✖ #94 AC2 property: every label fixture, at every weight, re-evaluates from its displayed numbers (0.561791ms)
+✖ #94 AC2 property: random per-lb and per-kg rates and ranges re-evaluate at seeded weights (0.106166ms)
+✖ #94 AC1 integration: the Ask Rx pipeline (validation, safety alerts, dose attachment) carries the explicit formula unchanged (697.9015ms)
+✖ #94 AC1 end-to-end: a signed-in veterinarian's Ask Rx consultation over HTTP returns a formula whose numbers multiply out (872.155042ms)
+✔ unit: real catalog fixtures remain verbatim and cover 30+ dog/cat sections (3.727792ms)
+✔ unit: ranges, spellings and paired units; frequency remains verbatim (1.540875ms)
+✔ unit: explicit alternative schedules remain separate and never summed (0.515917ms)
+✖ unit: exact conversion, displayed formula, half-up decimals and loading phases (10.369541ms)
+✔ unit: missing, invalid, future and stale patient weights cannot yield a number (0.342417ms)
+✔ unit: section binding rejects invented quotes (0.454375ms)
+✔ unit: unsupported/ambiguous labels fail closed (2.720875ms)
+✔ property: dose is monotone in weight and kg/lb agree with exact conversion (8.998583ms)
+✔ property: unsupported text never produces a calculated number for seeded weights (0.616917ms)
+✔ unit: tablets use Specifications only, fewest whole tablets, scored halves and exact range (2.377875ms)
+✔ unit: real tablet strengths come from carprofen, firocoxib, grapiprant and acepromazine (0.708416ms)
+✔ property: tablet suggestions always stay within bounds with minimal count (25.97325ms)
+✔ unit: freshness configuration defaults to 30 and invalid overrides stop module load (264.200125ms)
+✔ unit: model patient schema never accepts a recorded date (0.26025ms)
+✔ integration: store timestamps every explicit weight and strips forged dates before idempotency (27.088958ms)
+✔ integration: legacy records receive a server timestamp on same-value re-weigh (10.628167ms)
+✔ end-to-end: HTTP structured intake ignores forged weight date and real saved weight feeds calculation (62.836584ms)
+✔ unit: decimal precision, negated directions and ambiguous schedules are refused (0.2565ms)
+✔ unit: half-scored tablets are supported and scoring is scoped to the formulation (0.252542ms)
+✔ unit: day-1/thereafter and named loading phases preserve their own frequencies (0.211416ms)
+✔ integration: uploaded CSV timestamp is stripped before preview, and preview data is stripped again on store write (11.780459ms)
+✔ integration: control-character keys cannot smuggle a server-owned weight date (14.152875ms)
+✔ unit: invalid calendar timestamps and unsafe results are refused (0.294583ms)
+ℹ tests 32
+ℹ pass 22
+ℹ fail 10
+ℹ skipped 0
+✖ failing tests:
+✖ #94 AC1 unit: 30 kg carprofen shows the explicit conversion and multiplies out (3.240625ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: '2 mg/lb × 66.1 lb = 132.3 mg once daily',
+    expected: '30 kg × 2.20462 = 66.14 lb; 2 mg/lb × 66.14 lb = 132.3 mg once daily',
+✖ #94 AC1 unit: pounds gain decimals only when the rate needs them (0.59325ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: '25 mg/lb × 2.2 lb = 55.1 mg once daily.',
+    expected: '1 kg × 2.20462 = 2.205 lb; 25 mg/lb × 2.205 lb = 55.1 mg once daily.',
+✖ #94 AC1b unit: per-kg doses show the recorded weight unrounded (0.145458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: '2 mg/kg × 12.3 kg = 24.7 mg once daily.',
+    expected: '2 mg/kg × 12.34 kg = 24.7 mg once daily.',
+✖ #94 AC1c unit: ranges show both ends consistently for per-lb and per-kg rates (0.646208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: '5–15 mg/lb × 66.1 lb = 330.7–992.1 mg once daily.',
+    expected: '30 kg × 2.20462 = 66.14 lb; 5–15 mg/lb × 66.14 lb = 330.7–992.1 mg once daily.',
+✖ #94 AC1 unit: loading and maintenance phases each carry their own checkable formula (0.733583ms)
+  AssertionError [ERR_ASSERTION]: 7.4 kg is the recorded 7.35 kg
+    actual: false,
+    expected: true,
+✖ #94 AC2 property: every label fixture, at every weight, re-evaluates from its displayed numbers (0.561791ms)
+  AssertionError [ERR_ASSERTION]: formula has the documented shape: 0.25–1 mg/lb × 0.0 lb = 0.0 mg
+    actual: null,
+    expected: true,
+✖ #94 AC2 property: random per-lb and per-kg rates and ranges re-evaluate at seeded weights (0.106166ms)
+  AssertionError [ERR_ASSERTION]: formula has the documented shape: 2.7–28.49 mg/lb × 128.1 lb = 345.7–3648.2 mg once daily.
+    actual: null,
+    expected: true,
+✖ #94 AC1 integration: the Ask Rx pipeline (validation, safety alerts, dose attachment) carries the explicit formula unchanged (697.9015ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: '2 mg/lb × 66.1 lb = 132.3 mg once daily',
+    expected: '30 kg × 2.20462 = 66.14 lb; 2 mg/lb × 66.14 lb = 132.3 mg once daily',
+✖ #94 AC1 end-to-end: a signed-in veterinarian's Ask Rx consultation over HTTP returns a formula whose numbers multiply out (872.155042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: '2 mg/lb × 33.0 lb = 65.9 mg once daily',
+    expected: '14.95 kg × 2.20462 = 32.96 lb; 2 mg/lb × 32.96 lb = 65.9 mg once daily',
+✖ unit: exact conversion, displayed formula, half-up decimals and loading phases (10.369541ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: '2 mg/lb × 66.1 lb = 132.3 mg once daily.',
+    expected: '30 kg × 2.20462 = 66.14 lb; 2 mg/lb × 66.14 lb = 132.3 mg once daily.',
+
+# The reported arithmetic, checked by hand from the old display:
+$ node -e "console.log((2 * 66.1).toFixed(1))"
+132.2
