@@ -120,6 +120,9 @@ jobs:
           scp docker-compose.deploy.yml target:vet-agent/
           ssh target bash -s -- "$(enc "$VET_CLINIC_LOCATION")" "$(enc "$VET_AGENT_PROVIDER")" "$(enc "$VET_AGENT_MODEL")" "$(enc "$VET_MODE")" "$IMAGE_REPO" "$IMAGE_TAG" <<'REMOTE'
           set -euo pipefail
+          # The check and every later compose command resolve identically: the VM login cannot redirect Compose's
+          # env file, project or compose file, and each command names -f and --env-file explicitly.
+          unset COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE COMPOSE_FILE COMPOSE_PROJECT_NAME
           { cd vet-agent 2>/dev/null && [ -f .env ]; } || { echo "vet-agent/.env is missing on the VM; create it first (see the production runbook)" >&2; exit 1; }
           dec() { printf '%s' "${1#v}" | base64 -d; }
           # The new .env is built and verified as a candidate beside it, then installed with one atomic mv. Any
@@ -138,7 +141,27 @@ jobs:
           cr=$(printf '\r')
           # Every form Compose reads as an assignment: optional export, indentation, spaces around = or a YAML colon.
           keys='VET_CLINIC_LOCATION|VET_AGENT_PROVIDER|VET_AGENT_MODEL|VET_MODE'
-          LC_ALL=C sed -e "1s/^$bom//" -e "s/$cr\$//" .env | grep -v -E "^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]" > "$candidate" || true
+          # Only grep's "no lines selected" (exit 1) counts as success; any other failure aborts before install.
+          set +e
+          LC_ALL=C sed -e "1s/^$bom//" -e "s/$cr\$//" .env | grep -v -E "^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]" > "$candidate"
+          status=("${PIPESTATUS[@]}")
+          set -e
+          if [ "${status[0]}" -ne 0 ] || { [ "${status[1]}" -ne 0 ] && [ "${status[1]}" -ne 1 ]; }; then
+            echo "could not read vet-agent/.env; .env was not changed" >&2
+            exit 1
+          fi
+          # Every key outside the managed ones must survive into the candidate (names compared, never printed).
+          other_keys() {
+            LC_ALL=C sed -e "1s/^$bom//" -e "s/$cr\$//" "$1" |
+              LC_ALL=C sed -n -E -e "/^[[:space:]]*(export[[:space:]]+)?($keys)[[:space:]]*[=:]/d" \
+                -e 's/^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_.-]*)[[:space:]]*[=:].*/\2/p' | LC_ALL=C sort -u
+          }
+          old_keys=$(other_keys .env) || { echo "could not read vet-agent/.env; .env was not changed" >&2; exit 1; }
+          new_keys=$(other_keys "$candidate") || { echo "could not read the new settings; .env was not changed" >&2; exit 1; }
+          if [ "$old_keys" != "$new_keys" ]; then
+            echo "vet-agent/.env settings other than the managed keys would be lost; .env was not changed" >&2
+            exit 1
+          fi
           printf 'VET_CLINIC_LOCATION="%s"\nVET_AGENT_PROVIDER=%s\nVET_AGENT_MODEL=%s\n' "$(dec "$1")" "$(dec "$2")" "$(dec "$3")" >> "$candidate"
           intended=$(dec "$4")
           if [ -n "$intended" ]; then printf 'VET_MODE=%s\n' "$intended" >> "$candidate"; fi
@@ -168,7 +191,8 @@ jobs:
           trap 'ssh target docker logout ghcr.io' EXIT
           ssh target bash -s -- "$IMAGE_REPO" "$IMAGE_TAG" <<'REMOTE'
           cd vet-agent
-          IMAGE_REPO=$1 IMAGE_TAG=$2 docker compose -f docker-compose.deploy.yml pull
+          unset COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE COMPOSE_FILE COMPOSE_PROJECT_NAME
+          IMAGE_REPO=$1 IMAGE_TAG=$2 docker compose --env-file .env -f docker-compose.deploy.yml pull
           REMOTE
 
       - if: steps.target.outputs.configured == 'true'
@@ -178,13 +202,15 @@ jobs:
           ssh target bash -s -- "$IMAGE_REPO" "$IMAGE_TAG" <<'REMOTE'
           set -euo pipefail
           cd vet-agent
+          # Same resolution as the settings check: no login Compose overrides, explicit -f and --env-file.
+          unset COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE COMPOSE_FILE COMPOSE_PROJECT_NAME
           # Remember the running tag so a failed deploy can be reverted (skipped when redeploying the same tag).
           running=$(docker ps -q --filter label=com.docker.compose.project=vet-agent --filter label=com.docker.compose.service=app | head -n1)
           if [ -n "$running" ]; then
             current=$(docker inspect --format '{{.Config.Image}}' "$running")
             [ "${current##*:}" = "$2" ] || echo "${current##*:}" > .previous-tag
           fi
-          IMAGE_REPO=$1 IMAGE_TAG=$2 docker compose -f docker-compose.deploy.yml up -d --wait
+          IMAGE_REPO=$1 IMAGE_TAG=$2 docker compose --env-file .env -f docker-compose.deploy.yml up -d --wait
           REMOTE
 
       - if: steps.target.outputs.configured == 'true'
@@ -205,9 +231,10 @@ jobs:
           ssh target bash -s -- "$IMAGE_REPO" "$IMAGE_TAG" "$mode" <<'REMOTE'
           set -euo pipefail
           cd vet-agent
+          unset COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE COMPOSE_FILE COMPOSE_PROJECT_NAME
           args=()
           [ "$3" = full ] || args=(--config-only)
-          IMAGE_REPO=$1 IMAGE_TAG=$2 docker compose -f docker-compose.deploy.yml exec -T app node scripts/smoke-prescription.js ${args[@]+"${args[@]}"}
+          IMAGE_REPO=$1 IMAGE_TAG=$2 docker compose --env-file .env -f docker-compose.deploy.yml exec -T app node scripts/smoke-prescription.js ${args[@]+"${args[@]}"}
           REMOTE
 
       - if: failure() && (steps.switch.outcome == 'failure' || steps.smoke.outcome == 'failure' || steps.rx_smoke.outcome == 'failure')
@@ -218,8 +245,9 @@ jobs:
           set -euo pipefail
           cd vet-agent
           [ -s .previous-tag ] || { echo "No previous tag recorded; nothing to roll back to" >&2; exit 1; }
+          unset COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE COMPOSE_FILE COMPOSE_PROJECT_NAME
           # The previous image is still cached on the VM, so no pull or registry login is needed.
-          IMAGE_REPO=$1 IMAGE_TAG=$(cat .previous-tag) docker compose -f docker-compose.deploy.yml up -d --wait
+          IMAGE_REPO=$1 IMAGE_TAG=$(cat .previous-tag) docker compose --env-file .env -f docker-compose.deploy.yml up -d --wait
           REMOTE
 
       - if: failure()

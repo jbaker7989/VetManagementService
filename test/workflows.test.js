@@ -57,20 +57,63 @@ const VM_IMAGE = { IMAGE_REPO: "owner/repo", IMAGE_TAG: "sha-1a2b3c4" };
 // environment (VM_LOGIN_VET_MODE, when set, is a VET_MODE the VM's own login environment exports). `scp FILE target:DIR`
 // copies into VM_HOME. Fault injection on the VM (N7): VM_FAKE_SIGNAL makes `docker` send that signal to the remote
 // shell while verification is pending; VM_FAKE_DOCKER_FAIL makes `docker` fail; VM_FAKE_MV_FAIL makes `mv` fail.
-const REAL_DOCKER = spawnSync("bash", ["-c", "command -v docker"], { encoding: "utf8" }).stdout.trim() || "docker";
+// N8: VM_LOGIN_COMPOSE_ENV_FILES / VM_LOGIN_COMPOSE_DISABLE_ENV_FILE are Compose variables the VM login exports, and
+// VM_FAKE_UP_RECORD makes `docker ... up` record (in that file) the VET_MODE the same invocation resolves, instead of
+// starting containers. N9: VM_FAKE_SED_FAIL makes `sed` exit 74 when it reads .env (the normalisation);
+// VM_FAKE_GREP_EMPTY makes `grep` print nothing (exit 1).
+const which = (name) => spawnSync("bash", ["-c", `command -v ${name}`], { encoding: "utf8" }).stdout.trim() || name;
+const REAL_DOCKER = which("docker");
+const REAL_SED = which("sed");
+const REAL_GREP = which("grep");
 async function writeVmFakes(bin) {
-  const pass = ["VM_FAKE_SIGNAL", "VM_FAKE_DOCKER_FAIL", "VM_FAKE_MV_FAIL"].map((name) => `\${${name}:+${name}="$${name}"}`).join(" ");
-  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec env -i PATH="$PATH" HOME="$HOME" VM_SHELL_PID=$$ \${VM_LOGIN_VET_MODE:+VET_MODE="$VM_LOGIN_VET_MODE"} ${pass} bash -c "$*"\n`, { mode: 0o755 });
+  const pass = ["VM_FAKE_SIGNAL", "VM_FAKE_DOCKER_FAIL", "VM_FAKE_MV_FAIL", "VM_FAKE_UP_RECORD", "VM_FAKE_SED_FAIL", "VM_FAKE_GREP_EMPTY"]
+    .map((name) => `\${${name}:+${name}="$${name}"}`).join(" ");
+  const login = [["VM_LOGIN_VET_MODE", "VET_MODE"], ["VM_LOGIN_COMPOSE_ENV_FILES", "COMPOSE_ENV_FILES"],
+    ["VM_LOGIN_COMPOSE_DISABLE_ENV_FILE", "COMPOSE_DISABLE_ENV_FILE"]].map(([from, to]) => `\${${from}:+${to}="$${from}"}`).join(" ");
+  await writeFile(path.join(bin, "ssh"), `#!/usr/bin/env bash\nshift\ncd "$VM_HOME" && exec env -i PATH="$PATH" HOME="$HOME" VM_SHELL_PID=$$ ${login} ${pass} bash -c "$*"\n`, { mode: 0o755 });
   await writeFile(path.join(bin, "scp"), '#!/usr/bin/env bash\ncp "$1" "$VM_HOME/${2#target:}"\n', { mode: 0o755 });
   await writeFile(path.join(bin, "docker"), `#!/usr/bin/env bash
 if [ -n "\${VM_FAKE_SIGNAL:-}" ]; then kill -s "$VM_FAKE_SIGNAL" "$VM_SHELL_PID"; sleep 1; fi
 if [ -n "\${VM_FAKE_DOCKER_FAIL:-}" ]; then exit 1; fi
+if [ -n "\${VM_FAKE_UP_RECORD:-}" ]; then
+  [ "$1" = ps ] && exit 0
+  args=()
+  for arg in "$@"; do [ "$arg" = up ] && break; args+=("$arg"); done
+  if [ "\${#args[@]}" -lt "$#" ]; then
+    ${JSON.stringify(REAL_DOCKER)} "\${args[@]}" config --format json app 2>/dev/null |
+      ${JSON.stringify(REAL_SED)} -n 's/^ *"VET_MODE": "\\([a-z]*\\)",\\{0,1\\}$/\\1/p' > "$VM_FAKE_UP_RECORD"
+    exit 0
+  fi
+fi
 exec ${JSON.stringify(REAL_DOCKER)} "$@"
 `, { mode: 0o755 });
   await writeFile(path.join(bin, "mv"), `#!/usr/bin/env bash
 if [ -n "\${VM_FAKE_MV_FAIL:-}" ]; then exit 1; fi
 exec /bin/mv "$@"
 `, { mode: 0o755 });
+  await writeFile(path.join(bin, "sed"), `#!/usr/bin/env bash
+if [ -n "\${VM_FAKE_SED_FAIL:-}" ] && [ "\${!#}" = .env ]; then exit 74; fi
+exec ${JSON.stringify(REAL_SED)} "$@"
+`, { mode: 0o755 });
+  await writeFile(path.join(bin, "grep"), `#!/usr/bin/env bash
+if [ -n "\${VM_FAKE_GREP_EMPTY:-}" ]; then cat > /dev/null; exit 1; fi
+exec ${JSON.stringify(REAL_GREP)} "$@"
+`, { mode: 0o755 });
+}
+
+// The run block of the step with this exact name (for steps without an id).
+function namedStepRun(source, name) {
+  const lines = source.split(/\r?\n/);
+  const index = lines.findIndex((line) => line.trim() === `name: ${name}`);
+  assert.notEqual(index, -1, `missing step ${name}`);
+  const runIndex = lines.findIndex((line, i) => i > index && /^\s+run:\s*[|>]\s*$/.test(line));
+  const indent = lines[runIndex].match(/^\s*/)[0].length;
+  const body = [];
+  for (let cursor = runIndex + 1; cursor < lines.length; cursor++) {
+    if (lines[cursor].trim() && lines[cursor].match(/^\s*/)[0].length <= indent) break;
+    body.push(lines[cursor].slice(Math.min(indent + 2, lines[cursor].length)));
+  }
+  return body.join("\n");
 }
 
 function stepRun(source, id) {
@@ -531,6 +574,71 @@ test("#190 N7 deploy verifies the candidate before installing it; interruptions 
   assert.doesNotMatch(script, /backup|previous/);
 });
 
+// N8 (Codex pass 6): Compose variables in the VM login (COMPOSE_ENV_FILES, COMPOSE_DISABLE_ENV_FILE) must not change
+// what the final `up` interpolates, so the check and the deploy resolve the same mode. N9: a failure while normalising
+// the old .env, or a candidate that lost any non-managed key, aborts before anything is installed.
+test("#190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort", { skip: !hasDocker && NO_DOCKER }, async (t) => {
+  const settings = stepRun(workflows.deploy, "settings");
+  const switchStep = namedStepRun(workflows.deploy, "Switch to the new image");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-n8-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(bin, { recursive: true });
+  await writeVmFakes(bin);
+  const vm = path.join(vmHome, "vet-agent");
+  const envPath = path.join(vm, ".env");
+  await mkdir(vm, { recursive: true });
+  const record = path.join(dir, "up-mode");
+  const run = (script, VET_MODE, extra = {}) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { cwd: root, encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ...VM_IMAGE, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+    VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE, ...extra,
+  } });
+  const leftovers = async () => (await readdir(vm)).filter((name) => ![".env", "docker-compose.deploy.yml", "dev.env"].includes(name));
+  await writeFile(path.join(vm, "dev.env"), "VET_MODE=development\n", { mode: 0o600 });
+
+  // N8: the login points Compose at a development file, or disables .env; the deploy still runs the verified mode.
+  for (const [label, mode, login] of [
+    ["COMPOSE_ENV_FILES=dev.env, production intended", "", { VM_LOGIN_COMPOSE_ENV_FILES: "dev.env" }],
+    ["COMPOSE_ENV_FILES=dev.env, production explicit", "production", { VM_LOGIN_COMPOSE_ENV_FILES: "dev.env" }],
+    ["COMPOSE_DISABLE_ENV_FILE=1, development intended", "development", { VM_LOGIN_COMPOSE_DISABLE_ENV_FILE: "1" }],
+  ]) {
+    await writeFile(envPath, "OPENROUTER_API_KEY=sk-secret-value\nOTHER=1\n", { mode: 0o600 });
+    const checked = run(settings, mode, login);
+    assert.equal(checked.status, 0, `${label}: settings ${checked.stderr}`);
+    await rm(record, { force: true });
+    const deployed = run(switchStep, mode, { ...login, VM_FAKE_UP_RECORD: record });
+    assert.equal(deployed.status, 0, `${label}: switch ${deployed.stderr}`);
+    assert.equal((await readFile(record, "utf8")).trim(), mode || "production", `${label}: the final up resolves the verified mode`);
+  }
+  // A VM login VET_MODE still fails the check (unchanged).
+  await writeFile(envPath, "OPENROUTER_API_KEY=sk-secret-value\nOTHER=1\n", { mode: 0o600 });
+  assert.notEqual(run(settings, "", { VM_LOGIN_VET_MODE: "development" }).status, 0);
+
+  // N9: an injected normalisation failure (exit 74) and a filter that drops every preserved key both abort before install.
+  const old = "OPENROUTER_API_KEY=sk-secret-value\nexport OTHER=1\n  SPACED = yes\nVET_MODE=production\n";
+  for (const [label, extra, message] of [
+    ["normalisation fails (exit 74)", { VM_FAKE_SED_FAIL: "1" }, /could not read vet-agent\/\.env/],
+    ["filter drops the preserved keys", { VM_FAKE_GREP_EMPTY: "1" }, /settings other than the managed keys would be lost/],
+  ]) {
+    await writeFile(envPath, old, { mode: 0o600 });
+    const result = run(settings, "development", extra);
+    assert.notEqual(result.status, 0, `${label}: aborts`);
+    assert.match(result.stderr, message, label);
+    assert.equal(await readFile(envPath, "utf8"), old, `${label}: .env is byte for byte unchanged`);
+    assert.deepEqual(await leftovers(), [], `${label}: no candidate left`);
+    assert.doesNotMatch(`${result.stdout}${result.stderr}`, /sk-secret-value|OPENROUTER_API_KEY|OTHER|SPACED/, `${label}: no keys or values printed`);
+  }
+  // The happy path keeps every non-managed key, whatever its form.
+  await writeFile(envPath, old, { mode: 0o600 });
+  const ok = run(settings, "development");
+  assert.equal(ok.status, 0, ok.stderr);
+  const written = await readFile(envPath, "utf8");
+  for (const line of ["OPENROUTER_API_KEY=sk-secret-value", "export OTHER=1", "  SPACED = yes", "VET_MODE=development"]) {
+    assert.ok(written.split("\n").includes(line), `kept ${line.split("=")[0].trim()}`);
+  }
+});
+
 test("Deploy runs the prescription smoke test after the health check: full on staging, read-only elsewhere, rollback on failure", async (t) => {
   const deploy = workflows.deploy;
   assert.ok(deploy.indexOf("- id: rx_smoke") > deploy.indexOf("id: smoke"), "runs after the health smoke test");
@@ -553,7 +661,7 @@ test("Deploy runs the prescription smoke test after the health check: full on st
 
   const staging = run("staging");
   assert.equal(staging.status, 0, staging.stderr);
-  assert.equal(await call(), "owner/repo|sha-1a2b3c4|compose -f docker-compose.deploy.yml exec -T app node scripts/smoke-prescription.js\n");
+  assert.equal(await call(), "owner/repo|sha-1a2b3c4|compose --env-file .env -f docker-compose.deploy.yml exec -T app node scripts/smoke-prescription.js\n");
   for (const environment of ["production", "dev"]) {
     const other = run(environment);
     assert.equal(other.status, 0, other.stderr);

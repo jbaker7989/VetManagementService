@@ -1,0 +1,24 @@
+# Mutations of the N8/N9 fixes, 2026-12-26T08:01:19Z
+
+## M1: switch step without the unset and --env-file .env (up as before)
+ 1 file changed, 28 insertions(+), 4 deletions(-)
+✖ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (670.970958ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (670.970958ms)
+  AssertionError [ERR_ASSERTION]: COMPOSE_ENV_FILES=dev.env, production intended: the final up resolves the verified mode
+
+## M2: normalisation failures ignored again (|| true, no status check)
+1
+✖ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (1132.816917ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (1132.816917ms)
+  AssertionError [ERR_ASSERTION]: normalisation fails (exit 74): aborts
+
+## M2 again after hardening the key check (status check disabled; the key extraction's own failure now aborts)
+✔ #190 N8/N9 deploy: the final up resolves the verified mode; normalisation failures and key loss abort (1569.524625ms)
+ℹ pass 1
+ℹ fail 0
