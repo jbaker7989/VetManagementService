@@ -130,9 +130,9 @@ test at test/docs-ha-adr.test.js:218:1
 test at test/docs-ha-adr.test.js:234:1
 ✖ integration: the gap analysis marks HA-01 done with a link to the ADR and corrects the backlog hygiene list (0.382459ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\bDone\b/i. Input:
-  
+
   '| No written consistency model or availability targets | The runbook still says "Single replica" | HA-01 (#177) |'
-  
+
       at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:238:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)

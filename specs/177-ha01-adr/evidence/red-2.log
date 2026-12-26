@@ -44,7 +44,7 @@ test at test/docs-ha-adr.test.js:137:1
 test at test/docs-ha-adr.test.js:163:1
 ✖ unit: targets are decided by the product owner: whole service incl. AI, 24x7, monthly, 99.99%, no maintenance exclusion (0.849542ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /decided by the product owner on 2026-12-25/i. Input:
-  
+
   '\n' +
     'The availability target was set by the product owner on 2026-12-25. The database and archive targets follow from it.\n' +
     '\n' +
@@ -55,7 +55,7 @@ test at test/docs-ha-adr.test.js:163:1
     '|---|---|---|---|\n' +
     '| Clinic database | 5 minutes through continuous WAL archiving (DB-12, [#145](https://github.com/jbaker7989/VetManagementService/issues/145)); near zero for committed writes once a synchronous standby is in place (HA-07) | 5 minutes or less | Automatic primary failover to a standby (HA-07, [#183](https://github.com/jbaker7989/VetManagementService/issues/183)). A 1-hour recovery would use 14 months of error budget, so a manual restore is the disaster path only, not the availability path. |\n' +
     '| Archive | 24 hours (daily batch) | 4 hours | The archive is not in the request path. Batches not yet uploaded stay in the clinic database, so an archive outage loses nothing retained. |\n'
-  
+
       at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:165:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -74,7 +74,7 @@ test at test/docs-ha-adr.test.js:163:1
 test at test/docs-ha-adr.test.js:182:1
 ✖ unit: targets: MTTR, MTTD, MTTA and MTBF (0.4055ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /MTTR[^\n]*≤ 5 minutes[^\n]*≤ 2 minutes[^\n]*automated failover/i. Input:
-  
+
   '\n' +
     'The availability target was set by the product owner on 2026-12-25. The database and archive targets follow from it.\n' +
     '\n' +
@@ -85,7 +85,7 @@ test at test/docs-ha-adr.test.js:182:1
     '|---|---|---|---|\n' +
     '| Clinic database | 5 minutes through continuous WAL archiving (DB-12, [#145](https://github.com/jbaker7989/VetManagementService/issues/145)); near zero for committed writes once a synchronous standby is in place (HA-07) | 5 minutes or less | Automatic primary failover to a standby (HA-07, [#183](https://github.com/jbaker7989/VetManagementService/issues/183)). A 1-hour recovery would use 14 months of error budget, so a manual restore is the disaster path only, not the availability path. |\n' +
     '| Archive | 24 hours (daily batch) | 4 hours | The archive is not in the request path. Batches not yet uploaded stay in the clinic database, so an archive outage loses nothing retained. |\n'
-  
+
       at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:184:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -104,9 +104,9 @@ test at test/docs-ha-adr.test.js:182:1
 test at test/docs-ha-adr.test.js:190:1
 ✖ unit: targets: RPO/RTO for the database, app servers, region disaster and archive (0.491042ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /≤ 2 minutes/. Input:
-  
+
   '5 minutes or less'
-  
+
       at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:199:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -125,9 +125,9 @@ test at test/docs-ha-adr.test.js:190:1
 test at test/docs-ha-adr.test.js:222:1
 ✖ unit: targets: AI features at 99.99%, latency, deploys, capacity and the error budget policy (0.335458ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /AI features at 99\.99\s?%/i. Input:
-  
+
   ''
-  
+
       at TestContext.<anonymous> (file://<repo>/test/docs-ha-adr.test.js:225:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
