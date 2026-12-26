@@ -1,8 +1,11 @@
 // #188 OBS-03: the project-supported Prometheus rule runner for tests. `promtool` on PATH is used directly; otherwise the
 // pinned Prometheus image runs promtool and a disposable Prometheus server through Docker. Neither available: the
 // caller skips with the reason returned here. Nothing here touches live infrastructure: the server only scrapes
-// 127.0.0.1 listeners of this test run (through host.docker.internal) and is removed afterwards.
+// 127.0.0.1 listeners of this test run and is removed afterwards. Every listener, Prometheus's included, stays on
+// loopback (see prometheusNetworkPlan).
 import { spawnSync } from "node:child_process";
+import net from "node:net";
+import { once } from "node:events";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -10,9 +13,38 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const PROMETHEUS_IMAGE = process.env.VET_PROMETHEUS_IMAGE || "prom/prometheus:v3.5.0";
-// Docker Desktop resolves host.docker.internal itself; elsewhere host-gateway maps it (the host listener must then
-// accept the bridge address, so Linux runners should set VET_PROMETHEUS_HOST to an address Prometheus can reach).
-export const SCRAPE_HOST = process.env.VET_PROMETHEUS_HOST || "host.docker.internal";
+
+// How the Prometheus container reaches the 127.0.0.1 listeners of this test run, and how the test reaches it.
+// - "host" (default on Linux): `--network host`, so the container shares the host's loopback. Prometheus listens on
+//   127.0.0.1:<listenPort> (a port allocated on loopback by the caller) and nothing is published with -p.
+// - "bridge" (default elsewhere, Docker Desktop): the container scrapes host.docker.internal, which Docker Desktop
+//   forwards to host loopback, and its port 9090 is published on 127.0.0.1 only.
+// On Linux the host-gateway alias resolves to the bridge IP, which cannot reach sockets bound to 127.0.0.1, hence the
+// split. VET_PROMETHEUS_NETWORK=host|bridge overrides the mode (for example Docker Desktop on Linux, where host
+// networking is a VM's); VET_PROMETHEUS_HOST overrides the scrape host in either mode.
+export function prometheusNetworkPlan({ platform = process.platform, env = process.env, listenPort = 9090 } = {}) {
+  const requested = env.VET_PROMETHEUS_NETWORK;
+  if (requested && requested !== "host" && requested !== "bridge") throw new Error("VET_PROMETHEUS_NETWORK must be host or bridge");
+  const mode = requested || (platform === "linux" ? "host" : "bridge");
+  if (mode === "host") {
+    return { mode, scrapeHost: env.VET_PROMETHEUS_HOST || "127.0.0.1", publish: false,
+      dockerArgs: ["--network", "host"], listenAddress: `127.0.0.1:${listenPort}`, listenPort };
+  }
+  return { mode, scrapeHost: env.VET_PROMETHEUS_HOST || "host.docker.internal", publish: true,
+    dockerArgs: ["--add-host", "host.docker.internal:host-gateway", "-p", "127.0.0.1::9090"], listenAddress: ":9090", listenPort: null };
+}
+
+const DEFAULT_PLAN = prometheusNetworkPlan();
+export const NETWORK = DEFAULT_PLAN.mode;
+export const SCRAPE_HOST = DEFAULT_PLAN.scrapeHost;
+
+async function loopbackPort() {
+  const server = net.createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
 
 const run = (command, args, options = {}) => spawnSync(command, args, { encoding: "utf8", timeout: 120_000, ...options });
 let cached;
@@ -43,13 +75,14 @@ export function prometheusTools() {
 export async function startPrometheus(t, files) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "vet-188-prom-"));
   for (const [name, content] of Object.entries(files)) await writeFile(path.join(dir, name), content);
-  const started = run("docker", ["run", "-d", "--rm", "--add-host", "host.docker.internal:host-gateway", "-p", "127.0.0.1::9090",
+  const plan = prometheusNetworkPlan({ listenPort: NETWORK === "host" ? await loopbackPort() : 9090 });
+  const started = run("docker", ["run", "-d", "--rm", ...plan.dockerArgs,
     "-v", `${dir}:/etc/prometheus:ro`, PROMETHEUS_IMAGE, "--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
-    "--web.listen-address=:9090"]);
+    `--web.listen-address=${plan.listenAddress}`]);
   if (started.status !== 0) throw new Error(`prometheus did not start: ${started.stderr}`);
   const id = started.stdout.trim();
   t.after(async () => { run("docker", ["rm", "-f", id]); await rm(dir, { recursive: true, force: true }); });
-  const port = /:(\d+)\s*$/m.exec(run("docker", ["port", id, "9090/tcp"]).stdout)?.[1];
+  const port = plan.publish ? /:(\d+)\s*$/m.exec(run("docker", ["port", id, "9090/tcp"]).stdout)?.[1] : plan.listenPort;
   if (!port) throw new Error("prometheus port not published");
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; ; i++) {

@@ -40,8 +40,18 @@ node scripts/generate-slo-rules.js --check
 ```
 
 The tests use `promtool` on `PATH`, otherwise the `prom/prometheus:v3.5.0` image (`VET_PROMETHEUS_IMAGE` overrides it).
-Without either they skip and say why. The integration and end-to-end tests reach host listeners through
-`host.docker.internal` (Docker Desktop); on Linux set `VET_PROMETHEUS_HOST` to an address the container can reach.
+Without either they skip and say why. The integration and end-to-end tests bind the app and probe to `127.0.0.1` only,
+and the disposable Prometheus container reaches them as follows:
+
+| Host | Container networking | Scrapes | Prometheus listens on | Published port |
+| --- | --- | --- | --- | --- |
+| Linux (Docker Engine) | `--network host` | `127.0.0.1:<port>` | `127.0.0.1:<allocated loopback port>` | none (no `-p`) |
+| macOS / Windows (Docker Desktop) | default bridge | `host.docker.internal:<port>` | `:9090` in the container | `127.0.0.1::9090` |
+
+On Linux the `host-gateway` alias points at the bridge IP, which cannot reach sockets bound to `127.0.0.1`, so host
+networking is the default there. `VET_PROMETHEUS_NETWORK=host|bridge` overrides the choice (for example Docker
+Desktop on Linux, or rootless Docker, whose host network is not the runner's); `VET_PROMETHEUS_HOST` overrides the
+scrape host. No listener in either mode is reachable from outside the machine.
 
 ## Service level indicators
 

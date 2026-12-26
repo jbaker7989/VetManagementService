@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { ROOT, prometheusTools } from "./helpers/prometheus.js";
+import { ROOT, prometheusNetworkPlan, prometheusTools } from "./helpers/prometheus.js";
 import { collectOperationalGauges, createMetrics, modelAvailability, renderExposition } from "../lib/metrics.js";
 import { ProbeConfigError, certificateExpiryFromPem, createOpsProbe, parseCredentialInventory, parseProbeConfig } from "../lib/opsProbe.js";
 import { SLO_RULES_FILE, generateSloRules } from "../scripts/generate-slo-rules.js";
@@ -178,4 +178,25 @@ test("OBS-03 unit AC1b: the probe exposition reports checks, readiness, certific
   assert.match(later, /^vet_probe_inventory_success 0$/m);
   assert.doesNotMatch(later, /^vet_credential_expiry_timestamp_seconds\{/m);
   assert.doesNotMatch(later, new RegExp(SECRET));
+});
+
+test("OBS-03 unit: the Prometheus test container reaches loopback listeners on Linux and Docker Desktop alike", () => {
+  // Linux: host networking, Prometheus on an allocated loopback port, scrapes 127.0.0.1, nothing published with -p.
+  const linux = prometheusNetworkPlan({ platform: "linux", env: {}, listenPort: 41234 });
+  assert.deepEqual(linux, { mode: "host", scrapeHost: "127.0.0.1", publish: false, dockerArgs: ["--network", "host"],
+    listenAddress: "127.0.0.1:41234", listenPort: 41234 });
+  assert.ok(!linux.dockerArgs.includes("-p") && !linux.dockerArgs.includes("--add-host"));
+  // macOS (Docker Desktop): bridge, host.docker.internal, port 9090 published on 127.0.0.1 only.
+  for (const platform of ["darwin", "win32"]) {
+    const desktop = prometheusNetworkPlan({ platform, env: {} });
+    assert.equal(desktop.mode, "bridge");
+    assert.equal(desktop.scrapeHost, "host.docker.internal");
+    assert.deepEqual(desktop.dockerArgs, ["--add-host", "host.docker.internal:host-gateway", "-p", "127.0.0.1::9090"]);
+    assert.equal(desktop.listenAddress, ":9090");
+  }
+  // Overrides: mode and scrape host; an unknown mode is refused rather than guessed.
+  assert.equal(prometheusNetworkPlan({ platform: "linux", env: { VET_PROMETHEUS_NETWORK: "bridge" } }).mode, "bridge");
+  assert.equal(prometheusNetworkPlan({ platform: "darwin", env: { VET_PROMETHEUS_NETWORK: "host" }, listenPort: 5 }).listenAddress, "127.0.0.1:5");
+  assert.equal(prometheusNetworkPlan({ platform: "linux", env: { VET_PROMETHEUS_HOST: "::1" } }).scrapeHost, "::1");
+  assert.throws(() => prometheusNetworkPlan({ platform: "linux", env: { VET_PROMETHEUS_NETWORK: "none" } }), /host or bridge/);
 });
