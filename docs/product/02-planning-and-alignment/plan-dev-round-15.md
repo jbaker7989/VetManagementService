@@ -152,4 +152,47 @@ Record the commands, the exact commit, counts and digests in `specs/round-15-val
 
 ## Results
 
-_Filled in at delivery._
+All three bugs were fixed test-first by parallel Claude developers. A Claude validator integrated and accepted them, with no merge conflicts and no blocker or important findings. Evidence is in [`specs/round-15-validation/converge.md`](../../../specs/round-15-validation/converge.md) and each story's `specs/<n>-*/converge.md`.
+
+| Issue | Outcome | Main change |
+| --- | --- | --- |
+| #231 | Accepted | `acquire()` returns a single-use attempt token. `success`, `failure` and `release` require it, and the breaker generation advances on every state change, so a stale completion can't close, reopen, release or re-time a pending half-open trial. Callers still get their own results. Also fixed: a stale success no longer resets the pool's down flag, which had caused a second HA-09 outage alert in one episode. |
+| #233 | Accepted (test only) | Recorded and settled barriers plus a controlled clock replace the 150 ms window and the 148 ms sleep. Both race orders are verified explicitly. It passes with every short timer delayed, and 150 of 150 runs passed under load. |
+| #73 | Accepted | `consult` returns `not_found` (route 404) and `species_missing` (route 422) before any agent-to-agent row or session is created, and `invalid_species` stays for unrecognised species. The audit run end records `not_found`, `species_missing` or `invalid_species` instead of `agent_error`. |
+
+**Verification on the integrated head (1938a18 plus validation and doc commits):**
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 1,585 pass, 0 fail, 38 PostgreSQL-only skips |
+| `npm test` with PostgreSQL 16 | 1,710 of 1,710 in each of three runs, two of them under 8 busy loops |
+| Clinical replay | 36 cases; capture 100%, safety 100% |
+| Rx replay | 24 of 24 |
+| Browser | 62 of 62 on six reruns; one Chrome launch timeout on the first run (filed as #243) |
+| Docker | 29 of 29 |
+| Archive | 17 of 17 |
+| Audit gate, `git diff --check`, actionlint | Clean |
+
+**Mutation and probe checks:**
+- Every mutation turned the new tests red:
+  - #231: file revert 16 of 16; token-ignore 12 of 16; HA-09 down flag 1.
+  - #233: the old test fails under the delay preload.
+  - #73: 7 semantic mutations.
+- A randomised breaker probe of 400,000 steps found no invariant violations, and every breaker call site passes its token.
+
+**Findings:**
+
+| ID | Severity | Story | Resolution |
+| --- | --- | --- | --- |
+| Audit reason | Important | #73 | Ask Rx refusals ended the workflow run as `agent_error`. Fixed test-first (4d85c59, dfb4eb2): the run now records `not_found`, `species_missing` or `invalid_species` from the closed vocabulary. |
+| HA-09 down flag | Important | #231 | A stale success reset the pool's down flag and caused a second outage alert per episode. Fixed in d73d93d. |
+| N1 | Nit | #73 | `docs/devops/multi-agent-rx.md` didn't list the new codes or statuses. Fixed. |
+| N2 | Nit, pre-existing | Browser suite | Headless Chrome launch timeout under parallel launches, about 1 run in 7. Filed as [#243](https://github.com/jbaker7989/VetManagementService/issues/243). |
+| N3 | Nit | #233 | The delay preload's usage note didn't say how to reproduce the old failure. Documented. |
+| Notes | Nit | #73 | A stored whitespace-only species is refused on load (`agent_failed`). `rx_consultation_result` carries only a status. Neither changed this round. |
+
+**Owner action:**
+- The Rx behaviour digest moved from `d5f7e00e…` (after round 14) to `fd93002f…`. The clinical digest is unchanged at `a721937e…`.
+- One new live Rx report and one new live clinical report at these digests cover rounds 14 and 15. Record them before re-enabling Ask Rx or backup-model eligibility. They are paid model calls.
+
+**Round 13:** it was still in progress in another session at delivery, and `main` was at `0150ce7`.
