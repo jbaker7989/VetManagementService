@@ -1,0 +1,18 @@
+[
+  {
+    "item": "190-n8-compose-source",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N8/N9 deploy:",
+    "redExit": 1,
+    "restoredExit": 0
+  },
+  {
+    "item": "190-n9-key-retention",
+    "file": ".github/workflows/deploy.yml",
+    "test": "test/workflows.test.js",
+    "pattern": "N8/N9 deploy:",
+    "redExit": 1,
+    "restoredExit": 0
+  }
+]

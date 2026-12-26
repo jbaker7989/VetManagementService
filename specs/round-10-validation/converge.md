@@ -1,6 +1,6 @@
 # Round 10 integration validation
 
-**Current status:** see the sixth-pass section below: all full-table commands, original deployment probes and cumulative whitespace pass; two important interpolation/input-processing defects remain, so round 10 has not converged. Earlier pass results below are historical.
+**Current status:** seventh pass: **ROUND 10 HAS CONVERGED** under the coordinator’s severity boundary; no blocker or important findings remain. N8/N9 and all requested deployment probes pass. One initial root-suite timing failure passed isolated and reduced-concurrency full reruns; details and nonblocking nits below. Earlier pass results are historical.
 
 Result: **DO NOT CONVERGE**. Every required command passed, but review found **1 blocker, 2 important findings, and 2 nits**. No feature fixes were made. The coordinator should route F1/F4 to #190, F2/F5 to #178, and F3 to #87 before re-validation.
 
@@ -599,3 +599,73 @@ This is semantic loss of preserved configuration, not a torn physical rename. St
 In a disposable source copy excluding `agent-home/memory/`, moved installation before verification. The new `N7 deploy verifies the candidate` test fails on the old-file preservation assertion, then passes when the original order is restored: **1 expected red / 1 restored pass**, no skip. [Exact command/exits](pass-6/mutations.json), [mutated](pass-6/mutation-190-n7-install-order-red.log), [restored](pass-6/mutation-190-n7-install-order-restored.log). Integration feature files were never mutated.
 
 **Next:** route N8/N9 to the #190 developer, merge the fixes and re-validate. N7 is closed and cumulative whitespace remains clean, but **round 10 has not converged** while these two important findings remain. No validator feature edits, push, PR, GitHub changes, committed passwords or edits to `agent-home/memory/*.json` were made.
+
+
+## Seventh pass — N8/N9 and final convergence
+
+**ROUND 10 HAS CONVERGED.** No blocker or important findings remain within the coordinator’s explicit scope: VM file/binary/login-environment control beyond VET_MODE and COMPOSE_* is a nit; important findings require a reachable GitHub-input/variable/repository path that starts production in development, loses or leaves unchecked `.env`, or breaks normal deployment. N8 and N9 are closed. Two nonblocking nits are recorded below.
+
+Merged #190 `eec3295` with `--no-ff` onto the retained sixth-pass evidence commit. The runbook auto-merged; there were no textual conflicts or validator feature edits. Exact merged feature head tested: **`5e9f1ad57442d9dfaa980e883ea75acb4a1ca088`**. [Ancestry](pass-7/integration-merges.log). The evidence commit above it is the head returned in worker_done.
+
+### Full command table
+
+All required commands were executed. The first PostgreSQL-enabled root invocation had one pre-existing short-timeout test failure; its affected file passed alone, and the complete PostgreSQL-enabled root suite then passed with the plan’s allowed concurrency of 2. Final test/eval results across the seven suites are **2,966 pass / 0 fail / 24 skip**; the initial failed invocation is retained separately rather than counted as a clean first run. All static gates pass. [Original exits/durations](pass-7/commands.json), [full PG rerun](pass-7/postgres-rerun.json).
+
+| Command | Result | Pass | Fail | Skip | Log |
+|---|---|---:|---:|---:|---|
+| `npm ci` | PASS | 1 | 0 | 0 | [log](pass-7/npm-ci.log) |
+| `VET_PG_TEST_URL=<ephemeral> npm test`, first run | FAIL, timing flake below | 1447 | 1 | 0 | [log](pass-7/npm-test-postgres.log) |
+| `node --test test/durable-state-integration.test.js`, isolated rerun | PASS | 6 | 0 | 0 | [log](pass-7/durable-state-alone-rerun.log) |
+| `VET_PG_TEST_URL=<fresh ephemeral> node --test --test-concurrency=2 test/*.test.js`, full PG rerun | PASS | 1448 | 0 | 0 | [log](pass-7/npm-test-postgres-rerun.log) |
+| `npm test` without PostgreSQL | PASS | 1361 | 0 | 23 | [log](pass-7/npm-test-no-postgres.log) |
+| `QA_CHROME=<local Chrome> npm run test:browser` | PASS | 53 | 0 | 0 | [log](pass-7/browser.log) |
+| `npm run test:docker` | PASS | 28 | 0 | 0 | [log](pass-7/docker.log) |
+| `npm run test:archive` | PASS | 16 | 0 | 1 | [log](pass-7/archive.log) |
+| `npm run test:eval -- --replay` | PASS, capture/safety 100% | 36 | 0 | 0 | [log](pass-7/eval.log) |
+| `npm run test:eval -- --suite rx --replay` | PASS, all thresholds 100% | 24 | 0 | 0 | [log](pass-7/eval-rx.log) |
+| `actionlint` | PASS | 1 | 0 | 0 | [log](pass-7/actionlint.log) |
+| `node scripts/audit-gate.js` | PASS | 1 | 0 | 0 | [log](pass-7/audit-gate.log) |
+| `git diff --check` | PASS | 1 | 0 | 0 | [log](pass-7/diff-check.log) |
+| `git diff --check origin/main...HEAD` | PASS | 1 | 0 | 0 | [log](pass-7/cumulative-diff-check.log) |
+
+The reduced-concurrency command runs exactly the root test glob used by `npm test`, with the concurrency flag inserted before the glob. This flag is not allowed in NODE_OPTIONS on the local Node version. Both PostgreSQL runs used a fresh `postgres:16` throwaway container named `vet-pg-r10-validate`, random loopback port and independent `openssl rand -hex 16` password held only in process environment and redacted from captured output; neither secret was written to evidence. Both containers and anonymous volumes were removed in `finally`: [first cleanup](pass-7/postgres-cleanup.log), [rerun cleanup](pass-7/postgres-rerun-cleanup.log). The 23 root skips and one archive skip are PostgreSQL-only cases; the final PG suite has zero skips. Chrome uses the local application binary. No remote CI/deployment was executed.
+
+Neither reported historical flake (#36 open-race or MA ECONNRESET) reproduced in the full suites or the isolated reruns: open-race 5/5 and MA 4/4 with and without PG; health clock 2/2 on PG. [Open PG](pass-7/pg-alone-open-race.log), [open no-PG](pass-7/sqlite-alone-open-race.log), [MA PG](pass-7/pg-alone-ma-autonomy-e2e.log), [MA no-PG](pass-7/sqlite-alone-ma-autonomy-e2e.log), [health](pass-7/pg-alone-ha02-health-clock-e2e.log).
+
+### Requested probes
+
+All six entries in [deploy-probes.json](pass-7/deploy-probes.json) passed, as did the additional N8/N9 probes below. Scripts execute extracted workflow steps in disposable fixtures; Linux Bash 5 matches the GitHub runner. Actual Compose resolves settings; no application was deployed and no real configuration contents were printed.
+
+| Probe | Outcome | Evidence |
+|---|---|---|
+| N3 GitHub environment/mode matrix | 28/28 pass; production refuses development, exact modes required | [program](pass-7/probe-deploy-mode.py), [log](pass-7/probe-deploy-mode.log) |
+| N4 Compose-readable old assignment matrix | 4/4 unset-mode cases resolve production; copied Compose matches checkout | [program](pass-7/probe-deploy-env.py), [log](pass-7/probe-deploy-env.log) |
+| N6 BOM/export/spaced/BOM+CRLF/CRLF forms × three modes | 15/15 intended modes; no candidate remains; two conflicting VM VET_MODE cases refuse with old bytes unchanged | [program](pass-7/probe-deploy-readback.py), [log](pass-7/probe-deploy-readback.log) |
+| N7 mismatch, HUP, TERM while verifier is pending | Exits 1/129/143, original file remains unchanged, candidate removed | [program](pass-7/probe-deploy-interruption.py), [log](pass-7/probe-deploy-interruption.log) |
+| N7 final rename failure | Exit 66; original file unchanged; no candidate or backup; same filesystem verified | [program](pass-7/probe-deploy-install-failure.py), [log](pass-7/probe-deploy-install-failure.log) |
+| N8 actual switch invocation, default + alternate-env + disabled-default + file/project redirection | 4/4 final modes equal verified/intended mode; all five compose entrypoints explicit | [program](pass-7/probe-compose-interpolation.py), [log](pass-7/probe-compose-interpolation.log) |
+| N9 source-normalization sed exit 74 | Refused, original unchanged and unmanaged key preserved; no candidate | [program](pass-7/probe-deploy-read-error.py), [log](pass-7/probe-deploy-read-error.log) |
+| N9 no unmanaged keys; silent dropped keys; grep exit 2 | Empty retained set succeeds; both erroneous filters refuse with original unchanged/candidate removed | [program](pass-7/probe-deploy-key-retention.py), [log](pass-7/probe-deploy-key-retention.log) |
+
+The N8 probe executes the workflow’s actual “Switch to the new image” script. Its fixture records effective VET_MODE by substituting real Compose `config` for `up` with exactly the same prefix flags, so it tests the final invocation rather than a separately reconstructed preview. The candidate and `.env` device IDs match in interruption/install probes. “restored” in legacy JSON means byte-for-byte unchanged; there is no restore operation at this head. [Shared fixture](pass-7/deploy_probe_helpers.py), [Compose version](pass-7/compose-version.log).
+
+### Review of eec3295
+
+**N8 closed:** settings preview, pull, switch, prescription smoke and rollback each unset COMPOSE_ENV_FILES, COMPOSE_DISABLE_ENV_FILE, COMPOSE_FILE and COMPOSE_PROJECT_NAME. Every compose call names the same deployment file and an explicit environment file: the candidate before install, `.env` afterwards. Both files occupy the same directory. Service `environment.VET_MODE` takes precedence over service `env_file`, so the candidate preview checks the same managed mode as the installed file. The actual switch probe confirms both formerly failing alternate-source settings and file/project redirection now resolve as intended. Other VM operator-controlled tools/settings are outside the important boundary; no bypass through repository/GitHub inputs was found.
+
+**N9 closed:** the pipeline captures PIPESTATUS immediately, before another command can overwrite it. Normalization must succeed; only grep statuses 0 and 1 are accepted. A failed redirection/read/filter aborts before install. The subsequent key extraction commands use pipefail and explicit error handling, and the old/candidate non-managed key-name sets must match before managed values are appended. The no-unmanaged-key case verifies that legitimate grep exit 1 still works; silent key loss is refused even when the filter returns 1. Neither key names nor values are printed. This is a key-presence check, not a general parser/value-rewriter: successful normalization copies retained text apart from the intentional leading BOM and CR-ending removal.
+
+**Existing safety retained:** candidate creation remains same-directory, mode 600, followed by one atomic rename after verification; traps only remove the candidate. There is no destination removal or restore path. GitHub mode allowlist/environment checks and v-prefixed base64 transport are unchanged. The repository file copied before verification is the same checked-out deployment file used for pull/switch. CI still runs host `npm test` on ubuntu-latest with a PostgreSQL Docker service, so its Docker-available deployment workflow tests execute rather than taking their explicit no-daemon skip; local PG has zero skips. No new normal-deploy failure or production development-mode path was found.
+
+### New-test mutation spot checks
+
+Both mutations were made in disposable source copies excluding `agent-home/memory/`, never the integration feature tree. Reverting N8 compose-source protection makes the new `N8/N9 deploy:` test fail; disabling the N9 key comparison also makes it fail. Restoring each fix passes the same targeted test without skips: **2 expected reds / 2 restored passes**. [Exact selections/exits](pass-7/mutations.json), [N8 red](pass-7/mutation-190-n8-compose-source-red.log), [N8 restored](pass-7/mutation-190-n8-compose-source-restored.log), [N9 red](pass-7/mutation-190-n9-key-retention-red.log), [N9 restored](pass-7/mutation-190-n9-key-retention-restored.log).
+
+### Nonblocking findings
+
+| ID | Severity | Owner | File:line | Concrete scenario |
+|---|---|---|---|---|
+| N10 | nit | #190 | `docs/devops/production-runbook.md:35` | The runbook says “last three” and “three lines”, although deployment now manages four keys including VET_MODE. An operator may misunderstand which VM edits are overwritten; execution is unaffected. |
+| N11 | nit | pre-existing #139 test, outside the five feature issues | `test/durable-state-integration.test.js:104`, assertion at line 113 | Under the first full-suite load, a real 50 ms local approval timer expired before the first rejection; expected true was false. The file is unchanged from origin/main. It passed 6/6 alone and the full PG rerun passed at concurrency 2; new deployment tests add workload but this deployment patch does not alter approval logic. |
+
+The initial N11 failure is not hidden or treated as a successful first run. The isolated and full reruns support a load-sensitive test timer, not a reproduced functional regression. No feature/test fixes were made by the validator. No blocker or important findings remain; **round 10 has converged**, with the two nits above for follow-up. All previous validation commits remain, cumulative whitespace is clean, and there were no pushes, PRs, GitHub changes, committed passwords, or edits to `agent-home/memory/*.json`.

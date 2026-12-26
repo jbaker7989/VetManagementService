@@ -1,0 +1,142 @@
+[
+  {
+    "form": "bom",
+    "intended": "unset",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom",
+    "intended": "production",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom",
+    "intended": "development",
+    "settingsExit": 0,
+    "effectiveMode": "development",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-export",
+    "intended": "unset",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-export",
+    "intended": "production",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-export",
+    "intended": "development",
+    "settingsExit": 0,
+    "effectiveMode": "development",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-spaced",
+    "intended": "unset",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-spaced",
+    "intended": "production",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-spaced",
+    "intended": "development",
+    "settingsExit": 0,
+    "effectiveMode": "development",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "crlf",
+    "intended": "unset",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "crlf",
+    "intended": "production",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "crlf",
+    "intended": "development",
+    "settingsExit": 0,
+    "effectiveMode": "development",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-crlf",
+    "intended": "unset",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-crlf",
+    "intended": "production",
+    "settingsExit": 0,
+    "effectiveMode": "production",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "form": "bom-crlf",
+    "intended": "development",
+    "settingsExit": 0,
+    "effectiveMode": "development",
+    "bomOrCRRemains": false,
+    "backupsRemain": false
+  },
+  {
+    "case": "login-mode-mismatch",
+    "intended": "unset",
+    "loginMode": "development",
+    "settingsExit": 1,
+    "restored": true,
+    "diagnosticSafe": true,
+    "backupsRemain": false
+  },
+  {
+    "case": "login-mode-mismatch",
+    "intended": "development",
+    "loginMode": "production",
+    "settingsExit": 1,
+    "restored": true,
+    "diagnosticSafe": true,
+    "backupsRemain": false
+  }
+]
+
+VALIDATOR_EXIT_CODE=0

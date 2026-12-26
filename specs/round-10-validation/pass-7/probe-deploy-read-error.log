@@ -1,0 +1,12 @@
+[
+  {
+    "normalizationExitInjected": 74,
+    "settingsExit": 1,
+    "oldFileUnchanged": true,
+    "unmanagedMarkerPreserved": true,
+    "finalMode": "production",
+    "candidateFiles": 0
+  }
+]
+
+VALIDATOR_EXIT_CODE=0
