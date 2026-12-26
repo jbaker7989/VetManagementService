@@ -4,6 +4,7 @@
 //   { type: "tool", name, arguments } a streamed tool call (then the next request gets `after`, default a short text)
 //   { type: "status", status }        an HTTP error (500, 503, 429, 400 ...)
 //   { type: "hang" }                  accepts the request and never answers (a provider timeout)
+//   { type: "gate", until, then }     holds the request until the promise `until` settles, then answers with mode `then`
 // close() stops listening and drops open connections, so the next request gets a connection error.
 import http from "node:http";
 import { once } from "node:events";
@@ -20,7 +21,8 @@ export async function startStubProvider({ name = "stub", mode = { type: "text", 
     let parsed = {};
     try { parsed = JSON.parse(body); } catch { /* counted anyway */ }
     state.models.push(parsed.model);
-    const current = state.queue.length ? state.queue.shift() : state.mode;
+    let current = state.queue.length ? state.queue.shift() : state.mode;
+    if (current.type === "gate") { await current.until; current = current.then; } // #231: a request held by the test
     if (current.type === "hang") return; // never answered; dropped by close()
     if (current.type === "status") {
       res.writeHead(current.status, { "content-type": "application/json" });
