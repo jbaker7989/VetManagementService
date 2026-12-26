@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Local stdio MCP server exposing the clinic's patient/visit data to any
-// MCP-speaking client (e.g. Claude Desktop). Reads/writes the same SQLite authority
-// as the Express app. Scoped upserts go over HTTP to its staff approval gate.
+// MCP-speaking client (e.g. Claude Desktop). Reads and clinic-scoped bulk intake use the same
+// storage authority as the Express app. Every write needs a clinic identity (VET_CLINIC_ID, #208);
+// upserts go over HTTP to its staff approval gate.
 // See SKILL.md in this folder for setup and tool docs.
 //
 // #17: one stdio connection is one durable workflow run (workflow.run_start/run_end) executed by the
@@ -34,7 +35,7 @@ import {
 } from "../../lib/modelViews.js";
 import { patientFields, visitFields } from "../../lib/schema.js";
 import { createClinicIdentity } from "../../lib/clinicIdentity.js";
-import { operatingMode } from "../../lib/startupChecks.js";
+import { MCP_DIRECT_WRITES_REMOVED, MCP_WRITE_NEEDS_CLINIC, mcpDirectWritesSet } from "../../lib/startupChecks.js";
 import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
 import { boundedScope } from "../../lib/auditEvents.js";
 import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
@@ -52,11 +53,8 @@ if (identity.clinicId && !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(process.env.VET_MCP
   throw new Error("VET_MCP_INTEGRATION_ID is required for clinic-scoped MCP deployments");
 }
 const permissions = mcpPermissions(process.env.VET_MCP_PERMISSIONS);
-// #190: MCP clients start this process outside server.js, so a missing VET_MODE fails closed (production): unscoped
-// direct writes need an explicit VET_MODE=development as well as the opt-in.
-const developmentMode = operatingMode(process.env, { fallback: "production" }) === "development";
-const directWrites = developmentMode && !identity.clinicId && process.env.VET_MCP_DIRECT_WRITES === "true";
-if (directWrites) console.error("vet-clinic-mcp: development-only direct writes enabled; no staff approval");
+// #208 DEP-03: there is no unscoped direct-write mode in any VET_MODE. The removed variable is reported once and ignored.
+if (mcpDirectWritesSet(process.env)) console.error(`vet-clinic-mcp: ${MCP_DIRECT_WRITES_REMOVED}`);
 if (identity.clinicId && permissions.has("propose") && (process.env.VET_MCP_API_URL || process.env.VET_MCP_API_TOKEN)) {
   try {
     await verifyMcpIdentity({ url: process.env.VET_MCP_API_URL, token: process.env.VET_MCP_API_TOKEN,
@@ -137,20 +135,17 @@ const mutationContext = (operation) => ({
   lease: mcpRun.lease,
 });
 
-// The mutation is committed with its own event; its returned record is disclosed only after that is durable too.
-const mutated = (tool, collection, write, view = (record) => record) => traced(tool, async (operation) => {
-  const record = await write(mutationContext(operation));
-  await workflow.toolOutcome(mcpRun, operation, { scope: boundedScope([record.id], { collection }) });
-  return view(record);
-});
+// #208: every write tool needs a clinic identity, in every mode. The refusal is a durable denial and saves nothing.
+async function requireClinic(operation) {
+  if (identity.clinicId) return;
+  await workflow.toolOutcome(mcpRun, operation, { outcome: "denied", reason: "unauthenticated" });
+  throw Object.assign(inputError(MCP_WRITE_NEEDS_CLINIC), { workflowOutcomeRecorded: true });
+}
 
-const proposed = (tool, params, collection, write, view = record => record) => {
-  if (!identity.clinicId && directWrites) return mutated(tool, collection, write, view);
+// Upserts are always proposals to the web app's staff approval gate (#78); nothing here writes the store directly.
+const proposed = (tool, params, collection, view = record => record) => {
   return traced(tool, async operation => {
-    if (!identity.clinicId) {
-      throw inputError(developmentMode ? "Upserts require VET_MCP_DIRECT_WRITES=true in development-only local mode"
-        : "Direct writes are available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID and staff approval");
-    }
+    await requireClinic(operation);
     const result = await awaitIntegrationProposal({ url: process.env.VET_MCP_API_URL, token: process.env.VET_MCP_API_TOKEN, tool, params });
     await workflow.toolOutcome(mcpRun, operation, {
       outcome: result.status === "approved" ? "success" : result.status === "rejected" ? "denied" : "failure",
@@ -221,7 +216,7 @@ server.registerTool(
     inputSchema: patientFields,
   },
   async (params) => run("upsert_patient", params, () =>
-    proposed("upsert_patient", params, "patients", (context) => store.upsertPatient(params, context), redactPatient)),
+    proposed("upsert_patient", params, "patients", redactPatient)),
 );
 
 server.registerTool(
@@ -248,7 +243,7 @@ server.registerTool(
     inputSchema: visitFields,
   },
   async (params) => run("upsert_visit", params, () =>
-    proposed("upsert_visit", params, "visits", (context) => store.upsertVisit(params, context))),
+    proposed("upsert_visit", params, "visits")),
 );
 
 server.registerTool(
@@ -267,6 +262,8 @@ server.registerTool(
   async ({ filename, content }) => {
     const name = sanitizeFilename(filename);
     return run("bulk_intake", { filename: name, content }, () => traced("bulk_intake", async (operation) => {
+      // #208: refused before the content is parsed; an unscoped process never processes uploaded rows.
+      await requireClinic(operation);
       let upload;
       try {
         upload = parseUpload(name, content);
@@ -277,17 +274,11 @@ server.registerTool(
       if (upload.records.length === 0) throw inputError("No records found in file");
 
       // Each row commits with its own derived request ID and this tool call as causation (lib/intake.js rowContext).
-      // #190 F1: an unscoped bulk write is a development-only path, like the upsert tools' direct writes.
-      if (!identity.clinicId && !developmentMode) {
-        throw inputError("Bulk intake without VET_CLINIC_ID is available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID");
-      }
-      let plan;
-      if (identity.clinicId) {
-        const { allowed, needsProposal } = safeIntakeRows(upload.records);
-        plan = await planIntake(store, allowed.map(item => item.record));
-        plan.items = plan.items.map(item => ({ ...item, row: allowed[item.row - 1].row }));
-        plan.rejected = [...plan.rejected.map(item => ({ ...item, row: allowed[item.row - 1].row })), ...needsProposal];
-      } else plan = await planIntake(store, upload.records);
+      // #78: rows supplying a sensitive field are skipped as needing a staff proposal (an upsert tool).
+      const { allowed, needsProposal } = safeIntakeRows(upload.records);
+      const plan = await planIntake(store, allowed.map(item => item.record));
+      plan.items = plan.items.map(item => ({ ...item, row: allowed[item.row - 1].row }));
+      plan.rejected = [...plan.rejected.map(item => ({ ...item, row: allowed[item.row - 1].row })), ...needsProposal];
       const summary = await commitIntake(store, plan, mutationContext(operation));
       await workflow.toolOutcome(mcpRun, operation, {
         scope: boundedScope(summary.patients.map((patient) => patient.id), { collection: "patients" }),

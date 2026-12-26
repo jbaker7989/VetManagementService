@@ -1,0 +1,57 @@
+## npm test (VET_PG_TEST_URL -> postgres:16 container vet-pg-r11-208), full run
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (180020.076792ms)
+✖ 69 unit AC4: 100,000 items in pi.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (8596.691291ms)
+ℹ cancelled 1
+ℹ fail 1
+✖ failing tests:
+ℹ pass 1458
+ℹ skipped 0
+ℹ tests 1460
+
+## rerun alone of the two load-timing failures (host load average ~52-63)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (180006.216583ms)
+ℹ fail 0
+✖ failing tests:
+ℹ pass 16
+ℹ tests 17
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+
+## npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+
+## npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
+
+## npm run test:docker
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+✔ unit AC2: the removed-variable check is true for any non-blank value and false when unset or blank (0.928375ms)
+✔ unit AC1/AC2: the refusal and the startup error name the replacement and carry no values (0.286042ms)
+✔ unit AC4: production no longer lists VET_MCP_DIRECT_WRITES (the MCP server cannot honour it) (0.897417ms)
+✔ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES unset) (951.446334ms)
+✔ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES set to true) (844.845083ms)
+✔ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES unset) (711.3185ms)
+✔ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES set to true) (1149.139625ms)
+✔ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES unset) (961.234875ms)
+✔ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES set to true) (1223.599625ms)
+✔ integration AC2: the startup error never echoes the variable's value (1653.059375ms)
+✔ e2e AC2/AC3: with the old variable set, a clinic-scoped MCP upsert still waits in the staff queue and saves only on approval (1707.747959ms)
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+
+## npm test equivalent at --test-concurrency=2 (VET_PG_TEST_URL -> vet-pg-r11-208), full run
+ℹ tests 1460
+ℹ pass 1459
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+✖ MA-15/16/18/19 end-to-end: an admin turns agents on, closing a visit drafts by itself, and the right people approve (10672.882583ms)
+  cause: Error: read ECONNRESET (test/ma-autonomy-e2e.test.js; no MCP use)
+## rerun alone: test/ma-autonomy-e2e.test.js
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
