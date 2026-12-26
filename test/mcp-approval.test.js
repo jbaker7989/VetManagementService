@@ -122,7 +122,7 @@ test('e2e: scoped API unreachable refuses startup without writing',async t=>{
   assert.equal((await temp.store.listAuditEvents({action:'workflow.run_start'})).length,0);
 });
 test('e2e: explicit local opt-in retains direct writes and startup warning',async t=>{
-  const temp=await createTempStore();t.after(()=>temp.close());const f=await mcp(t,temp,{VET_MCP_DIRECT_WRITES:'true'});
+  const temp=await createTempStore();t.after(()=>temp.close());const f=await mcp(t,temp,{VET_MODE:'development',VET_MCP_DIRECT_WRITES:'true'});
   assert.equal((await f.client.callTool({name:'upsert_patient',arguments:{name:'Dev Dog',species:'dog'}})).isError,undefined);
   assert.match(f.stderr(),/development.only/i);assert.equal((await temp.store.listPatients()).length,1);
 });
@@ -279,7 +279,7 @@ test('#127 e2e: scoped MCP refuses mismatched token identity before creating a w
 test('discount MCP schema rejects negative charges and missing reasons and preserves valid reasons', async t => {
   const temp = await createTempStore();
   t.after(() => temp.close());
-  const { client } = await mcp(t, temp, { VET_MCP_DIRECT_WRITES: 'true' });
+  const { client } = await mcp(t, temp, { VET_MODE: 'development', VET_MCP_DIRECT_WRITES: 'true' });
   const fee = { item: 'Exam', type: 'vet-fee', amount: 100 };
   const discount = { item: 'Courtesy', type: 'discount', amount: -20, reason: 'Courtesy adjustment' };
   for (const costs of [[{ ...fee, amount: -400 }], [fee, { ...discount, reason: undefined }], [fee, { ...discount, amount: -111 }]]) {

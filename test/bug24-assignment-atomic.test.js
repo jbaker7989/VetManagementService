@@ -18,6 +18,7 @@ import { assignVeterinarian } from "../lib/assignment.js";
 import { createStore } from "../lib/store.js";
 import { createVeterinarianRoster } from "../lib/veterinarians.js";
 import { browserFetch, createTempStore } from "./helpers/app.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CHILD = path.join(ROOT, "test/helpers/assignment-race-child.js");
@@ -199,7 +200,7 @@ async function startServer(dataDir) {
   const port = await freePort();
   const proc = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: ROOT,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000" },
+    env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000" }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";

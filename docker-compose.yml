@@ -7,6 +7,8 @@ services:
       - path: .env
         required: false
     environment:
+      # #190: local Compose is development (no staff sign-in, banner shown). Deploy with docker-compose.deploy.yml.
+      VET_MODE: development
       # Bind all container interfaces; the host-side publish below is what limits exposure.
       HOST: 0.0.0.0
       ALLOW_PUBLIC_BIND: "true"

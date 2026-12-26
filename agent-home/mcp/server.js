@@ -32,6 +32,7 @@ import {
 } from "../../lib/modelViews.js";
 import { patientFields, visitFields } from "../../lib/schema.js";
 import { createClinicIdentity } from "../../lib/clinicIdentity.js";
+import { operatingMode } from "../../lib/startupChecks.js";
 import { assertClinicConfiguration } from "../../lib/clinicBindingGuard.js";
 import { boundedScope } from "../../lib/auditEvents.js";
 import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
@@ -49,7 +50,10 @@ if (identity.clinicId && !/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(process.env.VET_MCP
   throw new Error("VET_MCP_INTEGRATION_ID is required for clinic-scoped MCP deployments");
 }
 const permissions = mcpPermissions(process.env.VET_MCP_PERMISSIONS);
-const directWrites = !identity.clinicId && process.env.VET_MCP_DIRECT_WRITES === "true";
+// #190: MCP clients start this process outside server.js, so a missing VET_MODE fails closed (production): unscoped
+// direct writes need an explicit VET_MODE=development as well as the opt-in.
+const developmentMode = operatingMode(process.env, { fallback: "production" }) === "development";
+const directWrites = developmentMode && !identity.clinicId && process.env.VET_MCP_DIRECT_WRITES === "true";
 if (directWrites) console.error("vet-clinic-mcp: development-only direct writes enabled; no staff approval");
 if (identity.clinicId && permissions.has("propose") && (process.env.VET_MCP_API_URL || process.env.VET_MCP_API_TOKEN)) {
   try {
@@ -139,7 +143,10 @@ const mutated = (tool, collection, write, view = (record) => record) => traced(t
 const proposed = (tool, params, collection, write, view = record => record) => {
   if (!identity.clinicId && directWrites) return mutated(tool, collection, write, view);
   return traced(tool, async operation => {
-    if (!identity.clinicId) throw inputError("Upserts require VET_MCP_DIRECT_WRITES=true in development-only local mode");
+    if (!identity.clinicId) {
+      throw inputError(developmentMode ? "Upserts require VET_MCP_DIRECT_WRITES=true in development-only local mode"
+        : "Direct writes are available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID and staff approval");
+    }
     const result = await awaitIntegrationProposal({ url: process.env.VET_MCP_API_URL, token: process.env.VET_MCP_API_TOKEN, tool, params });
     await workflow.toolOutcome(mcpRun, operation, {
       outcome: result.status === "approved" ? "success" : result.status === "rejected" ? "denied" : "failure",

@@ -15,6 +15,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { createStore } from "../lib/store.js";
 import { isPending, waitForLine } from "./helpers/child-signal.js";
 import { waitForReady } from "./helpers/readiness.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
@@ -110,7 +111,7 @@ test("#36 e2e: node server.js started while another process creates the database
 
   const port = await freePort();
   server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
-    cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dir, HOST: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"],
+    cwd: ROOT, env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dir, HOST: "127.0.0.1", PORT: String(port) }), stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
   server.stderr.on("data", (chunk) => { output += chunk; });

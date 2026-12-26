@@ -62,6 +62,7 @@ test("Story 6/9: deploy Compose requires image inputs and resolves locked-down r
   assert.ok(service.volumes.some((volume) => volume.target === "/app/agent-home/memory"));
   assert.equal(service.environment.HOST, "0.0.0.0");
   assert.equal(service.environment.ALLOW_PUBLIC_BIND, "true");
+  assert.equal(service.environment.VET_MODE, "production");
   assert.equal(service.stop_grace_period, "15s");
   const server = await readFile(path.join(root, "server.js"), "utf8");
   assert.match(server, /shutdownTimeoutMs\s*=\s*intSetting\(process\.env,\s*"SHUTDOWN_TIMEOUT_MS"\)/);
@@ -96,7 +97,8 @@ test("Story 6: deployed Compose project starts, serves health, and records the o
 
   await writeFile(composeFile, await readFile(path.join(root, "docker-compose.deploy.yml"), "utf8"));
   // !override replaces the base file's fixed 127.0.0.1:3000 mapping instead of adding to it, so a busy port 3000 cannot fail the test.
-  await writeFile(overrideFile, "services:\n  app:\n    ports: !override\n      - \"127.0.0.1:0:3000\"\n");
+  // #190: this rehearsal has no staff OIDC, so it overrides the deploy file's pinned production mode.
+  await writeFile(overrideFile, "services:\n  app:\n    environment:\n      VET_MODE: development\n    ports: !override\n      - \"127.0.0.1:0:3000\"\n");
   await writeFile(envFile, `OPENROUTER_API_KEY=${runId}-dummy\nALLOW_PUBLIC_BIND=true\n`);
   const env = { ...process.env, IMAGE_REPO: testRepo, IMAGE_TAG: "sha-test" };
   docker(["build", "--label", `vet-agent-test=${runId}`, "-t", image, "."]);

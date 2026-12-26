@@ -45,7 +45,8 @@ function inspect(name) {
 }
 
 function labeledRunArgs(name) {
-  return ["run", "-d", "--name", name, "--label", `vet-agent-test=${runId}`];
+  // #190: these containers run without staff OIDC, so they are explicitly development (the image default is production).
+  return ["run", "-d", "--name", name, "--label", `vet-agent-test=${runId}`, "-e", "VET_MODE=development"];
 }
 
 // Files the app creates in a shared-group fixture (e.g. node-owned 0755 backup directories) can only be
@@ -120,7 +121,7 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     envFile = path.join(tempDir, "runtime.env");
     await writeFile(
       envFile,
-      `OPENROUTER_API_KEY=${apiKey}\nHOST=0.0.0.0\nALLOW_PUBLIC_BIND=true\nALLOWED_ORIGINS=http://127.0.0.1:3000\n`,
+      `OPENROUTER_API_KEY=${apiKey}\nHOST=0.0.0.0\nALLOW_PUBLIC_BIND=true\nALLOWED_ORIGINS=http://127.0.0.1:3000\nVET_MODE=development\n`,
     );
     docker(["build", "--label", `vet-agent-test=${runId}`, "-t", image, "."]);
   });

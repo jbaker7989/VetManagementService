@@ -18,6 +18,7 @@ import { createStore } from "../lib/store.js";
 import { parseCsv } from "../lib/csv.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "scripts", "legacy-history-import.js");
@@ -164,7 +165,7 @@ test("#21 e2e (R-3): node server.js fails readiness on a non-token legacy ID whi
 
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(ROOT, "server.js")], {
-    cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dir, HOST: "127.0.0.1", PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"],
+    cwd: ROOT, env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dir, HOST: "127.0.0.1", PORT: String(port) }), stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
   child.stdout.on("data", (chunk) => { output += chunk; });

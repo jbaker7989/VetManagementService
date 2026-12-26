@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { validateStoredCollection } from "../lib/storedRecords.js";
 import { createStore } from "../lib/store.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -108,7 +109,7 @@ async function startServer(dataDir) {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: ROOT,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port) },
+    env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(port) }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";

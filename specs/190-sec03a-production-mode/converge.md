@@ -1,0 +1,43 @@
+# Converge: #190 SEC-03a production mode refuses to start without staff identity
+
+Base `origin/main` 650b194 · branch `r10/190-sec03a-production-mode` · Node v24.20.0 · PostgreSQL `postgres:16`
+(throwaway container `vet-pg-r10-190`, generated password, removed afterwards) · Docker 29.10.2 · Chrome (local).
+
+| AC | Result | Tests |
+|---|---|---|
+| AC1 explicit mode | Met. `operatingMode(env)` in `lib/startupChecks.js` is the only parser. `lib/startupGuard.js` (imported first by `server.js`) refuses a missing or unknown `VET_MODE` before any other module loads; `start()` repeats the check. The message names `VET_MODE` and never the value. `Dockerfile` sets `ENV VET_MODE=production`, `docker-compose.yml` sets `development`, `docker-compose.deploy.yml` pins `production`, and `.env.example` documents it as required. | unit "operatingMode returns the two modes", "a fallback applies only to a missing value"; e2e AC1; Docker "image runs in production by default" (image Env, unknown mode), "local Compose … deploy pins production" |
+| AC2 production startup gate | Met. `productionProblems()` checks `VET_CLINIC_ID` (present and valid), `VET_OIDC_ISSUER`, `VET_OIDC_CLIENT_ID`, `VET_OIDC_REDIRECT_URI`, a non-empty valid `VET_STAFF_MEMBERS`, and that `VET_MCP_DIRECT_WRITES` is not enabled. All problems go into one exposed error that names variables only. | unit AC2 ×3; e2e AC2 (one line, secret not printed); Docker (container exits non-zero naming every variable, secret not printed) |
+| AC3 no anonymous approval | Met. In production `createApp` runs the same gate and requires staff OIDC. The approve and reject routes refuse a non-staff actor (403, durable denial), and `approvalGate.approve()` refuses any non-staff reviewer (`STAFF_REQUIRED`). | integration "approval gate refuses a reviewer who is not verified staff", "app built in production mode without staff OIDC refuses to build", "production requires a verified staff session" (real OIDC flow) |
+| AC4 no unscoped MCP writes | Met. `agent-home/mcp/server.js` falls back to production when `VET_MODE` is missing. Direct writes need development mode plus the existing opt-in; otherwise the tool returns an error and nothing is written. | integration AC4 ×2 (real stdio MCP process); development regression |
+| AC5 no local prescriber skipping | Met. `localApprovalAllowed(env)` in `lib/prescriberGate.js` is true only in development without a clinic. In production without a clinic, medication and visit-summary approvals are refused for everyone, a veterinarian included. | unit AC5; integration AC5 + development regression |
+| AC6 development is loud | Met. `start()` logs `VetScribe is running in DEVELOPMENT mode: not for real clinic data` once. `GET /api/config` returns `{ mode }` (`no-store`, new `ROUTE_INVENTORY` row). `public/index.html` and `public/app.js` show a persistent `role="status"` banner only when the mode is development. | e2e AC6; integration `/api/config` ×2; browser ×4; Docker (dev container log line) |
+
+## Decisions and deviations
+- **Library fallback (clarify 2).** `createApp()` and the approval gate use `operatingMode(env, { fallback: "development" })`, so the ~65 test files that build the app in-process keep working unchanged. Every real process goes through the strict guard, and the image defaults to production, so the fallback is never used in a deployment. Reviewers should confirm they accept this.
+- **MCP fallback is production (clarify 3).** Unlike `createApp`, the MCP process is started by MCP clients outside `server.js`, so it fails closed.
+- **Client secret (clarify 1).** `VET_OIDC_CLIENT_SECRET` is not required, because public PKCE clients are supported and no setting marks a client as confidential. This is documented in the runbook and the AUD-001 setup.
+- **Entry guard.** I added a new file, `lib/startupGuard.js`, because `lib/agentSession.js` validates `VET_STAFF_MEMBERS` at import time. Without the guard, a bad staff map would crash before `start()` and hide the other problems.
+- **Banner style.** The banner reuses the existing `.rx-catalog-warning` class, so `public/styles.css` (not on the file list) is unchanged.
+- **Test env.** New `test/helpers/serverEnv.js` `devServerEnv()` wraps the environment of every spawned `node server.js`: 13 files, plus the `run()` helpers in `strict-env`, `backup-retention` and `storage-postgres-e2e`. `startTestApp` defaults to development. `test/mcp-approval.test.js` sets `VET_MODE=development` on its two direct-write cases. In the Docker tests, `labeledRunArgs`, the runtime env file and the deploy rehearsal override set development; the deploy config test asserts `production`.
+- **Shared-file edits.** `server.js`: guard import, the `start()` check and warning, the createApp mode lines, the OIDC requirement, `/api/config`, and the approval-route check plus `STAFF_REQUIRED` mapping. `lib/approvalGate.js`: two imports, both local-approval branches, and the `approve()` staff check. `lib/httpAudit.js`: one `ROUTE_INVENTORY` row (pre-authorised).
+
+## Test results
+RED (`evidence/red.log`, before implementation):
+- unit: the module fails to load (`localApprovalAllowed` export missing).
+- integration: 7/10 fail. The 3 that pass are the deliberate development regressions.
+- e2e: 3/3 fail.
+- browser: 4/4 fail.
+- Docker: 2/2 fail (image Env has no `VET_MODE`; Compose has no `VET_MODE`).
+
+GREEN (`evidence/green.log`):
+| Command | Result |
+|---|---|
+| `npm test` with `VET_PG_TEST_URL` (PostgreSQL 16), `--test-concurrency=3` | 1354 tests: 1353 pass, 1 fail |
+| `node --test test/open-race.test.js` (the one failure), 5 runs | 5/5 runs, 5/5 tests each |
+| `npm run test:eval -- --replay` | PASS: capture 100%, safety 100%, 36 cases |
+| `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases |
+| `npm run test:browser` (local Chrome) | 53/53 |
+| `npm run test:docker` (with `VET_PG_TEST_URL`) | 27/27 |
+| #190 files: unit, integration, e2e / browser / Docker | 20/20 / 4/4 / 2/2 |
+
+The one full-suite failure was `open-race` #36. Under load, its lock-holder child process exited 1 (`release()` returned 1, expected 0). That happens before any #190 logic runs, and the test passes on every isolated run. It was also in the first targeted run of all spawn-site files (108/108). `git diff --check` is clean.

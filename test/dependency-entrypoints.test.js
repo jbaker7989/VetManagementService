@@ -17,6 +17,7 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createTempStore } from "./helpers/app.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MCP_SERVER = path.join(ROOT, "agent-home/mcp/server.js");
@@ -152,7 +153,7 @@ test("67 e2e AC3/AC4: the spawned HTTP server is ready, reads, refuses bad JSON 
   const port = await freePort();
   const server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: temp.directory,
-    env: { ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath), HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000" },
+    env: devServerEnv({ ...cleanEnv(), VET_DATA_DIR: path.dirname(temp.patientsPath), HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000" }),
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";

@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 // Namespace import so each test fails on its own (not the whole file) before the exports exist.
 import * as backupsModule from "../lib/backups.js";
 import { createTempStore } from "./helpers/app.js";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const { createBackups } = backupsModule;
 const backupConfig = (...args) => backupsModule.backupConfig(...args);
@@ -197,7 +198,7 @@ async function freePort() {
 }
 
 function run(args, env = {}) {
-  const child = spawn(process.execPath, args, { cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, args, { cwd: ROOT, env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, ...env }), stdio: ["ignore", "pipe", "pipe"] });
   let stdout = "";
   let stderr = "";
   child.stdout.setEncoding("utf8").on("data", (c) => { stdout += c; });
@@ -280,7 +281,7 @@ test("#80 end-to-end: stopping the server writes a snapshot with trigger shutdow
   t.after(() => temp.close());
   await temp.store.close();
   const dataDir = path.dirname(temp.patientsPath);
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(await freePort()) };
+  const env = devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dataDir, HOST: "127.0.0.1", PORT: String(await freePort()) });
   const child = spawn(process.execPath, [path.join(ROOT, "server.js")], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
   child.stdout.on("data", (c) => { output += c; });

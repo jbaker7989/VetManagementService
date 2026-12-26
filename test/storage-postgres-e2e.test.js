@@ -11,6 +11,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { devServerEnv } from "./helpers/serverEnv.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOOKS = path.join(ROOT, "test/helpers/fake-pg-hooks.js");
@@ -38,7 +39,7 @@ async function workspace(t) {
 }
 
 function run(script, { cwd, env, hooks = true }) {
-  const child = spawn(process.execPath, [...(hooks ? ["--import", HOOKS] : []), path.join(ROOT, script)], { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [...(hooks ? ["--import", HOOKS] : []), path.join(ROOT, script)], { cwd, env: devServerEnv(env), stdio: ["ignore", "pipe", "pipe"] });
   const result = { child, output: "" };
   child.stdout.on("data", (chunk) => { result.output += chunk; });
   child.stderr.on("data", (chunk) => { result.output += chunk; });
