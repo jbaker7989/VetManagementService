@@ -31,10 +31,10 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 ✖ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES unset) (1133.667166ms)
   AssertionError [ERR_ASSERTION]: upsert_patient
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -51,10 +51,10 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 ✖ integration AC1/AC2: every unscoped MCP write is refused (development, VET_MCP_DIRECT_WRITES set to true) (1305.468041ms)
   AssertionError [ERR_ASSERTION]: upsert_patient
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -71,10 +71,10 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 ✖ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES unset) (1513.41025ms)
   AssertionError [ERR_ASSERTION]: upsert_patient
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -91,10 +91,10 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 ✖ integration AC1/AC2: every unscoped MCP write is refused (production, VET_MCP_DIRECT_WRITES set to true) (943.818708ms)
   AssertionError [ERR_ASSERTION]: upsert_patient
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -111,10 +111,10 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 ✖ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES unset) (1715.511708ms)
   AssertionError [ERR_ASSERTION]: upsert_patient
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -131,10 +131,10 @@ test at test/mcp-direct-writes-removed.test.js:70:5
 ✖ integration AC1/AC2: every unscoped MCP write is refused (no VET_MODE, VET_MCP_DIRECT_WRITES set to true) (1257.058042ms)
   AssertionError [ERR_ASSERTION]: upsert_patient
   + actual - expected
-  
+
   + undefined
   - true
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r11-208/test/mcp-direct-writes-removed.test.js:76:16)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)

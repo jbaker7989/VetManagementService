@@ -59,30 +59,43 @@ async function scopedIntake(store, filename, content) {
   return commitIntake(store, plan, {});
 }
 const heldRows = (summary) => summary.rejected.filter((r) => r.errors.includes(HELD)).map((r) => r.row).sort((a, b) => a - b);
+// #88 rejects every row for a patient that appears more than once in one file, so each case uses its own patient.
+// Each seeded patient has the same weight and contacts as SEED, with its own pet and owner name.
+async function seedPatients(store, count) {
+  const patients = [];
+  for (let n = 1; n <= count; n++) {
+    patients.push(await store.upsertPatient({ ...SEED, name: `Rex ${n}`, owner: { ...OWNER, name: `Owner ${n}` } }));
+  }
+  return patients;
+}
+async function assertUnchanged(store, patient) {
+  const after = await store.findPatient({ id: patient.id });
+  assert.equal(after.weightKg, SEED.weightKg, patient.name);
+  assert.deepEqual({ phone: after.owner.phone, email: after.owner.email, address: after.owner.address },
+    { phone: OWNER.phone, email: OWNER.email, address: OWNER.address }, patient.name);
+}
 
 for (const [adapter, makeStore] of Object.entries(ADAPTERS)) {
   test(`integration (${adapter}): weight and owner contact changes on existing patients are held; unchanged values and new patients commit`, async (t) => {
     const store = await makeStore(t);
-    const rex = await store.upsertPatient(SEED);
+    const [p1, p2, p3, p4, p5] = await seedPatients(store, 5);
     const tom = await store.upsertPatient({ name: "Tom", species: "cat", weightKg: 4, owner: { name: "Owner Two", phone: "555-0200" } });
     const rows = [
-      { id: rex.id, weightKg: 12 },                                        // 1 held: weight
-      { id: rex.id, owner: { phone: "555-0199" } },                        // 2 held: phone
-      { id: rex.id, owner: { email: "changed@example.test" } },            // 3 held: email
-      { name: "Rex", species: "dog", owner: { name: "Owner One", address: "9 New Road" } }, // 4 held: address, matched by pet + owner name
-      { id: rex.id, weightKg: 10, owner: { ...OWNER }, breed: "Collie" },  // 5 commits: same weight and contacts
-      { id: tom.id, breed: "Tabby" },                                       // 6 commits: no sensitive field
+      { id: p1.id, weightKg: 12 },                                          // 1 held: weight
+      { id: p2.id, owner: { phone: "555-0199" } },                          // 2 held: phone
+      { id: p3.id, owner: { email: "changed@example.test" } },              // 3 held: email
+      { name: p4.name, species: "dog", owner: { name: p4.owner.name, address: "9 New Road" } }, // 4 held: address, matched by pet + owner name
+      { id: p5.id, weightKg: 10, owner: { ...OWNER, name: p5.owner.name }, breed: "Collie" },   // 5 commits: same weight and contacts
+      { id: tom.id, breed: "Tabby" },                                         // 6 commits: no sensitive field
       { name: "Newcomer", species: "dog", weightKg: 30, owner: { name: "Owner Three", phone: "555-0300", email: "three@example.test" } }, // 7 created
     ];
     const summary = await scopedIntake(store, "rows.json", JSON.stringify(rows));
     assert.deepEqual(heldRows(summary), [1, 2, 3, 4]);
+    assert.deepEqual(summary.rejected.map((r) => r.row).sort((a, b) => a - b), [1, 2, 3, 4], "nothing else is rejected");
     assert.equal(summary.updated, 2);
     assert.equal(summary.created, 1);
-    const after = await store.findPatient({ id: rex.id });
-    assert.equal(after.weightKg, 10);
-    assert.deepEqual({ phone: after.owner.phone, email: after.owner.email, address: after.owner.address },
-      { phone: OWNER.phone, email: OWNER.email, address: OWNER.address });
-    assert.equal(after.breed, "Collie");
+    for (const patient of [p1, p2, p3, p4, p5]) await assertUnchanged(store, patient);
+    assert.equal((await store.findPatient({ id: p5.id })).breed, "Collie");
     assert.equal((await store.findPatient({ id: tom.id })).breed, "Tabby");
     const created = await store.findPatient({ name: "Newcomer", ownerName: "Owner Three" });
     assert.equal(created.weightKg, 30);
@@ -91,30 +104,41 @@ for (const [adapter, makeStore] of Object.entries(ADAPTERS)) {
 
   test(`integration (${adapter}): disguised and colliding keys cannot change weight or contacts (JSON and CSV)`, async (t) => {
     const store = await makeStore(t);
-    const rex = await store.upsertPatient(SEED);
+    const patients = await seedPatients(store, 7);
+    const [p1, p2, p3, p4, p5, p6, p7] = patients;
     const json = [
-      { id: rex.id, " weightKg": 12 },
-      { id: rex.id, "weightKg\t": 13 },
-      { id: rex.id, owner: { " phone ": "555-0911" } },
-      { id: rex.id, owner: { phone: OWNER.phone, " phone": "555-0912" } }, // colliding keys: the later one is what would be saved
-      { id: rex.id, owner: { "email\u0007": "x@example.test" } },
+      { id: p1.id, " weightKg": 12 },
+      { id: p2.id, "weightKg\t": 13 },
+      { id: p3.id, owner: { " phone ": "555-0911" } },
+      { id: p4.id, owner: { phone: OWNER.phone, " phone": "555-0912" } }, // colliding keys: the later one is what would be saved
+      { id: p5.id, owner: { "email\u0007": "x@example.test" } },
     ];
     const fromJson = await scopedIntake(store, "rows.json", JSON.stringify(json));
     assert.deepEqual(heldRows(fromJson), [1, 2, 3, 4, 5]);
     assert.equal(fromJson.updated, 0);
-    const fromCsv = await scopedIntake(store, "rows.csv", `id," weightKg",owner.address\n${rex.id},14,\n${rex.id},,10 Csv Street\n`);
+    const fromCsv = await scopedIntake(store, "rows.csv", `id," weightKg",owner.address\n${p6.id},14,\n${p7.id},,10 Csv Street\n`);
     assert.deepEqual(heldRows(fromCsv), [1, 2]);
-    const after = await store.findPatient({ id: rex.id });
-    assert.equal(after.weightKg, 10);
-    assert.deepEqual({ phone: after.owner.phone, email: after.owner.email, address: after.owner.address },
-      { phone: OWNER.phone, email: OWNER.email, address: OWNER.address });
+    assert.equal(fromCsv.updated, 0);
+    for (const patient of patients) await assertUnchanged(store, patient);
+  });
+
+  test(`integration (${adapter}): a file with two rows for one patient is rejected as a duplicate and changes nothing (#88)`, async (t) => {
+    const store = await makeStore(t);
+    const [p1] = await seedPatients(store, 1);
+    const summary = await scopedIntake(store, "rows.json", JSON.stringify([{ id: p1.id, weightKg: 12 }, { id: p1.id, breed: "Collie" }]));
+    assert.equal(summary.updated, 0);
+    assert.deepEqual(summary.rejected.map((r) => r.row).sort((a, b) => a - b), [1, 2]);
+    for (const r of summary.rejected) assert.match(r.errors.join(" "), /the same patient is in rows 1, 2/);
+    await assertUnchanged(store, p1);
+    assert.equal((await store.findPatient({ id: p1.id })).breed, p1.breed, "the non-sensitive row is not saved either");
   });
 }
 
 // --- End-to-end: the real clinic-scoped stdio MCP server, through the installed SDK client ---
 
 test("e2e: clinic-scoped MCP bulk_intake holds weight and owner contact changes for a staff proposal and saves the rest", async (t) => {
-  const temp = await createTempStore({ patients: [{ id: "p-rex", ...SEED }] });
+  // One patient per row: #88 rejects a file that names the same patient twice.
+  const temp = await createTempStore({ patients: ["p-rex1", "p-rex2", "p-rex3"].map((id, n) => ({ id, ...SEED, name: `Rex ${n + 1}`, owner: { ...OWNER, name: `Owner ${n + 1}` } })) });
   t.after(() => temp.close());
   const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("VET_")));
   const transport = new StdioClientTransport({ command: process.execPath, args: [path.resolve("agent-home/mcp/server.js")], cwd: temp.directory,
@@ -124,19 +148,23 @@ test("e2e: clinic-scoped MCP bulk_intake holds weight and owner contact changes 
   await client.connect(transport);
   t.after(() => client.close());
   const content = "id,name,species,weightKg,owner.name,owner.phone,breed\n" +
-    "p-rex,,,15,,,\n" +                                     // row 1: weight change, held
-    "p-rex,,,,,555-0777,\n" +                               // row 2: phone change, held
-    "p-rex,,,10,,555-0100,Collie\n" +                       // row 3: unchanged weight and phone, breed saved
+    "p-rex1,,,15,,,\n" +                                    // row 1: weight change, held
+    "p-rex2,,,,,555-0777,\n" +                              // row 2: phone change, held
+    "p-rex3,,,10,,555-0100,Collie\n" +                      // row 3: unchanged weight and phone, breed saved
     ",Newcomer,cat,3.5,Owner Three,555-0300,\n";            // row 4: new patient with weight and phone
   const result = await client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content } });
   assert.equal(result.isError, undefined, JSON.stringify(result));
   const body = result.content[0].text;
   assert.match(body, /Needs a staff proposal for sensitive fields/);
+  assert.doesNotMatch(body, /same patient is in rows/, "no row is a duplicate");
   assert.doesNotMatch(body, /555-0777/, "the held value is not echoed");
-  const rex = await temp.store.findPatient({ id: "p-rex" });
-  assert.equal(rex.weightKg, 10);
-  assert.equal(rex.owner.phone, OWNER.phone);
-  assert.equal(rex.breed, "Collie");
+  const rex1 = await temp.store.findPatient({ id: "p-rex1" });
+  assert.equal(rex1.weightKg, 10);
+  const rex2 = await temp.store.findPatient({ id: "p-rex2" });
+  assert.equal(rex2.owner.phone, OWNER.phone);
+  const rex3 = await temp.store.findPatient({ id: "p-rex3" });
+  assert.equal(rex3.weightKg, 10);
+  assert.equal(rex3.breed, "Collie");
   const created = await temp.store.findPatient({ name: "Newcomer", ownerName: "Owner Three" });
   assert.equal(created.weightKg, 3.5);
   assert.equal(created.owner.phone, "555-0300");

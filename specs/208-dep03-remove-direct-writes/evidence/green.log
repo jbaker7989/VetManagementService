@@ -93,3 +93,30 @@ PASS: Rx 24 cases; {"counts":{"citationF
 ✔ unit review #75: per-weight up-to ranges do not become total maximums (2.026125ms)
 ✔ unit: missing, invalid, future and stale patient weights cannot yield a number (0.159792ms)
 ✔ unit: only a changed weightKg or owner phone, email or address on an existing patient is sensitive (0.646792ms)
+
+## Validation fixes N6/N10 on r11/fix-208 (from b6667e9): npm test -- --test-concurrency=2 with VET_PG_TEST_URL (postgres:16 vet-pg-r11-208)
+ℹ tests 1558
+ℹ pass 1556
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+✖ HA-09 integration AC1: GET /api/agents/status reports the pool value-free; staff see no reasons, admins do (400.543375ms)
+✖ HA-09 integration AC3 (#214 provider pool): a draft agent with evalSuite "none" never uses the secondary provider (19.336834ms)
+  (both failures are Codex N4/N5, owned by #185; not in this item)
+## test/mcp-bulk-sensitive-updates.test.js in that run
+✔ e2e: clinic-scoped MCP bulk_intake holds weight and owner contact changes for a staff proposal and saves the rest (314.733291ms)
+✔ integration (PostgreSQL): a file with two rows for one patient is rejected as a duplicate and changes nothing (#88) (596.426875ms)
+✔ integration (PostgreSQL): disguised and colliding keys cannot change weight or contacts (JSON and CSV) (571.066958ms)
+✔ integration (PostgreSQL): weight and owner contact changes on existing patients are held; unchanged values and new patients commit (874.749625ms)
+✔ integration (SQLite): a file with two rows for one patient is rejected as a duplicate and changes nothing (#88) (34.392667ms)
+✔ integration (SQLite): disguised and colliding keys cannot change weight or contacts (JSON and CSV) (25.104542ms)
+✔ integration (SQLite): weight and owner contact changes on existing patients are held; unchanged values and new patients commit (116.32175ms)
+✔ unit: only a changed weightKg or owner phone, email or address on an existing patient is sensitive (0.829917ms)
+## npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+## npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases
+## npm run test:docker
+ℹ tests 29
+ℹ pass 29
+ℹ fail 0

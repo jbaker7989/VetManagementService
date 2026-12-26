@@ -59,6 +59,16 @@ Three levels (constitution III): unit, integration and end-to-end tests are all 
 - `docs/security/aud-001-oidc-setup.md` (cleared by the coordinator): the "Unscoped MCP direct writes" column is gone,
   with a pointer to deprecations row 3.
 
+## Validation fixes (Codex N6, N10)
+- **N6:** after #88, a file that names one patient in two rows has all of those rows rejected as duplicates, before
+  `holdSensitiveUpdates` runs. The old fixtures reused one patient, so they tested the duplicate rule, not the
+  sensitive-update rule. Each held, unchanged, disguised and colliding-key case now uses its own patient, in both
+  integration tests (SQLite and PostgreSQL) and the e2e. A separate test shows that a duplicate-patient file is rejected
+  and changes nothing. The two rules are complementary: duplicates are refused first, then each remaining update is
+  checked against its current record. No production code changed.
+- **N10:** trailing whitespace was stripped from `red.log`, `mutation.log`, `red-bulk-sensitive.log` and
+  `mutation-bulk-sensitive.log`, with the content unchanged.
+
 ## Not done
 - Nothing outstanding beyond the known limit above.
 
