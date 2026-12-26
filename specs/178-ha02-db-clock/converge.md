@@ -1,0 +1,74 @@
+# Converge: #178 HA-02 database clock
+
+**Branch:** `r10/178-ha02-db-clock` (from `origin/main` 650b194) · **Depends on:** #177 HA-01, whose ADR is
+`docs/devops/adr-ha-01-consistency-and-availability.md`. That ADR is being written in parallel this round and is not
+yet on `main`. This item follows its K2 decision: on PostgreSQL every authority transaction reads time with `t.now()`
+from the database clock.
+
+## Acceptance criteria → tests
+
+| AC | What | Tests |
+|----|------|-------|
+| K2 port | `t.now()` returns integer epoch ms and is constant within one transaction. It is in `AUTHORITY_TX_METHODS` and returns a promise. `clockSource` names the clock. | `test/storage-contract/authority.test.js`: "#178 t.now() …" and "every transaction operation returns a promise", both adapters |
+| AC1 | Durable state compares against database time. Caller deadlines are rebased so the remaining TTL is kept. `claim`/`transition` pass the transaction time. | unit `test/ha02-db-clock-unit.test.js` (tests 1–4); contract `clock-skew.test.js` "t.now() is the database clock…" and "sessions…" |
+| AC2 | Store leases (`leaseTransaction`, `assertHolds`) use `t.now()`: the −5/+5 min hosts never both hold a lease, and fencing works on database time | `clock-skew.test.js` "leases…" |
+| AC3 | Agent job claims, lease expiry and retry backoff use transaction time; queued jobs (`commitChangeIn`) use `t.now()` | unit "a job claim and its retry…"; `clock-skew.test.js` "jobs…" |
+| AC4 | Pending approvals expire on database time (decided in durable state; `approvalGate.js` unchanged) | `clock-skew.test.js` "approvals…" (`createPendingStore` + `approvalGate.sweepExpired`) |
+| AC5 | Skew is sampled on start and on the recovery interval. `/health` on PostgreSQL reports `clock: { source: "database", skewMs }`. Skew over `VET_CLOCK_SKEW_WARN_MS` gives one warning per 10 minutes and never fails readiness. | unit "the skew monitor…"; e2e `test/ha02-health-clock-e2e.test.js` (real `server.js`, SQLite + PostgreSQL, host 5 min fast) |
+| AC6 | PostgreSQL-only contract test with two clients at −5/+5 min, skipped with a clear message when `VET_PG_TEST_URL` is unset; plus a SQLite host-clock case | `test/storage-contract/clock-skew.test.js` via `test/ha02-clock-skew.test.js` |
+
+The constitution requires three levels. Unit: `test/ha02-db-clock-unit.test.js` (6). Integration/contract:
+`test/storage-contract/clock-skew.test.js` (6) plus the authority contract additions. End-to-end:
+`test/ha02-health-clock-e2e.test.js` (2).
+
+## Results
+
+| Command | Result |
+|---------|--------|
+| RED, before implementation (`evidence/red.log`) | 80 tests, 67 pass, **13 fail** (the new tests) |
+| `npm test` with `VET_PG_TEST_URL` (throwaway `postgres:16`, 127.0.0.1) | **1350 / 1350 pass**, 0 fail, 0 skipped (`evidence/green-npm-test-pg.log`) |
+| `npm test` without PostgreSQL | 1286 tests: 1263 pass, 0 fail, 23 skipped (PostgreSQL-only) (`evidence/green-npm-test-sqlite.log`) |
+| `npm run test:eval -- --replay` | PASS: 36 cases, capture 100%, safety 100% (`evidence/green-eval.log`) |
+| `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, all counts full (`evidence/green-eval.log`) |
+
+`test:browser` was not run because there is no UI change. `test:docker` applies only to #190.
+
+## Files outside the item list (coordinator approved)
+
+- `lib/store.js` (msg_56ed060e97cf) changes only on these lines:
+  - the `leaseTransaction` time read;
+  - the four `assertHolds` call sites;
+  - `queuedAt`/`expiresAt`/`nextAt` for the job queued in `commitChangeIn`.
+
+  All of them now use `await t.now()`. Lease fencing lives in the store, so without these lines leases would stay on
+  host time.
+- `lib/storage/select.js` (msg_f664473b7210) has one line: `clockSource: "database"` on the lazy PostgreSQL wrapper.
+  This wrapper is the production path. Without the line, durable state and the skew monitor saw no clock source and
+  quietly stayed on the host clock. The PostgreSQL e2e caught this.
+
+## Decisions and notes
+
+- **Callers unchanged.** `staffOidc`, `sessionRegistry`, `pendingStore` and `integrationProposals` still pass
+  host-clock deadlines. Durable state rebases each one to `t.now() + (expiresAt − host now)` when it stores it, so the
+  remaining TTL is kept and every comparison is on database time.
+  - Consequence: a stored `expiresAt` (for example the expiry a pending approval displays) is on database time and can
+  differ from the host's own clock by up to the skew.
+- **`lib/approvalGate.js` is unchanged.** Expiry is decided in durable state with `t.now()`, and the gate's sweep only
+  takes rows that durable state reports as expired. The approvals case in `clock-skew.test.js` proves this.
+- **`lib/rateLimiter.js` is unchanged.** Its windows are compared inside `hitRateWindow` with the time durable state
+  passes, which is now `t.now()`. The limiter's own `now` is used only for the `Retry-After` header.
+- **The `/health` body is unchanged on SQLite, and `/readyz` is unchanged everywhere.** #136 made "the SQLite readiness
+  body is unchanged" a tested rule, so `clock` appears only on `/health` on PostgreSQL. On SQLite the monitor reports
+  `{ source: "host", skewMs: 0 }` internally (unit-tested), but nothing is added to the body.
+- **Retries.** `t.now()` is cached per transaction object. `retryTransaction` builds a new transaction for every
+  attempt, so a retry after 40001/40P01 reads the clock again (contract-tested).
+- **Sampling** uses one read transaction and measures skew from the midpoint of the round trip. A failed sample keeps
+  the last value and never throws. Log lines contain only the rounded skew and the threshold, never connection details
+  (asserted in both the unit test and the e2e).
+- `VET_CLOCK_SKEW_WARN_MS` is documented in `.env.example`. An invalid value (anything other than an integer from 0
+  to 86400000) stops startup.
+
+## Not done
+
+- None of the item's scope is left out. The ADR file belongs to #177, so it may land after this branch. The citation
+  above uses its agreed path.

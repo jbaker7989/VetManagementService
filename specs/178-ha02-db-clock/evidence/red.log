@@ -1,0 +1,443 @@
+# #178 RED at 650b194 (tests only, before implementation), 2026-12-25T22:27:31Z, PostgreSQL 16 container, node v24.20.0
+# node --test test/ha02-db-clock-unit.test.js test/ha02-clock-skew.test.js test/ha02-health-clock-e2e.test.js test/storage-contract.test.js test/postgres-authority.test.js
+✖ HA-02 contract (PostgreSQL): t.now() is the database clock, ignores the host clock, and a retried transaction reads it again (347.355708ms)
+✖ HA-02 contract (PostgreSQL): leases never have two holders across -5 and +5 minute hosts (268.285333ms)
+✖ HA-02 contract (PostgreSQL): a session created on one host is not expired early by the other (256.57175ms)
+✖ HA-02 contract (PostgreSQL): a job leased by one host is not claimed by the other before the database-time lease ends (5389.995584ms)
+✖ HA-02 contract (PostgreSQL): approval expiry follows database time (702.146542ms)
+✖ HA-02 contract (SQLite): one host by design, so the host clock is still used (16.097ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/clockSkew.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-db-clock-unit.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/clockSkew.js'
+}
+
+Node.js v24.20.0
+✖ test/ha02-db-clock-unit.test.js (80.523375ms)
+✖ HA-02 e2e (SQLite): /health reports the host clock with zero skew, and a skewed host stays ready (1244.032541ms)
+✖ HA-02 e2e (PostgreSQL): a host 5 minutes fast reports database time and its skew, warns once and stays ready (24734.528792ms)
+✔ PostgreSQL unit: bounded retry of 40001 (0.65675ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.111083ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.130417ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (0.537625ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (22.093125ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.188208ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (344.292333ms)
+✖ PostgreSQL contract: every transaction operation returns a promise (263.769209ms)
+✔ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (266.115959ms)
+✔ PostgreSQL contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (342.455ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (230.417125ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (265.0565ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (389.726292ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (213.937125ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (475.442667ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (361.620334ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (383.311ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (387.689875ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (175.247417ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (261.81875ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (328.544125ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (276.414041ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (502.0065ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (432.0205ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (397.762125ms)
+✖ PostgreSQL contract: #178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock (640.725ms)
+✔ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (392.131916ms)
+✔ PostgreSQL contract: a state take is single use across two authorities on the same data (390.851916ms)
+✔ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (266.417666ms)
+✔ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (425.019208ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (344.353375ms)
+✔ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (482.896625ms)
+✔ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (382.717875ms)
+✔ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (419.381042ms)
+✔ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (543.539625ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (451.2965ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (451.012375ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (415.290208ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (271.642583ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (372.882041ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (930.086583ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (413.416333ms)
+✔ SQLite contract: meta clinic_id is write-once (19.932375ms)
+✖ SQLite contract: every transaction operation returns a promise (6.476042ms)
+✔ SQLite contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (7.172458ms)
+✔ SQLite contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (6.553583ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (7.104833ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (12.881416ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (6.386334ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (7.817625ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (5.66725ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (5.565375ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (4.348917ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (4.168709ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (3.878667ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (6.869125ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (4.705208ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (4.274875ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (7.409375ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (4.282ms)
+✔ SQLite contract: rolled-back writes leave committed log sequences contiguous (6.223375ms)
+✖ SQLite contract: #178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock (5.160625ms)
+✔ SQLite contract: durable state rows expire, list in order by owner, update in place and take once (6.931917ms)
+✔ SQLite contract: a state take is single use across two authorities on the same data (9.487583ms)
+✔ SQLite contract: rate windows count atomically, reset after the window and are shared (7.822708ms)
+✔ SQLite contract: the sweep removes expired rows except pending approvals, which expire through the gate (6.242042ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (11.825333ms)
+✔ SQLite contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (12.483917ms)
+✔ SQLite contract: archive checkpoints keep state and the pending body per scope and clinic (14.551167ms)
+✔ SQLite contract: the alerts outbox appends in order and tracks delivery state (14.375792ms)
+✔ SQLite contract: acquireLock is exclusive until release and validates its arguments (21.824625ms)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 67
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26048.490625
+
+✖ failing tests:
+
+test at test/storage-contract/clock-skew.test.js:54:3
+✖ HA-02 contract (PostgreSQL): t.now() is the database clock, ignores the host clock, and a retried transaction reads it again (347.355708ms)
+  TypeError: tx.now is not a function
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/clock-skew.test.js:57:82
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:597:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:92:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:618:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:544:60
+
+test at test/storage-contract/clock-skew.test.js:69:3
+✖ HA-02 contract (PostgreSQL): leases never have two holders across -5 and +5 minute hosts (268.285333ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/clock-skew.test.js:73:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/clock-skew.test.js:90:3
+✖ HA-02 contract (PostgreSQL): a session created on one host is not expired early by the other (256.57175ms)
+  AssertionError [ERR_ASSERTION]: the +5 host still sees the slow host's 2-minute session
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/clock-skew.test.js:95:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/clock-skew.test.js:111:3
+✖ HA-02 contract (PostgreSQL): a job leased by one host is not claimed by the other before the database-time lease ends (5389.995584ms)
+  AssertionError [ERR_ASSERTION]: the slow host claimed the queued job (queued on database time)
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/clock-skew.test.js:133:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/clock-skew.test.js:142:3
+✖ HA-02 contract (PostgreSQL): approval expiry follows database time (702.146542ms)
+  AssertionError [ERR_ASSERTION]: a 2-minute proposal from the slow host is not expired by the +5 host's sweep
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/clock-skew.test.js:151:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/clock-skew.test.js:165:1
+✖ HA-02 contract (SQLite): one host by design, so the host clock is still used (16.097ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - 'host'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/clock-skew.test.js:167:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'host',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-db-clock-unit.test.js:1:1
+✖ test/ha02-db-clock-unit.test.js (80.523375ms)
+  'test failed'
+
+test at test/ha02-health-clock-e2e.test.js:51:1
+✖ HA-02 e2e (SQLite): /health reports the host clock with zero skew, and a skewed host stays ready (1244.032541ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   skewMs: 0,
+  -   source: 'host'
+  - }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-health-clock-e2e.test.js:54:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { source: 'host', skewMs: 0 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ha02-health-clock-e2e.test.js:60:3
+✖ HA-02 e2e (PostgreSQL): a host 5 minutes fast reports database time and its skew, warns once and stays ready (24734.528792ms)
+  Error: timed out waiting for a sampled skew
+  2026-12-25T22:27:33.730Z Vet clinic agent front end running at http://127.0.0.1:53488
+  2026-12-25T22:27:33.948Z reference data: catalog 2026-12 active (load loaded, activation activated); roster imported
+  2026-12-25T22:27:33.980Z catalog flags: missing or mismatched catalog diff; no version recorded
+
+      at server.until (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-health-clock-e2e.test.js:46:11)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/ha02-health-clock-e2e.test.js:73:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/storage-contract/authority.test.js:27:37
+✖ PostgreSQL contract: every transaction operation returns a promise (263.769209ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  ... Skipped lines
+
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+      'countState',
+      'deleteRecord',
+  ...
+      'maxRevisionSeq',
+  -   'now',
+      'putArchiveCheckpoint',
+      'putArchivePendingBody',
+      'putImportRow',
+      'putLease',
+      'putRecord',
+
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/authority.test.js:73:14
+      at attempt (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:597:28)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async retryTransaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:92:14)
+      at async transaction (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:618:14)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/postgresAuthority.js:544:60 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext',    'agentConversationsNeedRebuild', 'countState',
+      'deleteRecord',                'deleteSnapshot',                'deleteState',
+      'eventStats',                  'findEventByRequest',            'findRevision',
+      'getActiveCatalog',            'getArchiveCheckpoint',          'getCatalogContent',
+      'getCatalogVersion',           'getEvent',                      'getImportRow',
+      'getLease',                    'getMeta',                       'getRecord',
+      'getRequest',                  'getSnapshot',                   'getState',
+      'getVeterinarian',             'hasCatalogFlagAck',             'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',            'insertAlert',
+      'insertCatalogFlag',           'insertCatalogFlagAck',          'insertCatalogVersion',
+      'insertControlledSubstance',   'insertEvent',                   'insertRevision',
+      'insertSnapshot',              'insertVeterinarian',            'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',        'listAgentMessages',
+      'listAlerts',                  'listCatalogActivations',        'listCatalogFlags',
+      'listCatalogVersions',         'listControlledSubstances',      'listEvents',
+      'listFilteredAgentMessages',   'listLeases',                    'listRecords',
+      'listRevisions',               'listSnapshots',                 'listState',
+      'listVeterinarians',           'maxRevisionSeq',                'putArchiveCheckpoint',
+      'putArchivePendingBody',       'putImportRow',                  'putLease',
+      'putRecord',                   'putRequest',                    'putState',
+      'quarantineSnapshot',          'quickCheck',                    'replaceCollection',
+      'setActiveCatalog',            'setMeta',                       'sweepState',
+      'takeExpiredState',            'takeState',                     'updateAlertDelivery',
+      'updateState',                 'updateVeterinarian',            'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext',    'agentConversationsNeedRebuild', 'countState',
+      'deleteRecord',                'deleteSnapshot',                'deleteState',
+      'eventStats',                  'findEventByRequest',            'findRevision',
+      'getActiveCatalog',            'getArchiveCheckpoint',          'getCatalogContent',
+      'getCatalogVersion',           'getEvent',                      'getImportRow',
+      'getLease',                    'getMeta',                       'getRecord',
+      'getRequest',                  'getSnapshot',                   'getState',
+      'getVeterinarian',             'hasCatalogFlagAck',             'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',            'insertAlert',
+      'insertCatalogFlag',           'insertCatalogFlagAck',          'insertCatalogVersion',
+      'insertControlledSubstance',   'insertEvent',                   'insertRevision',
+      'insertSnapshot',              'insertVeterinarian',            'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',        'listAgentMessages',
+      'listAlerts',                  'listCatalogActivations',        'listCatalogFlags',
+      'listCatalogVersions',         'listControlledSubstances',      'listEvents',
+      'listFilteredAgentMessages',   'listLeases',                    'listRecords',
+      'listRevisions',               'listSnapshots',                 'listState',
+      'listVeterinarians',           'maxRevisionSeq',                'now',
+      'putArchiveCheckpoint',        'putArchivePendingBody',         'putImportRow',
+      'putLease',                    'putRecord',                     'putRequest',
+      'putState',                    'quarantineSnapshot',            'quickCheck',
+      'replaceCollection',           'setActiveCatalog',              'setMeta',
+      'sweepState',                  'takeExpiredState',              'takeState',
+      'updateAlertDelivery',         'updateState',                   'updateVeterinarian',
+      'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:27:37
+✖ PostgreSQL contract: #178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock (640.725ms)
+  AssertionError [ERR_ASSERTION]: clockSource is "database" or "host"
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/authority.test.js:349:12
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/authority.test.js:27:102)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:27:37
+✖ SQLite contract: every transaction operation returns a promise (6.476042ms)
+  AssertionError [ERR_ASSERTION]: declared port inventory must be covered
+  + actual - expected
+  ... Skipped lines
+
+    [
+      'agentConversationContext',
+      'agentConversationsNeedRebuild',
+      'countState',
+      'deleteRecord',
+  ...
+      'maxRevisionSeq',
+  -   'now',
+      'putArchiveCheckpoint',
+      'putArchivePendingBody',
+      'putImportRow',
+      'putLease',
+      'putRecord',
+
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/authority.test.js:73:14
+      at runWork (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/sqliteAuthority.js:705:24)
+      at runWrite (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/sqliteAuthority.js:713:28)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/sqliteAuthority.js:799:16
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/sqliteAuthority.js:670:28
+      at AsyncLocalStorage.run (node:internal/async_local_storage/async_context_frame:65:14)
+      at execute (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/lib/storage/sqliteAuthority.js:669:22) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'agentConversationContext',    'agentConversationsNeedRebuild', 'countState',
+      'deleteRecord',                'deleteSnapshot',                'deleteState',
+      'eventStats',                  'findEventByRequest',            'findRevision',
+      'getActiveCatalog',            'getArchiveCheckpoint',          'getCatalogContent',
+      'getCatalogVersion',           'getEvent',                      'getImportRow',
+      'getLease',                    'getMeta',                       'getRecord',
+      'getRequest',                  'getSnapshot',                   'getState',
+      'getVeterinarian',             'hasCatalogFlagAck',             'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',            'insertAlert',
+      'insertCatalogFlag',           'insertCatalogFlagAck',          'insertCatalogVersion',
+      'insertControlledSubstance',   'insertEvent',                   'insertRevision',
+      'insertSnapshot',              'insertVeterinarian',            'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',        'listAgentMessages',
+      'listAlerts',                  'listCatalogActivations',        'listCatalogFlags',
+      'listCatalogVersions',         'listControlledSubstances',      'listEvents',
+      'listFilteredAgentMessages',   'listLeases',                    'listRecords',
+      'listRevisions',               'listSnapshots',                 'listState',
+      'listVeterinarians',           'maxRevisionSeq',                'putArchiveCheckpoint',
+      'putArchivePendingBody',       'putImportRow',                  'putLease',
+      'putRecord',                   'putRequest',                    'putState',
+      'quarantineSnapshot',          'quickCheck',                    'replaceCollection',
+      'setActiveCatalog',            'setMeta',                       'sweepState',
+      'takeExpiredState',            'takeState',                     'updateAlertDelivery',
+      'updateState',                 'updateVeterinarian',            'upsertAgentConversation'
+    ],
+    expected: [
+      'agentConversationContext',    'agentConversationsNeedRebuild', 'countState',
+      'deleteRecord',                'deleteSnapshot',                'deleteState',
+      'eventStats',                  'findEventByRequest',            'findRevision',
+      'getActiveCatalog',            'getArchiveCheckpoint',          'getCatalogContent',
+      'getCatalogVersion',           'getEvent',                      'getImportRow',
+      'getLease',                    'getMeta',                       'getRecord',
+      'getRequest',                  'getSnapshot',                   'getState',
+      'getVeterinarian',             'hasCatalogFlagAck',             'hitRateWindow',
+      'importRowCount',              'insertAgentMessage',            'insertAlert',
+      'insertCatalogFlag',           'insertCatalogFlagAck',          'insertCatalogVersion',
+      'insertControlledSubstance',   'insertEvent',                   'insertRevision',
+      'insertSnapshot',              'insertVeterinarian',            'lastAgentMessageHash',
+      'lastControlledSubstanceHash', 'listAgentConversations',        'listAgentMessages',
+      'listAlerts',                  'listCatalogActivations',        'listCatalogFlags',
+      'listCatalogVersions',         'listControlledSubstances',      'listEvents',
+      'listFilteredAgentMessages',   'listLeases',                    'listRecords',
+      'listRevisions',               'listSnapshots',                 'listState',
+      'listVeterinarians',           'maxRevisionSeq',                'now',
+      'putArchiveCheckpoint',        'putArchivePendingBody',         'putImportRow',
+      'putLease',                    'putRecord',                     'putRequest',
+      'putState',                    'quarantineSnapshot',            'quickCheck',
+      'replaceCollection',           'setActiveCatalog',              'setMeta',
+      'sweepState',                  'takeExpiredState',              'takeState',
+      'updateAlertDelivery',         'updateState',                   'updateVeterinarian',
+      'upsertAgentConversation'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-contract/authority.test.js:27:37
+✖ SQLite contract: #178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock (5.160625ms)
+  AssertionError [ERR_ASSERTION]: clockSource is "database" or "host"
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/authority.test.js:349:12
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-178/test/storage-contract/authority.test.js:27:102)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
