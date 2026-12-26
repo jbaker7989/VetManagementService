@@ -21,10 +21,10 @@ test at test/public-error-e2e.test.js:87:1
 ✖ e2e follow-up: MCP shows the store's id-only error and the approval API's fixed text (192.145542ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'Error: The request could not be completed. Nothing was saved.'
   - 'Error: No patient with id p-missing'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-e2e.test.js:97:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -41,10 +41,10 @@ test at test/public-error-integration.test.js:155:1
 ✖ unit follow-up: the store's fixed-text and id-only errors are exposed; a cost line that quotes item text is not (48.051ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'HIDDEN'
   - 'No patient with id p-missing'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-integration.test.js:160:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -60,10 +60,10 @@ test at test/public-error-integration.test.js:169:1
 ✖ integration follow-up: the model's approval result names the missing id and the bill-total rule (23.65675ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'Change cancelled: saving failed: the clinic records could not be updated. Nothing was saved.'
   - 'Change cancelled: saving failed: No patient with id p-missing. Nothing was saved.'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-integration.test.js:182:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -79,10 +79,10 @@ test at test/public-error-integration.test.js:191:1
 ✖ integration follow-up: an exposed store error reaches the chat NDJSON stream (64.185666ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'The assistant could not finish this request. Try again.'
   - 'No patient with id p-missing'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-integration.test.js:197:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)

@@ -18,10 +18,10 @@ test at test/public-error-tool-wrapper.test.js:43:1
 ✖ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (15.032542ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error'
   - 'The upsert_patient tool failed; nothing was saved.'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-tool-wrapper.test.js:48:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -37,10 +37,10 @@ test at test/public-error-tool-wrapper.test.js:53:1
 ✖ integration F3: an untraced read tool that throws gives the model generic text (1.860667ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error'
   - 'The list_patients tool failed; no data was returned.'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-tool-wrapper.test.js:61:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -56,10 +56,10 @@ test at test/public-error-tool-wrapper.test.js:66:1
 ✖ integration F3: the Rx agent's consult-scoped read gives the model generic text (1.56325ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + 'SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error'
   - 'The find_patient tool failed; no data was returned.'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-87/test/public-error-tool-wrapper.test.js:74:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {

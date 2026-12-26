@@ -129,4 +129,3 @@ Node v24.20.0, macOS, `--test-concurrency=2`:
 | `npm run test:eval -- --suite rx --replay` | PASS: Rx 24 cases, every count at 100% (first pass, follow-up and F3) |
 | `npm run test:browser` (regression only; no UI change; `QA_CHROME` = local Chrome) | 49 tests: 49 pass (first pass; the follow-up changes no UI) |
 | `npm run test:docker` | not run: not required for #87 |
-
