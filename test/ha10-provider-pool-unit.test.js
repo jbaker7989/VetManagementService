@@ -258,12 +258,37 @@ test("K2 clinical: only a complete, passing, live report for the current suite a
   assert.equal(await changed.isEligible(OPENAI), false, "a behaviour change invalidates the evidence");
 });
 
-test("K1: with no model configured the session keeps pi's own default model and prompt (unchanged behaviour)", async () => {
+test("K1 development: with no model configured the session keeps pi's own default model and prompt, with one warning", async () => {
   const { installFailover } = await import("../lib/agents/failoverSession.js");
-  const prompt = async () => "direct";
-  const session = { prompt };
-  installFailover(session, { pool: pool({ env: {} }), agentId: "clinic" });
-  assert.equal(session.prompt, prompt);
+  const logs = [];
+  const devPool = pool({ env: {}, mode: "development", logs });
+  for (const id of ["a", "b"]) {
+    const prompt = async () => "direct";
+    const session = { prompt };
+    installFailover(session, { pool: devPool, agentId: "clinic" });
+    assert.equal(session.prompt, prompt, id);
+  }
+  assert.equal(logs.filter((line) => /no model is configured/.test(line)).length, 1, logs.join("\n"));
+});
+
+test("#214 N3 production: with no model configured nothing reaches the runtime default model; the turn fails closed", async () => {
+  const { installFailover } = await import("../lib/agents/failoverSession.js");
+  const logs = [];
+  const alerts = [];
+  const prodPool = pool({ env: {}, mode: "production", logs, alerts: { emit: async (alert) => { alerts.push(alert); return {}; } } });
+  for (const agentId of ["clinic", "rx-recommendation", "bill-draft"]) {
+    let called = 0;
+    const session = { prompt: async () => { called++; }, agent: { state: { messages: [] } } };
+    installFailover(session, { pool: prodPool, agentId });
+    await assert.rejects(session.prompt("hello"), (error) => error instanceof ProviderUnavailableError && error.reason === "no_model"
+      && error.message === PROVIDER_UNAVAILABLE_MESSAGE && error.code === "PROVIDER_UNAVAILABLE");
+    assert.equal(called, 0, `${agentId}: the runtime default model was never prompted`);
+  }
+  assert.deepEqual(await prodPool.candidates("clinic"), []);
+  assert.equal((await prodPool.status()).available, false);
+  assert.ok(logs.some((line) => /all providers down \(agent=clinic reason=no_model\)/.test(line)), logs.join("\n"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(alerts.length, 1);
 });
 
 test("AC5: run metadata accepts the served provider and model ids only, and the new reason codes", () => {

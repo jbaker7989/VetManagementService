@@ -349,6 +349,63 @@ test("Deploy writes the app settings from the GitHub Environment into the VM's .
   assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env", "docker-compose.deploy.yml"], "no temporary or backup file is left behind");
 });
 
+// #214 N1: vars.VET_AGENT_MODELS (the failover list) is optional. It is validated before SSH, travels like the other
+// managed settings, replaces every Compose form of an old line, and an unset value writes none (the legacy pair serves).
+test("#214 N1 deploy passes, validates and writes vars.VET_AGENT_MODELS; unset leaves the legacy pair", { skip: !hasDocker && NO_DOCKER }, async (t) => {
+  const deploy = workflows.deploy;
+  assert.match(deploy, /^      VET_AGENT_MODELS: \$\{\{ vars\.VET_AGENT_MODELS \}\}$/m, "VET_AGENT_MODELS comes from the GitHub Environment");
+  const target = stepRun(deploy, "target");
+  const check = (VET_AGENT_MODELS) => spawnSync(process.env.BASH ?? "bash", ["-c", target], { encoding: "utf8", env: {
+    ...process.env, IMAGE_TAG: "sha-1a2b3c4", DEPLOY_HOST: "vm.example", DEPLOY_USER: "deploy", APP_URL: "https://clinic.internal", ENVIRONMENT: "staging",
+    VET_CLINIC_LOCATION: "Clinic, 1 Main St", VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE: "",
+    GITHUB_REPOSITORY: "owner/repo", GITHUB_OUTPUT: "/dev/null", GITHUB_ENV: "/dev/null", VET_AGENT_MODELS,
+  } });
+  for (const bad of ["openrouter", "openrouter/", "/gpt", "a/b,", ",a/b", "a/b,,c/d", "a/b c/d", "a/b, c/d", "open router/x", "a/b;rm -rf /",
+    "a/$HOME", 'a/"x"', "a/b\\c", "a/b\nc/d", "a/b\tc", "a/`id`", `a/${"x".repeat(129)}`, Array.from({ length: 40 }, (_, i) => `p${i}/${"m".repeat(60)}`).join(",")]) {
+    const refused = check(bad);
+    assert.notEqual(refused.status, 0, `accepted VET_AGENT_MODELS=${JSON.stringify(bad)}`);
+    assert.match(refused.stdout, /::error::Invalid VET_AGENT_MODELS/);
+  }
+  for (const good of ["", "openrouter/minimax/minimax-m2.7,openai/gpt-5.1", "openai/gpt-5.1", "openrouter/vendor/model:free,openai/o4@2026+x"]) {
+    assert.doesNotMatch(check(good).stdout, /VET_AGENT_MODELS/, `${JSON.stringify(good)} is valid`);
+  }
+
+  const script = stepRun(deploy, "settings");
+  const dir = await mkdtemp(path.join(os.tmpdir(), "devops-deploy-models-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = path.join(dir, "bin");
+  const vmHome = path.join(dir, "vm");
+  await mkdir(bin, { recursive: true });
+  await writeVmFakes(bin);
+  const envPath = path.join(vmHome, "vet-agent", ".env");
+  await mkdir(path.dirname(envPath), { recursive: true });
+  await writeFile(envPath, "OPENROUTER_API_KEY=sk-test\nOPENAI_API_KEY=sk-test-2\nexport VET_AGENT_MODELS = old/a\nVET_AGENT_MODELS: old/b\n  VET_AGENT_MODELS=old/c\nOTHER=1\n", { mode: 0o600 });
+  const write = (VET_AGENT_MODELS) => spawnSync(process.env.BASH ?? "bash", ["-c", script], { cwd: root, encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`, VM_HOME: vmHome, ...VM_IMAGE, VET_CLINIC_LOCATION: "Clinic, 1 Main St",
+    VET_AGENT_PROVIDER: "openrouter", VET_AGENT_MODEL: "minimax/minimax-m2.7", VET_MODE: "", VET_AGENT_MODELS,
+  } });
+  const set = write("openrouter/minimax/minimax-m2.7,openai/gpt-5.1");
+  assert.equal(set.status, 0, set.stderr);
+  let written = await readFile(envPath, "utf8");
+  assert.deepEqual(written.split("\n").filter((line) => /VET_AGENT_MODELS/.test(line)), ["VET_AGENT_MODELS=openrouter/minimax/minimax-m2.7,openai/gpt-5.1"],
+    "every old Compose form is replaced by exactly one line");
+  for (const kept of ["OPENROUTER_API_KEY=sk-test", "OPENAI_API_KEY=sk-test-2", "OTHER=1", "VET_AGENT_PROVIDER=openrouter", "VET_AGENT_MODEL=minimax/minimax-m2.7"]) {
+    assert.ok(written.split("\n").includes(kept), `${kept.split("=")[0]} kept`);
+  }
+  const again = write("openai/gpt-5.1");
+  assert.equal(again.status, 0, again.stderr);
+  written = await readFile(envPath, "utf8");
+  assert.equal(written.match(/^VET_AGENT_MODELS=/gm).length, 1, "re-deploys replace, never duplicate");
+  assert.match(written, /^VET_AGENT_MODELS=openai\/gpt-5\.1$/m);
+  const unset = write("");
+  assert.equal(unset.status, 0, unset.stderr);
+  written = await readFile(envPath, "utf8");
+  assert.doesNotMatch(written, /VET_AGENT_MODELS/, "unset writes no line, so the legacy pair is the one-item list");
+  assert.match(written, /^VET_AGENT_PROVIDER=openrouter$/m);
+  assert.match(written, /^VET_AGENT_MODEL=minimax\/minimax-m2\.7$/m);
+  assert.deepEqual((await readdir(path.dirname(envPath))).sort(), [".env", "docker-compose.deploy.yml"], "no temporary file is left behind");
+});
+
 // #190: vars.VET_MODE is optional. It is validated, development is refused for the production environment, and it is
 // written into the VM's .env only when set (unset leaves the image default, production).
 test("#190 deploy passes, validates and writes vars.VET_MODE, and an unset value writes nothing", { skip: !hasDocker && NO_DOCKER }, async (t) => {
