@@ -277,6 +277,10 @@ server.registerTool(
       if (upload.records.length === 0) throw inputError("No records found in file");
 
       // Each row commits with its own derived request ID and this tool call as causation (lib/intake.js rowContext).
+      // #190 F1: an unscoped bulk write is a development-only path, like the upsert tools' direct writes.
+      if (!identity.clinicId && !developmentMode) {
+        throw inputError("Bulk intake without VET_CLINIC_ID is available only in development mode (VET_MODE=development); production MCP writes need VET_CLINIC_ID");
+      }
       let plan;
       if (identity.clinicId) {
         const { allowed, needsProposal } = safeIntakeRows(upload.records);

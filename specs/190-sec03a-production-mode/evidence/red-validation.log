@@ -1,0 +1,103 @@
+# RED: Codex round 10 findings F1 and F4 on e0ee7dc, 2026-12-26T05:22:33Z, node v24.20.0
+
+## node --test test/production-mode-integration.test.js
+✔ integration AC3: in production the approval gate refuses a reviewer who is not verified staff; nothing is saved (11.857792ms)
+✔ integration AC3 regression: development keeps the anonymous local approval path (6.142625ms)
+✔ integration AC5: in production a missing clinic identity is never local prescriber approval (15.410791ms)
+✔ integration AC5 regression: development keeps local prescriber approval without a clinic (8.265916ms)
+✔ integration AC3: an app built in production mode without staff OIDC refuses to build (0.858541ms)
+2026-12-26T05:22:33.943Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ integration AC6: GET /api/config reports development mode to the browser (21.829542ms)
+2026-12-26T05:22:33.971Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-26T05:22:33.971Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-26T05:22:33.972Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-26T05:22:33.974Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-26T05:22:33.992Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+✔ integration AC3/AC6: production requires a verified staff session for the approval routes and reports its mode (44.893875ms)
+✔ integration AC4: the MCP server refuses unscoped direct writes with VET_MODE=production (96.163917ms)
+✔ integration AC4: the MCP server refuses unscoped direct writes with no VET_MODE (fails closed) (90.906667ms)
+✔ integration AC4 regression: VET_MODE=development keeps the explicit direct-write opt-in (92.412167ms)
+✖ integration AC4: the MCP server refuses unscoped bulk_intake with VET_MODE=production; the patient count is unchanged (93.944875ms)
+✖ integration AC4: the MCP server refuses unscoped bulk_intake with VET_MODE=production and the direct-write opt-in; the patient count is unchanged (91.864208ms)
+✖ integration AC4: the MCP server refuses unscoped bulk_intake with no VET_MODE (fails closed); the patient count is unchanged (95.513209ms)
+✔ integration AC4 regression: development keeps unscoped bulk_intake (92.509416ms)
+✖ integration AC3/AC5: a separate launcher embedding createApp and the gate with env {} gets production behaviour (360.455709ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 11
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1497.370291
+✖ failing tests:
+test at test/production-mode-integration.test.js:181:3
+✖ integration AC4: the MCP server refuses unscoped bulk_intake with VET_MODE=production; the patient count is unchanged (93.944875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  + undefined
+  - true
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test at test/production-mode-integration.test.js:181:3
+✖ integration AC4: the MCP server refuses unscoped bulk_intake with VET_MODE=production and the direct-write opt-in; the patient count is unchanged (91.864208ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  + undefined
+  - true
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test at test/production-mode-integration.test.js:181:3
+✖ integration AC4: the MCP server refuses unscoped bulk_intake with no VET_MODE (fails closed); the patient count is unchanged (95.513209ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  + undefined
+  - true
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+test at test/production-mode-integration.test.js:202:1
+✖ integration AC3/AC5: a separate launcher embedding createApp and the gate with env {} gets production behaviour (360.455709ms)
+  AssertionError [ERR_ASSERTION]: no anonymous app is built without a mode
+  'built' !== 'refused'
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'built',
+    expected: 'refused',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+## node --test test/production-mode-unit.test.js
+file:///Users/jbaker/orca/workspaces/vet-agent-build/r10-190/test/production-mode-unit.test.js:5
+  DEVELOPMENT_WARNING, assertOperatingMode, embeddedMode, operatingMode, productionProblems,
+                                            ^^^^^^^^^^^^
+SyntaxError: The requested module '../lib/startupChecks.js' does not provide an export named 'embeddedMode'
+Node.js v24.20.0
+✖ test/production-mode-unit.test.js (41.771209ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44.410416
+✖ failing tests:
+test at test/production-mode-unit.test.js:1:1
+✖ test/production-mode-unit.test.js (41.771209ms)
+  'test failed'

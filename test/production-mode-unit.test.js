@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEVELOPMENT_WARNING, assertOperatingMode, operatingMode, productionProblems,
+  DEVELOPMENT_WARNING, assertOperatingMode, embeddedMode, operatingMode, productionProblems,
 } from "../lib/startupChecks.js";
 import { localApprovalAllowed } from "../lib/prescriberGate.js";
 
@@ -97,4 +97,14 @@ test("unit AC5: local approval is a development-only path without a clinic", () 
   assert.equal(localApprovalAllowed({ VET_MODE: "development", VET_CLINIC_ID: "north" }), false);
   assert.equal(localApprovalAllowed({ VET_MODE: "production", VET_CLINIC_ID: "north" }), false);
   assert.throws(() => localApprovalAllowed({ VET_MODE: "prod-ish-value" }), /VET_MODE must be/);
+});
+
+test("unit F4: an embedded app without VET_MODE is development only under the Node test runner", () => {
+  assert.equal(embeddedMode({}, { NODE_TEST_CONTEXT: "child-v8" }), "development");
+  assert.equal(embeddedMode({}, {}), "production");
+  assert.equal(embeddedMode({ VET_MODE: "development" }, {}), "development");
+  assert.equal(embeddedMode({ VET_MODE: "production" }, { NODE_TEST_CONTEXT: "child-v8" }), "production");
+  assert.throws(() => embeddedMode({ VET_MODE: "prod-ish-value" }, { NODE_TEST_CONTEXT: "child-v8" }), /VET_MODE must be/);
+  // Outside the runner a missing mode never allows local approval.
+  assert.equal(localApprovalAllowed({}, {}), false);
 });
