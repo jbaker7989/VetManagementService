@@ -227,9 +227,9 @@ sequenceDiagram
   are append-only at the database level. `patients.json` and `visits.json` are
   available on demand with `npm run export -- --format json --out <dir>`. Records are never deleted, only marked inactive.
   The storage port (`lib/storage/authorityPort.js`) has two adapters that pass
-  one shared contract suite: SQLite (default) and PostgreSQL (`VET_STORAGE=postgres`,
-  [#133](https://github.com/jbaker7989/VetManagementService/issues/133)), with
-  `npm run migrate:sqlite-to-pg` to move an existing clinic.
+  one shared contract suite: SQLite (default for development, tests and evaluation) and PostgreSQL
+  (`VET_STORAGE=postgres`, [#133](https://github.com/jbaker7989/VetManagementService/issues/133)), with
+  `npm run migrate:sqlite-to-pg` to move an existing clinic. Production mode runs on PostgreSQL only (#211).
 - **MCP server** (`agent-home/mcp/server.js`) — a local stdio
   [Model Context Protocol](https://modelcontextprotocol.io) server exposing
   CRUD tools and bulk intake directly to external MCP clients like Claude
@@ -532,7 +532,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `BACKUP_MAX_CHANGES` | `5000` | Maximum entries in change log before rotation; integer from 1 to 1000000, an invalid value stops startup |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Grace period for in-flight requests after SIGTERM/SIGINT before forcing exit; integer from 100 to 600000, an invalid value stops startup |
 | `VET_RECOVERY_INTERVAL_MS` | `60000` (1 min) | How often the server sweeps expired MCP runs and delivery claims; integer from 100 to 2147483647, an invalid value stops startup |
-| `VET_STORAGE` | `sqlite` | Clinic storage: `sqlite` (one file on the memory volume) or `postgres`; any other value stops startup |
+| `VET_STORAGE` | `sqlite` | Clinic storage: `sqlite` (one file on the memory volume) or `postgres`; any other value stops startup. With `VET_MODE=production` only `postgres` starts: SQLite, set or by default, stops startup with a pointer to `npm run migrate:sqlite-to-pg` (#211). SQLite stays the default for development, tests and evaluation runs |
 | `DATABASE_URL` | — | PostgreSQL URL (`postgres://` or `postgresql://`), required for `postgres`; a secret, never logged |
 | `VET_PG_POOL_MAX` | `10` | PostgreSQL pool size, 1 to 100; an invalid value stops startup |
 | `VET_PG_STATEMENT_TIMEOUT_MS` | `30000` | PostgreSQL statement timeout, 100 to 600000 ms; an invalid value stops startup |

@@ -7,6 +7,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { createTempStore } from "./helpers/app.js";
@@ -35,6 +36,16 @@ async function mcp(t, temp, env = {}) {
   await client.connect(transport);
   t.after(() => client.close());
   return { client, stderr: () => stderr };
+}
+
+// #211 DEP-06: in production the MCP server refuses SQLite storage before it builds a store, so a production MCP
+// process on SQLite never reaches its tools. It exits on its own with one line naming the migration tool.
+function mcpRefusesProductionSqlite(temp, env) {
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("VET_")));
+  const result = spawnSync(process.execPath, [path.resolve("agent-home/mcp/server.js")], { cwd: temp.directory, encoding: "utf8",
+    input: "", timeout: 30000, env: { ...clean, VET_DATA_DIR: path.dirname(temp.patientsPath), ...env } });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^vet-clinic-mcp: refusing to start: .*VET_STORAGE must be postgres in production.*npm run migrate:sqlite-to-pg/m);
 }
 
 // --- Unit ---
@@ -70,6 +81,12 @@ for (const [modeLabel, modeEnv] of [["development", { VET_MODE: "development" }]
     test(`integration AC1/AC2: every unscoped MCP write is refused (${modeLabel}, VET_MCP_DIRECT_WRITES ${varLabel})`, async (t) => {
       const temp = await createTempStore({ patients: [{ id: "p-existing", name: "Existing Cat", species: "cat" }] });
       t.after(() => temp.close());
+      if (modeEnv.VET_MODE === "production") {
+        mcpRefusesProductionSqlite(temp, { ...modeEnv, ...varEnv });
+        assert.deepEqual((await temp.store.listPatients()).map((patient) => patient.id), ["p-existing"]);
+        assert.deepEqual(await temp.store.listVisits(), []);
+        return;
+      }
       const f = await mcp(t, temp, { ...modeEnv, ...varEnv });
       for (const [tool, args] of WRITES) {
         const result = await f.client.callTool({ name: tool, arguments: args });

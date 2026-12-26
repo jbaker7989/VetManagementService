@@ -6,7 +6,7 @@ import path from "node:path";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { writeFile } from "node:fs/promises";
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -147,6 +147,16 @@ async function mcp(t, temp, env) {
   return { client, stderr: () => stderr };
 }
 
+// #211 DEP-06: in production the MCP server refuses SQLite storage before it builds a store, so a production MCP
+// process on SQLite never reaches its tools. It exits on its own with one line naming the migration tool.
+function mcpRefusesProductionSqlite(temp, env) {
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("VET_")));
+  const result = spawnSync(process.execPath, [path.resolve("agent-home/mcp/server.js")], { cwd: temp.directory, encoding: "utf8",
+    input: "", timeout: 30000, env: { ...clean, VET_DATA_DIR: path.dirname(temp.patientsPath), ...env } });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /^vet-clinic-mcp: refusing to start: .*VET_STORAGE must be postgres in production.*npm run migrate:sqlite-to-pg/m);
+}
+
 // #208 DEP-03 replaces #190's development-only opt-in: unscoped MCP writes are refused in every mode, and the removed
 // variable changes nothing.
 for (const [label, env] of [
@@ -157,6 +167,11 @@ for (const [label, env] of [
   test(`integration AC4: the MCP server refuses unscoped direct writes with ${label}`, async (t) => {
     const temp = await createTempStore();
     t.after(() => temp.close());
+    if (env.VET_MODE === "production") {
+      mcpRefusesProductionSqlite(temp, env);
+      assert.equal((await temp.store.listPatients()).length, 0);
+      return;
+    }
     const f = await mcp(t, temp, env);
     const result = await f.client.callTool({ name: "upsert_patient", arguments: { name: "Prod Dog", species: "dog" } });
     assert.equal(result.isError, true);
@@ -176,6 +191,11 @@ for (const [label, env] of [
   test(`integration AC4: the MCP server refuses unscoped bulk_intake with ${label}; the patient count is unchanged`, async (t) => {
     const temp = await createTempStore({ patients: [{ id: "p-existing", name: "Existing Cat", species: "cat" }] });
     t.after(() => temp.close());
+    if (env.VET_MODE === "production") {
+      mcpRefusesProductionSqlite(temp, env);
+      assert.deepEqual((await temp.store.listPatients()).map((patient) => patient.id), ["p-existing"]);
+      return;
+    }
     const f = await mcp(t, temp, env);
     const result = await f.client.callTool({ name: "bulk_intake", arguments: { filename: "rows.csv", content: "name,species\nProd Dog,dog\n" } });
     assert.equal(result.isError, true);
