@@ -28,6 +28,8 @@ const ADAPTERS = [["SQLite", sqliteFactory, false], ["PostgreSQL", async (t) => 
   process.env.VET_PG_TEST_URL ? false : "set VET_PG_TEST_URL to run against PostgreSQL 16"]];
 
 async function clinic(t, factory) {
+  const open = {};
+  t.after(async () => { await open.gate?.cancelAll(); }); // registered first, so it runs before the fixture is removed
   const fixture = await factory(t);
   const store = fixture.makeStore();
   const patient = await store.upsertPatient({ name: "Rex", species: "dog", owner: { name: "Sam Lee" } }, { source: "ui", actor: DESK });
@@ -41,7 +43,7 @@ async function clinic(t, factory) {
   const runModel = async ({ agentId, prompt }) => { calls.push({ agentId, prompt }); return JSON.stringify(SUMMARY); };
   const jobs = createAgentJobs({ store, state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [], env: {}, providerPool: pool, runModel });
   await store.setAgentSwitch("visit-summary", true, { actor: ADMIN });
-  t.after(async () => { await gate.cancelAll(); });
+  open.gate = gate;
   const drain = async () => { let n = 0; while (await jobs.runOnce()) if (++n > 20) throw new Error("runaway: a deferred job looped"); return n; };
   const job = async () => (await jobs.list(visit.id)).find((j) => j.agentId === "visit-summary");
   const row = async () => (await state.list(JOBS_TABLE, { owner: "open" })).find((r) => r.data.agentId === "visit-summary")
@@ -224,8 +226,9 @@ test("HA-09 integration AC1: GET /api/agents/status reports the pool value-free;
   const admin = await people["admin-1"]();
   assert.deepEqual([admin.body.available, admin.body.providers[0].state, admin.body.providers[0].reason], [false, "open", "not_evaluated"]);
   assert.doesNotMatch(JSON.stringify(admin.body), /secret-model-id/, "no model ids or other values");
-  const none = await serve(createApp({ dataStore: temp.store, env: { VET_MODE: "development" } }));
-  t.after(() => none.close());
+  const unbound = await createTempStore(); // the store above is bound to clinic "north"
+  const none = await serve(createApp({ dataStore: unbound.store, env: { VET_MODE: "development" } }));
+  t.after(async () => { await none.close(); await unbound.close(); });
   const fetch = browserFetch(none.base);
   await issueSession({ fetch });
   const open = await fetch("/api/agents/status", { headers: { "X-Requested-With": "vet-agent" } });

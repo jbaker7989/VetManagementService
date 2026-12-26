@@ -33,6 +33,7 @@ import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
 import { publicMessage } from "./lib/publicError.js";
+import { isProviderUnavailable, PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE } from "./lib/agents/providerOutage.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { intSetting } from "./lib/envConfig.js";
@@ -78,6 +79,8 @@ export function createApp({
   getSession = getOrCreateSession,
   rxAgent = defaultRxAgent,
   agentJobs = defaultAgentJobs,
+  // #185 HA-09: the K1 provider pool (#214) whose status drives the unavailable banner; null reports nothing down.
+  providerPool = null,
   rxEnablement,
   rxStatus,
   rxCatalog,
@@ -308,6 +311,15 @@ export function createApp({
   // #87 (K3): exposed and allowlisted errors keep their text; the rest is logged with a closed reason code.
   const turnErrorMessage = (err) =>
     publicMessage(err, "The assistant could not finish this request. Try again.", { context: "agent turn failed", log: logError });
+  // #185 HA-09 (K3): when no provider can serve, staff see the pool's message with its code, and the outage is audited
+  // value-free (source and reason only). Every other failure keeps the generic text above.
+  const recordOutage = (res, source, target = { type: "agent_session" }) => recordFailure(res, {
+    action: "agent.provider_unavailable", target, metadata: { source, reason: "provider_unavailable" } }).catch(() => null);
+  const turnError = async (err, res, source) => {
+    if (!isProviderUnavailable(err)) return { type: "error", message: turnErrorMessage(err) };
+    await recordOutage(res, source);
+    return { type: "error", message: PROVIDER_UNAVAILABLE_MESSAGE, code: PROVIDER_UNAVAILABLE };
+  };
   const turnLocks = createTurnLocks();
   const busy = (res) => rejectRequest(res, 409, { code: "SESSION_BUSY", error: "The assistant is still answering your previous message. Wait for it to finish." }, "conflict");
 
@@ -463,6 +475,17 @@ export function createApp({
       return res.json({ deployed: agentJobs !== null, agents: await Promise.all(triggered.map(async ({ id, displayName, triggers }) =>
         ({ id, displayName, triggers, enabled: agentJobs !== null && await dataStore.getAgentSwitch(id) }))) });
     } catch { return unavailable(res); }
+  });
+  // #185 HA-09 (K3): what the unavailable banner polls. Value-free: provider names and breaker states, and the reason
+  // code for an administrator only. Without a pool (before #214's is wired in) nothing is reported down.
+  get("/agents/status", [], async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!providerPool) return res.json({ available: true, providers: [] });
+    let status;
+    try { status = await providerPool.status(); } catch { return unavailable(res); }
+    const admin = actorFor(res)?.type === "staff" && actorFor(res).role === "admin";
+    return res.json({ available: status?.available === true, providers: (status?.providers ?? []).map(({ provider, state, since, reason }) =>
+      ({ provider, state, since: since ?? null, ...(admin ? { reason: reason ?? null } : {}) })) });
   });
   api.put("/agents/:id", allowMachine(), parseBody, async (req, res) => {
     if (typeof req.body?.enabled !== "boolean" || Object.keys(req.body).length !== 1) return rejectRequest(res, 400, { error: "enabled must be a boolean" }, "invalid_request");
@@ -866,13 +889,17 @@ export function createApp({
     }
     try {
       await turnWorkflow.endRun(run, { outcome: result.ok ? "success" : result.denied || result.code === "not_veterinarian" ? "denied" : "failure",
-        ...(result.ok ? {} : { reason: result.denied || result.code === "not_veterinarian" ? "permission_denied" : "agent_error" }) });
+        ...(result.ok ? {} : { reason: result.denied || result.code === "not_veterinarian" ? "permission_denied" : result.code === "provider_unavailable" ? "provider_unavailable" : "agent_error" }) });
     } catch {
       return unavailable(res);
     }
     res.set("Cache-Control", "no-store");
     if (result.ok) return res.json({ conversationId: result.conversationId,
       recommendation: attachDoses(result.recommendation, { catalog: rxCatalogFor(), patient: res.locals.rxPatient }), answer: withCatalogWarning(result.answer, res.locals.rxCatalogAge), catalog: catalogResponse(res.locals.rxCatalogAge) });
+    if (result.code === "provider_unavailable") { // #185 HA-09 (K3)
+      if (!await recordOutage(res, "ui", { type: "visit", id: req.params.id })) return unavailable(res);
+      return res.status(503).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: PROVIDER_UNAVAILABLE_MESSAGE, code: PROVIDER_UNAVAILABLE });
+    }
     const status = result.denied || result.code === "not_veterinarian" ? 403
       : result.code === "disabled" ? 409 : result.code === "not_found" ? 404
       : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
@@ -923,7 +950,7 @@ export function createApp({
       }, message, send, audited);
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: turnErrorMessage(err) });
+      send(await turnError(err, res, "chat"));
     } finally {
       release();
       res.end();
@@ -1125,7 +1152,7 @@ export function createApp({
       }
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: turnErrorMessage(err) });
+      send(await turnError(err, res, "intake"));
     } finally {
       release();
       res.end();

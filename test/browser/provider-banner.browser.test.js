@@ -12,7 +12,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const BANNER = "The assistant is unavailable right now. Chat and automatic drafts will resume by themselves; everything else works as usual.";
+const BANNER = "The assistant is unavailable right now. Automatic drafts will resume by themselves; everything else works as usual.";
 
 async function dumpDom(t, url, budget = 40000) {
   const browser = process.env.QA_CHROME;

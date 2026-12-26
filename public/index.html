@@ -17,6 +17,8 @@
     <div class="app">
       <!-- #190: shown only when GET /api/config reports development mode. -->
       <div class="rx-catalog-warning dev-mode-banner" id="devModeBanner" role="status" hidden>Development mode: not for real clinic data</div>
+      <!-- #185 HA-09: shown while GET /api/agents/status reports that no model provider can serve. Non-blocking. -->
+      <div class="rx-catalog-warning provider-banner" id="providerBanner" role="status" hidden>The assistant is unavailable right now. Automatic drafts will resume by themselves; everything else works as usual.</div>
       <header class="topbar">
         <div class="brand">
           <span class="brand-mark">🐾</span>

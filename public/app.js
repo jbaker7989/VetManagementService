@@ -1,4 +1,4 @@
-import { attachVisitDrafts, draftTitle, loadAgents, renderAgentSwitches } from "./agents.js";
+import { attachVisitDrafts, draftTitle, loadAgents, renderAgentSwitches, watchProviderStatus } from "./agents.js";
 import { collectPages, withOffset } from "./paging.js";
 import { createRequestGate, historyQuery, historyRows } from "./history.js";
 
@@ -45,6 +45,10 @@ const capabilitiesReady = fetch("/api/me", { headers: { "X-Requested-With": "vet
     const rosterLink = document.getElementById("rosterLink");
     if (rosterLink) rosterLink.hidden = me.role !== "admin";
   }).catch(() => {}); // Fail closed when identity cannot be established.
+
+// #185 HA-09: a non-blocking banner while no model provider can serve (signed-in staff only).
+let providerStatus = null;
+capabilitiesReady.then(() => { if (signedIn) providerStatus = watchProviderStatus(document.getElementById("providerBanner")); });
 
 const rxReady = capabilitiesReady.then(async () => {
   if (staffRole !== "veterinarian") return;
@@ -200,7 +204,10 @@ async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, o
       if (evt.type === "text") onText(evt.delta);
       else if (evt.type === "tool_start") onToolStart(evt.toolName);
       else if (evt.type === "tool_end") onToolEnd(evt.toolName, evt.isError);
-      else if (evt.type === "error") onError(evt.message);
+      else if (evt.type === "error") {
+        if (evt.code === "PROVIDER_UNAVAILABLE") providerStatus?.refresh(); // #185: show the banner now, not at the next poll
+        onError(evt.message);
+      }
       else if (evt.type === "done") onDone();
       else onEvent?.(evt, requestSession);
     }
