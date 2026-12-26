@@ -1,0 +1,35 @@
+# Follow-up (run-end reason): green
+$ node --test test/rx-missing-patient-unit.test.js test/rx-missing-patient-integration.test.js test/rx-missing-patient-e2e.test.js
+✔ #73 end-to-end AC2/AC3: Ask Rx for a species-less patient returns 422 with the message, then works once the species is recorded (1332.030584ms)
+✔ #73 integration AC1/AC3: consult over a real store — missing patient and each no-species form (103.839458ms)
+✔ #73 integration AC2/AC3: route maps species_missing to 422 with its message and code; no session, no A2A row (435.694417ms)
+✔ #73 integration AC2: an unrecognised species keeps 422 with INVALID_SPECIES and its own code (147.484083ms)
+✔ #73 integration AC2/AC3: the route's own check returns 404 for a visit whose patient does not exist (120.24975ms)
+✔ #73 integration AC2/AC3: consult's not_found (patient gone after the route's check) maps to 404 with its message and code (55.333791ms)
+✔ #73 integration: the workflow run for a species_missing or not_found refusal ends with that reason, not agent_error (214.413417ms)
+✔ #73 unit AC1/AC3: a missing patient returns not_found with no A2A row and no session (2.404792ms)
+✔ #73 unit AC1/AC3: a patient with no species returns species_missing with no A2A row and no session (0.466333ms)
+✔ #73 unit AC1: a species that is present but unrecognised keeps invalid_species (1.862833ms)
+✔ #73 unit AC1: the three messages are distinct, fixed and value-free (0.199958ms)
+✔ #73 unit AC1: order is kept — deceased before species, catalog before lookup, lookup failure stays agent_failed (0.318791ms)
+✔ #73 unit (UI): the Ask Rx card shows the server's species and patient messages, not the generic 422/404 text (0.795792ms)
+✔ #73 unit: species_missing and not_found are closed audit reasons; neighbouring free text is still refused (0.796458ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2146.744167
+
+$ node --test test/audit*.test.js test/workflow*.test.js test/agent-workflow*.test.js test/http-audit*.test.js test/ha09-provider-outage-unit.test.js test/rx-deceased-*.test.js test/ask-rx-*.test.js
+ℹ configured-case assertion not executed: lowercase expansion requires Bash 4+, this host provides Bash 3
+ℹ tests 155
+ℹ suites 0
+ℹ pass 154
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 43078.982625

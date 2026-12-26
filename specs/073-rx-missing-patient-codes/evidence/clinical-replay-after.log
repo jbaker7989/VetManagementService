@@ -1,0 +1,3 @@
+$ VET_EVAL_API_KEY='' npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
+Report: /Users/jbaker/orca/workspaces/vet-agent-build/r15-73/eval/reports/2026-12-26T21-20-00-995Z.json

@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, agentJobs as defaultAgentJobs, providerPool as defaultProviderPool, rxAgent as defaultRxAgent, workflow as agentWorkflow, veterinarians as processRoster } from "./lib/agentSession.js";
-import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_UNVERIFIABLE } from "./lib/rxAgent.js";
+import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_PATIENT_NOT_FOUND, RX_UNVERIFIABLE, SPECIES_MISSING } from "./lib/rxAgent.js";
 import { deceasedBody, isDeceased } from "./lib/patientStatus.js";
 import { createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
@@ -947,7 +947,9 @@ export function createApp({
     }
     try {
       await turnWorkflow.endRun(run, { outcome: result.ok ? "success" : result.denied || result.code === "not_veterinarian" || result.code === "patient_deceased" ? "denied" : "failure",
-        ...(result.ok ? {} : { reason: result.code === "patient_deceased" ? "patient_deceased" : result.denied || result.code === "not_veterinarian" ? "permission_denied" : result.code === "provider_unavailable" ? "provider_unavailable" : "agent_error" }) });
+        ...(result.ok ? {} : { reason: result.code === "patient_deceased" ? "patient_deceased" : result.denied || result.code === "not_veterinarian" ? "permission_denied" : result.code === "provider_unavailable" ? "provider_unavailable"
+          // #73: deterministic refusals keep their own closed reason; they are not agent failures.
+          : ["species_missing", "not_found", "invalid_species"].includes(result.code) ? result.code : "agent_error" }) });
     } catch {
       return unavailable(res);
     }
@@ -961,7 +963,7 @@ export function createApp({
     const status = result.denied || result.code === "not_veterinarian" ? 403
       : result.code === "disabled" || result.code === "patient_deceased" ? 409 : result.code === "not_found" ? 404
       : result.code === "log_unavailable" || result.message === LOG_UNAVAILABLE ? 503
-      : (result.code === "unverifiable" || result.code === "invalid_species") ? 422 : 502;
+      : (result.code === "unverifiable" || result.code === "invalid_species" || result.code === "species_missing") ? 422 : 502;
     const recorded = await record(eventFor(res, {
       action: "rx_consultation_result", outcome: status === 403 || result.code === "patient_deceased" ? "denied" : "failure",
       target: { type: "visit", id: req.params.id }, runId: run.runId,
@@ -969,9 +971,12 @@ export function createApp({
     }));
     if (!recorded) return unavailable(res);
     if (result.code === "patient_deceased") return res.status(409).json({ catalog: catalogResponse(res.locals.rxCatalogAge), ...deceasedBody() });
+    // #73: the patient-record refusals carry a code so Ask Rx shows the server's own text, not the generic status text.
+    const patientRefusal = new Map([["not_found", [RX_PATIENT_NOT_FOUND, "PATIENT_NOT_FOUND"]], ["species_missing", [SPECIES_MISSING, "SPECIES_MISSING"]],
+      ["invalid_species", [INVALID_SPECIES, "INVALID_SPECIES"]]]).get(result.code);
+    if (patientRefusal) return res.status(status).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: patientRefusal[0], code: patientRefusal[1] });
     return res.status(status).json({ catalog: catalogResponse(res.locals.rxCatalogAge), error: status === 409 ? "Prescription recommendations are switched off"
-      : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 404 ? "Visit not found"
-      : status === 422 ? (result.code === "invalid_species" ? INVALID_SPECIES : RX_UNVERIFIABLE) : RX_FAILED });
+      : status === 403 ? NOT_A_VETERINARIAN : status === 503 ? LOG_UNAVAILABLE : status === 422 ? RX_UNVERIFIABLE : RX_FAILED });
   });
 
   // --- Chat: streams NDJSON events from the pi agent session ---

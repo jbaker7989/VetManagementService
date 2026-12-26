@@ -1,0 +1,13 @@
+# #233 AC3 loaded repeat runs. Host: Darwin arm64, 10 CPUs, node v24.20.0. Started 2026-12-26T21:10:52Z.
+# Load: <busy> concurrent 'node -e for(;;){}' busy loops (12 on 10 CPUs = oversubscribed) for the whole run.
+
+$ bash specs/233-deterministic-approval-race/evidence/trials.sh loaded 150 12 test/approval-race-clock-unit.test.js test/agent-workflow-integration.test.js test/approval-race-e2e.test.js
+per-trial counts: ℹ tests 12 ℹ pass 12 ℹ fail 0 ℹ skipped 0
+label=loaded trials=150 pass=150 fail=0 first_failure=none busy_loops=12 seconds=624
+exit=0
+
+$ VET_DELAY_COUNT=all bash specs/233-deterministic-approval-race/evidence/trials.sh loaded-delayed 100 12 --import ./specs/233-deterministic-approval-race/evidence/delay-observation.mjs test/approval-race-clock-unit.test.js test/agent-workflow-integration.test.js test/approval-race-e2e.test.js
+per-trial counts: ℹ tests 12 ℹ pass 12 ℹ fail 0 ℹ skipped 0
+label=loaded-delayed trials=100 pass=100 fail=0 first_failure=none busy_loops=12 seconds=386
+exit=0
+# Finished 2026-12-26T21:27:42Z.
