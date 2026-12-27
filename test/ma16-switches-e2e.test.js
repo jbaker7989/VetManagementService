@@ -33,7 +33,7 @@ test("MA-16 end-to-end: an admin pauses, resumes and turns off an agent through 
   assert.deepEqual([rerun.status, rerun.body.error, rerun.body.code], [409, "agent disabled", "agent_disabled"]);
   await f.save({ id: "v-2", status: "closed" });
   await new Promise((r) => setTimeout(r, 100));
-  assert.deepEqual((await runs("v-2")).map((r) => [r.status, r.reason]), [["skipped", "agent_off"]], "off: the event is kept as skipped");
+  assert.deepEqual((await runs("v-2")).filter((r) => r.agentId === "visit-summary").map((r) => [r.status, r.reason]), [["skipped", "agent_off"]], "off: the event is kept as skipped");
   assert.equal((await queue()).length, 1, "no new draft");
   const agents = (await desk.send("GET", "/api/agents")).body.agents;
   assert.equal(agents.find((a) => a.id === "visit-summary").state, "off");

@@ -2,7 +2,12 @@
 // job runner's admission paths (record events, staff re-runs, the worker) all following the persisted state.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { switchClinic, staff } from "./helpers/agentSwitches.js";
+import { switchClinic, staff, ANSWERS } from "./helpers/agentSwitches.js";
+import { ADAPTERS, twoProcesses } from "./helpers/durableAdapters.js";
+import { createDurableState } from "../lib/durableState.js";
+import { createWorkflowAudit } from "../lib/workflowAudit.js";
+import { createApprovalGate } from "../lib/approvalGate.js";
+import { createAgentJobs } from "../lib/agents/jobs.js";
 
 const statuses = async (f, visitId = "v-1") => (await f.runs(visitId)).map((r) => [r.agentId, r.status, r.reason ?? null]).sort();
 
@@ -151,3 +156,43 @@ test("MA-16 integration: every disabled state returns 409 agent disabled on the 
   await admin.send("PUT", "/api/agents/triage", { state: "on", reason: "testing" });
   assert.equal((await desk.send("POST", "/api/visits/v-1/agent-runs", { agentId: "triage" })).status, 202);
 });
+
+// Two processes over one clinic authority, on SQLite and on PostgreSQL 16 (VET_PG_TEST_URL): the switch written by one
+// moves the jobs the other's worker would claim, in the same transaction, on the database's own clock.
+for (const [name, factory, skip] of ADAPTERS) {
+  test(`MA-16 integration (${name}): a switch in one process holds, resumes and cancels the jobs another process's worker sees`, { skip }, async (t) => {
+    const { first, second } = await twoProcesses(t, factory);
+    const desk = { type: "staff", id: "desk-1", clinicId: null, role: "staff" };
+    const admin = { type: "staff", id: "admin-1", clinicId: null, role: "admin" };
+    const patient = await first.upsertPatient({ name: "Rex", species: "dog", owner: { name: "Sam Lee", phone: "555-0100" } }, { source: "ui", actor: desk });
+    const created = await first.upsertVisit({ patientId: patient.id ?? patient.record?.id, status: "in-treatment", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] }, { source: "ui", actor: desk });
+    const service = { type: "system", id: "agent", clinicId: null, role: "service" };
+    const state = createDurableState({ authority: second.authority });
+    const workflow = createWorkflowAudit({ dataStore: second, executor: service });
+    const approvals = createApprovalGate({ store: second, state, workflow, executor: service });
+    const calls = [];
+    const jobs = createAgentJobs({ store: second, state, approvals, workflow, roster: { list: async () => [] }, env: {}, feeSchedule: async () => [],
+      runModel: async ({ agentId }) => { calls.push(agentId); return JSON.stringify(ANSWERS[agentId]); } });
+    const visitId = created.id ?? created.record?.id;
+    const summary = async () => (await jobs.list(visitId)).filter((j) => j.agentId === "visit-summary").map((j) => j.status);
+
+    await first.setAgentState("visit-summary", "on", { actor: admin, reason: "testing" });
+    await first.upsertVisit({ id: visitId, status: "closed" }, { source: "ui", actor: desk });
+    assert.deepEqual(await summary(), ["queued"]);
+    assert.equal((await first.setAgentState("visit-summary", "paused", { actor: admin, reason: "incident" })).count, 1);
+    assert.deepEqual(await summary(), ["held"]);
+    assert.equal(await jobs.runOnce(), false, "the other process's worker claims nothing held");
+    assert.equal((await first.setAgentState("visit-summary", "on", { actor: admin, reason: "other" })).count, 1);
+    assert.equal(await jobs.runOnce(), true);
+    assert.deepEqual(calls, ["visit-summary"]);
+    assert.deepEqual(await summary(), ["drafted"]);
+
+    await first.upsertVisit({ id: visitId, status: "in-treatment" }, { source: "ui", actor: desk });
+    await first.upsertVisit({ id: visitId, status: "closed" }, { source: "ui", actor: desk });
+    assert.equal((await first.setAgentState("visit-summary", "off", { actor: admin, reason: "incident" })).count, 1);
+    assert.equal(await jobs.runOnce(), false);
+    assert.deepEqual((await summary()).sort(), ["drafted", "skipped"]);
+    assert.equal(await second.getAgentState("visit-summary"), "off", "both processes read one persisted state");
+    await approvals.cancelAll(); // before the fixture's own cleanup closes the authority
+  });
+}

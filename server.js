@@ -23,6 +23,7 @@ import { BudgetExceeded, createBudgetMeter } from "./lib/agents/budget.js";
 import { readFeeSchedule } from "./lib/agents/feeSchedule.js";
 import { isAgentSession } from "./lib/agents/jobRecords.js";
 import { startAgentWorker } from "./lib/agents/jobs.js";
+import { AGENT_DISABLED, agentKillSwitch, effectiveAgentState, validateSwitchChange } from "./lib/agents/switches.js";
 import { createStopTracker } from "./lib/agents/stopReason.js";
 import { createTurnLocks } from "./lib/turnLocks.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
@@ -526,11 +527,17 @@ export function createApp({
 
   // --- MA-15/16: event-triggered, draft-only agents ---
   const triggered = agentRegistry.ids.map((id) => agentRegistry.get(id)).filter((agent) => agent.triggers.length);
+  // #58 MA-16: the environment kill switch beats every clinic setting, including for an agent runner passed in.
+  const killSwitch = agentKillSwitch(env);
+  const agentView = (id, clinicState) => {
+    const { state, cause } = effectiveAgentState(clinicState, { killSwitch });
+    return { state, clinicState, cause, enabled: agentJobs !== null && state === "on" };
+  };
   get("/agents", [], async (_req, res) => {
     res.set("Cache-Control", "no-store");
     try {
-      return res.json({ deployed: agentJobs !== null, agents: await Promise.all(triggered.map(async ({ id, displayName, triggers }) =>
-        ({ id, displayName, triggers, enabled: agentJobs !== null && await dataStore.getAgentSwitch(id) }))) });
+      return res.json({ deployed: agentJobs !== null || killSwitch, killSwitch, agents: await Promise.all(triggered.map(async ({ id, displayName, triggers }) =>
+        ({ id, displayName, triggers, ...agentView(id, await dataStore.getAgentState(id)) }))) });
     } catch { return unavailable(res); }
   });
   // #185 HA-09 (K3): what the unavailable banner polls. Value-free: provider names and breaker states, and the reason
@@ -544,11 +551,14 @@ export function createApp({
     return res.json({ available: status?.available === true, providers: (status?.providers ?? []).map(({ provider, state, since, reason }) =>
       ({ provider, state, since: since ?? null, ...(admin ? { reason: reason ?? null } : {}) })) });
   });
+  // #58 MA-16: { state: "off" | "on" | "paused", reason: <closed code> }. The answer gives the clinic setting and the
+  // state that admission actually follows (off with cause kill_switch while the kill switch is on).
   api.put("/agents/:id", allowMachine(), parseBody, async (req, res) => {
-    if (typeof req.body?.enabled !== "boolean" || Object.keys(req.body).length !== 1) return rejectRequest(res, 400, { error: "enabled must be a boolean" }, "invalid_request");
+    let change;
+    try { change = validateSwitchChange(req.body); } catch (err) { return rejectRequest(res, 400, { error: err.message }, "invalid_request"); }
     try {
-      await dataStore.setAgentSwitch(req.params.id, req.body.enabled, { actor: actorFor(res), requestId: res.locals.requestId });
-      return res.json({ id: req.params.id, enabled: req.body.enabled });
+      const { previousState } = await dataStore.setAgentState(req.params.id, change.state, { actor: actorFor(res), reason: change.reason, requestId: res.locals.requestId });
+      return res.json({ id: req.params.id, previousState, ...agentView(req.params.id, change.state) });
     } catch (err) {
       if (err.expose) return res.status(err.status).json({ error: err.message });
       return unavailable(res);
@@ -561,10 +571,16 @@ export function createApp({
   });
   post("/visits/:id/agent-runs", [], chatLimiter, async (req, res) => {
     if (typeof req.body?.agentId !== "string" || Object.keys(req.body).length !== 1) return rejectRequest(res, 400, { error: "agentId is required" }, "invalid_request");
-    if (!agentJobs) return rejectRequest(res, 409, { error: "Automatic drafts are switched off for this deployment" }, "permission_denied");
+    // #58 MA-16: a disabled agent (kill switch, no runner in this deployment, or off/paused for the clinic) is a 409.
+    if (!agentJobs || killSwitch) {
+      if (!triggered.some(({ id }) => id === req.body.agentId)) return rejectRequest(res, 404, { error: "Unknown agent" }, "not_found");
+      const { status, body } = AGENT_DISABLED(req.body.agentId, "off");
+      return rejectRequest(res, status, body, "permission_denied");
+    }
     try {
       return res.status(202).json(await agentJobs.request({ agentId: req.body.agentId, visitId: req.params.id, actor: actorFor(res) }));
     } catch (err) {
+      if (err.code === "agent_disabled") { const { status, body } = AGENT_DISABLED(err.agentId, err.state); return rejectRequest(res, status, body, "permission_denied"); }
       if (err.expose) return rejectRequest(res, err.status, { error: err.message }, err.status === 404 ? "not_found" : "permission_denied");
       return unavailable(res);
     }

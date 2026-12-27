@@ -31,7 +31,7 @@ export async function clinic(t, { visits = [VISIT], patients = [PATIENT], answer
     env: { VET_CLINIC_LOCATION: "1 Test St", ...env }, ...(now ? { now } : {}),
     runModel: runModel ?? (async ({ agentId, prompt }) => { calls.push({ agentId, prompt }); const a = answers[agentId]; return JSON.stringify(typeof a === "function" ? a(calls.filter((c) => c.agentId === agentId).length) : a); }), ...extra });
   const jobs = make();
-  for (const id of enable) await temp.store.setAgentSwitch(id, true, { actor: ADMIN });
+  for (const id of enable) await temp.store.setAgentState(id, "on", { actor: ADMIN, reason: "testing" });
   t.after(async () => { await gate.cancelAll(); await temp.close(); });
   const drain = async (worker = jobs) => { let n = 0; while (await worker.runOnce()) if (++n > 50) throw new Error("runaway"); return n; };
   const save = (fields) => temp.store.upsertVisit(fields, { source: "ui", actor: DESK });
@@ -113,19 +113,20 @@ test("MA-16 integration: agents are off by default, events are kept but not run,
   await f.save({ id: "v-1", status: "closed" });
   assert.equal(await f.drain(), 0);
   assert.deepEqual([...new Set((await f.jobs.list("v-1")).map((j) => j.status))], ["skipped"]);
-  await assert.rejects(f.store.setAgentSwitch("bill-draft", true, { actor: DESK }), { status: 403 });
+  await assert.rejects(f.store.setAgentState("bill-draft", "on", { actor: DESK, reason: "testing" }), { status: 403 });
   await assert.rejects(f.jobs.request({ agentId: "bill-draft", visitId: "v-1", actor: DESK }), { status: 409 });
-  await f.store.setAgentSwitch("bill-draft", true, { actor: ADMIN });
+  await f.store.setAgentState("bill-draft", "on", { actor: ADMIN, reason: "testing" });
   assert.equal(await f.drain(), 0, "switching on does not run old events");
   const events = await f.store.listAuditEvents({ action: "agent.switch" });
   assert.deepEqual(events.map((e) => [e.outcome, e.target.id, e.metadata.decision]), [["denied", "bill-draft", "approve"], ["success", "bill-draft", "approve"]]);
 });
-test("MA-16 integration: switching an agent off discards queued work and any answer still being written", async (t) => {
-  const f = await clinic(t, { enable: ["visit-summary"], runModel: async () => { await f.store.setAgentSwitch("visit-summary", false, { actor: ADMIN }); return JSON.stringify(SUMMARY); } });
+// #58 changed this rule: an answer already being written finishes, and its draft is marked from a disabled agent.
+test("MA-16 integration: switching an agent off mid-run keeps the in-flight draft, marked as from a disabled agent", async (t) => {
+  const f = await clinic(t, { enable: ["visit-summary"], runModel: async () => { await f.store.setAgentState("visit-summary", "off", { actor: ADMIN, reason: "testing" }); return JSON.stringify(SUMMARY); } });
   await f.save({ id: "v-1", status: "closed" });
   await f.drain();
-  assert.deepEqual(await f.drafts(), []);
-  assert.equal((await f.jobs.list("v-1")).find((j) => j.agentId === "visit-summary").status, "skipped");
+  assert.deepEqual((await f.drafts()).map((d) => [d.agent, d.disabledAgent]), [["visit-summary", "off"]]);
+  assert.equal((await f.jobs.list("v-1")).find((j) => j.agentId === "visit-summary").status, "drafted");
 });
 
 // --- MA-18 billing --------------------------------------------------------------------------------------------

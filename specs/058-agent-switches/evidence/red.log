@@ -410,3 +410,22 @@ test at test/browser/agent-switches.browser.test.js:86:1
     operator: 'match',
     diff: 'simple'
   }
+
+# Added during implementation (two processes, both adapters), run red against the unmodified code at 3bc4e31 with PostgreSQL 16.15
+$ VET_PG_TEST_URL=<throwaway postgres:16> node --test --test-name-pattern="a switch in one process" test/ma16-switches-integration.test.js
+  TypeError: first.setAgentState is not a function
+ℹ fail 1
+✖ failing tests:
+✖ MA-16 integration (SQLite): a switch in one process holds, resumes and cancels the jobs another process's worker sees (62.449166ms)
+ℹ pass 0
+ℹ skipped 1
+ℹ tests 2
+# (the run above had VET_PG_TEST_URL unset, so PostgreSQL skipped; rerun with it set)
+  TypeError: first.setAgentState is not a function
+ℹ fail 2
+✖ failing tests:
+✖ MA-16 integration (PostgreSQL): a switch in one process holds, resumes and cancels the jobs another process's worker sees (963.877333ms)
+✖ MA-16 integration (SQLite): a switch in one process holds, resumes and cancels the jobs another process's worker sees (212.139375ms)
+ℹ pass 0
+ℹ skipped 0
+ℹ tests 2
