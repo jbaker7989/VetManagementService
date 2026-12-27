@@ -36,7 +36,7 @@ export async function clinicOver(t, factory, { enable = ["visit-summary", "owner
   const runModel = async ({ agentId }) => { calls.push(agentId); if (model) return model(agentId, calls.length); return JSON.stringify(ANSWERS[agentId]); };
   const patient = await first.upsertPatient(PATIENT, { source: "ui", actor: DESK });
   const visit = await first.upsertVisit({ ...VISIT, patientId: patient.id }, { source: "ui", actor: DESK });
-  for (const id of enable) await first.setAgentSwitch(id, true, { actor: ADMIN });
+  for (const id of enable) await first.setAgentState(id, "on", { actor: ADMIN, reason: "testing" });
   const a = processOver(first, { runModel });
   const drafts = async (gate = a.gate) => (await gate.listForStaff("none", async (id) => id.startsWith("agent:"))).sort((x, y) => x.agent.localeCompare(y.agent));
   const rows = async () => (await a.state.list(JOBS_TABLE, { anyAge: true })).filter((row) => row.data.visitId === visit.id);

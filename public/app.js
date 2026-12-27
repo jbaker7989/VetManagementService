@@ -897,7 +897,7 @@ function renderPendingActions(actions, cardSession, generation) {
       )
       .join("");
     card.innerHTML = `
-      <div class="pending-title">${action.agent ? `Automatic · ${escapeHtml(draftTitle(action.agent, action.event))}` : action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
+      <div class="pending-title">${action.agent ? `Automatic · ${escapeHtml(draftTitle(action.agent, action.event))}${action.disabledAgent ? " · from a disabled agent" : ""}` : action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
       ${(action.notes ?? []).map((note) => `<div class="draft-note">${escapeHtml(note)}</div>`).join("")}
       ${(action.changes ?? []).filter((c) => c.field === "medications" && Array.isArray(c.after)).flatMap((c) => c.after)
         .filter((medication) => extraLabelBadge(medication))

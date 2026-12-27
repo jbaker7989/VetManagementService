@@ -47,9 +47,9 @@ API denial paths (all `/api/*`): `request_guard` (403: host, origin, headers or 
 | GET | /api/audit/history | api | audit-read (staff: admin only) | disclosure, sequence-cursor paged (#19) | `audit_history_read` scope = returned event IDs, `filter` names, `page` progress; denied `audit_history_read` for non-admin/anonymous |
 | GET | /api/audit/export | api | audit-export (staff: admin only) | disclosure, JSON/CSV attachment (#19) | `audit_history_export` scope = exported event IDs (bounded to 100 + count), `format`; over-limit `request_rejected` 413 |
 | GET | /api/agents | api | staff (no machine clients) | none: agent names and switch states | `request_guard` on denial |
-| PUT | /api/agents/:id | api | staff admin (local user when no clinic is bound) | mutation, agent switch (MA-16) | `agent.switch` success or denied, committed with the change |
+| PUT | /api/agents/:id | api | staff admin (local user when no clinic is bound) | mutation, agent state `off`/`on`/`paused` with a closed-code reason (MA-16, #58); moves that agent's open jobs in the same transaction | `agent.switch` success or denied (`agentState`, `previousState`, `switchReason`, `count`), committed with the change; bad body `request_rejected` 400 |
 | GET | /api/visits/:id/agent-runs | api | staff | disclosure, job statuses (MA-15) | `agent_runs_read` |
-| POST | /api/visits/:id/agent-runs | api | staff | mutation, queues a draft (MA-15) | `agent.job_requested`; refusals `request_rejected` 404/409/429 |
+| POST | /api/visits/:id/agent-runs | api | staff | mutation, queues a draft (MA-15) | `agent.job_requested`; refusals `request_rejected` 404/409/429; a disabled agent (off, paused, kill switch, no runner) is 409 `agent disabled` (#58) |
 | GET | /api/fee-schedule | api | staff | none: price list | `request_guard` on denial |
 | ANY | /api/* (unregistered) | api | – | none | `request_rejected` 404 |
 

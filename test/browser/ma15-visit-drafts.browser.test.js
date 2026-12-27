@@ -32,10 +32,10 @@ const ROUTES = {
   "/api/agents/status": { available: true, providers: [] },
   "/api/patients": [{ id: "p-1", name: "Rex", species: "dog", ownerFirstName: "Sam" }],
   "/api/visits": [{ id: "v-1", patientId: "p-1", status: "closed", reasonForVisit: "limping" }],
-  "/api/agents": { deployed: true, agents: [
-    { id: "bill-draft", displayName: "Bill draft", triggers: ["visit.closed"], enabled: true },
-    { id: "visit-summary", displayName: "Visit summary", triggers: ["visit.closed"], enabled: true },
-    { id: "owner-reminder", displayName: "Owner reminder", triggers: ["followup.scheduled"], enabled: false },
+  "/api/agents": { deployed: true, killSwitch: false, agents: [ // the merged #58 shape
+    { id: "bill-draft", displayName: "Bill draft", triggers: ["visit.closed"], state: "on", clinicState: "on", cause: null, enabled: true },
+    { id: "visit-summary", displayName: "Visit summary", triggers: ["visit.closed"], state: "on", clinicState: "on", cause: null, enabled: true },
+    { id: "owner-reminder", displayName: "Owner reminder", triggers: ["followup.scheduled"], state: "off", clinicState: "off", cause: "clinic", enabled: false },
   ] },
   "/api/visits/v-1/agent-runs": [
     { id: "j1", agentId: "bill-draft", event: "visit.closed", status: "failed", attempts: 3, queuedAt: "2026-12-26T10:00:00.000Z" },

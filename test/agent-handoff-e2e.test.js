@@ -78,7 +78,7 @@ test("56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that s
   const until = async (check) => { for (let i = 0; i < 800; i++) { const value = await check(); if (value) return value; await new Promise((r) => setTimeout(r, 10)); } throw new Error("timed out waiting"); };
   const { "admin-1": admin, "desk-1": desk } = people;
 
-  for (const id of ["visit-summary", "bill-draft"]) assert.equal((await admin.send("PUT", `/api/agents/${id}`, { enabled: true })).status, 200);
+  for (const id of ["visit-summary", "bill-draft"]) assert.equal((await admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" })).status, 200);
   await temp.store.upsertVisit({ id: "v-1", status: "closed" }, { source: "ui", actor: { type: "staff", id: "desk-1", clinicId: "north", role: "staff" } });
   const summary = await until(async () => (await desk.send("GET", `/api/actions?sessionId=${desk.sessionId}`)).body.find((d) => d.agent === "visit-summary"));
   assert.equal(summary.source, "agent", "the hop chain still ends at a staff-reviewed draft");
@@ -120,7 +120,7 @@ async function boundWorker(t, workerClinic) {
   t.after(async () => { for (const close of closers.reverse()) await close(); });
   const north = { type: "staff", id: "admin-1", clinicId: "north", role: "admin" };
   await temp.store.upsertVisit({ id: "v-1", reasonForVisit: "limping" }, { source: "ui", actor: { type: "staff", id: "desk-1", clinicId: "north", role: "staff" } }); // binds the store to north
-  await temp.store.setAgentSwitch("visit-summary", true, { actor: north });
+  await temp.store.setAgentState("visit-summary", "on", { actor: north, reason: "testing" });
   const service = { type: "system", id: "agent", clinicId: "north", role: "service" };
   const state = createDurableState({ authority: temp.store.authority });
   const workflow = createWorkflowAudit({ dataStore: temp.store, executor: service });
@@ -131,14 +131,20 @@ async function boundWorker(t, workerClinic) {
     registry: handoffRegistry(t), diagnostics: (line) => seen.diagnostics.push(line), runModel: async () => { seen.calls++; return JSON.stringify(SUMMARY); } });
   await jobs.request({ agentId: "visit-summary", visitId: "v-1", actor: north });
   assert.equal(await jobs.runOnce(), true);
-  return { ...seen, messages: await temp.store.listAgentMessages(), status: (await jobs.list("v-1"))[0].status };
+  const [row] = await state.list("agent_jobs", { owner: "open" });
+  return { ...seen, messages: await temp.store.listAgentMessages(), status: (await jobs.list("v-1"))[0].status, owed: row?.data.owedAudit ?? null,
+    succeeded: (await temp.store.listAuditEvents({ action: "agent.job" })).filter((e) => e.outcome === "success").length };
 }
 
 test("56 e2e #255: through the job worker, a clinic-bound run with another clinic's identity fails closed; the same run with its own clinic drafts", { timeout: 60000 }, async (t) => {
   const foreign = await boundWorker(t, "south");
   assert.equal(foreign.calls, 0, "nothing reached a model");
   assert.equal(foreign.messages.length, 0, "no hop was logged under the foreign identity");
-  assert.equal(foreign.status, "queued", "the attempt failed and waits for a retry");
+  // #57 (AC4, fail closed) with #56: the attempt's own audit cannot be written under the foreign identity either, so
+  // the job is handed back still running, owing that audit, instead of moving on to a retry without evidence.
+  assert.equal(foreign.status, "running", "the attempt failed and the job is held back until its audit is durable");
+  assert.deepEqual([foreign.owed?.attempt, foreign.owed?.outcome, foreign.owed?.next], [1, "failure", "retry"]);
+  assert.equal(foreign.succeeded, 0);
   assert.match(foreign.diagnostics.join("\n"), /attempt 1 failed/);
   // Control: identical setup, only the worker's clinic identity differs.
   const own = await boundWorker(t, "north");

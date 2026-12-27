@@ -12,14 +12,31 @@ Four agents start work when something happens to a visit. They stop at a draft: 
 ## Turning them on
 
 1. Set `VET_AUTONOMOUS_AGENTS=true`, `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL`, then restart. Any value other than `true` or `false` stops startup.
-2. An admin turns on each agent under **Automatic drafts** in the app, or with `PUT /api/agents/:id {"enabled": true}`. Events from before that are not run.
+2. An admin sets each agent to **On** under **Automatic drafts** in the app (choose a reason, then **Save**), or with `PUT /api/agents/:id {"state": "on", "reason": "evaluation"}`. Events from before that are not run.
 
 **Do not use these with a real clinic yet.** They have no evaluation suite (MA-32, MA-36), a veterinarian has not reviewed the red-flag list (MA-33), and `agent-home/fee-schedule.json` holds example prices.
 
+## Switching them (MA-16, #58)
+
+Each agent has one of three states per clinic. Every change needs a reason (`incident`, `maintenance`, `evaluation`, `clinic_request`, `testing` or `other`) and is audited as `agent.switch` with who made it, the new and previous state, the reason and how many jobs it moved. Only an admin can change a state.
+
+| State | New events | Waiting work | Staff "Draft … again" |
+|---|---|---|---|
+| **On** | queued and run | runs | allowed |
+| **Paused** | kept as *held*, not run | held; runs when switched back on (still skipped once 24 hours old) | hidden; the API answers 409 `agent disabled` |
+| **Off** | kept as *skipped* | cancelled in the same transaction as the switch | hidden; the API answers 409 `agent disabled` |
+
+A draft that was already being written when its agent was paused or switched off is **not** cancelled: it finishes and appears in the review queue marked **from a disabled agent**. Approve or reject it as usual. A job claimed but not yet started when the switch changed does not start.
+
+## The kill switch
+
+Set `VET_AGENTS_KILL_SWITCH=true` and restart to stop every non-clinic agent at once, whatever each clinic's settings say: the four draft agents and the Rx recommendation agent (Ask Rx and the chat agent's hand-off to it). The clinic chat agent keeps working. New events are kept as skipped (`kill_switch`), no agent worker starts, and the switches panel shows that the kill switch is on. Admins can still record clinic states; they take effect after the kill switch is turned off. Any value other than `true` or `false` stops startup.
+
 ## Turning them off
 
-- One agent: clear its checkbox. Queued work is skipped, and an answer still being written is discarded. Drafts already in the review queue stay; reject them there.
-- All of them: set `VET_AUTONOMOUS_AGENTS=false` and restart.
+- One agent: set it to **Off** (or **Paused** to keep its work for later). Drafts already in the review queue stay; reject them there.
+- All draft agents: set `VET_AUTONOMOUS_AGENTS=false` and restart.
+- Every non-clinic agent, including Rx: the kill switch above.
 
 ## What to expect
 

@@ -71,7 +71,7 @@ async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => 
 
 test("end-to-end: closing a visit and booking a follow-up through staff approval drafts once per (event, agent), tagged, and Re-run supersedes (AC1, AC2, AC3, AC5)", { timeout: 60000 }, async (t) => {
   const f = await clinic(t);
-  for (const id of ["visit-summary", "owner-reminder"]) assert.equal((await f.admin.send("PUT", `/api/agents/${id}`, { enabled: true })).status, 200);
+  for (const id of ["visit-summary", "owner-reminder"]) assert.equal((await f.admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed", followUp: FOLLOW_UP });
   const drafts = await f.until(async () => { const d = await f.drafts(); return d.length === 2 && d; });
   assert.deepEqual(drafts.map((d) => [d.agent, d.event]), [["owner-reminder", "followup.scheduled"], ["visit-summary", "visit.closed"]]);
@@ -91,7 +91,7 @@ test("end-to-end: closing a visit and booking a follow-up through staff approval
 test("end-to-end: a failing agent is retried with backoff, shows failed after three audited attempts, and Re-run recovers (AC3, AC4)", { timeout: 60000 }, async (t) => {
   let healthy = false;
   const f = await clinic(t, { model: (agentId) => { if (!healthy) throw new Error("provider down"); return JSON.stringify(ANSWERS[agentId]); } });
-  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { enabled: true })).status, 200);
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed" });
   for (let attempt = 1; attempt <= 3; attempt++) {
     await f.until(async () => (await f.runs()).some((run) => run.agentId === "visit-summary" && run.attempts === attempt && run.status !== "running"));
@@ -113,7 +113,7 @@ test("end-to-end: a failing agent is retried with backoff, shows failed after th
 test("end-to-end: a staff Re-run while a failed draft waits out its backoff runs it at once, with no clock movement (AC3)", { timeout: 60000 }, async (t) => {
   let healthy = false;
   const f = await clinic(t, { model: (agentId) => { if (!healthy) throw new Error("provider down"); return JSON.stringify(ANSWERS[agentId]); } });
-  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { enabled: true })).status, 200);
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed" });
   const waiting = await f.until(async () => (await f.runs()).find((run) => run.agentId === "visit-summary" && run.attempts === 1 && run.status === "queued"));
   healthy = true;
@@ -129,7 +129,7 @@ test("end-to-end: a staff Re-run while a failed draft waits out its backoff runs
 // --- #256, #257, #258: recovery through the server's own background worker --------------------------------------------
 test("end-to-end (#256): a worker that died after storing its draft but before recording it is recovered by the server's worker with one proposal and no second model call", { timeout: 60000 }, async (t) => {
   const f = await clinic(t, { startWorker: false });
-  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { enabled: true })).status, 200);
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed" });
   // Another replica takes the job and dies after storing the draft row, before its proposal event is written.
   const dead = { ...f.workflow, proposal: () => new Promise(() => {}) };
@@ -151,7 +151,7 @@ test("end-to-end (#257): while an attempt's audit cannot be written the job is h
     if (auditDown && input.action === "agent.job" && input.metadata.fromAgent === "visit-summary") throw new Error("audit storage unavailable");
     return store.appendAuditEvent(input, options);
   } }) });
-  for (const id of ["visit-summary", "owner-reminder"]) assert.equal((await f.admin.send("PUT", `/api/agents/${id}`, { enabled: true })).status, 200);
+  for (const id of ["visit-summary", "owner-reminder"]) assert.equal((await f.admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed", followUp: FOLLOW_UP });
   await f.until(async () => (await f.runs()).some((run) => run.agentId === "owner-reminder" && run.status === "drafted"));
   await new Promise((r) => setTimeout(r, 200));
@@ -167,19 +167,19 @@ test("end-to-end (#257): while an attempt's audit cannot be written the job is h
   assert.deepEqual((await f.drafts()).map((d) => d.agent), ["owner-reminder", "visit-summary"]);
 });
 
-test("end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a switched-off agent's Re-run is refused without ending the backoff", { timeout: 60000 }, async (t) => {
+test("end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58)", { timeout: 60000 }, async (t) => {
   let healthy = false;
   const f = await clinic(t, { model: (agentId) => { if (!healthy) throw new Error("provider down"); return JSON.stringify(ANSWERS[agentId]); } });
-  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { enabled: true })).status, 200);
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed" });
   const waiting = await f.until(async () => (await f.runs()).find((run) => run.agentId === "visit-summary" && run.attempts === 1 && run.status === "queued"));
   healthy = true;
-  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { enabled: false })).status, 200);
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "paused", reason: "testing" })).status, 200);
   assert.equal((await f.desk.send("POST", "/api/visits/v-1/agent-runs", { agentId: "visit-summary" })).status, 409);
   await new Promise((r) => setTimeout(r, 200));
-  assert.deepEqual((await f.runs()).filter((run) => run.agentId === "visit-summary").map((run) => [run.status, run.attempts]), [["queued", 1]], "the switch is not bypassed");
+  assert.deepEqual((await f.runs()).filter((run) => run.agentId === "visit-summary").map((run) => [run.status, run.attempts]), [["held", 1]], "the switch is not bypassed");
   assert.deepEqual(f.calls, ["visit-summary"]);
-  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { enabled: true })).status, 200);
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   const clicks = await Promise.all([1, 2].map(() => f.desk.send("POST", "/api/visits/v-1/agent-runs", { agentId: "visit-summary" })));
   assert.deepEqual(clicks.map((r) => [r.status, r.body.id]), [[202, waiting.id], [202, waiting.id]]);
   await f.until(async () => (await f.drafts()).length);

@@ -158,7 +158,7 @@ for (const [name, factory, skip] of ADAPTERS) {
   test(`integration (${name}): a stored draft is adopted and kept pending when its agent is switched off before recovery (#58)`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
     const { B, stored } = await crashAfterDraft(f);
-    await f.first.setAgentSwitch("visit-summary", false, { actor: ADMIN });
+    await f.first.setAgentState("visit-summary", "off", { actor: ADMIN, reason: "testing" });
     await f.due((await f.row("visit-summary")).id, { leaseUntil: 0 });
     assert.equal(await B.jobs.runOnce(), true);
     const job = (await f.row("visit-summary")).data;

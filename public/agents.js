@@ -1,8 +1,9 @@
 // MA-15/16: automatic drafts in the staff UI. All record and agent text enters the DOM as text, never as HTML.
 const HEADERS = { "X-Requested-With": "vet-agent" };
 // #57: a failed draft tells staff what to do; a switched-off agent's event is shown as kept but not run.
-const STATUS = { queued: "waiting to start", running: "being written", drafted: "ready in the review queue", failed: "draft failed — re-run", skipped: "not run", deferred: "waiting for the assistant" };
-const SKIPPED = { agent_off: "not run — switched off" };
+// #58 MA-16: a paused agent's event is held; one stopped by the deployment kill switch says so.
+const STATUS = { held: "paused, waiting", queued: "waiting to start", running: "being written", drafted: "ready in the review queue", failed: "draft failed — re-run", skipped: "not run", deferred: "waiting for the assistant" };
+const SKIPPED = { agent_off: "not run — switched off", kill_switch: "not run — all agents stopped" };
 const NAMES = { "bill-draft": "Bill", "visit-summary": "Visit summary", "owner-reminder": "Owner reminder", triage: "Triage" };
 const WHEN = { "visit.closed": "when a visit closes", "visit.checked_in": "at check-in", "followup.scheduled": "when a follow-up is booked" };
 
@@ -51,31 +52,57 @@ export function watchProviderStatus(banner, { intervalMs = PROVIDER_STATUS_INTER
   return { refresh };
 }
 
-// Switches: everyone sees what is on; the server lets only an administrator change it.
-export function renderAgentSwitches(container, { deployed, agents }, { canChange, onChanged }) {
+// #58 MA-16 switches: everyone sees each agent's state; the server lets only an administrator change it, with a reason.
+// The kill switch (an environment setting) replaces the controls: nothing here can turn an agent back on.
+const STATE_LABELS = { on: "On", paused: "Paused", off: "Off" };
+const REASON_LABELS = { incident: "Incident", maintenance: "Maintenance", evaluation: "Evaluation", clinic_request: "Clinic request", testing: "Testing", other: "Other" };
+export const isOn = (agent) => agent?.state === "on" || (agent?.state === undefined && agent?.enabled === true);
+const stateText = (agent) => `${NAMES[agent.id] ?? agent.displayName}: ${(STATE_LABELS[agent.state] ?? "Off").toLowerCase()}${agent.cause === "kill_switch" ? " (kill switch)" : ""}`;
+function selectOf(className, label, labels, value) {
+  const select = element("select", undefined, className);
+  select.setAttribute("aria-label", label);
+  for (const [key, text] of Object.entries(labels)) {
+    const option = element("option", text);
+    option.value = key;
+    if (key === value) option.selected = true;
+    select.append(option);
+  }
+  return select;
+}
+export function renderAgentSwitches(container, { deployed, killSwitch = false, agents }, { canChange, onChanged }) {
   container.replaceChildren();
   container.hidden = !deployed;
   if (!deployed) return;
   container.append(element("h2", "Automatic drafts"), element("p", "Agents write these on their own. Nothing is saved or sent until staff approve it.", "empty-hint"));
+  if (killSwitch) container.append(element("p", "All agents are stopped by the deployment kill switch. Clinic settings take effect again only after it is turned off.", "agent-kill-switch"));
   const status = element("p", "", "assign-status");
   status.setAttribute("role", "status");
   for (const agent of agents) {
-    const label = element("label", undefined, "agent-switch");
-    const box = element("input");
-    box.type = "checkbox";
-    box.checked = agent.enabled;
-    box.disabled = !canChange;
-    box.addEventListener("change", async () => {
-      box.disabled = true;
+    const name = NAMES[agent.id] ?? agent.displayName;
+    const row = element("div", undefined, "agent-switch");
+    row.dataset.agent = agent.id;
+    const when = agent.triggers.map((trigger) => WHEN[trigger] ?? trigger).join(" and ");
+    if (!canChange || killSwitch) {
+      row.append(element("span", `${stateText(agent)}, ${when}`));
+      container.append(row);
+      continue;
+    }
+    const state = selectOf("agent-state", `State for ${name}`, STATE_LABELS, agent.clinicState ?? agent.state ?? "off");
+    const reason = selectOf("agent-reason", `Reason for changing ${name}`, { "": "Reason…", ...REASON_LABELS }, "");
+    const save = element("button", "Save", "ghost-btn agent-save");
+    save.type = "button";
+    save.addEventListener("click", async () => {
+      if (!reason.value) { status.textContent = `Choose a reason for changing ${name}.`; return; }
+      save.disabled = true;
       try {
-        await request(`/api/agents/${encodeURIComponent(agent.id)}`, { method: "PUT", body: JSON.stringify({ enabled: box.checked }) });
-        status.textContent = `${NAMES[agent.id] ?? agent.displayName} drafts are ${box.checked ? "on" : "off"}.`;
+        const result = await request(`/api/agents/${encodeURIComponent(agent.id)}`, { method: "PUT", body: JSON.stringify({ state: state.value, reason: reason.value }) });
+        status.textContent = `${name} drafts are ${(STATE_LABELS[result.state] ?? result.state).toLowerCase()}.`;
         onChanged();
-      } catch (error) { box.checked = !box.checked; status.textContent = error.message; }
-      box.disabled = !canChange;
+      } catch (error) { status.textContent = error.message; }
+      save.disabled = false;
     });
-    label.append(box, document.createTextNode(` ${NAMES[agent.id] ?? agent.displayName}, ${agent.triggers.map((trigger) => WHEN[trigger] ?? trigger).join(" and ")}`));
-    container.append(label);
+    row.append(element("span", `${name}, ${when} `), state, reason, save);
+    container.append(row);
   }
   container.append(status);
 }
@@ -83,7 +110,7 @@ export function renderAgentSwitches(container, { deployed, agents }, { canChange
 // The approved results on the visit, and a way to run any enabled agent again.
 export function attachVisitDrafts(container, { visit, agents, onRequested }) {
   const { visitSummary: summary, ownerReminder: reminder, triage } = visit;
-  const enabled = agents.filter((agent) => agent.enabled);
+  const enabled = agents.filter(isOn); // #58: run buttons only for agents that are on (the server refuses the rest with 409)
   if (!summary && !reminder && !triage && !enabled.length) return;
   const details = element("details", undefined, "visit-drafts");
   const heading = element("summary", `Drafts and summary · ${visit.id}`);
