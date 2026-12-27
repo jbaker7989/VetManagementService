@@ -65,3 +65,5 @@ The [gap analysis](gap-analysis-2026-12-25.md) puts #180 and #209 ahead of the s
 - A quarantined one-minute-old snapshot masked the latest usable snapshot, which was 48 hours old. [#248](https://github.com/jbaker7989/VetManagementService/issues/248)
 - The anomaly tracker retained 1,000 session keys after every window had expired. [#249](https://github.com/jbaker7989/VetManagementService/issues/249)
 - After a synthetic input changed between validation and retention, the retained copy's bytes differed from the recorded hash. This also gives #209 a case to verify against its retained-source requirement. [#250](https://github.com/jbaker7989/VetManagementService/issues/250)
+- The golden replay exceeded its outer deadline in two loaded suite runs and passed in isolation. [#251](https://github.com/jbaker7989/VetManagementService/issues/251)
+- A synthetic storage exception was redacted in the chat response, while the separate service error log printed its record value. [#252](https://github.com/jbaker7989/VetManagementService/issues/252)
