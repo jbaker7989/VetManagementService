@@ -245,6 +245,17 @@ body {
   border-color: transparent;
 }
 
+/* #180 HA-04: a conversation rebuilt on another server */
+.msg-notice {
+  align-self: stretch;
+  margin: 4px 0;
+  padding: 8px 12px;
+  border-left: 3px solid #b7791f;
+  background: #fffaf0;
+  color: #5f370e;
+  font-size: 0.9em;
+}
+
 .msg-tool {
   align-self: flex-start;
   font-size: 12px;

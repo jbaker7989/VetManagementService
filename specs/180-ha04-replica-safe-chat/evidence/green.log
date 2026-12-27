@@ -1,0 +1,50 @@
+# #180 HA-04 GREEN evidence (sanitized). Node v24.20.0; PostgreSQL 16 in a disposable local container (VET_PG_TEST_URL=<redacted>); nginx:stable-alpine via Docker; openssl self-signed throwaway cert.
+
+## Targeted: VET_PG_TEST_URL=<redacted> node --test test/ha04-replica-chat-unit.test.js test/ha04-replica-chat-integration.test.js
+✔ HA-04 integration (PostgreSQL): a fenced side effect and a concurrent takeover of its turn lease are ordered
+✔ HA-04 integration (PostgreSQL): two authority clients on one schema contend for, fence and recover a turn lease and its transcript
+✔ HA-04 integration (SQLite apps): a second replica answers busy during a turn, then rebuilds the session with a notice and an audit event
+✔ HA-04 integration (SQLite apps): a session without a transcript (before #180) starts fresh with no notice
+✔ HA-04 integration (SQLite apps): a stale turn waking after takeover cannot store a proposal; approvals committed under a valid lease stay
+✔ HA-04 integration (SQLite): two lease clients on one clinic file contend for, fence and recover a turn lease and its transcript
+✔ HA-04 unit AC1.1: the turn lease kind and its decision are on the transaction clock
+✔ HA-04 unit AC1.1/AC1.2: a skewed app clock cannot steal a live lease; ownership is checked first
+✔ HA-04 unit AC1.3: a renewal that cannot reach the database marks the handle lost
+✔ HA-04 unit AC1.3: a turn's fence travels with its run (never serialized) and guards the capped add atomically
+✔ HA-04 unit AC1.3/AC1.4: a stale holder is fenced, its renewal reports loss, and its late release is a no-op
+✔ HA-04 unit AC2.2/AC2.4: the handover note is server text: counts, interruption, omissions and pending approvals, no history
+✔ HA-04 unit AC2.4/AC3.1: the handover keeps typed counts and allowlisted tool names, never free text
+✔ HA-04 unit AC3.3: transcripts are bounded by entries and bytes, oldest first, and unknown data is dropped on read
+
+## E2E repeated 3x: VET_PG_TEST_URL=<redacted> node --test test/ha04-replica-chat-e2e.test.js
+✔ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact
+ℹ pass 1
+ℹ fail 0
+✔ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact
+ℹ pass 1
+ℹ fail 0
+✔ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact
+ℹ pass 1
+ℹ fail 0
+
+## Full suite, SQLite only: npm test
+ℹ tests 1733
+ℹ pass 1688
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 45
+
+## Full suite with PostgreSQL 16: VET_PG_TEST_URL=<redacted> npm test
+ℹ tests 1825
+ℹ pass 1825
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## Other gates: git diff --check (clean); node scripts/audit-gate.js (no findings)
+
+## Related regressions included in the full runs: ma-agent-safety (MA-29/30), phase3 limits, storage-contract authority (SQLite+PG), batch138142 grants (migration head 007), durable-state integration/replicas e2e, approval expiry/race, ha02/ha03, pg-connection-loss.
+
+## Notes
+- Earlier full SQLite run on an intermediate revision had 3 failures, all fixed: storage contract table list (+chat_transcripts), phase3 (lease ownership check used the transaction clock against an injected registry clock; now owner-only), MA-29 (one lease per session; reverted to per-context keys, see converge.md decision 2).
+- PostgreSQL ordering barrier test passes on the shipped adapter. A mutation removing the adapter's LOCK TABLE chain_heads hung until the 200 s timeout (not a clean assertion failure).

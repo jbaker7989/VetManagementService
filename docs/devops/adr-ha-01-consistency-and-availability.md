@@ -94,7 +94,7 @@ As a clinic, I want chat, intake, Ask Rx and draft agents to keep working when o
 |---|---|
 | HA-02 ([#178](https://github.com/jbaker7989/VetManagementService/issues/178)) | One clock: leases, expiries, job claims and approval expiry are decided on database time, so clock skew between replicas cannot create two lease holders or expire a session early. |
 | HA-03 ([#179](https://github.com/jbaker7989/VetManagementService/issues/179)) | Scheduled snapshots and sweeps run once across all replicas, not once per replica. |
-| HA-04 ([#180](https://github.com/jbaker7989/VetManagementService/issues/180)) | Chat and intake sessions and the one-turn lock live in the database, so losing a replica loses no session and no turn runs twice. |
+| HA-04 ([#180](https://github.com/jbaker7989/VetManagementService/issues/180)) | Chat and intake sessions and the one-turn lock live in the database, so losing a replica loses no session and no turn runs twice. Implemented as the turn lease, the typed handover and proxy affinity ([chat-transcripts.md](chat-transcripts.md)). |
 | HA-05 ([#181](https://github.com/jbaker7989/VetManagementService/issues/181)) | Several replicas behind a load balancer, with rolling deploys that cause no downtime. |
 | HA-06 ([#182](https://github.com/jbaker7989/VetManagementService/issues/182)) | Migrations stay compatible with the previous release, so old and new replicas can run during a rolling deploy. |
 | HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)) | A primary failover is a short write pause that recovers by itself within the 2-minute RTO, through an asynchronous standby in another zone, proven by a drill. |

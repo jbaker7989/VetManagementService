@@ -103,6 +103,9 @@ database to "go back".
 without changing callers. It must provide the same single-transaction, serializable-write and append-only event
 guarantees.
 
+#180 HA-04 adds the durable-state table `chat_transcripts` (PostgreSQL migration `007`) and the `turn` lease kind;
+see [chat-transcripts.md](chat-transcripts.md) for payload, retention and the sweep.
+
 ## PostgreSQL (DB-001, #136)
 
 `VET_STORAGE=postgres` selects the PostgreSQL adapter (`lib/storage/postgresAuthority.js`, #135) in place of the
