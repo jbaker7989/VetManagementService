@@ -1,0 +1,45 @@
+# #236 GREEN after lib/storage/select.js forwards metrics() (Node v24.20.0, disposable postgres:16; admin URL redacted)
+## Targeted: node --test --test-reporter=spec test/pg-configured-metrics-unit.test.js test/pg-configured-metrics-integration.test.js test/pg-configured-metrics-e2e.test.js
+✔ #236 e2e AC1/AC2: production server.js on configured PostgreSQL exports pool samples, retry counters and the database source without credentials or identifiers (15938.440042ms)
+✔ #236 integration AC1/AC2: the configured selector's PostgreSQL authority exports its own pool, a real retry and the database source (3395.486375ms)
+✔ #236 integration AC2: a PostgreSQL volume bound to another clinic reports no pool or retry samples (1568.001292ms)
+✔ #236 integration AC2: unreachable configured PostgreSQL storage reports the database source down without connection details (48.9365ms)
+✔ #236 unit AC1/AC3: the configured lazy PostgreSQL authority exposes metrics() and delegates to the adapter (1.085875ms)
+✔ #236 unit AC2/AC3: repeated metrics() reads reuse the selector's one pool and authority (0.21475ms)
+✔ #236 unit AC1: the collector reads the configured authority's pool and retry metrics and marks the database source up (106.095375ms)
+✔ #236 unit AC2: a closed configured authority reports the database source down with no pool or retry samples (0.567292ms)
+✔ #236 unit AC2: a configured authority that fails to start reports the database source down without error text (0.317708ms)
+✔ #236 unit AC2: an unverified clinic binding never reads the configured authority's metrics (0.201416ms)
+✔ #236 unit AC2: SQLite selects no authority, so the collector reports no database source and no vet_db samples (0.183875ms)
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+ℹ skipped 0
+## Targeted without VET_PG_TEST_URL (integration PostgreSQL cases skip; e2e uses its own Docker TLS container)
+ℹ tests 10
+ℹ pass 9
+ℹ fail 0
+ℹ skipped 1
+## Related: obs01/obs03 metrics, storage selection, PostgreSQL adapter and production storage suites
+ℹ tests 101
+ℹ pass 101
+ℹ fail 0
+ℹ skipped 0
+## Full npm test (run concurrently, both before the teardown-order refactor of the new test files):
+without VET_PG_TEST_URL:
+ℹ tests 1729
+ℹ pass 1685
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 44
+with VET_PG_TEST_URL:
+ℹ tests 1821
+ℹ pass 1820
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+the one failure: HA-03 e2e (PostgreSQL) shutdown recordCount assertion (test/ha03-scheduled-work-e2e.test.js:183), known load flake #242; unrelated to metrics. Rerun alone:
+ℹ tests 1 ℹ pass 1 ℹ fail 0 ℹ skipped 0
+ℹ tests 1 ℹ pass 0 ℹ fail 1 ℹ skipped 0
+Isolated HA-03 reruns (alone, after the full run): the first set passed 2 of 2. The two runs above passed 1 of 2: one pass, then the recordCount failure again. Nothing in HA-03 calls authority.metrics(); only the metrics scrape does (lib/metrics.js:262), and HA-03 does not enable or scrape metrics. Known flake #242.
+After the coordinator's teardown-order change: targeted 11/11 and related 101/101 (above). A second sequential full PostgreSQL npm test was still running at handoff; Codex runs the complete suite on the integrated revision.
