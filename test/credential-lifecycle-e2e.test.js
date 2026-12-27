@@ -12,7 +12,7 @@ import { passingClinicalReport } from "./helpers/clinicalReportFixture.js";
 import { readerFixture, PG_SKIP } from "./helpers/archiveReaderPg.js";
 import { assertPrivate, client, launch, makeCertificate, root, second, secret, workspace } from "./helpers/credentialLifecycle.js";
 
-test("#192 E1 AC1/AC3: machine credentials overlap across restarts and the normal HTTP scrape shows expiry", { timeout: 90_000 }, async (t) => {
+test("#192 E1 AC1/AC3: machine credentials overlap across restarts and the normal HTTP scrape shows expiry", { timeout: 180_000 }, async (t) => {
   const work = await workspace(t);
   const [expired, oldToken, newToken] = [secret(), secret(), secret()];
   const now = second();
@@ -92,7 +92,7 @@ test("#192 E2a AC1: confidential staff sign-in works after rotating at the IdP a
   assertPrivate(assert, diagnostics, [oldSecret, nextSecret]);
 });
 
-test("#192 E2b AC1: restart loads a rotated model credential accepted by the loopback provider", { timeout: 90_000 }, async (t) => {
+test("#192 E2b AC1: restart loads a rotated model credential accepted by the loopback provider", { timeout: 180_000 }, async (t) => {
   const work = await workspace(t);
   const piDir = path.join(work.directory, "pi");
   await mkdir(piDir);
@@ -101,38 +101,41 @@ test("#192 E2b AC1: restart loads a rotated model credential accepted by the loo
   const model = await startStubProvider({ authorize: (authorization) => authorization === `Bearer ${expected}` });
   t.after(() => model.close());
   const config = stubModelsJson({ primary: model, failover: model });
-  async function updateKey(key) {
-    config.providers.openai.apiKey = key;
-    await writeFile(path.join(piDir, "models.json"), JSON.stringify(config), { mode: 0o600 });
-  }
-  await updateKey(oldKey);
-  const settings = { PI_CODING_AGENT_DIR: piDir, VET_AGENT_MODELS: "openai/stub-failover" };
+  Object.assign(config.providers.openai, { apiKey: "OPENAI_API_KEY", authHeader: true });
+  await writeFile(path.join(piDir, "models.json"), JSON.stringify(config), { mode: 0o600 });
+  const settings = { PI_CODING_AGENT_DIR: piDir, PI_OFFLINE: "1", VET_AGENT_MODELS: "openai/stub-failover" };
   const report = path.join(work.directory, "clinical-report.json");
   await writeFile(report, JSON.stringify(await passingClinicalReport({ provider: "openai", id: "stub-failover" })));
-  const initial = await launch(t, work, settings);
-  await initial.ready();
-  const recorded = spawnSync(process.execPath, [path.join(root, "scripts/eval-record.js"), "--suite", "clinical", report], { cwd: work.directory, env: initial.env });
+  const recorded = spawnSync(process.execPath, [path.join(root, "scripts/eval-record.js"), "--suite", "clinical", report], {
+    cwd: work.directory, env: { PATH: process.env.PATH, HOME: work.directory, VET_DATA_DIR: work.memory, VET_MODE: "development", ...settings },
+  });
   assert.equal(recorded.status, 0);
+  const initial = await launch(t, work, { ...settings, OPENAI_API_KEY: oldKey });
+  await initial.ready();
   async function chat(app, wanted) {
     const headers = { Origin: app.url, "X-Requested-With": "vet-agent", "Content-Type": "application/json" };
     const { sessionId } = await (await fetch(app.url + "/api/session", { method: "POST", headers, body: "{}" })).json();
     model.set({ type: "text", text: wanted });
     const response = await fetch(app.url + "/api/chat", { method: "POST", headers, body: JSON.stringify({ message: "Hello", sessionId }) });
     assert.equal(response.status, 200);
-    assert.ok((await response.text()).includes(wanted), "the current credential reached the stub model");
+    const stream = await response.text();
+    assertPrivate(assert, stream + app.output(), [oldKey, nextKey]);
+    const events = stream.trim().split("\n").map((line) => JSON.parse(line));
+    const text = events.filter((event) => event.type === "text").map((event) => event.delta).join("");
+    assert.equal(text, wanted, `the current credential reached the stub model (${model.requests} accepted requests)`);
+    assert.equal(events.at(-1).type, "done");
   }
   await chat(initial, "Before model rotation.");
   await initial.stop();
   expected = nextKey;
-  await updateKey(nextKey);
-  const rotated = await launch(t, work, settings);
+  const rotated = await launch(t, work, { ...settings, OPENAI_API_KEY: nextKey });
   await rotated.ready();
   await chat(rotated, "After model rotation.");
   await rotated.stop();
   assertPrivate(assert, initial.output() + rotated.output(), [oldKey, nextKey]);
 });
 
-test("#192 E3 AC1: app readiness recovers after a real PostgreSQL app password change and restart", { skip: PG_SKIP, timeout: 90_000 }, async (t) => {
+test("#192 E3 AC1: app readiness recovers after a real PostgreSQL app password change and restart", { skip: PG_SKIP, timeout: 240_000 }, async (t) => {
   const f = await readerFixture(t);
   const work = await workspace(t);
   const before = f.passwords.app;

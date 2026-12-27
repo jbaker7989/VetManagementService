@@ -204,6 +204,14 @@ groups:
           description: "The probe could not read the certificate file or complete a handshake; its expiry is unknown."
           runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#tls-certificate-expiry"
 
+      - alert: VetScribeAppCredentialExpiring
+        expr: min without (instance, pod) (vet_credential_expiry_seconds{job="vetscribe"}) < 1209600
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "An app credential expires within 14 days"
+          description: "Check the machine token slot or certificate identified by kind and id."
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/security/credential-rotation.md#expiry-alerts"
       - alert: VetScribeCredentialExpiring
         expr: vetscribe:credential_expiry_seconds:min < 1209600 and vetscribe:credential_expiry_seconds:min >= 259200
         for: 5m

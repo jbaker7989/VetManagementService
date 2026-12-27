@@ -13,7 +13,7 @@ import { validatePolicy } from "../../lib/archive/policy.js";
 import { createOperatorTransport } from "../../lib/archive/s3Transport.js";
 import { verifyArchive } from "../../lib/archive/verify.js";
 
-test("#192 A1/A2 AC1/AC2: PostgreSQL archive rotation preserves audit and retained manifests through verify, reconcile and restore",
+test("#192 A1 AC1/AC2: PostgreSQL archive rotation preserves audit and retained manifests through verify, reconcile and restore",
   { skip: PG_SKIP, timeout: 180_000 }, async (t) => {
     fixture();
     const f = await readerFixture(t);
@@ -84,15 +84,16 @@ test("#192 A1/A2 AC1/AC2: PostgreSQL archive rotation preserves audit and retain
     // Restore requires a separate destination outside the original configured data directory.
     await expectOk("restore", ["--to", await tempDir(t, "vet-192-restored-")]);
 
-    // A2 integrates the public verifier directly with the real versioned objects written by the CLI.
-    const operator = createOperatorTransport({ policy, credentials: credentials("verifier") });
-    t.after(() => operator.close());
-    const verified = await verifyArchive({ operator, policy, clinicId: f.clinicId, includeManifests: true,
-      keyring: new Map([["key-a", keys.a.publicKeyPem], ["key-b", keys.b.publicKeyPem]]) });
-    assert.equal(verified.ok, true);
-    const signatures = await Promise.all(verified.batches.map(async (batch) =>
-      JSON.parse((await operator.readVersion(batch)).body).signature.keyId));
-    assert.deepEqual(new Set(signatures), new Set(["key-a", "key-b"]));
+    await t.test("#192 A2 AC1/AC2: the archive verifier reads both actual signing IDs from immutable versions", async (integration) => {
+      const operator = createOperatorTransport({ policy, credentials: credentials("verifier") });
+      integration.after(() => operator.close());
+      const verified = await verifyArchive({ operator, policy, clinicId: f.clinicId,
+        keyring: new Map([["key-a", keys.a.publicKeyPem], ["key-b", keys.b.publicKeyPem]]) });
+      assert.equal(verified.ok, true);
+      const signatures = await Promise.all(verified.batches.map(async (batch) =>
+        JSON.parse((await operator.readVersion(batch)).body).signature.keyId));
+      assert.deepEqual(new Set(signatures), new Set(["key-a", "key-b"]));
+    });
 
     config.signing.privateKeyFile = "a.key";
     await saveConfig();

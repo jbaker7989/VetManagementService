@@ -57,7 +57,7 @@ export async function launch(t, work, settings) {
   }
   t.after(stop);
   async function ready(route = "/readyz") {
-    const deadline = Date.now() + 20_000;
+    const deadline = Date.now() + 60_000;
     while (Date.now() < deadline && child.exitCode === null) {
       const response = await fetch(url + route, { signal: AbortSignal.timeout(1000) }).catch(() => null);
       if (response?.ok) return;

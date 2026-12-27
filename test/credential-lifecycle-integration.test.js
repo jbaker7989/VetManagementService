@@ -13,9 +13,12 @@ test("#192 I1 AC1/AC3: SQLite records expired machine auth and the metrics scrap
   const pem = makeCertificate(work.directory);
   const temp = await createTempStore();
   t.after(() => temp.close());
+  await temp.store.bindClinic("north");
   const [oldToken, newToken] = [secret(), secret()];
   const clock = Date.now();
   const server = createApp({ dataStore: temp.store, now: () => clock, env: { VET_MODE: "development",
+    VET_CLINIC_ID: "north", VET_OIDC_ISSUER: "https://idp.example.test", VET_OIDC_CLIENT_ID: "fixture",
+    VET_OIDC_REDIRECT_URI: "https://app.example.test/auth/callback", VET_STAFF_MEMBERS: "[]",
     VET_API_CLIENTS: JSON.stringify([client(oldToken, second(clock)), client(newToken, second(clock) + 1123200)]),
     VET_METRICS_ENABLED: "true", VET_OIDC_CERT_FILE: pem,
   } }).listen(0, "127.0.0.1");

@@ -208,6 +208,9 @@ Alerts: `VetScribeTlsCertificateExpiring` (ticket, under 14 days), `VetScribeTls
 Alerts: `VetScribeCredentialExpiring` (ticket, under 14 days), `VetScribeCredentialExpiringCritical` (page, under 3 days),
 `VetScribeCredentialExpired` (page), `VetScribeProbeInventoryInvalid` (ticket).
 
+For `VetScribeAppCredentialExpiring`, match the `kind` and `id` labels to the machine token slot or certificate
+on the serving replicas. See the [credential rotation runbook](../security/credential-rotation.md#expiry-alerts).
+
 The credential inventory says a credential (OIDC client secret, archive identity, model provider key, machine client
 token) expires soon or has expired, or the inventory cannot be read.
 
