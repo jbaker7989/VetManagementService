@@ -24,7 +24,8 @@
     "test:archive": "node scripts/test-archive.js",
     "archive": "node scripts/archive.js",
     "db:migrate": "node scripts/db-migrate.js",
-    "migrate:sqlite-to-pg": "node scripts/migrate-sqlite-to-pg.js"
+    "migrate:sqlite-to-pg": "node scripts/migrate-sqlite-to-pg.js",
+    "migrate:legacy-json": "node scripts/migrate-legacy-json.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

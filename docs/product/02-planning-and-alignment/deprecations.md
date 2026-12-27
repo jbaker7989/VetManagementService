@@ -16,7 +16,7 @@ Nothing here deletes clinical data. Records, protected revisions, audit events a
 | 1 | `backups/changes.jsonl` revision projection | Deprecated 2026-12-25 | Protected revisions in the database; `npm run export` | DEP-01 [#206](https://github.com/jbaker7989/VetManagementService/issues/206) |
 | 2 | `agent-home/skills/send-email` and `web-fetch` | **Removed** in round 12 (the release is the round 12 merge commit) | Code-driven delivery outbox (MA-34, #165) | DEP-02 [#207](https://github.com/jbaker7989/VetManagementService/issues/207) |
 | 3 | `VET_MCP_DIRECT_WRITES` (local unscoped MCP writes) | **Removed** in round 11 (the release is the round 11 merge commit) | Clinic-scoped MCP proposals through the approval gate (#78) | DEP-03 [#208](https://github.com/jbaker7989/VetManagementService/issues/208) |
-| 4 | Legacy JSON storage read at startup (`patients.json`, `visits.json`, `.clinic-id`) | Deprecated 2026-12-25 | One-time `npm run migrate:legacy-json`; clinic binding in database meta | DEP-04 [#209](https://github.com/jbaker7989/VetManagementService/issues/209) |
+| 4 | Legacy JSON storage read at startup (`patients.json`, `visits.json`, `.clinic-id`) | **Removed** in round 16 (the release is the round 16 merge commit) | One-time `npm run migrate:legacy-json`; clinic binding in database meta | DEP-04 [#209](https://github.com/jbaker7989/VetManagementService/issues/209) |
 | 5 | `agent-home/veterinarians.json` as a roster source | Deprecated 2026-12-25 | Database roster and the admin roster screen (#138) | DEP-05 [#210](https://github.com/jbaker7989/VetManagementService/issues/210) |
 | 6 | SQLite for production deployments | Refused in production mode (#211) | PostgreSQL (`VET_STORAGE=postgres`, #133); SQLite stays for development, tests and evaluation | DEP-06 [#211](https://github.com/jbaker7989/VetManagementService/issues/211) |
 | 7 | Legacy `backups/snapshot-*` file listing and quarantine | Deprecated 2026-12-25 | Snapshots in the database (#140) | DEP-07 [#212](https://github.com/jbaker7989/VetManagementService/issues/212) |
@@ -70,6 +70,10 @@ The store still checks for `patients.json`, `visits.json` and a `.clinic-id` mar
   - Startup should read only the database. Otherwise a replica's behaviour depends on files in its working directory.
   - Clinic data files under `agent-home/memory/` don't belong in the repository. `patients.json` and `visits.json` were untracked and added to `.gitignore` on 2026-12-26. Earlier commits still contain them.
 - **Replacement:** the same import, with its retained-source copies and audit events, runs as an explicit one-time command. Test data moves to `test/fixtures`.
+- **Removed in round 16 (#209):**
+  - Web and MCP startup (and every store opening) no longer read `patients.json`, `visits.json`, the change logs or `.clinic-id`. A data directory with no database starts empty, and the clinic binding is database meta only.
+  - `npm run migrate:legacy-json -- --source <dir>` imports a legacy directory once into the configured destination, with the same ledger, retained copies (now the exact validated bytes) and `storage.migrate` event. Reruns, a different source, a nonempty destination and clinic mismatches each have a closed outcome and exit code (`docs/devops/storage-authority.md`).
+  - Synthetic example input is in `test/fixtures/legacy-json/`; tests that relied on startup seeding import explicitly.
 
 ### 5. Roster file
 

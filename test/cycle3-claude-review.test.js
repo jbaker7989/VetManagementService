@@ -20,6 +20,7 @@ import { validateHoldCase, validateDispositionManifest } from "../lib/archive/ho
 import { createOperatorTransport } from "../lib/archive/s3Transport.js";
 import { planReconcile } from "../lib/archive/reconcile.js";
 import { initialState } from "../lib/archive/checkpoint.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LEGACY_CLI = path.join(ROOT, "scripts", "legacy-history-import.js");
@@ -221,6 +222,7 @@ async function boundClinicWithPatient(t) {
   const dir = await tempDir(t, "vet-c3r-assign-");
   await writeFile(path.join(dir, "patients.json"), JSON.stringify([{ id: "p-0001", name: "Retry Cat", species: "cat" }, { id: "p-0002", name: "Principal Cat", species: "cat" }]));
   await writeFile(path.join(dir, "visits.json"), "[]");
+  await importLegacyFixture(dir); // #209: explicit import
   const store = createStore({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json") });
   await store.bindClinic("north");
   await store.close();
@@ -294,6 +296,7 @@ test("C3R #21 integration (real SQLite): canonical legacy revisions over the per
   await writeFile(path.join(dir, "backups", "changes.jsonl"), [1, 2, 3].map((n) => JSON.stringify({
     id: `cap0000${n}`, at: `2026-01-1${n}T08:00:00.000Z`, source: "ui", actor: staff, type: "patient", recordId: "p-0001", before: null, after: { id: "p-0001" },
   })).join("\n") + "\n");
+  await importLegacyFixture(dir); // #209: the cutover is the explicit one-time import
   const store = createStore({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json") });
   try {
     await store.bindClinic("north");

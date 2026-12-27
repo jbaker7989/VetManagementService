@@ -468,8 +468,9 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
     // so 503 reflects the malformed rows, not an unwritable Linux bind mount.
     const fixture = await createSharedGroupDir(path.join(directory, "memory"));
     const memory = fixture.dir;
-    const patientsFile = await writeSharedGroupFile(fixture, "patients.json", "[null]");
-    await writeSharedGroupFile(fixture, "visits.json", "[]");
+    // #209: startup never reads legacy JSON, so the malformed row is written into the persisted authority itself.
+    const sqlite = (statement) => docker(["exec", name, "node", "--input-type=module", "-e",
+      `import { DatabaseSync } from 'node:sqlite'; const db = new DatabaseSync('/app/agent-home/memory/vetscribe.sqlite'); ${statement}; db.close();`]);
     t.after(() => removeSharedGroupFixture(fixture, directory));
     try {
       docker([...labeledRunArgs(name), "--env-file", envFile, "-e", "HOST=0.0.0.0", "-e", "ALLOW_PUBLIC_BIND=true",
@@ -480,13 +481,17 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
         return published ? { current, port: published } : null;
       }, "malformed-data container did not start");
       await waitFor(async () => {
+        try { return (await probe(container.port)).status === 200; } catch { return false; }
+      }, "the fresh volume did not become ready");
+      sqlite(`db.prepare("INSERT INTO records (collection, id, position, data) VALUES ('patients', 'p-1', 0, 'null')").run()`);
+      await waitFor(async () => {
         try { return (await probe(container.port)).status === 503; } catch { return false; }
       }, "malformed persisted rows did not fail readiness");
       const liveness = docker(["exec", name, "node", "-e", "fetch('http://127.0.0.1:3000/livez').then(r=>console.log(r.status))"]).trim();
       assert.equal(liveness, "200");
       assert.equal(docker(["exec", name, "sh", "-c", "test -w /app/agent-home/memory && id -un"]).trim(), "node",
         "503 must come from malformed rows, not from storage the app cannot write");
-      await writeFile(patientsFile, JSON.stringify([{ id: "p-1", name: "QA Cat", species: "cat", owner: { name: null } }]));
+      sqlite(`db.prepare("UPDATE records SET data = ? WHERE collection = 'patients' AND id = 'p-1'").run(${JSON.stringify(JSON.stringify({ id: "p-1", name: "QA Cat", species: "cat", owner: { name: null } }))})`);
       assert.equal((await waitFor(async () => {
         const result = await probe(container.port);
         return result.status === 200 ? result : null;

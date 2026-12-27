@@ -157,7 +157,9 @@ test("#238 unit (AC2): an unbound authority is refused when a clinic is configur
 });
 
 // V-8: a leftover legacy .clinic-id marker in the data directory must not let export bind an unbound authority.
-test("#238 unit (AC2, V-8): a leftover .clinic-id marker is refused; export writes no binding and leaves the marker alone", async (t) => {
+// #209: export ignores the marker (only `npm run migrate:legacy-json` reads it): a configured clinic is refused by the
+// database binding check; with none configured the unbound clinic exports. Either way nothing binds.
+test("#238 unit (AC2, V-8/#209): a leftover .clinic-id marker is ignored; export writes no binding and leaves the marker alone", async (t) => {
   const { readFile, writeFile } = await import("node:fs/promises");
   for (const env of [{ ...PG, VET_CLINIC_ID: "north" }, PG]) {
     const dataDir = await tempDir(t, "vet-238-data-");
@@ -166,11 +168,15 @@ test("#238 unit (AC2, V-8): a leftover .clinic-id marker is refused; export writ
     const marker = path.join(dataDir, ".clinic-id");
     await writeFile(marker, "north\n");
     const out = path.join(dataDir, "out");
-    await assert.rejects(exportCollections({ dataDir, out }, { env, loaders: fakeLoaders(pgDir) }),
-      (error) => error.code === "CLINIC_BINDING_MISMATCH" && !/north/.test(error.message));
+    if (env.VET_CLINIC_ID) {
+      await assert.rejects(exportCollections({ dataDir, out }, { env, loaders: fakeLoaders(pgDir) }),
+        (error) => error.code === "CLINIC_BINDING_MISMATCH" && !/north/.test(error.message));
+      assert.equal(existsSync(out), false);
+    } else {
+      assert.deepEqual(await exportCollections({ dataDir, out }, { env, loaders: fakeLoaders(pgDir) }), { patientCount: 1, visitCount: 1 });
+    }
     assert.equal(await readFile(marker, "utf8"), "north\n", "the marker is neither consumed nor rewritten");
     assert.equal(existsSync(`${marker}.migrated`), false);
-    assert.equal(existsSync(out), false);
     const pg = createStore(storePaths(pgDir));
     try { assert.equal((await pg.getClinicBinding()).bound, false, "no binding was written"); } finally { await pg.close(); }
   }

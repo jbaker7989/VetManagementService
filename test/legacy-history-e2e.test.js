@@ -19,6 +19,7 @@ import { parseCsv } from "../lib/csv.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { devServerEnv } from "./helpers/serverEnv.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "scripts", "legacy-history-import.js");
@@ -57,6 +58,7 @@ async function legacyClinic(t) {
     "{\"ts\":\"2026-02-01T09:06:00.000Z\",\"event\":\"api_act",
   ].join("\n"));
   // The clinic's normal deployment cuts over (#15) and binds the volume once.
+  await importLegacyFixture(dir); // #209: the #15 cutover is the explicit one-time import
   const store = createStore({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json") });
   await store.bindClinic("north");
   await store.close();
@@ -153,7 +155,9 @@ async function freePort() {
   return port;
 }
 
-test("#21 e2e (R-3): node server.js fails readiness on a non-token legacy ID while live, and check-ids gives value-free repair guidance", async (t) => {
+// #209: startup no longer reads the legacy files, so the unsupported identifier is caught by the one-time import (the
+// clinic is never served with it), check-ids gives the value-free repair guidance, and the repaired import is served.
+test("#21/#209 e2e (R-3): the import refuses a non-token legacy ID, check-ids gives value-free repair guidance, and node server.js serves the repaired import", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "vet-legacy-r3-e2e-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const dir = path.join(root, "memory");
@@ -162,7 +166,30 @@ test("#21 e2e (R-3): node server.js fails readiness on a non-token legacy ID whi
   const valid = { id: "p-0001", name: "E2E Cat", species: "cat", owner };
   await writeFile(patientsPath, JSON.stringify([valid, { id: "legacy patient 7", name: "Space Pet", owner }]));
   await writeFile(path.join(dir, "visits.json"), "[]");
+  const migrate = () => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(ROOT, "scripts", "migrate-legacy-json.js"), "--source", dir, "--data-dir", dir],
+      { cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME }, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = ""; let stderr = "";
+    child.stdout.on("data", (chunk) => { stdout += chunk; });
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+  });
 
+  const refused = await migrate();
+  assert.equal(refused.code, 2, "the import refuses the unsupported identifier");
+  assert.match(refused.stderr, /refused \(SOURCE_INVALID\)/);
+  assert.doesNotMatch(refused.stdout + refused.stderr, /legacy patient 7|Space Pet|555-023/);
+
+  const check = await cli(["check-ids", "--data-dir", dir]);
+  assert.equal(check.code, 2, "unsupported identifiers are an operator-actionable refusal");
+  assert.match(check.stdout, /patients: 1 record identifier\(s\) are not audit-referenceable at position\(s\) 2/);
+  assert.match(check.stdout, /No identifier was changed/);
+  assert.doesNotMatch(check.stdout + check.stderr, /legacy patient 7|Space Pet|555-023/);
+
+  // The documented repair (fix the legacy source, no mapping applied by software), then the import and a start.
+  await writeFile(patientsPath, JSON.stringify([valid, { id: "legacy-patient-7", name: "Space Pet", owner }]));
+  assert.equal((await migrate()).code, 0);
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(ROOT, "server.js")], {
     cwd: ROOT, env: devServerEnv({ PATH: process.env.PATH, HOME: process.env.HOME, VET_DATA_DIR: dir, HOST: "127.0.0.1", PORT: String(port) }), stdio: ["ignore", "pipe", "pipe"],
@@ -179,19 +206,7 @@ test("#21 e2e (R-3): node server.js fails readiness on a non-token legacy ID whi
   const url = `http://127.0.0.1:${port}`;
   const probe = async (route, init) => { const response = await fetch(`${url}${route}`, init); return { status: response.status, body: await response.text() }; };
   assert.equal((await probe("/livez")).status, 200);
-  const ready = await probe("/readyz");
-  assert.equal(ready.status, 503, "readiness no longer hides an unreadable clinic (cycle 1 R-3)");
-  assertCatalogEnvelope(JSON.parse(ready.body), { status: "unavailable" }, true);
-  assert.doesNotMatch(ready.body + output, /legacy patient 7|Space Pet|555-023/);
-
-  const check = await cli(["check-ids", "--data-dir", dir]);
-  assert.equal(check.code, 2, "unsupported identifiers are an operator-actionable refusal");
-  assert.match(check.stdout, /patients: 1 record identifier\(s\) are not audit-referenceable at position\(s\) 2/);
-  assert.match(check.stdout, /No identifier was changed/);
-  assert.doesNotMatch(check.stdout + check.stderr, /legacy patient 7|Space Pet|555-023/);
-
-  // The documented repair (fix the pre-cutover source, no mapping applied by software) restores readiness.
-  await writeFile(patientsPath, JSON.stringify([valid, { id: "legacy-patient-7", name: "Space Pet", owner }]));
   assert.equal((await waitForReady(signal => probe("/readyz", { signal }))).status, 200);
   assert.equal((await cli(["check-ids", "--data-dir", dir])).code, 0);
+  assert.doesNotMatch(output, /Space Pet|555-023/);
 });

@@ -153,7 +153,8 @@ test("AUD-019 end-to-end: veterinarian sessions, cross-clinic cursors and tenant
     }
   }
   const unbound = items.filter((item) => item.clinicProvenance === "unbound_legacy");
-  assert.deepEqual(unbound.map((item) => [item.action, item.executor.id]), [["storage.migrate", "storage-migration"]], "only the pre-binding migration is unbound");
+  // #209: a seeded SQLite volume records the new database's zero-count storage.migrate and then the explicit import's.
+  assert.deepEqual(unbound.map((item) => [item.action, item.executor.id]), [["storage.migrate", "storage-migration"], ["storage.migrate", "storage-migration"]], "only the pre-binding migrations are unbound");
   assert.ok(items.some((item) => item.action === "staff_login" && item.clinicProvenance === "bound"));
   assert.ok(!items.some((item) => item.clinicId === "south"));
   for (const id of southIds) assert.ok(!spoofed.body.includes(id), "no south event (including south's own unbound migration) is ever disclosed to north");

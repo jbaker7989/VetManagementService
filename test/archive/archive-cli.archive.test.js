@@ -11,6 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { ListObjectVersionsCommand } from "@aws-sdk/client-s3";
 import { fixture, credentials, credentialEnv, rawClient, provisionBuckets, syntheticPolicy, seedClinic, tempDir, openStore, staff } from "./helpers.js";
 import { generateSigningKeyPair } from "../../lib/archive/signing.js";
+import { importLegacyFixture } from "../helpers/legacyJson.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(ROOT, "scripts", "archive.js");
@@ -176,6 +177,7 @@ async function prebindLegacyClinic(t) {
     { id: "arch0001", at: "2026-01-10T08:00:00.000Z", source: "chat", sessionId: "s", actor: staff, type: "patient", recordId: "p-0001", before: null, after: { id: "p-0001", name: "SyntheticLegacyCat", owner } },
     { id: "arch0002", at: "2026-01-11T08:00:00.000Z", source: "ui", sessionId: "s", type: "patient", recordId: "p-0001", before: { id: "p-0001", owner: { phone: "555-0199" } }, after: { id: "p-0001", owner, notes: "synthetic legacy clinical note" } },
   ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+  await importLegacyFixture(directory); // #209: the #15 cutover is the explicit one-time import, before any start
   const store = openStore(directory);
   // Server startup order: the clinic binding guard reads the binding (creating the authority), THEN the volume is bound.
   assert.deepEqual(await store.getClinicBinding(), { markerClinicId: null, authorityClinicId: null, bound: false });

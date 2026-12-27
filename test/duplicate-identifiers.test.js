@@ -7,13 +7,15 @@ import assert from "node:assert/strict";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { validateStoredCollection } from "../lib/storedRecords.js";
 import { createStore } from "../lib/store.js";
 import { devServerEnv } from "./helpers/serverEnv.js";
+import { migrateLegacyJson } from "../scripts/migrate-legacy-json.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -72,7 +74,8 @@ test("#23 unit: validator rejects duplicate patient and visit IDs, keeps unique 
   assert.equal(validateStoredCollection("visits", [{ id: "x-1", patientId: "x-1" }]), true);
 });
 
-test("#23 integration: real file-backed checkReady rejects duplicates without changing data, then recovers", async (t) => {
+// #209: startup no longer reads the legacy files, so the explicit import is where duplicates are refused.
+test("#23/#209 integration: the legacy import refuses duplicates without changing data or creating anything, then imports after repair", async (t) => {
   for (const [label, seed] of [
     ["patients", { patients: duplicatePatients, visits: [] }],
     ["visits", { patients: uniquePatients, visits: duplicateVisits }],
@@ -80,16 +83,18 @@ test("#23 integration: real file-backed checkReady rejects duplicates without ch
     await t.test(`duplicate ${label}`, async () => {
       const dir = await legacyDataDir(seed);
       try {
-        const store = createStore({ patientsPath: dir.patientsPath, visitsPath: dir.visitsPath });
         const before = [await readFile(dir.patientsPath), await readFile(dir.visitsPath)];
-        await assert.rejects(store.checkReady(), new RegExp(`Invalid ${label} collection`));
+        await assert.rejects(migrateLegacyJson({ source: dir.directory, dataDir: dir.directory }, { env: { VET_STORAGE: "sqlite" } }),
+          (error) => error.code === "LEGACY_INVALID" && new RegExp(`Invalid ${label} collection`).test(error.message) && !/Alpha|Beta|p-0001/.test(error.message));
         assert.deepEqual([await readFile(dir.patientsPath), await readFile(dir.visitsPath)], before, "retained data must be unchanged");
-        assert.deepEqual((await readdir(dir.directory)).sort(), ["patients.json", "visits.json"], "no snapshot or temp file is written");
+        assert.deepEqual((await readdir(dir.directory)).sort(), ["patients.json", "visits.json"], "no database, snapshot or temp file is written");
 
-        // Operator repair: remove the ambiguous row, readiness recovers on the same store.
+        // Operator repair: remove the ambiguous row; the import then succeeds and the store is ready.
         const repaired = label === "patients" ? duplicatePatients.slice(0, 2) : duplicateVisits.slice(0, 1);
         await writeFile(label === "patients" ? dir.patientsPath : dir.visitsPath, JSON.stringify(repaired));
-        await store.checkReady();
+        assert.equal((await migrateLegacyJson({ source: dir.directory, dataDir: dir.directory }, { env: { VET_STORAGE: "sqlite" } })).outcome, "imported");
+        const store = createStore({ patientsPath: dir.patientsPath, visitsPath: dir.visitsPath });
+        try { await store.checkReady(); } finally { await store.close(); }
       } finally {
         await rm(dir.directory, { recursive: true, force: true });
       }
@@ -131,31 +136,33 @@ async function startServer(dataDir) {
   };
 }
 
-test("#23 e2e: node server.js reports /readyz and /health 503 on duplicate IDs, /livez 200, repaired data ready", async (t) => {
+test("#23/#209 e2e: npm run migrate:legacy-json refuses duplicate IDs (exit 2, value-free); the repaired import is served by node server.js", async (t) => {
   const dir = await legacyDataDir({ patients: duplicatePatients, visits: [] });
-  const server = await startServer(dir.directory);
-  t.after(async () => { await server.stop(); await rm(dir.directory, { recursive: true, force: true }); });
+  t.after(() => rm(dir.directory, { recursive: true, force: true }));
+  const migrate = () => new Promise((resolve) => {
+    execFile("npm", ["run", "--silent", "migrate:legacy-json", "--", "--source", dir.directory, "--data-dir", dir.directory],
+      { cwd: ROOT, env: { PATH: process.env.PATH, HOME: process.env.HOME } }, (error, stdout, stderr) => resolve({ code: error ? error.code : 0, stdout, stderr }));
+  });
+  const refused = await migrate();
+  assert.equal(refused.code, 2);
+  assert.match(refused.stderr, /refused \(SOURCE_INVALID\)/);
+  assert.doesNotMatch(refused.stdout + refused.stderr, /p-0001|Alpha|Beta|Synthetic|vet-dup-ids/, "no stored values or paths");
+  assert.equal(existsSync(path.join(dir.directory, "vetscribe.sqlite")), false);
 
+  await writeFile(dir.patientsPath, JSON.stringify(duplicatePatients.slice(0, 2)));
+  const imported = await migrate();
+  assert.equal(imported.code, 0, imported.stderr);
+  const server = await startServer(dir.directory);
+  t.after(() => server.stop());
   const probe = async (route, signal) => {
     const response = await fetch(`${server.url}${route}`, { signal });
     return { status: response.status, body: await response.text() };
   };
-
   assert.deepEqual(await probe("/livez"), { status: 200, body: JSON.stringify({ status: "ok" }) });
   for (const route of ["/readyz", "/health"]) {
-    const result = await probe(route);
-    assert.equal(result.status, 503, `${route} must fail closed on duplicate IDs`);
-    assertCatalogEnvelope(JSON.parse(result.body), { status: "unavailable" }, true);
-    assert.doesNotMatch(result.body, /p-0001|Alpha|Beta|Synthetic|duplicate|patients/i);
+    const result = await waitForReady(signal => probe(route, signal));
+    assert.equal(result.status, 200, `${route} ready on the imported clinic`);
+    assertCatalogEnvelope(JSON.parse(result.body), { status: "ok" }, true);
   }
   assert.doesNotMatch(server.output(), /p-0001|Synthetic Owner/, "process output must not leak stored values");
-
-  // Repair the legacy file in place; readiness recovers without restarting.
-  await writeFile(dir.patientsPath, JSON.stringify(duplicatePatients.slice(0, 2)));
-  for (const route of ["/readyz", "/health", "/livez"]) {
-    const result = await waitForReady(signal => probe(route, signal));
-    assert.equal(result.status, 200, `${route} must recover after repair`);
-    if (route === "/livez") assert.deepEqual(JSON.parse(result.body), { status: "ok" });
-    else assertCatalogEnvelope(JSON.parse(result.body), { status: "ok" }, true);
-  }
 });

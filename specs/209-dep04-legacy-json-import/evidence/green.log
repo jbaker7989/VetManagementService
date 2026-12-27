@@ -1,0 +1,70 @@
+# #209 green evidence. Node v24.20.0, macOS, worktree on base 397714a9. Synthetic fixtures only; PostgreSQL 16 was a
+# disposable local container (postgres:16, throwaway databases per test). No real clinic data, no .env, no model calls.
+
+## New AC tests (SQLite; PostgreSQL case skipped without VET_PG_TEST_URL)
+$ node --test test/legacy-json-import-unit.test.js test/legacy-json-import-integration.test.js test/legacy-json-import-e2e.test.js
+✔ #209 e2e AC1: `node server.js` on an existing authority ignores legacy JSON files and a conflicting marker
+✔ #209 e2e AC1: the stdio MCP server starts on the same volume and lists only the database's records
+✔ #209 e2e AC1/AC2: `npm run migrate:legacy-json` imports a fresh volume once; a restarted server serves the records
+✔ #209 e2e AC2: clinic JSON is untracked and ignored; synthetic example input lives under test/fixtures
+✔ #209 integration AC1 (reported defect): opening a store on a directory holding legacy files and a marker reads none of them
+✔ #209 integration AC1/AC2: the import persists records, binds the clinic, retains the sources once and keeps one ledger and event
+✔ #209 integration AC1: refusals write nothing (different source, nonempty target, clinic mismatch, invalid source)
+✔ #209 integration AC1: a commit failure removes this run's retained copy and imports nothing; the retry succeeds
+✔ #209 integration AC1 (review): a failure after COMMIT keeps the committed retained copy the ledger names
+✔ #209 integration AC1 (review): concurrent attempts in the same millisecond retain into separate directories
+✔ #209 integration AC1 (provenance edge case): a source edited during the import leaves ledger and retained copy consistent
+✔ #209 integration AC1: --dry-run validates and decides without writing
+﹣ #209 integration AC1 (PostgreSQL): the import writes the configured authority, never a SQLite file # set VET_PG_TEST_URL to run against PostgreSQL 16
+✔ #209 unit AC1: the import decision covers empty, nonempty, already imported and different targets
+✔ #209 unit AC1: a source without collection files is refused
+✔ #209 unit AC1: clinic identities must agree wherever present, and the agreed one is bound
+✔ #209 unit AC1: the explicit source reader validates every file and the marker before anything is written
+✔ #209 unit AC1 (provenance edge case): retained copies hold exactly the validated, hashed bytes
+✔ #209 unit AC1: the report carries the outcome, codes and counts only
+ℹ tests 25
+ℹ pass 24
+ℹ fail 0
+ℹ skipped 1
+
+## New integration tests with VET_PG_TEST_URL (disposable PostgreSQL 16)
+$ VET_PG_TEST_URL=<disposable> node --test test/legacy-json-import-integration.test.js
+✔ #209 integration AC1 (PostgreSQL): the import writes the configured authority, never a SQLite file
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
+ℹ skipped 0
+
+## Full suite (npm test file set), without VET_PG_TEST_URL
+$ node --test --test-timeout=120000 test/*.test.js
+ℹ tests 1744  pass 1700  fail 0  cancelled 0  skipped 44
+(baseline 397714a9, same command via npm test: tests 1719  pass 1676  fail 0  skipped 43)
+
+## Full suite with VET_PG_TEST_URL (disposable PostgreSQL 16)
+$ VET_PG_TEST_URL=<disposable> node --test --test-timeout=180000 test/*.test.js
+ℹ tests 1835  pass 1835  fail 0  cancelled 0  skipped 0
+
+## Browser suite
+$ QA_CHROME=<local Chrome> npm run test:browser
+ℹ tests 63  pass 63  fail 0  skipped 0
+
+## Other gates
+$ node scripts/audit-gate.js     -> exit 0, no advisories
+$ git diff --check               -> clean
+
+## Flake note
+One intermediate full run (before the final one above) failed "C3R #18 integration (real processes): a stale lock left by a
+dead archiver is reclaimed by exactly one of several concurrent archivers" (archive lock race under load). The test does
+not touch legacy import; it passed 3/3 when rerun alone and in both final full runs.
+
+## Docker (targeted, image built locally)
+$ node --test --test-name-pattern="SEC-002: readiness detects malformed persisted rows|#137: volume uses database binding" test/docker/docker.docker.test.js
+ℹ tests 2  pass 2  fail 0
+
+## Archive suite: ONE FAILURE, NOT FIXED (outstanding)
+$ npm run test:archive
+ℹ tests 17  pass 15  fail 1  skipped 1
+✖ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores
+  with explicit unbound-legacy provenance   (AssertionError: actual 2, expected 1)
+Probable cause: decision D1 (converge.md). The prebind fixture now opens a new database (zero-count storage.migrate) and
+then imports (second storage.migrate), so it sees two unbound migration events where it expected one.

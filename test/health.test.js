@@ -6,6 +6,7 @@ import path from "node:path";
 import { unlink, writeFile } from "node:fs/promises";
 import { createApp } from "../server.js";
 import { createTempStore } from "./helpers/app.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
 import { DatabaseSync } from "node:sqlite";
 import { AUTHORITY_FILE } from "../lib/store.js";
 
@@ -41,7 +42,11 @@ test("Story 3: /health returns ready status without patient data", async (t) => 
 
 test("Story 3: /health reports unavailable without storage error details", async (t) => {
   const temp = await createTempStore();
-  await writeFile(temp.patientsPath, "{ invalid json");
+  // #209: legacy JSON is never read at startup, so the unavailable store is a malformed authority row.
+  await temp.store.checkReady();
+  const db = authorityRows(temp);
+  db.prepare("INSERT INTO records (collection, id, position, data) VALUES ('patients', 'p-bad', 99, '\"Synthetic private value\"')").run();
+  db.close();
   const running = await serve(createApp({ dataStore: temp.store }));
   t.after(async () => { await running.close(); await temp.close(); });
   const response = await fetch(`${running.url}/health`);
@@ -80,15 +85,16 @@ test("readiness accepts fresh storage and rejects incorrect collection shapes an
   assert.equal((await ready()).status, 503);
   assert.equal((await fetch(`${running.url}/livez`)).status, 200);
 
-  // Legacy input with the wrong collection shape is rejected before any import.
+  // #209: legacy input with the wrong collection shape is ignored by readiness (startup never reads it) and refused by
+  // the explicit import before anything is written.
   const legacy = await createTempStore();
   t.after(() => legacy.close());
   await writeFile(legacy.patientsPath, "{}");
   const legacyApp = await serve(createApp({ dataStore: legacy.store }));
   t.after(() => legacyApp.close());
-  assert.equal((await fetch(`${legacyApp.url}/readyz`)).status, 503);
-  await writeFile(legacy.patientsPath, "[]");
-  assert.equal((await waitForReady(signal => fetch(`${legacyApp.url}/readyz`, { signal }))).status, 200);
+  assert.equal((await fetch(`${legacyApp.url}/readyz`)).status, 200);
+  await assert.rejects(importLegacyFixture(path.dirname(legacy.patientsPath), { store: legacy.store }), { code: "LEGACY_INVALID" });
+  assert.deepEqual(await legacy.store.listPatients(), []);
 });
 
 
@@ -126,14 +132,20 @@ for (const collection of ["patients", "visits"]) for (const [label, row] of malf
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM records WHERE collection = ? AND id = 'bad-row'").get(collection).n, 1);
   });
 
-  test(`#127 HTTP readiness: pre-cutover legacy ${collection} ${label} row and repair`, async t => {
+  // #209: a malformed legacy row no longer reaches readiness (startup never reads the file); the explicit import
+  // refuses it with nothing written, and imports the repaired file.
+  test(`#127/#209 HTTP readiness: legacy ${collection} ${label} row is ignored by readiness and refused by the import until repaired`, async t => {
     const temp = await createTempStore();
     const file = collection === "patients" ? temp.patientsPath : temp.visitsPath;
     await writeFile(file, JSON.stringify([row]));
     const running = await serve(createApp({ dataStore: temp.store }));
     t.after(async () => { await running.close(); await temp.close(); });
-    await assertReadiness(running.url, 503);
-    await writeFile(file, "[]");
-    await assertReadiness(running.url, 200, { recover: true });
+    await assertReadiness(running.url, 200);
+    const dir = path.dirname(temp.patientsPath);
+    await assert.rejects(importLegacyFixture(dir, { store: temp.store }), { code: "LEGACY_INVALID" });
+    assert.deepEqual([await temp.store.listPatients(), await temp.store.listVisits()], [[], []]);
+    await writeFile(file, JSON.stringify([{ id: "repaired-1", ...(collection === "visits" ? { patientId: null } : {}) }]));
+    assert.equal((await importLegacyFixture(dir, { store: temp.store })).outcome, "imported");
+    await assertReadiness(running.url, 200);
   });
 }

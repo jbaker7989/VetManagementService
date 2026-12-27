@@ -11,11 +11,11 @@ audit events.
 |---|---|
 | `vetscribe.sqlite` (+ `-wal`, `-shm`) | Authority. Back up and restore all three together, with the app stopped. |
 | `.storage-authority` | Cutover marker. If the database is missing while this exists, the store refuses to start rather than re-import stale JSON. |
-| `.clinic-id.migrated` | Retained legacy binding marker, renamed after copying into database meta key `clinic_id`. New bindings create no marker. The meta value is write-once, enforced by triggers; mismatches fail readiness. |
-| `patients.json`, `visits.json` | One-time legacy import inputs or explicit exports. Never rewritten/repaired by mutations or startup. Editing them changes nothing after cutover. |
+| `.clinic-id` / `.clinic-id.migrated` | Legacy binding marker. Read only by `npm run migrate:legacy-json` (#209), which binds an unbound database to it; startup ignores it. The binding is database meta key `clinic_id`, write-once, enforced by triggers; mismatches fail readiness. |
+| `patients.json`, `visits.json` | Legacy import inputs for `npm run migrate:legacy-json`, or explicit exports. Startup never reads them (#209), and mutations never rewrite them. |
 | `backups/changes.jsonl` (`changes.1.jsonl`) | Compatibility export of protected revisions. Rotation trims only this file, never the authority. |
 | `backups/snapshot-*.json` | Point-in-time snapshots of the authority (backups only). They now include `clinicId`. |
-| `backups/legacy-import-<time>/` | Exact copies of the legacy JSON/change-log files taken by the one-time import. |
+| `backups/legacy-import-<time>/` | Exact copies of the validated legacy JSON/change-log bytes taken by the one-time import (hash- and size-checked against the ledger). |
 
 ## One transaction per clinical change
 
@@ -45,25 +45,68 @@ reported as a failed mutation.
 
 Without `--out`, the export goes to a new `backups/exports/<time>/` folder in the data directory. The source defaults
 to `VET_DATA_DIR` or `agent-home/memory`, and `--data-dir` overrides it. The export refuses a data directory with no
-database (it never creates one or runs the legacy import) and an `--out` equal to the data directory. Both collections come from one read transaction.
+database (it never creates one) and an `--out` equal to the data directory. Both collections come from one read transaction.
 The CLI writes both files first, then commits `data.exported` (outcome `success`) with patient/visit counts and JSON
 format. If a write fails (for example a full disk or an unwritable `--out`), it removes any partial file, commits
 `data.exported` with outcome `failure` and a closed `reason` code (`permission_denied` or `storage_unavailable`, never
 a path or value) and exits non-zero. If the success event cannot commit, the written files are removed.
 It never changes clinical rows. Exported files contain clinical data and need the same protection as backups.
 
-## Legacy migration (automatic, once)
+## One-time legacy JSON import (`npm run migrate:legacy-json`, #209)
 
-On first open with no database, the store reads `patients.json`, `visits.json`, `backups/changes.1.jsonl` and
-`backups/changes.jsonl`, and validates all of them (`validateStoredCollection`, duplicate IDs, change-log
-lines) **before** creating any file. Invalid input leaves the volume untouched: `/readyz` returns 503 and every
-storage call fails closed. After the operator repairs the files, the next probe imports them. A successful
-import copies the sources to `backups/legacy-import-*`, records provenance (SHA-256, sizes, counts, cutoff time)
-in the database, and appends one `storage.migrate` event. Missing legacy files mean an empty clinic.
+The web server, the MCP server and the other operator CLIs read only the database. They never open
+`patients.json`, `visits.json`, `backups/changes{.1,}.jsonl` or `.clinic-id`, so no replica depends on files in
+its working directory. A data directory with no database starts as an empty clinic, even when those files are
+present, and its new database records one zero-count `storage.migrate` event with an empty ledger.
+
+A clinic that still has pre-#15 JSON imports it once, explicitly:
+
+```sh
+# 1. Stop every app and MCP process for this clinic. Keep a copy of the legacy directory.
+# 2. Use the deployment's own settings (VET_STORAGE, DATABASE_URL, VET_DATA_DIR, VET_CLINIC_ID, VET_MODE).
+npm run migrate:legacy-json -- --source <legacy data dir> --dry-run   # validate and show the decision
+npm run migrate:legacy-json -- --source <legacy data dir>             # import
+# 3. Start the server. Re-running the import is safe: it reports already_imported and changes nothing.
+```
+
+- **Source.** `--source` is a directory in the legacy layout: `patients.json`, `visits.json`,
+  `backups/changes.1.jsonl`, `backups/changes.jsonl` and an optional `.clinic-id`. It may be the data directory
+  itself. Every file is validated (`validateStoredCollection`, duplicate IDs, change-log lines, a regular,
+  well-formed marker) before any storage is opened. Source files are never modified or renamed.
+- **Destination.** The configured authority: PostgreSQL with `VET_STORAGE=postgres` and `DATABASE_URL`, otherwise
+  SQLite in `--data-dir` (default `VET_DATA_DIR` or `agent-home/memory`). Production requires an explicit
+  `VET_STORAGE`. Retained copies go to `<data dir>/backups/legacy-import-<time>/` for both backends.
+- **One transaction.** Records, `legacy` revisions, one `storage.migrate` event (`patientCount`, `visitCount`,
+  `changeCount`, `source: "migration"`), the cutoff and the ledger (`migration_provenance`: source names,
+  SHA-256, sizes, counts, retained folder, event ID) commit together. The retained copies are the exact
+  validated bytes, written and verified against the ledger before the commit. An unbound database is bound
+  in the same transaction to the agreed clinic.
+- **Decisions** (re-made inside the write transaction):
+
+  | Situation | Outcome | Exit |
+  |---|---|---|
+  | Empty destination (new, or created by an earlier start) | `imported` | 0 |
+  | Same `patients.json`/`visits.json` (names and SHA-256) already in the ledger | `already_imported`, nothing written | 0 |
+  | `--dry-run` | `would_import` or `already_imported`; nothing imported or retained, and no database is created (opening an existing database may repair its compatibility projection, as any open does) | 0 |
+  | A different source already imported | `refused (ALREADY_IMPORTED_DIFFERENT)` | 2 |
+  | Destination has records or revisions that were not imported | `refused (TARGET_NOT_EMPTY)` | 2 |
+  | Source marker, `--clinic-id`/`VET_CLINIC_ID` and database binding disagree | `refused (CLINIC_MISMATCH)` | 2 |
+  | No `patients.json` or `visits.json` in the source | `refused (NO_SOURCE)` | 2 |
+  | Malformed source file or marker | `refused (SOURCE_INVALID)` / `refused (SOURCE_MARKER_INVALID)` | 2 |
+  | Usage or configuration error | usage text | 1 |
+  | Storage error, including a failed commit | `failed (<code>)`; this run's retained copy is removed and nothing is imported, so a retry starts clean | 1 |
+
+- **Diagnostics.** One line (`legacy-json import: <outcome> patients=N visits=N changes=N`) or one JSON object with
+  `--json`. Never a path, record value, clinic identifier, connection string or driver message.
+- **Retained copies** go into a directory each attempt creates exclusively (`legacy-import-<time>-<random digits>`).
+  After a known rollback the attempt removes only its own directory; if the commit happened or its outcome is
+  ambiguous (the ledger names the copy, or cannot be read), the copy is kept.
+- **Started the server first?** Its database is empty, so the import still runs. If staff already created records,
+  the import refuses (`TARGET_NOT_EMPTY`); restore the empty volume or contact the release owner.
 
 ## Readiness and audit health
 
-`checkReady()` (used by `/readyz` and `/health`) opens or migrates the authority, validates both collections,
+`checkReady()` (used by `/readyz` and `/health`) opens the authority (a new SQLite database starts empty), validates both collections,
 runs `PRAGMA quick_check`, checks the clinic binding, and proves a write lock with a rolled-back write. It
 also checks that the data and backup directories are writable. `getAuditHealth()` returns
 `{ status: "ok"|"unavailable", schemaVersion, lastSequence, eventCount, clinicBound }` and never returns

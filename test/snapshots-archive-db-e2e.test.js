@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { createStore } from "../lib/store.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
 import { createPostgresAuthority, migratePostgres } from "../lib/storage/postgresAuthority.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,6 +39,7 @@ test("#140 e2e (SQLite): restore CLI imports legacy snapshot files, lists them f
   const id = "2026-11-30T08-00-00.000Z-abc123";
   await writeFile(path.join(dataDir, "backups", `snapshot-${id}.json`),
     JSON.stringify({ id, createdAt: "2026-11-30T08:00:00.000Z", trigger: "scheduled", patients: [seeded("legacy")], visits: [] }));
+  await importLegacyFixture(dataDir); // #209: the current records come from the explicit one-time import
 
   const listed = await cli(["list-snapshots", "--data-dir", dataDir]);
   assert.equal(listed.code, 0, listed.stderr);
