@@ -29,3 +29,12 @@ GitHub `main` and the local test checkout matched at `397714a920df3404a85d5dd687
 ## Independent story checks
 
 - #245, Claude commit `90211a8`. All 9 new tests failed on the pinned baseline. After integration, `node --test test/operational-log-*.test.js test/phase3.test.js test/mcp-approval.test.js` passed all 59 tests. The normal chat and intake processes and MCP service captured only the approved operational fields while the authorized workflow audit still recorded the events.
+
+## Integrated branch checks
+
+| Check on the integrated revision | Result |
+| --- | --- |
+| `VET_PG_TEST_URL=...` `npm test` | 1,911 passed, no failures, cancellations or skips |
+| Clinical replay | 36 cases, 100% capture and safety |
+| Rx replay | 24 cases passed |
+| Browser, Docker and archive suites | See results recorded by Codex after completion |
