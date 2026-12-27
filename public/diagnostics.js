@@ -10,11 +10,15 @@ const TSLOG_BROWSER = "/vendor/tslog/index.browser.js"; // served by server.js f
 
 // Every phase belongs to a span with a stable source (the function that logs it), and has a fixed status: a span
 // starts, then ends in success or fail; stream events are point events. A span that never ends is reported pending.
-const SOURCE = { handleFile: "public/app.js#handleFile", readStream: "public/app.js#readStream", showPreview: "public/app.js#showPreview" };
+const SOURCE = { ensureSession: "public/app.js#ensureSession", handleFile: "public/app.js#handleFile", readStream: "public/app.js#readStream", showPreview: "public/app.js#showPreview" };
 const PHASES = {
   "file.read.start": ["file.read", "start", SOURCE.handleFile],
   "file.read.finish": ["file.read", "success", SOURCE.handleFile],
   "file.read.error": ["file.read", "fail", SOURCE.handleFile],
+  // Logged by readStream around its wait on ensureSession(), which may join a request already in flight (start-up).
+  "session.acquire.start": ["session.acquire", "start", SOURCE.ensureSession],
+  "session.acquire.finish": ["session.acquire", "success", SOURCE.ensureSession],
+  "session.acquire.error": ["session.acquire", "fail", SOURCE.ensureSession],
   "upload.request.start": ["upload.request", "start", SOURCE.readStream],
   "upload.response": ["upload.request", "success", SOURCE.readStream], // fail when the response is not OK
   "upload.request.error": ["upload.request", "fail", SOURCE.readStream],
@@ -26,10 +30,11 @@ const PHASES = {
   "preview.render.finish": ["preview.render", "success", SOURCE.showPreview],
   "preview.render.error": ["preview.render", "fail", SOURCE.showPreview],
 };
+const BOOLEANS = ["ok", "joined", "changed"]; // joined: waited on a session request already in flight; changed: got a new session
 const COUNTS = ["bytes", "httpStatus", "events", "chunks", "rows", "rejected"];
 const EVENT_TYPES = new Set(["session", "text", "tool_start", "tool_end", "error", "done", "preview", "summary"]);
 const ERROR_NAMES = new Set(["AbortError", "DOMException", "EncodingError", "Error", "InvalidStateError", "NetworkError",
-  "NotFoundError", "NotReadableError", "SecurityError", "SyntaxError", "TypeError"]);
+  "NotFoundError", "NotReadableError", "SecurityError", "SyntaxError", "TimeoutError", "TypeError"]);
 // Defence in depth: tslog masks these keys even though sanitizeFields never passes them on.
 const MASKED_KEYS = ["content", "filename", "fileName", "name", "owner", "sessionId", "body", "payload", "url", "message"];
 
@@ -83,7 +88,7 @@ export function sanitizeFields(fields) {
     const value = fields[key];
     if (Number.isSafeInteger(value) && value >= 0) safe[key] = value;
   }
-  if (typeof fields.ok === "boolean") safe.ok = fields.ok;
+  for (const key of BOOLEANS) if (typeof fields[key] === "boolean") safe[key] = fields[key];
   if ("eventType" in fields) safe.eventType = EVENT_TYPES.has(fields.eventType) ? fields.eventType : "other";
   const error = fields.error && typeof fields.error === "object" ? fields.error : null;
   const errorName = error ? error.name : fields.errorName;

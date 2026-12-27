@@ -180,7 +180,18 @@ async function streamRequest(url, body, callbacks) {
 
 // trace (#263, optional): phase diagnostics for this request; it gets only counts, status and event types.
 async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, onError, onEvent, trace }) {
-  const requestSession = await ensureSession();
+  // #263: the wait for a session is traced from here, the upload caller, whether ensureSession() starts a request or
+  // joins one already in flight (the page's start-up request, or another caller's).
+  const sessionBefore = sessionId;
+  trace?.("session.acquire.start", { joined: sessionRequest !== undefined });
+  let requestSession;
+  try {
+    requestSession = await ensureSession();
+  } catch (error) {
+    trace?.("session.acquire.error", { error });
+    throw error;
+  }
+  trace?.("session.acquire.finish", { changed: requestSession !== sessionBefore });
   if (url === "/api/upload/confirm" && body.sessionId !== requestSession) {
     throw new Error("Session changed. Upload the file again for a new preview.");
   }

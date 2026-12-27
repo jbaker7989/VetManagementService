@@ -17,13 +17,13 @@ summarize() { # one row from a tap log: result, then the late-upload report's ke
     const ev = (p) => r.pageEvents?.find((e) => e.phase === p);
     const h = (p) => r.harnessPhases?.find((x) => x.phase === p);
     console.log([late, tests, fail, r.outcome, r.virtualNowMs, r.realElapsedMs, h("virtual-time.run")?.status, ev("file.read.start")?.atMs, ev("file.read.finish")?.durationMs,
-      ev("upload.response")?.durationMs, ev("upload.stream.finish")?.durationMs, (r.pageEvents ?? []).length, JSON.stringify((r.pagePending ?? []).map((p) => p.phase)), JSON.stringify(r.inFlight)].join("\t"));
+      `${ev("session.acquire.finish")?.durationMs ?? ev("session.acquire.error")?.status ?? "-"}${ev("session.acquire.start")?.joined ? "(joined)" : ""}`, ev("upload.response")?.durationMs, ev("upload.stream.finish")?.durationMs, (r.pageEvents ?? []).length, JSON.stringify((r.pagePending ?? []).map((p) => p.phase)), JSON.stringify(r.inFlight)].join("\t"));
   ' "$1"
 }
 {
   echo "# #263 late-upload fixture diagnostics; commit $(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo ' + uncommitted'); $(date -u +%FT%TZ)"
-  echo "# machine: $(sysctl -n hw.model) $(sysctl -n hw.ncpu) CPUs; node $(node -v); $("$QA_CHROME" --version)"
-  echo "# columns: kind run load late_upload tests fail outcome virtualNowMs realElapsedMs vt_run file_read_startAt file_read_ms request_ms stream_ms events pagePending inFlight"
+  echo "# machine: $(sysctl -n hw.model) $(sysctl -n hw.ncpu) CPUs; node $(node -v); $("$QA_CHROME" --version | sed "s/ *$//")"
+  echo "# columns: kind run load late_upload tests fail outcome virtualNowMs realElapsedMs vt_run file_read_startAt file_read_ms session_ms request_ms stream_ms events pagePending inFlight"
 } > "$out"
 for i in $(seq 1 "$focused"); do
   log=$(mktemp); load=$(sysctl -n vm.loadavg | awk '{print $2}')

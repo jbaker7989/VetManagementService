@@ -396,17 +396,19 @@ test("a late upload preview cannot restore an expired session or expose confirma
 // #263 e2e: the opt-in upload-preview diagnostics in real Chrome under virtual time, read back through the harness's
 // budget-expiry report. Synthetic values stand in for what must never be logged.
 const DIAG_SECRETS = ["Rowan-Example-owner", "Rowan Example", "555-0167", "Secret Pip", "staff-diag-77", "name,species", "Checking"];
-const UPLOAD_PHASES = ["file.read.start", "file.read.finish", "upload.request.start", "upload.response", "upload.stream.start",
+const UPLOAD_PHASES = ["file.read.start", "file.read.finish", "session.acquire.start", "session.acquire.finish", "upload.request.start", "upload.response", "upload.stream.start",
   "upload.stream.event", "upload.stream.event", "upload.stream.event", "upload.stream.event", "upload.stream.finish",
   "preview.render.start", "preview.render.finish"];
 
-function uploadHarness({ optIn = true, beforeUpload = "", uploadReply }) {
+// sessionReply (#263 AC8): a function of the 1-based /api/session call count; call 1 is the page's own start-up request.
+function uploadHarness({ optIn = true, beforeUpload = "", uploadReply, sessionReply = '() => reply({ sessionId: "staff-diag-77" })' }) {
   return `<script>
     ${optIn ? 'localStorage.setItem("vetDiagnostics", "upload");' : ""}
     ${beforeUpload}
     const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
+    let sessionCalls = 0;
     window.fetch = async (url) => {
-      if (url === "/api/session") return reply({ sessionId: "staff-diag-77" });
+      if (url === "/api/session") return (${sessionReply})(++sessionCalls);
       if (url === "/api/upload") return (${uploadReply})();
       return reply([]);
     };
@@ -456,13 +458,14 @@ test("263 e2e (AC1/AC3/AC4): an opted-in upload logs every phase in order with t
   const byteCount = new TextEncoder().encode("name,species,owner\nSecret Pip,cat,Rowan Example 555-0167").length;
   assert.equal(events[0].bytes, byteCount, "file read start carries the byte count only");
   assert.equal(events[1].bytes, byteCount);
-  assert.deepEqual([events[3].httpStatus, events[3].ok], [200, true]);
+  assert.deepEqual([events[5].httpStatus, events[5].ok], [200, true]);
+  assert.deepEqual([events[2].joined, events[3].status, events[3].changed], [false, "success", false], "AC8: the upload's own session request finished before the upload request");
   assert.deepEqual(events.filter((e) => e.phase === "upload.stream.event").map((e) => e.eventType), ["session", "text", "preview", "done"]);
-  assert.deepEqual([events[9].events, events[10].rows, events[10].rejected, events[11].rows], [4, 1, 0, 1]);
+  assert.deepEqual([events[11].events, events[12].rows, events[12].rejected, events[13].rows], [4, 1, 0, 1]);
   assert.ok(report.virtualNowMs >= events.at(-1).atMs, "the budget ran out after the last phase");
   // AC7: status, location and duration for every phase, and nothing left pending.
-  const source = { "file.read": "public/app.js#handleFile", "upload.request": "public/app.js#readStream", "upload.stream": "public/app.js#readStream", "preview.render": "public/app.js#showPreview" };
-  assert.deepEqual(events.map((e) => [e.span, e.status]), [["file.read", "start"], ["file.read", "success"], ["upload.request", "start"], ["upload.request", "success"],
+  const source = { "session.acquire": "public/app.js#ensureSession", "file.read": "public/app.js#handleFile", "upload.request": "public/app.js#readStream", "upload.stream": "public/app.js#readStream", "preview.render": "public/app.js#showPreview" };
+  assert.deepEqual(events.map((e) => [e.span, e.status]), [["file.read", "start"], ["file.read", "success"], ["session.acquire", "start"], ["session.acquire", "success"], ["upload.request", "start"], ["upload.request", "success"],
     ["upload.stream", "start"], ["upload.stream", "event"], ["upload.stream", "event"], ["upload.stream", "event"], ["upload.stream", "event"], ["upload.stream", "success"],
     ["preview.render", "start"], ["preview.render", "success"]]);
   assert.ok(events.every((e) => e.source === source[e.span]), "each phase names the app function that logged it");
@@ -503,7 +506,7 @@ test("263 e2e (AC6): a failed file read logs file.read.error with its name only,
   assert.match(brokenStream.dom, /Upload failed/, "the upload still fails as before");
 
   const refused = await uploadDiagnostics(t, uploadHarness({ uploadReply: `() => reply({ error: "Secret Pip refused" }, 500)` }));
-  assert.deepEqual(refused.report.pageEvents.map((e) => e.phase), ["file.read.start", "file.read.finish", "upload.request.start", "upload.response"]);
+  assert.deepEqual(refused.report.pageEvents.map((e) => e.phase), ["file.read.start", "file.read.finish", "session.acquire.start", "session.acquire.finish", "upload.request.start", "upload.response"]);
   assert.deepEqual([refused.report.pageEvents.at(-1).status, refused.report.pageEvents.at(-1).ok], ["fail", false]);
   assert.equal(refused.report.pageEvents.at(-1).httpStatus, 500);
   for (const run of [failedRead, brokenStream, refused]) {
@@ -516,13 +519,55 @@ test("263 e2e (AC7): an upload response that never arrives is reported pending a
   // A mocked fetch is a JS promise, not a network fetch, so virtual time keeps running while it is outstanding.
   const { report } = await uploadDiagnostics(t, uploadHarness({ uploadReply: "() => new Promise(() => {})" }));
   assert.equal(report.outcome, "budget-expired");
-  assert.deepEqual(report.pageEvents.map((e) => [e.phase, e.status]), [["file.read.start", "start"], ["file.read.finish", "success"], ["upload.request.start", "start"]]);
+  assert.deepEqual(report.pageEvents.map((e) => [e.phase, e.status]), [["file.read.start", "start"], ["file.read.finish", "success"], ["session.acquire.start", "start"], ["session.acquire.finish", "success"], ["upload.request.start", "start"]]);
   assert.equal(report.pagePending.length, 1);
   const [pending] = report.pagePending;
   assert.deepEqual([pending.phase, pending.span, pending.status, pending.source], ["upload.request.pending", "upload.request", "pending", "public/app.js#readStream"]);
   assert.ok(pending.elapsedMs > 4000, `virtual time ran ${pending.elapsedMs} ms inside the pending request`);
   assert.deepEqual(report.inFlight, [], "nothing was on the network, so nothing paused virtual time");
   for (const secret of DIAG_SECRETS) assert.ok(!JSON.stringify(report).includes(secret), `${secret} is not in the diagnostics`);
+});
+
+test("263 e2e (AC8): a session renewal that started at page start-up and never answers is reported pending before the upload request", { timeout: 30000 }, async (t) => {
+  // Every /api/session call hangs, so the page's start-up request is still in flight when the upload joins it.
+  const { dom, report } = await uploadDiagnostics(t, uploadHarness({ uploadReply: PREVIEW_STREAM, sessionReply: "() => new Promise(() => {})" }));
+  assert.deepEqual(report.pageEvents.map((e) => [e.phase, e.status]), [["file.read.start", "start"], ["file.read.finish", "success"], ["session.acquire.start", "start"]],
+    "the upload request never started");
+  assert.equal(report.pageEvents.at(-1).joined, true, "the upload waited on the shared start-up request");
+  assert.equal(report.pagePending.length, 1);
+  const [pending] = report.pagePending;
+  assert.deepEqual([pending.phase, pending.status, pending.source], ["session.acquire.pending", "pending", "public/app.js#ensureSession"]);
+  assert.ok(pending.elapsedMs > 4000, `virtual time ran ${pending.elapsedMs} ms while the upload waited for its session`);
+  assert.deepEqual(report.inFlight, [], "a mocked session request is not a network fetch, so nothing paused virtual time");
+  assert.doesNotMatch(dom, /Preview:/);
+  const logged = JSON.stringify(report);
+  for (const secret of [...DIAG_SECRETS, "/api/session", "Rowan-Example-owner.csv"]) assert.ok(!logged.includes(secret), `${secret} is not in the diagnostics`);
+});
+
+test("263 e2e (AC8): a session renewal started by the upload that fails or hangs is reported fail or pending before the upload request", { timeout: 45000 }, async (t) => {
+  // Call 1 (start-up) succeeds; the upload's own renewal is then refused, or never answers.
+  const refused = await uploadDiagnostics(t, uploadHarness({ uploadReply: PREVIEW_STREAM,
+    sessionReply: '(n) => n === 1 ? reply({ sessionId: "staff-diag-77" }) : reply({ error: "staff-diag-77 Rowan Example refused" }, 503)' }));
+  const events = refused.report.pageEvents;
+  assert.deepEqual(events.map((e) => [e.phase, e.status]), [["file.read.start", "start"], ["file.read.finish", "success"], ["session.acquire.start", "start"], ["session.acquire.error", "fail"]],
+    "the failure is recorded and the upload request never started");
+  const failed = events.at(-1);
+  assert.deepEqual([events[2].joined, failed.source, failed.errorName], [false, "public/app.js#ensureSession", "Error"]);
+  assert.ok(Number.isFinite(failed.durationMs));
+  assert.match(failed.callsite, /^readStream@app\.js:\d+:\d+$/, "the upload caller that waited on the session");
+  assert.ok(failed.errorStack.length > 0 && failed.errorStack.every((frame) => /^[\w$.<>()]+@(?:app\.js|\(page\)|\(other\)):\d+:\d+$/.test(frame)), `sanitized code locations only: ${JSON.stringify(failed.errorStack)}`);
+  assert.deepEqual(refused.report.pagePending, []);
+  assert.match(refused.dom, /Upload failed/, "the upload still fails as before");
+
+  const hung = await uploadDiagnostics(t, uploadHarness({ uploadReply: PREVIEW_STREAM,
+    sessionReply: '(n) => n === 1 ? reply({ sessionId: "staff-diag-77" }) : new Promise(() => {})' }));
+  assert.deepEqual(hung.report.pageEvents.map((e) => e.phase).slice(-1), ["session.acquire.start"]);
+  assert.equal(hung.report.pageEvents.at(-1).joined, false, "the upload started this renewal itself");
+  assert.deepEqual(hung.report.pagePending.map((p) => [p.phase, p.source]), [["session.acquire.pending", "public/app.js#ensureSession"]]);
+  for (const run of [refused, hung]) {
+    const logged = JSON.stringify(run.report);
+    for (const secret of [...DIAG_SECRETS, "refused", "/api/session"]) assert.ok(!logged.includes(secret), `${secret} is not in the diagnostics`);
+  }
 });
 
 test("263 e2e (AC4): without opt-in the upload works, tslog is never requested and the page records no diagnostics", { timeout: 30000 }, async (t) => {

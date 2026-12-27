@@ -53,3 +53,17 @@ test("263 integration (AC4/AC5): diagnostics.js is served and index.html does no
   assert.match(appJs, /from ["']\.\/diagnostics\.js["']/, "the app wires the diagnostics module");
   assert.doesNotMatch(appJs, /vendor\/tslog/, "only diagnostics.js decides whether tslog loads");
 });
+
+test("263 integration (AC8): the served app traces session acquisition from the upload caller, before the upload request and around the shared request", async (t) => {
+  const app = await startTestApp();
+  t.after(() => app.close());
+  const appJs = await (await fetch(app.url + "/app.js")).text();
+  const body = /async function readStream\([\s\S]*?\n}\n/.exec(appJs)?.[0] ?? "";
+  const order = ["session.acquire.start", "await ensureSession()", "session.acquire.error", "session.acquire.finish", "upload.request.start"].map((marker) => body.indexOf(marker));
+  assert.ok(order.every((i) => i >= 0), `readStream traces every session phase (${order})`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "start, the wait, error/finish, then the upload request");
+  assert.match(body, /joined:\s*sessionRequest !== undefined/, "the trace says whether it joined a request already in flight (startup or another caller)");
+  const diagnostics = await (await fetch(app.url + "/diagnostics.js")).text();
+  assert.match(diagnostics, /"session\.acquire\.start":\s*\["session\.acquire", "start", SOURCE\.ensureSession\]/);
+  assert.match(diagnostics, /ensureSession: "public\/app\.js#ensureSession"/);
+});

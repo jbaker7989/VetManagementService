@@ -181,3 +181,39 @@ test("263 unit (AC7/AC3): error records carry a safe name, code, sanitized stack
     "a free-text code and a missing stack are dropped");
   assert.deepEqual(sanitizeFields({ error: { name: "Rowan Example", code: "ERR_STREAM_PREMATURE_CLOSE", stack: 42 } }), { errorName: "other", errorCode: "ERR_STREAM_PREMATURE_CLOSE", errorStack: [] });
 });
+
+// #263 AC8: session acquisition before the upload request (Codex review: a stalled /api/session was invisible).
+test("263 unit (AC8): session acquisition is its own span at public/app.js#ensureSession, pending while it waits and fail with safe error fields", async () => {
+  const target = {};
+  let clock = 50;
+  const diagnostics = createUploadDiagnostics({ storage: storageWith("upload"), now: () => clock, target, loadTslog: async () => tslog });
+  await diagnostics.ready;
+  const trace = diagnostics.flow("upload");
+  trace("file.read.start", { bytes: 3 });
+  trace("file.read.finish", { bytes: 3 });
+  trace("session.acquire.start", { joined: true, sessionId: "staff-old", url: "/api/session" });
+  clock = 4950;
+  const [start] = target.__vetDiagnostics.events.filter((e) => e.phase === "session.acquire.start");
+  assert.deepEqual([start.span, start.status, start.source, start.joined], ["session.acquire", "start", "public/app.js#ensureSession", true]);
+  assert.deepEqual(target.__vetDiagnostics.snapshot().pending, [{ flow: "upload", run: 1, span: "session.acquire", phase: "session.acquire.pending", status: "pending",
+    source: "public/app.js#ensureSession", startedAtMs: 50, elapsedMs: 4900 }], "a stuck shared renewal is an explicit pending marker");
+
+  const second = diagnostics.flow("upload");
+  clock = 5000;
+  second("session.acquire.start", { joined: false });
+  clock = 5012;
+  second("session.acquire.finish", { changed: true, sessionId: "staff-new" });
+  const finish = target.__vetDiagnostics.events.at(-1);
+  assert.deepEqual([finish.status, finish.durationMs, finish.changed], ["success", 12, true]);
+
+  const third = diagnostics.flow("upload");
+  third("session.acquire.start", { joined: false });
+  const timeout = new DOMException("signal timed out for staff-old", "TimeoutError");
+  (function readStreamCaller() { third("session.acquire.error", { error: timeout }); })();
+  const failed = target.__vetDiagnostics.events.at(-1);
+  assert.deepEqual([failed.phase, failed.status, failed.errorName, failed.source], ["session.acquire.error", "fail", "TimeoutError", "public/app.js#ensureSession"]);
+  assert.match(failed.callsite, /^readStreamCaller@test\/upload-diagnostics-unit\.test\.js:\d+:\d+$/);
+  const stored = JSON.stringify(target.__vetDiagnostics.snapshot());
+  for (const value of ["staff-old", "staff-new", "/api/session", "timed out"]) assert.ok(!stored.includes(value), `${value} is not recorded`);
+  assert.deepEqual(sanitizeFields({ joined: "yes", changed: 1 }), {}, "joined and changed are booleans only");
+});

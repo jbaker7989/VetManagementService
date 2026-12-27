@@ -1,0 +1,34 @@
+## Red (AC8) 2026-12-27T19:14:28Z on 1b36e26 + uncommitted AC8 tests only (no AC8 implementation)
+$ node --test --test-reporter=tap test/upload-diagnostics-unit.test.js test/upload-diagnostics-integration.test.js
+ok 1 - 263 integration (AC5): the app serves the tslog browser build and every module it imports, as JavaScript under its CSP
+ok 2 - 263 integration (AC4/AC5): diagnostics.js is served and index.html does not load tslog by default
+not ok 3 - 263 integration (AC8): the served app traces session acquisition from the upload caller, before the upload request and around the shared request
+  error: 'readStream traces every session phase (-1,133,-1,-1,329)'
+ok 4 - 263 unit (AC4): diagnostics are off unless vetDiagnostics is "upload", and off never loads tslog
+ok 5 - 263 unit (AC1): phase events go through tslog in order with seq, atMs, sinceStartMs and sincePrevMs
+ok 6 - 263 unit (AC3): sanitizeFields keeps only allow-listed numeric, boolean and enumerated values
+ok 7 - 263 unit (AC3): stored events carry no tslog metadata, file contents, names, session IDs or payloads
+ok 8 - 263 unit (AC4/AC6): start-up never waits for tslog, and a tslog that fails to load keeps the phases without throwing
+ok 9 - 263 unit (AC7): every phase carries span, status and source, terminals carry durationMs, and unfinished spans are reported pending
+ok 10 - 263 unit (AC7/AC3): error records carry a safe name, code, sanitized stack and the logging callsite, and nothing else
+not ok 11 - 263 unit (AC8): session acquisition is its own span at public/app.js\#ensureSession, pending while it waits and fail with safe error fields
+  error: 'unknown diagnostics phase'
+# tests 11
+# pass 9
+# fail 2
+$ node --test --test-reporter=tap --test-global-setup=test/browser/global-setup.js --test-name-pattern="263|late upload" test/browser/network.browser.test.js
+ok 1 - a late upload preview cannot restore an expired session or expose confirmation
+not ok 2 - 263 e2e (AC1/AC3/AC4): an opted-in upload logs every phase in order with timing and no sensitive values
+  error: |-
+not ok 3 - 263 e2e (AC6): a failed file read logs file.read.error with its name only, and a broken or refused response logs its error
+  error: |-
+not ok 4 - 263 e2e (AC7): an upload response that never arrives is reported pending at readStream when the budget runs out
+  error: |-
+not ok 5 - 263 e2e (AC8): a session renewal that started at page start-up and never answers is reported pending before the upload request
+  error: |-
+not ok 6 - 263 e2e (AC8): a session renewal started by the upload that fails or hangs is reported fail or pending before the upload request
+  error: |-
+ok 7 - 263 e2e (AC4): without opt-in the upload works, tslog is never requested and the page records no diagnostics
+# tests 7
+# pass 2
+# fail 5

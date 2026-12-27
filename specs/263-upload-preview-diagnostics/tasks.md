@@ -27,5 +27,12 @@
   - E2E AC1 and AC6 tests extended with span/status/source/durationMs/callsite and harness-phase assertions
   - Integration: the existing AC5 tests cover the served module graph that carries the AC7 fields (no new boundary).
 - [x] T7b Implement AC7 (`public/diagnostics.js` spans/pending/safeStack/safeCallsite, `public/app.js` error objects and request/render errors, `test/browser/chrome.js` harness phases). Green in `evidence/green-ac7.log`.
+- [x] T7c (AC8, Codex review follow-up) Tests first, red in `evidence/red-ac8.log`:
+  - Unit `263 unit (AC8): session acquisition is its own span at public/app.js#ensureSession, pending while it waits and fail with safe error fields`
+  - Integration `263 integration (AC8): the served app traces session acquisition from the upload caller, before the upload request and around the shared request` (real `createApp` over HTTP)
+  - E2E `263 e2e (AC8): a session renewal that started at page start-up and never answers is reported pending before the upload request`
+  - E2E `263 e2e (AC8): a session renewal started by the upload that fails or hangs is reported fail or pending before the upload request`
+  - The AC1, AC6 and AC7 e2e phase lists now include `session.acquire.start` and `session.acquire.finish`.
+- [x] T7d Implement AC8 (`public/diagnostics.js` phases, `joined`/`changed` booleans, `TimeoutError`; `public/app.js#readStream` traces around `await ensureSession()`). Green in `evidence/green-ac8.log`; T8 repeats rerun (`evidence/runs.log`, with the AC7-era runs kept in `evidence/runs-ac7.log`).
 - [x] T8 Focused repeats of the late-upload fixture and full `npm run test:browser` runs with diagnostics; record phase timings in `evidence/runs.log` and the cause finding (or its absence) in converge.md.
 - [x] T9 `npm test`, `git diff --check`; commit.
