@@ -81,6 +81,7 @@ lines remain. Alerts should use `absent()` or `vet_metrics_source_up == 0`, not 
 | A source failed or timed out | `vet_metrics_source_up{source="…"} 0` and that source's gauges are missing |
 | The volume is not verified for the configured clinic (misbound, unbound or binding check failed or timed out) | `clinic_binding` 0; no clinic gauge is read (approvals, jobs, snapshots, archive and the database pool are all 0 or absent); process counters and catalog age are still reported |
 | SQLite storage | no `vet_db_*` samples and no `database` source (no pool and no retries) |
+| PostgreSQL storage closed (shutdown) or failed to open (#236) | `database` 0 and no `vet_db_*` samples; the pool figures come from the configured authority's one pool and never open another |
 | No clinic bound (`VET_CLINIC_ID` unset), or no archiver has run (no checkpoint) | no `vet_archive_*` samples and no `archive` source |
 | No snapshot yet | `vet_snapshot_age_seconds` missing (`snapshots` source up) |
 | Empty approval queue, or only proposals saved before this release (no `proposedAt`) | depth is printed and the oldest age is missing |
