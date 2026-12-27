@@ -105,11 +105,18 @@ test("retention-integration: no code path deletes, updates, drops or alters a re
   // #142 DB-09: the guard covers the SQL migrations too (lib/storage/migrations/**/*.sql).
   assert.ok(files.filter((file) => file.endsWith(".sql")).length >= 3, "SQL migrations are scanned");
   const names = RETAINED_TABLES.map(({ table }) => table).join("|");
-  const forbidden = new RegExp(`\\b(DELETE\\s+FROM|UPDATE|TRUNCATE(\\s+TABLE)?(\\s+ONLY)?|DROP\\s+TABLE(\\s+IF\\s+EXISTS)?|ALTER\\s+TABLE(\\s+IF\\s+EXISTS)?(\\s+ONLY)?|INSERT\\s+OR\\s+REPLACE\\s+INTO|REPLACE\\s+INTO|DROP\\s+TRIGGER(\\s+IF\\s+EXISTS)?\\s+\\w+\\s+ON)\\s+["'\`]?(\\w+\\.)?(${names})\\b`, "i");
+  const forbidden = new RegExp(`\\b(DELETE\\s+FROM|UPDATE|TRUNCATE(\\s+TABLE)?(\\s+ONLY)?|DROP\\s+TABLE(\\s+IF\\s+EXISTS)?|INSERT\\s+OR\\s+REPLACE\\s+INTO|REPLACE\\s+INTO|DROP\\s+TRIGGER(\\s+IF\\s+EXISTS)?\\s+\\w+\\s+ON)\\s+["'\`]?(\\w+\\.)?(${names})\\b`, "i");
   // No grant of a destructive privilege on a retained table, in SQL or in a runner.
   const grant = new RegExp(`\\bGRANT\\b[^;\\n]{0,80}\\b(UPDATE|DELETE|TRUNCATE|ALL)\\b[^;\\n]{0,80}\\bON\\b[^;\\n]{0,40}\\b(${names})\\b`, "i");
+  // #56: adding a nullable column rewrites no row and fires no trigger, so "ALTER TABLE <retained> ADD COLUMN" is the one
+  // ALTER allowed (the hop columns). Every other ALTER of a retained table (DROP/ALTER/RENAME COLUMN, DISABLE TRIGGER) is not.
+  const alter = new RegExp(`\\bALTER\\s+TABLE(\\s+IF\\s+EXISTS)?(\\s+ONLY)?\\s+["'\`]?(\\w+\\.)?(${names})\\b["'\`]?(?!\\s+ADD\\s+COLUMN\\s)`, "i");
+  for (const planted of ["ALTER TABLE agent_messages DROP COLUMN content", "ALTER TABLE ONLY controlled_substance_log DISABLE TRIGGER append_only",
+    "ALTER TABLE agent_messages RENAME COLUMN hash TO h", "ALTER TABLE agent_messages ALTER COLUMN content DROP NOT NULL"]) assert.match(planted, alter);
+  for (const allowed of ["ALTER TABLE agent_messages ADD COLUMN depth integer"]) assert.doesNotMatch(allowed, alter);
+  assert.deepEqual(files.filter((file) => alter.test(readFileSync(file, "utf8"))).map((file) => path.relative(repo, file)), []);
   for (const planted of ["DELETE FROM vetscribe.agent_messages", "TRUNCATE TABLE controlled_substance_log", "DROP TRIGGER append_only ON agent_messages",
-    "ALTER TABLE ONLY controlled_substance_log DISABLE TRIGGER append_only", 'UPDATE "agent_messages" SET content = \'\'']) assert.match(planted, forbidden);
+    'UPDATE "agent_messages" SET content = \'\'']) assert.match(planted, forbidden);
   for (const planted of ["GRANT DELETE ON agent_messages TO vetscribe_app", "GRANT ALL PRIVILEGES ON TABLE vetscribe.controlled_substance_log TO x"]) assert.match(planted, grant);
   assert.deepEqual(files.filter((file) => grant.test(readFileSync(file, "utf8"))).map((file) => path.relative(repo, file)), []);
   const offenders = files.filter((file) => forbidden.test(readFileSync(file, "utf8"))).map((file) => path.relative(repo, file));
