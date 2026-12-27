@@ -83,8 +83,8 @@ async function completeLogin(base, provider, { cookie, authorize }) {
 }
 
 async function exercise(t, storage) {
-  const { readWriteRecords, findUnexpectedWrites } = await import("../scripts/check-storage-writes.js");
   const work = await mkdtemp(path.join(os.tmpdir(), "vet-storage-http-"));
+  t.after(() => rm(work, { recursive: true, force: true }));
   const dataDir = path.join(work, "clinic");
   const piDir = path.join(work, "pi");
   const log = path.join(work, "server-writes.ndjson");
@@ -140,10 +140,10 @@ async function exercise(t, storage) {
     await approve(visitProposal);
     assert.equal((await json("/api/visits"))[0]?.patientId, patient.id);
 
-    replay.set({ type: "tool", name: "upsert_patient", arguments: { id: patient.id, breed: "Shorthair" },
+    replay.set({ type: "tool", name: "upsert_patient", arguments: { id: patient.id, name: "Synthetic Juniper Jr." },
       after: { type: "text", text: "The approved update is saved." } });
     // Keep the NDJSON response open until staff approves the actual tool call.
-    const turn = request("/api/chat", { method: "POST", body: { sessionId, message: "Set Juniper's breed to Shorthair." } });
+    const turn = request("/api/chat", { method: "POST", body: { sessionId, message: "Rename the patient to Synthetic Juniper Jr." } });
     turn.catch(() => {}); // a failed request is asserted when the turn is awaited below
     let pending;
     const deadline = Date.now() + 20_000;
@@ -155,15 +155,15 @@ async function exercise(t, storage) {
     await approve(pending.id);
     const events = decodeEvents(await turn);
     assert.equal(events.at(-1)?.type, "done");
-    assert.match(JSON.stringify(events), /The approved update is saved/);
-    assert.equal((await json("/api/patients"))[0]?.breed, "Shorthair");
+    assert.equal(events.filter(({ type }) => type === "text").map(({ delta }) => delta).join(""), "The approved update is saved.");
+    assert.equal((await json("/api/patients"))[0]?.name, "Synthetic Juniper Jr.");
 
     const upload = decodeEvents(await request("/api/upload", { method: "POST", body: {
       sessionId, filename: "synthetic.csv", content: "name,species\nSynthetic Pip,dog\n",
     } }));
     const pendingId = upload.find((event) => event.type === "preview")?.pendingId;
     assert.ok(pendingId, "intake preview awaits confirmation");
-    const nextProposal = await proposal("upsert_patient", { id: patient.id, breed: "Longhair" });
+    const nextProposal = await proposal("upsert_patient", { id: patient.id, name: "Synthetic Juniper III" });
     const login = await beginLogin(server.base);
     await server.stop();
     server = await launch(work, env);
@@ -176,7 +176,7 @@ async function exercise(t, storage) {
     const confirmed = decodeEvents(await request("/api/upload/confirm", { method: "POST", body: { sessionId, pendingId } }));
     assert.equal(confirmed.find((event) => event.type === "summary")?.created, 1);
     const patients = await json("/api/patients");
-    assert.ok(patients.some(({ name, breed }) => name === "Synthetic Juniper" && breed === "Longhair"));
+    assert.ok(patients.some(({ name }) => name === "Synthetic Juniper III"));
     assert.ok(patients.some(({ name }) => name === "Synthetic Pip"));
     await server.stop();
     server = null;
@@ -188,17 +188,30 @@ async function exercise(t, storage) {
     } finally {
       await reopened.close();
     }
-    const records = await readWriteRecords(log);
-    assert.ok(records.length, "the server preload recorded writes");
-    assert.deepEqual(findUnexpectedWrites(records, { storage, dataDir }), []);
-    if (db) assert.deepEqual(await readdir(dataDir), [], "PostgreSQL did not leave any native files in VET_DATA_DIR");
+    return { log, dataDir };
   } finally {
-    try { await server?.stop(); } finally { await rm(work, { recursive: true, force: true }); }
+    await server?.stop();
   }
 }
 
 for (const storage of ["sqlite", "postgres"]) {
-  test(`AC1/AC2 e2e (${storage}): recorded staff session, approval, intake and shutdown snapshot survive restart`, {
+  test(`Storage guard e2e (${storage})`, {
     timeout: 120_000, skip: storage === "postgres" && !hasPG && "set VET_PG_TEST_URL to a TLS-enabled PostgreSQL 16 fixture",
-  }, (t) => exercise(t, storage));
+  }, async (t) => {
+    let observed;
+    await t.test("AC2 scripted session persists sign-in, approvals, intake and a shutdown snapshot", async () => {
+      observed = await exercise(t, storage);
+    });
+    if (observed) {
+      await t.test("AC1 recorded writes stay inside the storage policy", async () => {
+        const { log, dataDir } = observed;
+        const { readWriteRecords, findUnexpectedWrites } = await import("../scripts/check-storage-writes.js");
+        const records = await readWriteRecords(log);
+        assert.ok(records.length, "the server preload recorded writes");
+        const offending = [...new Set(findUnexpectedWrites(records, { storage, dataDir }).map(({ path }) => path))];
+        const remaining = storage === "postgres" ? await readdir(dataDir) : [];
+        assert.deepEqual({ offending, remaining }, { offending: [], remaining: [] });
+      });
+    }
+  });
 }
