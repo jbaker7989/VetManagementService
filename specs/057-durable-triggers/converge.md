@@ -31,15 +31,38 @@ These are concurrent duplicate requests across two processes, rollback after the
 
 No new dependency, route, environment variable or migration. The new audit metadata enum is `agentEvent`. Old job rows (random ids) and old proposals (no event) stay readable and display without an event. The browser test was added for confidence; full browser coverage of the draft screens remains #166.
 
+## Follow-up: bugs #256, #257, #258 (and the #58 interaction)
+
+| Bug | Acceptance criteria | Result | Evidence (tests) |
+| --- | --- | --- | --- |
+| #256 recovery could duplicate a proposal after an event-write crash | Adopt the durable proposal; never a second one for the same event, agent and run; red-first integration test with the crash injected between persistence and event recording; unit and worker-entry E2E; a genuinely new attempt still allowed | Met. `recoverDraft` records the missing proposal event for the stored row through the same idempotent append (request id = proposal id) and writes it back, so the draft is adopted and decidable. There is no model call, one proposal event and one draft, for a crash both before the event and after the event but before the row update. A worker that died before storing anything still drafts once. | integration (SQLite, PostgreSQL) "…before its proposal event is recorded…" (with a veterinarian approval of the recovered draft), "…before marking its row recorded…", "…dies before its draft is stored…"; E2E "(#256) … recovered by the server's worker"; unit `attemptRequestId` (idempotency key) |
+| #257 abandoned attempt could lose its audit | Never advance past an attempt without its durable audit; safe retry or fail closed without duplicate proposals or stranding unrelated jobs; unit, real-store integration, worker-entry E2E with an injected failure and recovery | Met. Every attempt's `agent.job` event is written before the job's next state, with request id `attemptRequestId(job, attempt)`. On failure the job is released still running with `owedAudit` and the claim's attempt given back; the next claim, after 15 s, writes it first and does nothing else for that job until it is durable. A lost acknowledgement returns the stored event, so there is never a second one. Other jobs keep running. The owed audit carries the state the job was moving to (`drafted`, `skipped`, or `retry` with its backoff), so finishing it never calls the model. | unit `releasedPatch`/claim; integration "…abandoned attempt cannot be audited…", "…failed attempt whose audit cannot be written… lost acknowledgement…"; E2E "(#257) … unrelated jobs still run…" |
+| #258 Re-run was delayed by a retry backoff | Re-run makes the agent/visit eligible promptly and supersedes the previous pending draft; idempotent under duplicate clicks; does not bypass the switch; unit, real-store integration, HTTP E2E (deferred-to-immediate, duplicate click, disabled agent) | Met. `rerunPatch` makes a queued (backoff) or deferred job due at once. Attempts are kept, so the bound of three holds; a deferred job still waits for a provider; the source digest is dropped so it runs on the record as it is now. Each request is audited (`agent.job_requested`). Duplicate clicks return the same job and yield one draft. A switched-off agent's Re-run is refused with 409 before anything changes. Drafting supersedes the earlier pending draft as before. | unit `rerunPatch`; integration "…re-run makes a job… due at once (AC3)" (backoff and deferral, duplicate request); E2E "Re-run while a failed draft waits out its backoff", "(#258) duplicate Re-run clicks… switched-off agent…" |
+| #58 interaction | Preserve a pending proposal when a switch changes | A draft stored before its agent was switched off is adopted (`drafted`) and stays pending and decidable, never cancelled. Switching off still stops work that has not produced a draft (existing test unchanged). | integration "…stored draft is adopted and kept pending when its agent is switched off…" |
+
+### Follow-up verification
+
+- **Red first:** `evidence/red-followup.log` runs `lib/` and `public/` at `3d5faf9` in a temporary detached worktree, with this follow-up's test files copied in, under `VET_PG_TEST_URL=<ephemeral postgres:16.15>`. Command: `node --test test/ma15-recovery.test.js test/ma15-durable-triggers.test.js test/ma15-durable-triggers-e2e.test.js`. Result: 38 tests, 19 passed (the original tests, using the shared fixtures moved to `test/helpers/ma15.js`) and 19 failed, every new test, for the intended reason:
+  - the unit functions do not exist;
+  - a second model call is made;
+  - the job moves on without its audit;
+  - "the staff request is due now" is false and the E2E tests time out waiting for the draft;
+  - the stored draft is skipped when the agent is off.
+- **Fixture change:** with audit-first ordering, the earlier crash fixture (`crashAfterDraft`) must also fail A's attempt audit to model "died before finishing the attempt". Otherwise A's success audit is durable before its job write fails. The tests' expectations are unchanged.
+- **Focused green:** the same three files with `VET_PG_TEST_URL` gave 38 passed, 0 failed (6 E2E, 12 SQLite and 12 PostgreSQL integration, 8 unit).
+- **Full suites** (`evidence/followup/`):
+  - `npm test` (SQLite, load average about 78–138): 1757 tests, 1701 passed, 0 failed, 0 cancelled, 56 skipped (PostgreSQL-only).
+  - `VET_PG_TEST_URL=<ephemeral> npm test`: 1848 tests, 1848 passed, 0 failed, 0 cancelled.
+- The follow-up changed no `public/` files, so the browser results above still apply. `git diff --check` is clean, and no credentials appear in any log.
+
 ## Risks and follow-ups
 
-- Adoption depends on the draft's proposal event having been durably recorded. If a worker dies between `onRecorded` and the row update, its draft is not decidable, so it is cancelled and drafted again: one extra model call, still one pending draft.
-- An abandoned-attempt audit that fails to write is swallowed, as the existing failure audits are. The job still proceeds, so in that rare storage-failure case the attempt goes unaudited.
-- The success audit for an adopted draft reports the recovery claim's attempt number, which is 4 when the third attempt died.
-- A re-run while the agent's job is waiting out its backoff returns that waiting job; it does not make it due immediately.
-- Switching an agent off does not cancel a draft that is already pending (unchanged; #58 owns switch semantics).
-- Browser and full-suite timing evidence was gathered on a heavily loaded shared host. CI on the integrated PR is the authoritative gate.
+- While an attempt's audit cannot be written, its job waits (retrying every 15 s) rather than running. This is deliberate (fail closed). An extended audit-storage outage pauses that job's drafts, though not other jobs that can write their audits.
+- If a success audit is durable but the job's write fails, the job is later retried, and the next attempt supersedes the stored draft. There is still one pending draft, plus one extra model call. This is a storage failure inside a single transition window.
+- An adopted draft's success audit carries the recovery claim's attempt number (for example 2, or 4 when the third attempt's worker died).
+- A Re-run of a job older than 24 hours queues a new job; the old one is closed as too old by the worker.
+- Timing and full-suite evidence came from a heavily loaded shared host. CI on the integrated PR is the authoritative gate.
 
 ## Completion
 
-Ready for coordinator review and integration. The issue stays open, per instructions.
+Ready for coordinator review and integration. Issues #57, #256, #257 and #258 stay open until the integrated PR's CI is green.

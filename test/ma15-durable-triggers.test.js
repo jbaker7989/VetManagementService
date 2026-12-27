@@ -5,25 +5,12 @@
 // faked. Synthetic data and scripted models only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDurableState } from "../lib/durableState.js";
-import { createApprovalGate } from "../lib/approvalGate.js";
-import { createWorkflowAudit } from "../lib/workflowAudit.js";
-import { createStore } from "../lib/store.js";
 import * as jobs from "../lib/agents/jobs.js";
 import * as events from "../lib/agents/events.js";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import * as ui from "../public/agents.js";
-import { ADAPTERS, DESK, twoProcesses } from "./helpers/durableAdapters.js";
-
-const ADMIN = { type: "staff", id: "admin-1", clinicId: null, role: "admin" };
-const EXEC = { type: "system", id: "agent", clinicId: null, role: "service" };
-const PATIENT = { name: "Rex", species: "dog", owner: { name: "Sam Lee", phone: "555-0100" } };
-const VISIT = { status: "in-treatment", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] };
-const FOLLOW_UP = { scheduled: true, date: "2027-01-05T15:00:00.000Z", reason: "Recheck leg" };
-const ANSWERS = {
-  "visit-summary": { reason: "Rex was limping.", findings: "The vet found a sore leg.", treatment: "Rex had a full exam.", whenToCall: "Call us if Rex seems worse." },
-  "owner-reminder": { message: "Hi Sam, Rex is due for his recheck on {date}." },
-};
+import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
+import { ANSWERS, clinicOver, crashAfterDraft, failingAtRequestRow, FOLLOW_UP, processOver } from "./helpers/ma15.js";
 
 // --- unit ---------------------------------------------------------------------------------------------------------
 test("unit: jobKey is a pure (event, trigger, agent) key and refuses anything else (AC1)", () => {
@@ -68,75 +55,7 @@ test("unit: the visit shows each agent's latest run, 'draft failed — re-run', 
   assert.equal(ui.rerunLabel("bill-draft"), "Re-run bill draft");
 });
 
-// --- integration --------------------------------------------------------------------------------------------------
-// One process: its own durable state, workflow audit, approval gate and job runner over one store.
-function processOver(store, { runModel, wrapState = (state) => state } = {}) {
-  const state = createDurableState({ authority: store.authority });
-  const workflow = createWorkflowAudit({ dataStore: store, executor: EXEC });
-  const gate = createApprovalGate({ store, state, workflow, diagnostics: () => {} });
-  const runner = jobs.createAgentJobs({ store, state: wrapState(state), approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [],
-    env: {}, runModel, diagnostics: () => {} });
-  return { store, state, gate, workflow, jobs: runner };
-}
-
-async function clinicOver(t, factory, { enable = ["visit-summary", "owner-reminder"], model } = {}) {
-  const { fixture, first, second } = await twoProcesses(t, factory);
-  const calls = [];
-  const runModel = async ({ agentId }) => { calls.push(agentId); if (model) return model(agentId, calls.length); return JSON.stringify(ANSWERS[agentId]); };
-  const patient = await first.upsertPatient(PATIENT, { source: "ui", actor: DESK });
-  const visit = await first.upsertVisit({ ...VISIT, patientId: patient.id }, { source: "ui", actor: DESK });
-  for (const id of enable) await first.setAgentSwitch(id, true, { actor: ADMIN });
-  const a = processOver(first, { runModel });
-  const drafts = async (gate = a.gate) => (await gate.listForStaff("none", async (id) => id.startsWith("agent:"))).sort((x, y) => x.agent.localeCompare(y.agent));
-  const rows = async () => (await a.state.list(JOBS_TABLE, { anyAge: true })).filter((row) => row.data.visitId === visit.id);
-  const row = async (agentId) => (await rows()).filter((r) => r.data.agentId === agentId).sort((x, y) => x.data.queuedAt - y.data.queuedAt).at(-1);
-  // Moves a job's lease or backoff into the past, on whichever clock the adapter uses.
-  const due = (id, fields) => a.state.transition(JOBS_TABLE, id, (job) => ({ data: { ...job, ...fields } }));
-  const jobAudits = async () => (await first.listAuditEvents({ action: "agent.job" })).map((e) => [e.outcome, e.metadata.fromAgent, e.metadata.attempt, e.metadata.reason ?? null, e.metadata.agentEvent ?? null]);
-  const drain = async (worker = a.jobs) => { let n = 0; while (await worker.runOnce()) if (++n > 20) throw new Error("runaway"); return n; };
-  return { fixture, first, second, visitId: visit.id, a, calls, runModel, drafts, rows, row, due, jobAudits, drain };
-}
-
-// A store over the same authority whose write transactions fail at the request row, the last write in commitChangeIn
-// (after the job rows): the real database must roll every row back.
-function failingAtRequestRow(fixture) {
-  const authority = Object.create(fixture.authority);
-  authority.write = (fn, hooks) => fixture.authority.write((tx) => fn(new Proxy(tx, {
-    get: (target, key) => (key === "putRequest" ? async () => { throw new Error("synthetic fault after the job rows"); }
-      : typeof target[key] === "function" ? target[key].bind(target) : target[key]),
-  })), hooks);
-  return createStore({ patientsPath: `${fixture.directory}/patients.json`, visitsPath: `${fixture.directory}/visits.json`, authority });
-}
-
-// Process A takes the job; its model call waits until process B has tried to claim it; then every job-row write of A
-// fails, as if A died between storing its draft and marking the job done. Returns once the draft is durable.
-async function crashAfterDraft(f) {
-  let release;
-  const held = new Promise((resolve) => { release = resolve; });
-  let crashed = false;
-  let entered;
-  const inside = new Promise((resolve) => { entered = resolve; });
-  // Process A: its model call waits for the test; after that, every job-row write fails, as if the process died
-  // between storing the draft and marking the job done.
-  const A = processOver(f.first, {
-    runModel: async (input) => { entered(); await held; crashed = true; return f.runModel(input); },
-    wrapState: (state) => ({ ...state, transition: async (table, id, fn) => { if (crashed && table === JOBS_TABLE) throw new Error("process died"); return state.transition(table, id, fn); } }),
-  });
-  const B = processOver(f.second, { runModel: f.runModel });
-  await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
-  const running = A.jobs.runOnce();
-  await inside;
-  assert.equal(await B.jobs.runOnce(), false, "the job is held under A's lease");
-  release();
-  await assert.rejects(running, /process died/);
-  const [stored] = await f.drafts(B.gate);
-  assert.ok(stored, "A's draft was stored");
-  await A.gate.whenRecorded(stored.id);
-  assert.equal((await f.row("visit-summary")).data.status, "running");
-
-  return { A, B, stored };
-}
-
+// --- integration (fixtures in helpers/ma15.js) ----------------------------------------------------------------------
 for (const [name, factory, skip] of ADAPTERS) {
   test(`integration (${name}): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5)`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory);
