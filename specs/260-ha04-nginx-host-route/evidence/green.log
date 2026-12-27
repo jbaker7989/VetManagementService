@@ -1,0 +1,58 @@
+# #260 green. 2026-12-27T05:26:44Z commit base 6fb4518 + #260 changes
+
+## macOS 27.2.1, v24.20.0, Docker Desktop 29.10.2, PostgreSQL 16 container on 127.0.0.1 (bridge mode)
+$ VET_PG_TEST_URL=postgres://postgres:***@127.0.0.1:<port>/postgres node --test test/ha04-nginx-host-route-unit.test.js test/ha04-nginx-host-route-integration.test.js test/ha04-replica-chat-e2e.test.js
+plan: {"mode":"bridge","upstreamHost":"host.docker.internal","listen":"8443","proxyPort":40000,"dockerArgs":["--add-host","host.docker.internal:host-gateway","-p","127.0.0.1:40000:8443"],"probeArgs":["--add-host","host.docker.internal:host-gateway"]}
+✔ #260 integration AC1/AC3: the proxy container reaches both loopback host listeners through the generated config (1723.027875ms)
+✔ #260 integration AC3: an upstream the container cannot resolve is refused by nginx -t and no proxy is left running (754.730292ms)
+✔ #260 unit AC1: Linux Docker Engine uses host networking with loopback upstreams and a loopback listener, nothing published (2.683833ms)
+✔ #260 unit AC1: Docker Desktop maps host.docker.internal explicitly and publishes the TLS port on loopback only (0.197125ms)
+✔ #260 unit AC1/AC2: the mode override is honoured and an unknown mode or bad proxy port is refused (0.442541ms)
+✔ #260 unit AC2: the generated config changes only the two upstream addresses and the listen address (0.895125ms)
+✔ #260 unit AC2: unsafe or unresolvable upstream configuration is refused before anything starts (0.548708ms)
+✔ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (22008.88875ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23496.341666
+exit 0
+
+## Linux host mode: node:24-bookworm container with --network host on the Docker Desktop Linux VM, docker socket mounted, PostgreSQL 16 with --network host on 127.0.0.1:55432
+$ docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock -v <static docker cli>:/usr/local/bin/docker:ro -v $REPO:$REPO -v $TMP:$TMP -w $REPO -e TMPDIR=$TMP -e VET_PG_TEST_URL=postgres://postgres:***@127.0.0.1:55432/postgres node:24-bookworm sh -c "node --test test/ha04-nginx-host-route-unit.test.js test/ha04-nginx-host-route-integration.test.js test/ha04-replica-chat-e2e.test.js"
+plan: {"mode":"host","upstreamHost":"127.0.0.1","listen":"127.0.0.1:40000","proxyPort":40000,"dockerArgs":["--network","host"],"probeArgs":["--network","host"]}
+platform=linux v24.24.0 docker=Docker Desktop 29.10.2
+✔ #260 integration AC1/AC3: the proxy container reaches both loopback host listeners through the generated config (2869.617876ms)
+✔ #260 integration AC3: an upstream the container cannot resolve is refused by nginx -t and no proxy is left running (2334.298585ms)
+✔ #260 unit AC1: Linux Docker Engine uses host networking with loopback upstreams and a loopback listener, nothing published (0.626667ms)
+✔ #260 unit AC1: Docker Desktop maps host.docker.internal explicitly and publishes the TLS port on loopback only (0.070125ms)
+✔ #260 unit AC1/AC2: the mode override is honoured and an unknown mode or bad proxy port is refused (0.253791ms)
+✔ #260 unit AC2: the generated config changes only the two upstream addresses and the listen address (0.483708ms)
+✔ #260 unit AC2: unsafe or unresolvable upstream configuration is refused before anything starts (0.325417ms)
+✔ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (28544.310013ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36794.003225
+exit 0
+
+## Related suites (macOS, PostgreSQL)
+$ node --test test/ha04-replica-chat-unit.test.js test/ha04-replica-chat-integration.test.js test/obs03-slo-alerts-unit.test.js test/trust-proxy.test.js
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21125.212833
+exit 0
+$ git diff --check
+clean (after stripping trailing whitespace from the captured CI log)

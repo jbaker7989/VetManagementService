@@ -59,7 +59,7 @@ A replica that served earlier turns but missed newer ones keeps its own model se
 
 ## Affinity at the proxy
 
-`deploy/replicas-proxy.conf` hashes the browser's `X-Vet-Session` header on a consistent ring. Requests without the header are hashed on `$request_id`. Each replica is marked down for `fail_timeout` after a failed connection, and the request moves to the next replica only when it could not be sent (`proxy_next_upstream error timeout`, no `non_idempotent`), so a POST that reached a replica is never replayed. Affinity is an optimization; correctness comes from the lease and the handover. The E2E (`test/ha04-replica-chat-e2e.test.js`) runs the file in nginx against two real replicas.
+`deploy/replicas-proxy.conf` hashes the browser's `X-Vet-Session` header on a consistent ring. Requests without the header are hashed on `$request_id`. Each replica is marked down for `fail_timeout` after a failed connection, and the request moves to the next replica only when it could not be sent (`proxy_next_upstream error timeout`, no `non_idempotent`), so a POST that reached a replica is never replayed. Affinity is an optimization; correctness comes from the lease and the handover. The E2E (`test/ha04-replica-chat-e2e.test.js`) runs the file in nginx against two real replicas. The replicas stay on `127.0.0.1`; on Linux Docker Engine the nginx container uses `--network host` with loopback upstreams and a loopback listener, and on Docker Desktop it uses `host.docker.internal` (mapped with `host-gateway`) with the TLS port published on `127.0.0.1` only. `VET_HA04_PROXY_NETWORK=host|bridge` overrides the choice (`test/helpers/nginxHostRoute.js`, #260).
 
 ## How this updates DB-001
 

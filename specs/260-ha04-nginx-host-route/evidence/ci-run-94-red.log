@@ -1,0 +1,41 @@
+test	UNKNOWN STEP	2026-12-27T04:11:35.3469868Z
+test	UNKNOWN STEP	2026-12-27T04:11:35.3470058Z ✖ failing tests:
+test	UNKNOWN STEP	2026-12-27T04:11:35.3470894Z
+test	UNKNOWN STEP	2026-12-27T04:11:35.3471280Z test at test/ha04-replica-chat-e2e.test.js:53:3
+test	UNKNOWN STEP	2026-12-27T04:11:35.3473073Z ✖ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (5707.840832ms)
+test	UNKNOWN STEP	2026-12-27T04:11:35.3474586Z   AssertionError [ERR_ASSERTION]: nginx -t: Unable to find image 'nginx:stable-alpine' locally
+test	UNKNOWN STEP	2026-12-27T04:11:35.3475641Z   stable-alpine: Pulling from library/nginx
+test	UNKNOWN STEP	2026-12-27T04:11:35.3476177Z   ef7bd89cd7e7: Pulling fs layer
+test	UNKNOWN STEP	2026-12-27T04:11:35.3476679Z   5f0600ea5adb: Pulling fs layer
+test	UNKNOWN STEP	2026-12-27T04:11:35.3477138Z   39a3c6f8fe82: Pulling fs layer
+test	UNKNOWN STEP	2026-12-27T04:11:35.3477588Z   e38ccb9e5447: Pulling fs layer
+test	UNKNOWN STEP	2026-12-27T04:11:35.3478035Z   bc6d69485e49: Pulling fs layer
+test	UNKNOWN STEP	2026-12-27T04:11:35.3478484Z   c189d51be3ff: Pulling fs layer
+test	UNKNOWN STEP	2026-12-27T04:11:35.3478954Z   4f92eff53a2d: Pulling fs layer
+test	UNKNOWN STEP	2026-12-27T04:11:35.3479412Z   ef7bd89cd7e7: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3479896Z   4f92eff53a2d: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3480654Z   39a3c6f8fe82: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3481116Z   bc6d69485e49: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3481566Z   5f0600ea5adb: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3482020Z   c189d51be3ff: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3482475Z   e38ccb9e5447: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3482925Z   92dc36ba4e3f: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3483353Z   a8347059ba1d: Download complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3483787Z   ef7bd89cd7e7: Pull complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3484218Z   4f92eff53a2d: Pull complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3484625Z   bc6d69485e49: Pull complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3485030Z   5f0600ea5adb: Pull complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3485446Z   c189d51be3ff: Pull complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3485849Z   e38ccb9e5447: Pull complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3486277Z   39a3c6f8fe82: Pull complete
+test	UNKNOWN STEP	2026-12-27T04:11:35.3486986Z   Digest: sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+test	UNKNOWN STEP	2026-12-27T04:11:35.3487832Z   Status: Downloaded newer image for nginx:stable-alpine
+test	UNKNOWN STEP	2026-12-27T04:11:35.3488893Z   2026/12/27 04:08:12 [emerg] 1#1: host not found in upstream "host.docker.internal:43349" in /etc/nginx/conf.d/default.conf:47
+test	UNKNOWN STEP	2026-12-27T04:11:35.3490335Z   nginx: [emerg] host not found in upstream "host.docker.internal:43349" in /etc/nginx/conf.d/default.conf:47
+test	UNKNOWN STEP	2026-12-27T04:11:35.3491335Z   nginx: configuration file /etc/nginx/nginx.conf test failed
+test	UNKNOWN STEP	2026-12-27T04:11:35.3491884Z
+test	UNKNOWN STEP	2026-12-27T04:11:35.3492176Z
+test	UNKNOWN STEP	2026-12-27T04:11:35.3492484Z   1 !== 0
+test	UNKNOWN STEP	2026-12-27T04:11:35.3492778Z
+test	UNKNOWN STEP	2026-12-27T04:11:35.3493861Z       at TestContext.<anonymous> (file:///home/runner/work/VetManagementService/VetManagementService/test/ha04-replica-chat-e2e.test.js:125:12)
+test	UNKNOWN STEP	2026-12-27T04:11:35.3495140Z       at async Test.run (node:internal/test_runner/test:1439:7)

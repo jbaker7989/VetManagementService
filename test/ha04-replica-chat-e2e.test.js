@@ -1,5 +1,6 @@
 // #180 HA-04 end-to-end: two real `node server.js` replicas on ONE throwaway PostgreSQL 16 database, behind the shipped
-// deploy/replicas-proxy.conf running in a real nginx container (only the upstream addresses are rewritten), with stub
+// deploy/replicas-proxy.conf running in a real nginx container (only the upstream and listen addresses are rewritten;
+// #260 picks host networking on Linux Docker Engine and host.docker.internal on Docker Desktop), with stub
 // model providers on 127.0.0.1 (no network or paid model call; each replica's stub answers with its own name). The
 // browser's session header keeps a conversation on one replica. Chat proposes a patient (a pending approval) and the
 // owning replica is SIGKILLed mid-turn. The next message goes through the proxy to the survivor, which answers busy
@@ -22,6 +23,7 @@ import { migratePostgres } from "../lib/storage/postgresAuthority.js";
 import { devServerEnv } from "./helpers/serverEnv.js";
 import { startStubProvider, stubModelsJson } from "./helpers/stubProvider.js";
 import { passingClinicalReport } from "./helpers/clinicalReportFixture.js";
+import { nginxHostRoutePlan, replicaProxyConf, startReplicaProxy } from "./helpers/nginxHostRoute.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pgUrl = process.env.VET_PG_TEST_URL;
@@ -109,10 +111,13 @@ if (ready) {
     await boot("A", ports.A);
     await boot("B", ports.B);
 
-    // The shipped proxy definition, unchanged except for the upstream addresses; checked by nginx's own parser first.
+    // The shipped proxy definition, unchanged except for the upstream and listen addresses (#260: host networking with
+    // loopback upstreams on Linux Docker Engine, host.docker.internal on Docker Desktop); nginx's own parser checks it
+    // with the same network arguments before the proxy starts, so an unresolved upstream stops the test here.
     const shipped = await readFile(path.join(ROOT, "deploy/replicas-proxy.conf"), "utf8");
     assert.ok(shipped.includes("server app1:3000 ") && shipped.includes("server app2:3000 "));
-    const conf = shipped.replace("server app1:3000 ", `server host.docker.internal:${ports.A} `).replace("server app2:3000 ", `server host.docker.internal:${ports.B} `);
+    const proxyRoute = nginxHostRoutePlan({ proxyPort });
+    const conf = replicaProxyConf(shipped, proxyRoute, [ports.A, ports.B]);
     const tls = path.join(directory, "tls");
     await mkdir(tls);
     await writeFile(path.join(tls, "openssl.cnf"), "[req]\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\n[ext]\nsubjectAltName=DNS:localhost\n");
@@ -120,12 +125,8 @@ if (ready) {
       "-keyout", path.join(tls, "localhost-key.pem"), "-out", path.join(tls, "localhost.pem")], { stdio: "pipe" });
     const ca = await readFile(path.join(tls, "localhost.pem"));
     await writeFile(path.join(directory, "proxy.conf"), conf);
-    const mounts = ["-v", `${path.join(directory, "proxy.conf")}:/etc/nginx/conf.d/default.conf:ro`, "-v", `${tls}:/etc/nginx/vet-tls:ro`];
-    const parsed = spawnSync("docker", ["run", "--rm", ...mounts, "nginx:stable-alpine", "nginx", "-t"], { encoding: "utf8" });
-    assert.equal(parsed.status, 0, `nginx -t: ${parsed.stderr}`);
-    const container = `vet-ha04-proxy-${randomUUID().slice(0, 8)}`;
-    execFileSync("docker", ["run", "-d", "--rm", "--name", container, "-p", `127.0.0.1:${proxyPort}:8443`, ...mounts, "nginx:stable-alpine"], { stdio: "pipe" });
-    cleanups.push(async () => { spawnSync("docker", ["rm", "-f", container], { stdio: "ignore" }); });
+    const proxy = startReplicaProxy({ plan: proxyRoute, confPath: path.join(directory, "proxy.conf"), tlsDir: tls, name: `vet-ha04-proxy-${randomUUID().slice(0, 8)}` });
+    cleanups.push(async () => proxy.stop());
 
     // Browser-shaped requests through the proxy (TLS, Origin, the session header from public/app.js).
     const call = (route, { method = "GET", body, session, timeoutMs = 60_000 } = {}) => new Promise((resolve) => {

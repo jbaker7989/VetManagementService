@@ -1,0 +1,88 @@
+# #260 red, base 6fb4518 + new tests, helper absent. 2026-12-27T05:23:49Z v24.20.0 Docker Desktop 29.10.2
+$ VET_PG_TEST_URL=postgres://...@127.0.0.1:<port>/postgres node --test test/ha04-nginx-host-route-unit.test.js test/ha04-nginx-host-route-integration.test.js test/ha04-replica-chat-e2e.test.js
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/helpers/nginxHostRoute.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/ha04-nginx-host-route-integration.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/helpers/nginxHostRoute.js'
+}
+
+Node.js v24.20.0
+✖ test/ha04-nginx-host-route-integration.test.js (62.666666ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/helpers/nginxHostRoute.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/ha04-nginx-host-route-unit.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/helpers/nginxHostRoute.js'
+}
+
+Node.js v24.20.0
+✖ test/ha04-nginx-host-route-unit.test.js (37.878625ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/helpers/nginxHostRoute.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/ha04-replica-chat-e2e.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/bug-260/test/helpers/nginxHostRoute.js'
+}
+
+Node.js v24.20.0
+✖ test/ha04-replica-chat-e2e.test.js (798.996166ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 805.953709
+
+✖ failing tests:
+
+test at test/ha04-nginx-host-route-integration.test.js:1:1
+✖ test/ha04-nginx-host-route-integration.test.js (62.666666ms)
+  'test failed'
+
+test at test/ha04-nginx-host-route-unit.test.js:1:1
+✖ test/ha04-nginx-host-route-unit.test.js (37.878625ms)
+  'test failed'
+
+test at test/ha04-replica-chat-e2e.test.js:1:1
+✖ test/ha04-replica-chat-e2e.test.js (798.996166ms)
+  'test failed'
+exit 1
