@@ -4,7 +4,7 @@ import { createApp } from "../../server.js";
 import { createApprovalGate } from "../../lib/approvalGate.js";
 import { createDurableState } from "../../lib/durableState.js";
 import { createWorkflowAudit } from "../../lib/workflowAudit.js";
-import { createAgentJobs } from "../../lib/agents/jobs.js";
+import { createAgentJobs, startAgentWorker } from "../../lib/agents/jobs.js";
 import { createTempStore } from "./app.js";
 import { call, clinicEnv, serve, signIn } from "./audit-history.js";
 import { startOidcProvider } from "./oidc-provider.js";
@@ -55,14 +55,24 @@ export async function switchClinic(t, { clinicId = "north", http = false, killSw
       closers.push(async () => { await app.close(); await provider.close(); });
     }
   }
-  t.after(async () => { await approvals.cancelAll(); for (const close of closers) await close(); await temp.close(); });
+  // Producers (background agent workers) are started through the fixture so its one teardown can stop and await them
+  // before anything they write to is cancelled, closed or deleted. A worker stopped by a later t.after hook would run
+  // after this one, while the directory is being removed (ENOTEMPTY).
+  const workers = [];
+  const startWorker = (options = {}) => { const worker = startAgentWorker(jobs, { intervalMs: 10, ...options }); workers.push(worker); return worker; };
+  t.after(async () => {
+    await Promise.all(workers.map((worker) => worker.stop()));
+    await approvals.cancelAll();
+    for (const close of closers) await close();
+    await temp.close();
+  });
   const drain = async (worker = jobs) => { let n = 0; while (await worker.runOnce()) if (++n > 50) throw new Error("runaway"); return n; };
   const save = (fields) => temp.store.upsertVisit(fields, { source: "ui", actor: staff("desk-1", "staff", clinicId) });
   const drafts = async () => approvals.listForStaff("none", async (id) => id.startsWith("agent:"));
   const runs = async (visitId = "v-1") => jobs.list(visitId);
   const set = (agentId, value, reason = "incident", actor = staff("admin-1", "admin", clinicId)) => temp.store.setAgentState(agentId, value, { actor, reason });
   const switchEvents = () => temp.store.listAuditEvents({ action: "agent.switch" });
-  return { ...temp, clinicId, state, approvals, workflow, jobs, make, calls, people, drain, save, drafts, runs, set, switchEvents };
+  return { ...temp, clinicId, state, approvals, workflow, jobs, make, calls, people, drain, save, drafts, runs, set, switchEvents, startWorker };
 }
 
 export const until = async (check, { tries = 400, ms = 10 } = {}) => {

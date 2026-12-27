@@ -36,3 +36,10 @@ Tenant isolation: integration test with two clinic stores (`north`, `south`): a 
 - A switch moves at most 10,000 open jobs of one agent per transaction (the adapters' list page limit); far above any real queue.
 - A held job is still subject to the 24-hour stale rule, so a long pause discards old work on resume (documented).
 - rx-recommendation keeps its eval-gated MA-07 enablement as its per-clinic switch; it is covered by the kill switch only (clarify Q2).
+
+## Validator finding #259: E2E temp-memory teardown race
+- **Cause:** `test/helpers/agentSwitches.js` registered its teardown (`temp.close()`, which deletes the temp directory) before `test/ma16-switches-e2e.test.js` registered `worker.stop()`. node:test runs after-hooks in registration order, so the directory was removed while the background agent worker could still be writing to it (`ENOTEMPTY`). The server and the store weren't involved: the only remaining producer was the test-started worker.
+- **Fix:** the fixture now owns its workers (`f.startWorker()`). Its single teardown stops and awaits every worker, then cancels approvals, closes the HTTP apps, and only then closes the store and deletes the directory. No retry is added to cleanup. The e2e test uses `f.startWorker()`.
+- **Regression:** `test/ma16-switches-teardown.test.js` holds the model call open on a gate so the worker is mid-job when teardown starts, then asserts the order is model returned → worker stopped → store closed, the directory is gone, and no storage error occurred.
+- **Red** (`evidence/teardown-red.log`): on 37eb127 the regression fails (`f.startWorker is not a function`). A copy that uses the e2e test's old pattern reproduces the race: the order was `store-closed, model-returned, worker-stopped`.
+- **Green** (`evidence/teardown-green.log`): the regression plus the four MA-16 files with PostgreSQL 16 gave 20 tests, 20 pass. The e2e and teardown files run 20 times in a row passed 20 of 20, with host load average around 106–146.

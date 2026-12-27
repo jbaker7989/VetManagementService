@@ -4,14 +4,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { startAgentWorker } from "../lib/agents/jobs.js";
 import { switchClinic, until } from "./helpers/agentSwitches.js";
 
 test("MA-16 end-to-end: an admin pauses, resumes and turns off an agent through the API; drafts, runs and 409s follow", async (t) => {
   const f = await switchClinic(t, { http: true });
   const { "admin-1": admin, "desk-1": desk } = f.people;
-  const worker = startAgentWorker(f.jobs, { intervalMs: 10 });
-  t.after(() => worker.stop());
+  f.startWorker(); // the fixture stops and awaits it before its teardown closes or deletes anything
   const queue = async () => (await desk.send("GET", `/api/actions?sessionId=${desk.sessionId}`)).body;
   const runs = async (visit) => (await desk.send("GET", `/api/visits/${visit}/agent-runs`)).body;
 
