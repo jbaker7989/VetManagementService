@@ -150,7 +150,7 @@ test("upload filename and parser enforce basename, length, byte, and row limits"
   );
 });
 
-test("audit masks contact fields and logs free-text length without its contents", () => {
+test("audit keeps contact fields and free text out of the operational log (#245: names and counts only)", () => {
   const entries = [];
   const audit = createAudit({
     sink: (entry) => entries.push(entry),
@@ -447,7 +447,7 @@ test("scrubber removes mixed-case schemes, titled links and autolinks", () => {
   }
 });
 
-test("audit alerts at thresholds, recursively masks contacts, and preserves ISO dates", () => {
+test("audit alerts at thresholds and keeps nested values (contacts, dates) out of tool_call lines (#245)", () => {
   let now = 0;
   const entries = [];
   const audit = createAudit({
@@ -498,8 +498,8 @@ test("audit alerts at thresholds, recursively masks contacts, and preserves ISO 
   };
   call("find_patient", args);
   const log = JSON.stringify(entries.filter((entry) => entry.event === "tool_call").at(-1));
-  assert.doesNotMatch(log, /nested@example\.test|212-555-0199/);
-  assert.match(log, /2026-10-16/);
+  assert.doesNotMatch(log, /nested@example\.test|212-555-0199|2026-10-16/);
+  assert.equal(JSON.parse(log).unreviewedFieldCount, 1, "#245: an unreviewed nested field is counted, never named or valued");
   assert.equal(
     entries.some((e) => e.source === "mcp"),
     true,

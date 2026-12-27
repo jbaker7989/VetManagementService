@@ -353,6 +353,7 @@ export function createApp({
       if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
         sendText(scrubber.push(event.assistantMessageEvent.delta));
       } else if (event.type === "tool_execution_start") {
+        // #245: the shared sink logs tool identity and reviewed field names and counts only, never argument values.
         audit.toolCall({ tool: event.toolName, args: event.args, ...audited });
         send({ type: "tool_start", toolName: event.toolName });
         stats.toolCalls = ++toolCalls;

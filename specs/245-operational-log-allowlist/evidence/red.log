@@ -1,0 +1,34 @@
+# #245 red run on base 397714a (unchanged lib/audit.js). Synthetic values only; raw service output omitted.
+$ node --test test/operational-log-unit.test.js test/operational-log-integration.test.js test/operational-log-e2e.test.js
+✖ #245 e2e AC1/AC2: chat, intake and MCP service output contains tool identities and no synthetic record value (7100.117667ms)
+✖ #245 integration AC1/AC2: chat and intake tool calls reach the shared sink as metadata only, and the durable audit is unchanged (526.133042ms)
+✖ #245 unit AC1 (error output): hostile args never throw, never reach the error log, and are marked unreadable (4.85725ms)
+✖ #245 unit AC1 (reported defect): a normal patient edit leaves no patient or owner value in the tool_call line (53.378125ms)
+✖ #245 unit AC1: every chat, intake, rx and MCP tool field has been reviewed for the operational sink (0.166416ms)
+✖ #245 unit AC1: the shared sink passes only reviewed fields on every event and projects the actor (1.022666ms)
+✖ #245 unit AC1: unknown tools, unknown and nested fields, and unexpected types are counted, never named or valued (0.773583ms)
+✖ #245 unit AC1/AC2: tool_call carries tool identity, reviewed field names and counts, and the operational identity (1.82075ms)
+✖ #245 unit AC2: anomaly alerts keep their thresholds, windows and operational metadata (0.503208ms)
+ℹ tests 9
+ℹ pass 0
+ℹ fail 9
+ℹ skipped 0
+## Failure reasons (first assertion per test)
+   2   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+   1   AssertionError [ERR_ASSERTION]: Got unwanted exception.
+   1   AssertionError [ERR_ASSERTION]: lib/audit.js exports a frozen REVIEWED_TOOL_FIELDS table
+   1   AssertionError [ERR_ASSERTION]: no synthetic record value in any operational line
+   2   AssertionError [ERR_ASSERTION]: operational log contains "p-syn-0245"
+   1   AssertionError [ERR_ASSERTION]: tool_call
+   1   AssertionError [ERR_ASSERTION]: web service output leaked values:
+## Leaked synthetic values reported (integration, e2e web)
+  +   'Ann Synthetic'  +   'p-syn-0245',  +   'Pickle',  +   'synthallergen',  +   'Synthbreed',  +   'synthmed',  +   'Testcase',
+## Why the red failures prove the missing behavior
+- Reported defect (unit, integration, e2e): a normal patient edit and a find by name put the pet name, breed, allergy,
+  medication, owner name and record id into `tool_call` lines, in the injected sink and in the real `node server.js` stdout.
+  Only email, phone, address and six free-text keys were masked (denylist).
+- Error output: cyclic args made `maskArgs` recurse until it threw (RangeError), so a tool call could crash the turn.
+- Shared sink: extra actor fields (name, email) passed straight to every event; there is no allowlist at the boundary.
+- Review gate: `REVIEWED_TOOL_FIELDS` does not exist, so a new tool field reaches the log with no review.
+- Counts and alerts: `tool_call` has no `fields`/`fieldCount`/`unreviewedFieldCount`; the alert test fails on the actor
+  projection and values in the tool_call lines it also checks.
