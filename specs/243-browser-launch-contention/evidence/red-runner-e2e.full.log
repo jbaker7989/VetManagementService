@@ -1,0 +1,77 @@
+✖ 243 e2e (AC2/AC3): the test:browser runner passes real browser files with one Chrome and leaves nothing running (47323.638833ms)
+ℹ exit 1, 16/22 pass, 6 fail in 47304 ms, 23 Chrome launches, flags , load 98.3 75.7 103.5
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47400.900042
+
+✖ failing tests:
+
+test at test/browser/runner-e2e.browser.test.js:12:1
+✖ 243 e2e (AC2/AC3): the test:browser runner passes real browser files with one Chrome and leaves nothing running (47323.638833ms)
+  AssertionError [ERR_ASSERTION]: exit 1, 16/22 pass, 6 fail in 47304 ms, 23 Chrome launches, flags , load 98.3 75.7 103.5
+  ual-time-budget=8000 --dump-dom http://127.0.0.1:64899
+    Trying to load the allocator multiple times. This is *not* supported.
+    [20911:8288642:1227/002752.900184:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [20911:8288642:1227/002752.900523:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [20911:8288642:1227/002752.900653:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [20911:8288642:1227/002752.900712:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    Teardown watchdog expired; recording dump and terminating.
+    
+        at genericNodeError (node:internal/errors:986:15)
+        at wrappedFn (node:internal/errors:540:14)
+        at ChildProcess.exithandler (node:child_process:417:12)
+        at ChildProcess.emit (node:events:514:28)
+        at maybeClose (node:internal/child_process:1141:16)
+        at Socket.<anonymous> (node:internal/child_process:498:11)
+        at Socket.emit (node:events:514:28)
+        at Pipe.<anonymous> (node:net:362:12) {
+      code: 2,
+      killed: true,
+      signal: null,
+      cmd: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --disable-extensions --disable-background-networking --disable-sync --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-chrome-page-KmHz3Z --virtual-time-budget=8000 --dump-dom http://127.0.0.1:64899'
+    }
+  
+  test at test/browser/security-headers.browser.test.js:41:1
+  ✖ Chromium: real clinic UI signs in via OIDC and initializes under the real CSP, which blocks injected inline script and eval (26339.552667ms)
+    Error: Command failed: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --disable-extensions --disable-background-networking --disable-sync --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-chrome-page-f6P8S4 --virtual-time-budget=10000 --dump-dom http://127.0.0.1:65007/
+    Trying to load the allocator multiple times. This is *not* supported.
+    [20988:8289735:1227/002755.882313:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [20988:8289735:1227/002755.883081:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [20988:8289735:1227/002755.883199:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [20988:8289735:1227/002755.883427:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670
+    [20977:8289482:1227/002756.381247:ERROR:base/process/process_mac.cc:45] task_policy_set TASK_CATEGORY_POLICY: (os/kern) invalid argument (4)
+    [20977:8289482:1227/002756.381258:ERROR:base/process/process_mac.cc:90] task_policy_set TASK_SUPPRESSION_POLICY: (os/kern) invalid argument (4)
+    Teardown watchdog expired; recording dump and terminating.
+    
+        at genericNodeError (node:internal/errors:986:15)
+        at wrappedFn (node:internal/errors:540:14)
+        at ChildProcess.exithandler (node:child_process:417:12)
+        at ChildProcess.emit (node:events:514:28)
+        at maybeClose (node:internal/child_process:1141:16)
+        at Socket.<anonymous> (node:internal/child_process:498:11)
+        at Socket.emit (node:events:514:28)
+        at Pipe.<anonymous> (node:net:362:12) {
+      code: 2,
+      killed: false,
+      signal: null,
+      cmd: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --disable-extensions --disable-background-networking --disable-sync --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-chrome-page-f6P8S4 --virtual-time-budget=10000 --dump-dom http://127.0.0.1:65007/'
+    }
+  
+  
+  6 !== 0
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-243/test/browser/runner-e2e.browser.test.js:17:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 6,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

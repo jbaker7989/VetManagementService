@@ -1,18 +1,13 @@
 // Independent #138 review: cancelling the edit form must reset once and leave it usable.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { dumpDom } from "./chrome.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 
 test("#138 browser: cancelling a roster edit resets once and leaves the form usable", { timeout: 30000 }, async (t) => {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to a Chromium executable");
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-roster-browser-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
   const [html, script, paging] = await Promise.all([
     readFile(new URL("../../public/roster.html", import.meta.url), "utf8"),
     readFile(new URL("../../public/roster.js", import.meta.url), "utf8"),
@@ -43,18 +38,13 @@ test("#138 browser: cancelling a roster edit resets once and leaves the form usa
   }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  const { stdout } = await promisify(execFile)(process.env.QA_CHROME, [
-    "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-    `--user-data-dir=${profile}`, "--virtual-time-budget=1000", "--dump-dom", `http://127.0.0.1:${server.address().port}`,
-  ], { timeout: 18000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${server.address().port}`, { budget: 1000, timeout: 18000 });
   assert.match(stdout, /data-resets="1"/, "one cancel must dispatch exactly one reset");
   assert.match(stdout, /data-name-after-cancel="Dr\. Next Entry"/, "typing after cancel must persist");
 });
 
 test("#138 browser: the roster follows advertised API pages so administrators can manage entries after row 100", { timeout: 30000 }, async (t) => {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to a Chromium executable");
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-roster-paging-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
   const assets = Object.fromEntries(await Promise.all(["roster.html", "roster.js", "paging.js"].map(async (name) =>
     [name, await readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")])));
   const harness = `<script>
@@ -81,10 +71,7 @@ test("#138 browser: the roster follows advertised API pages so administrators ca
   }).listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  const { stdout } = await promisify(execFile)(process.env.QA_CHROME, [
-    "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-    `--user-data-dir=${profile}`, "--virtual-time-budget=1500", "--dump-dom", `http://127.0.0.1:${server.address().port}`,
-  ], { timeout: 18000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${server.address().port}`, { budget: 1500, timeout: 18000 });
   assert.match(stdout, /data-roster-rows="105"/, "every advertised roster page must be rendered");
   assert.match(stdout, /data-last-edit="vet-104"/, "the last page must be editable");
 });

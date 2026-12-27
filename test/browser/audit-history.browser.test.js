@@ -1,17 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { dumpDom } from "./chrome.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 import { createApp } from "../../server.js";
 import { createTempStore } from "../helpers/app.js";
 import { startOidcProvider } from "../helpers/oidc-provider.js";
 import { call, clinicEnv, serve, signIn, seedAuditRows, systemActor } from "../helpers/audit-history.js";
-const run = promisify(execFile);
 
 // Browser uses real UI and real protected APIs/SQLite behind a test-only same-origin relay.
 // The relay supplies the cookie obtained through the real OIDC code flow, avoiding fake capabilities.
@@ -41,9 +37,7 @@ async function fixture(t, { subject = "oidc|admin-1", harness, rows = 102 } = {}
   }).listen(0, '127.0.0.1');
   await once(relay, 'listening');
   t.after(() => new Promise((resolve) => relay.close(resolve)));
-  const profile = await mkdtemp(path.join(os.tmpdir(), 'vet-history-browser-'));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout } = await run(process.env.QA_CHROME, ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--virtual-time-budget=12000', '--dump-dom', `http://127.0.0.1:${relay.address().port}`], { timeout: 25000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${relay.address().port}`, { budget: 12000, timeout: 25000 });
   return { dom: stdout, temp };
 }
 

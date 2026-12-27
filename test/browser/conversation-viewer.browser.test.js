@@ -2,20 +2,17 @@
 // same-origin relay carrying the cookie from the real OIDC code flow). Synthetic fixtures only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { dumpDom } from "./chrome.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
 import { DatabaseSync } from 'node:sqlite';
 import { AUTHORITY_FILE } from '../../lib/store.js';
 import { createApp } from "../../server.js";
 import { createTempStore } from "../helpers/app.js";
 import { startOidcProvider } from "../helpers/oidc-provider.js";
 import { call, clinicEnv, serve, signIn, seedAuditRows, systemActor } from "../helpers/audit-history.js";
-const run = promisify(execFile);
 
 async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1" }) {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to the path of a Chromium or Chrome executable");
@@ -53,9 +50,7 @@ async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|a
   }).listen(0, "127.0.0.1");
   await once(relay, "listening");
   t.after(() => new Promise((resolve) => relay.close(resolve)));
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-history-order-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout } = await run(process.env.QA_CHROME, ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "--virtual-time-budget=15000", "--dump-dom", `http://127.0.0.1:${relay.address().port}`], { timeout: 30000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${relay.address().port}`, { budget: 15000, timeout: 30000 });
   return { dom: stdout, temp };
 }
 

@@ -3,14 +3,10 @@
 // not the "recommendation log is unavailable" text that other 503s map to. Synthetic data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { dumpDom } from './chrome.js';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
-import { promisify } from 'node:util';
-const run = promisify(execFile);
+import { readFile } from 'node:fs/promises';
 
 async function browserFixture(t, harness) {
   assert.ok(process.env.QA_CHROME, 'Set QA_CHROME to Chromium or Chrome');
@@ -24,9 +20,7 @@ async function browserFixture(t, harness) {
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  const profile = await mkdtemp(path.join(os.tmpdir(), 'vet-rx-outage-browser-'));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout } = await run(process.env.QA_CHROME, ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--virtual-time-budget=8000', '--dump-dom', `http://127.0.0.1:${server.address().port}`], { timeout: 22000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${server.address().port}`, { budget: 8000, timeout: 22000 });
   return stdout;
 }
 

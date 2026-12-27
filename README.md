@@ -833,6 +833,10 @@ npm run test:docker      # builds the image, tests the persistent data volume, l
                          # (about 1 minute; skips cleanly if no Docker daemon is available)
 ```
 
+`npm run test:browser` starts one headless Chrome for the whole run (`test/browser/global-setup.js`), and every
+browser test opens its page in a fresh browser context of it through `dumpDom` in `test/browser/chrome.js`. New
+browser tests use `dumpDom(url, { budget, timeout })` rather than starting Chrome themselves (#243).
+
 CI runs the Node suite, Docker tests and eval replay. Unit and integration tests
 use a temporary data store and stub agent sessions (including a fake prescription
 agent), so they do not require API keys or modify clinic data. Live evaluation

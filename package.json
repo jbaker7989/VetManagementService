@@ -17,7 +17,7 @@
     "dev": "node --watch server.js",
     "restore": "node scripts/restore.js",
     "export": "node scripts/export.js",
-    "test:browser": "node --test test/browser/*.browser.test.js",
+    "test:browser": "node --test --test-global-setup=test/browser/global-setup.js test/browser/*.browser.test.js",
     "docker:build": "docker build -t vet-agent-build .",
     "docker:up": "docker compose up --build",
     "test:docker": "node --test --test-concurrency=1 --test-timeout=300000 test/docker/*.docker.test.js",

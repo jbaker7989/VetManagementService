@@ -3,14 +3,10 @@
 // erased new typing). Real headless Chrome on public/roster.html + roster.js with a synthetic fetch; no server data.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { dumpDom } from './chrome.js';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
-import { promisify } from 'node:util';
-const run = promisify(execFile);
+import { readFile } from 'node:fs/promises';
 
 async function rosterPage(t, harness) {
   assert.ok(process.env.QA_CHROME, 'Set QA_CHROME to Chromium or Chrome');
@@ -24,9 +20,7 @@ async function rosterPage(t, harness) {
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
-  const profile = await mkdtemp(path.join(os.tmpdir(), 'vet-roster-browser-'));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout } = await run(process.env.QA_CHROME, ['--headless', '--disable-gpu', '--disable-extensions', '--disable-background-networking', '--disable-sync', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--virtual-time-budget=8000', '--dump-dom', `http://127.0.0.1:${server.address().port}/roster.html`], { timeout: 22000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${server.address().port}/roster.html`, { budget: 8000, timeout: 22000 });
   const result = /data-result="([^"]*)"/.exec(stdout);
   assert.ok(result, 'the page reported a result');
   return JSON.parse(result[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));

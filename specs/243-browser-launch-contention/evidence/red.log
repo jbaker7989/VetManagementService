@@ -1,0 +1,42 @@
+## Red 1: unchanged tree (82cb302), 2026-12-27T05:26:38Z, load: { 35.35 63.39 104.25 }
+$ node --test test/browser-launcher-unit.test.js
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r17-243/test/browser/chrome.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r17-243/test/browser-launcher-unit.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+✖ test/browser-launcher-unit.test.js (38.30925ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+
+## Red 2: legacy launcher extracted into test/browser/chrome.js (one Chrome per page), package.json unchanged, 2026-12-27T05:27:23Z, load: { 40.66 60.48 101.05 }
+$ node --test test/browser-launcher-unit.test.js
+SyntaxError: The requested module './browser/chrome.js' does not provide an export named 'chromeLaunchArgs'
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+$ QA_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test test/browser/chrome-launcher.browser.test.js
+exit 1
+   2     Teardown watchdog expired; recording dump and terminating.
+   1 ℹ tests 1
+   1 ℹ pass 0
+   1 ℹ fail 1
+   1 ℹ exit 1, 25 pass, 2 fail in 27988 ms, 27 Chrome launches, load 70.5 66.2 102.0
+   1   AssertionError [ERR_ASSERTION]: exit 1, 25 pass, 2 fail in 27988 ms, 27 Chrome launches, load 70.5 66.2 102.0
+$ QA_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test test/browser/runner-e2e.browser.test.js
+exit 1
+   2     Teardown watchdog expired; recording dump and terminating.
+   1 ℹ tests 1
+   1 ℹ pass 0
+   1 ℹ fail 1
+   1 ℹ exit 1, 16/22 pass, 6 fail in 47304 ms, 23 Chrome launches, flags , load 98.3 75.7 103.5
+   1   AssertionError [ERR_ASSERTION]: exit 1, 16/22 pass, 6 fail in 47304 ms, 23 Chrome launches, flags , load 98.3 75.7 103.5
+   1       killed: true,
+
+## Red 3 (cleanup edge): an interrupted run (SIGINT to the runner ~4 s in) left a nested run's Chrome reparented to launchd; launch flags lack --remote-debugging-pipe, 2026-12-27T05:39:50Z
+$ node --test test/browser-launcher-unit.test.js
+✖ 243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools port and the given profile, and never dump-dom (0.479541ms)
+ℹ tests 6
+ℹ pass 5
+ℹ fail 1
+✖ 243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools port and the given profile, and never dump-dom (0.479541ms)

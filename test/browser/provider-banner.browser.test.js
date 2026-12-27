@@ -3,26 +3,17 @@
 // public/ code with fetch stubbed; Chromium's virtual time runs the status poll.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { dumpDom as chromeDumpDom } from "./chrome.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 
-const run = promisify(execFile);
 const BANNER = "The assistant is unavailable right now. Automatic drafts will resume by themselves; everything else works as usual.";
 
 async function dumpDom(t, url, budget = 40000) {
   const browser = process.env.QA_CHROME;
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-provider-banner-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout } = await run(browser, [
-    "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-    `--user-data-dir=${profile}`, `--virtual-time-budget=${budget}`, "--dump-dom", url,
-  ], { timeout: 30000 });
+  const stdout = await chromeDumpDom(url, { budget, timeout: 30000 });
   return stdout;
 }
 

@@ -5,20 +5,16 @@
 // blocked by the real policy.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { dumpDom } from "./chrome.js";
 import { createServer, request } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
+import { rm } from "node:fs/promises";
 import { createApp } from "../../server.js";
 import { CONTENT_SECURITY_POLICY } from "../../lib/securityHeaders.js";
 import { createTempStore } from "../helpers/app.js";
 import { clinicEnv } from "../helpers/audit-history.js";
 import { startOidcProvider } from "../helpers/oidc-provider.js";
 
-const run = promisify(execFile);
 
 const PROBE = `(() => {
   const root = document.documentElement;
@@ -82,10 +78,7 @@ test("Chromium: real clinic UI signs in via OIDC and initializes under the real 
   const check = await fetch(`${origin}/index.html`);
   assert.equal(check.headers.get("content-security-policy"), CONTENT_SECURITY_POLICY, "the relay keeps the app's policy");
 
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-csp-browser-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout: dom } = await run(process.env.QA_CHROME, ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-    `--user-data-dir=${profile}`, "--virtual-time-budget=10000", "--dump-dom", `${origin}/`], { timeout: 40000 });
+  const dom = await dumpDom(`${origin}/`, { budget: 10000, timeout: 40000 });
 
   assert.match(dom, /data-probe="ready"/, "the approved same-origin script ran");
   assert.match(dom, /Policy Browser Cat/, "OIDC sign-in completed and the page loaded clinic data through its API requests");

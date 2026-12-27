@@ -1,16 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { dumpDom } from "./chrome.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
+import { readFile } from "node:fs/promises";
 import { startTestApp } from "../helpers/app.js";
 import { buildDiff } from "../../lib/approvalGate.js";
 
-const run = promisify(execFile);
 
 test("Chromium approval card shows escaped bill line items, office charge and calculated total", { timeout: 30000 }, async (t) => {
   const existing = { costs: [{ item: "Old exam", type: "vet-fee", amount: 200 }], totalCost: 200 };
@@ -83,8 +79,6 @@ test("Chromium highlights discounts with escaped reasons and gross bill summary"
 test("Chromium loads same-origin clinic data and protects it from another local origin", { timeout: 45000 }, async (t) => {
   const browser = process.env.QA_CHROME;
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-browser-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
   const clinic = await startTestApp({ patients: [{ id: "p-qa", name: "Browser QA Cat", species: "cat" }] });
   t.after(() => clinic.close());
   const differentOrigin = createServer((_req, res) => {
@@ -99,10 +93,7 @@ test("Chromium loads same-origin clinic data and protects it from another local 
   t.after(() => new Promise((resolve) => differentOrigin.close(resolve)));
 
   async function load(url) {
-    const { stdout } = await run(browser, [
-      "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-      `--user-data-dir=${profile}`, "--virtual-time-budget=5000", "--dump-dom", url,
-    ], { timeout: 18000 });
+    const stdout = await dumpDom(url, { budget: 5000, timeout: 18000 });
     return stdout;
   }
   assert.match(await load(clinic.url), /Browser QA Cat/);
@@ -112,8 +103,6 @@ test("Chromium loads same-origin clinic data and protects it from another local 
 async function runReviewFixture(t, harness, budget = 5000) {
   const browser = process.env.QA_CHROME;
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-review-browser-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
   const [html, script, paging, history, agents] = await Promise.all([
     readFile(new URL("../../public/index.html", import.meta.url), "utf8"),
     readFile(new URL("../../public/app.js", import.meta.url), "utf8"),
@@ -143,10 +132,7 @@ async function runReviewFixture(t, harness, budget = 5000) {
   }).listen(0, "127.0.0.1");
   await once(app, "listening");
   t.after(() => new Promise((resolve) => app.close(resolve)));
-  const { stdout } = await run(browser, [
-    "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-    `--user-data-dir=${profile}`, `--virtual-time-budget=${budget}`, "--dump-dom", `http://127.0.0.1:${app.address().port}`,
-  ], { timeout: 18000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${app.address().port}`, { budget, timeout: 18000 });
   return stdout;
 }
 
@@ -442,16 +428,11 @@ test("Chromium shows every patient across advertised API pages instead of the fi
 test("Chromium loads more than 100 real clinic patients through the paged API", { timeout: 45000 }, async (t) => {
   const browser = process.env.QA_CHROME;
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-paging-browser-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
   const clinic = await startTestApp({
     patients: Array.from({ length: 105 }, (_, i) => ({ id: `p-${String(i + 1).padStart(4, "0")}`, name: `Real Paged Pet ${i + 1}`, species: "cat" })),
   });
   t.after(() => clinic.close());
-  const { stdout } = await run(browser, [
-    "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-    `--user-data-dir=${profile}`, "--virtual-time-budget=5000", "--dump-dom", clinic.url,
-  ], { timeout: 18000 });
+  const stdout = await dumpDom(clinic.url, { budget: 5000, timeout: 18000 });
   assert.match(stdout, /Real Paged Pet 105</);
   assert.match(stdout, /Real Paged Pet 1</);
   assert.equal(stdout.match(/class="patient-row"/g)?.length, 105);
