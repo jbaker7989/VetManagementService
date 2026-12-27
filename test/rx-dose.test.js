@@ -10,7 +10,7 @@ const catalog = JSON.parse(await readFile(new URL("../agent-home/rx/fda-approved
 const fixtures = JSON.parse(await readFile(new URL("./fixtures/rx-dose-cases.json", import.meta.url), "utf8"));
 const sectionOf = (cfr) => catalog.drugs.find((d) => d.cfr === `21 CFR ${cfr}`);
 const now = new Date("2026-12-20T12:00:00Z");
-const patient = { weightKg: 30, weightRecordedAt: now.toISOString() };
+const patient = { species: "dog", weightKg: 30, weightRecordedAt: now.toISOString() };
 const dose = (quote, overrides = {}) => calculateDose({ section: { text: quote }, labelAmountQuote: quote, patient, now, ...overrides });
 const tabletSection = (text) => ({ text: `(a) Specifications. ${text}\n(b) Sponsor. None.\n(c) Conditions of use. 99 mg tablets.` });
 

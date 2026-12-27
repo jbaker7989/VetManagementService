@@ -24,7 +24,7 @@ test('unit #75: exact rational tolerance boundaries and closed refusal reasons',
 test('unit #75: ranges stay bounded and explicit labelled maxima never authorize excess', () => {
   assert.equal(suggestTablets({ section: section(11), targetMg: 10, minMg: 10, maxMg: 10.5 })?.reason, 'below-smallest-strength');
   const catalog = { get: () => ({ text: section(11).text + ' 1 mg/kg once daily, not to exceed 10 mg.' }) };
-  const out = attachDoses({ options: [{ cfr: 'synthetic', labelAmountQuote: '1 mg/kg once daily, not to exceed 10 mg.' }] }, { catalog, patient: { weightKg: 10, weightRecordedAt: '2026-12-20T00:00:00Z' }, now: '2026-12-20T00:00:00Z' });
+  const out = attachDoses({ options: [{ cfr: 'synthetic', labelAmountQuote: '1 mg/kg once daily, not to exceed 10 mg.' }] }, { catalog, patient: { species: 'dog', weightKg: 10, weightRecordedAt: '2026-12-20T00:00:00Z' }, now: '2026-12-20T00:00:00Z' });
   assert.deepEqual(out.options[0].tabletSuggestions, []);
   assert.equal(out.options[0].dose.reason, 'dose-cap-or-titration');
 });
@@ -50,7 +50,7 @@ test('integration #75: four real catalog issue probes use deterministic UI attac
     ['520.928', 11.4, '5 mg/kg', 57],
     ['520.1084', 20, '2 mg/kg', 40],
   ]) {
-    const out = attachDoses({ options: [{ cfr: `21 CFR ${cfr}`, labelAmountQuote }] }, { catalog, patient: { weightKg, weightRecordedAt: now }, now });
+    const out = attachDoses({ options: [{ cfr: `21 CFR ${cfr}`, labelAmountQuote }] }, { catalog, patient: { species: 'dog', weightKg, weightRecordedAt: now }, now });
     const option = out.options[0];
     assert.equal(option.dose.kind, 'calculated', JSON.stringify(option));
     if (expected === null) assert.equal(option.tabletSuggestions[0].reason, 'outside-tolerance');
@@ -61,6 +61,6 @@ test('integration #75: four real catalog issue probes use deterministic UI attac
 test('integration #75: a narrow range rounded to one dose never gains single-label tolerance', () => {
   const quote = '1 to 1.001 mg/kg once daily.';
   const catalog = { get: () => ({ text: section(9.5).text + quote }) };
-  const out = attachDoses({ options: [{ cfr: 'synthetic', labelAmountQuote: quote }] }, { catalog, patient: { weightKg: 10, weightRecordedAt: '2026-12-20T00:00:00Z' }, now: '2026-12-20T00:00:00Z' });
+  const out = attachDoses({ options: [{ cfr: 'synthetic', labelAmountQuote: quote }] }, { catalog, patient: { species: 'dog', weightKg: 10, weightRecordedAt: '2026-12-20T00:00:00Z' }, now: '2026-12-20T00:00:00Z' });
   assert.equal(out.options[0].tabletSuggestions[0].reason, 'outside-tolerance');
 });
