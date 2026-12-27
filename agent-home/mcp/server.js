@@ -178,7 +178,8 @@ function stopFenced() {
   return fencedExit;
 }
 
-// Every tool runs through here so each call is audited the same way.
+// Every tool runs through here so each call is audited the same way. #245: the shared sink (lib/audit.js) logs tool
+// identity and reviewed field names and counts to stderr, never argument values (bulk_intake's filename and content too).
 async function run(tool, args, fn) {
   audit.toolCall({ tool, args, sessionId, source: "mcp", actor });
   try {

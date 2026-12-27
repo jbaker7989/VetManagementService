@@ -663,9 +663,13 @@ probe-only internal authorities when the platform sends a different Host. Existi
 - **System prompt and domain rules** in `brain.md` (capability descriptions,
   data schema, workflows) are a supporting layer, not a security boundary. The
   server-side controls above are what enforce safety.
-- **Audit log** — each tool call (chat, intake, and MCP) is logged as one JSON
-  line to stdout with session id, IP, source, tool name, and arguments (masked:
-  email/phone/address hashed, note bodies omitted). Alert-level anomalies
+- **Audit log** — each tool call (chat, intake, and MCP; MCP writes to stderr) is
+  logged as one JSON line to stdout with session id, IP, source, actor, tool name,
+  the reviewed argument field names and field counts. Argument values (names,
+  contact data, clinical text, ids, filenames) are never logged (#245); the
+  durable workflow audit keeps the typed record scope behind its authorization.
+  A new tool or tool field must be reviewed in `REVIEWED_TOOL_FIELDS`
+  (`lib/audit.js`) before its name can appear. Alert-level anomalies
   (bulk reads, repeated mutation proposals, rejected approvals, injection
   phrases) are flagged with `"level":"alert"`. Retention and rotation are
   operator-controlled (e.g., via process manager or log shipper).
