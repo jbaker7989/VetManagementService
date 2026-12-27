@@ -135,6 +135,13 @@ As a practice owner, I want my data in its own database, bound to my tenant, so 
 - [ ] A store factory opens one authority per tenant lazily. It has a bounded LRU cache of open handles, closes idle handles cleanly, and never shares a handle between tenants.
 - [ ] `/readyz` reports service readiness, and an operator-only endpoint reports per-tenant readiness. One tenant's malformed data (#11) makes only that tenant unavailable, never the others.
 - [ ] Startup recovery, lease sweeps and scheduled snapshots run per tenant, with their failures kept separate.
+- [ ] **Connection strategy (decided and tested before the first second tenant).** With PostgreSQL as the authority (`feature-postgresql-storage.md`, decision 10), a pool per tenant multiplies connections: `VET_PG_POOL_MAX` (default 10) × tenants × replicas, so 100 tenants on 3 replicas could open 3,000, against PostgreSQL's default `max_connections` of 100.
+  - An ADR picks one of: a database per tenant behind a transaction-mode pooler (PgBouncer), or a schema per tenant on a shared pool with `search_path` set per transaction.
+  - The ADR records the isolation each option keeps and the per-tenant connection budget.
+  - Peak connections stay under a stated limit at 100 tenants and 3 replicas, measured by the load test (#268).
+  - Idle tenants hold no open connections.
+  - One tenant that exhausts its budget gets 503 for its own requests only; other tenants' requests are unaffected (tested).
+- [ ] **Scheduled work stays spread out.** Per-tenant background work (lease sweeps, snapshots, archive, catalog checks) is staggered and capped in concurrency, so that at 100 or more tenants it never all starts at once.
 
 ### MT-04: Shared session store and horizontal scaling
 As an operator, I want to run several web replicas, so one replica restarting doesn't sign everyone out and load can be spread.
@@ -237,7 +244,7 @@ As a vet, I want controlled-substance records tied to the DEA registration for t
   - A database per tenant (option B), so a missed filter can't return another tenant's rows.
   - The router as the single trust boundary, failing closed when a tenant is missing.
   - The MT-13 suite as a merge gate, plus an external pen test before the first second tenant goes live.
-- **SQLite at scale.** One file per tenant scales well for small and medium practices. Very large groups may need a server database later. The store interface (MT-03) should keep that option open.
+- **Performance at scale.** Several routes still load whole tables to find one record (#81), so latency grows with clinic size. Connections and background jobs grow with the tenant count (MT-03). Mitigations: fix #81 before onboarding large groups, decide the connection strategy in MT-03, and measure both with the load test (#268) against the latency SLOs before the first second tenant goes live.
 - **Configuration drift.** Moving env vars into per-tenant config adds failure modes. Mitigations: keep today's validation rules, version config changes, and fail closed per tenant.
 - **Regulatory.** DEA registrations, prescription addresses and record retention are per location or per tenant. MT-06 and MT-08 must land before any multi-location tenant prescribes controlled drugs.
 
