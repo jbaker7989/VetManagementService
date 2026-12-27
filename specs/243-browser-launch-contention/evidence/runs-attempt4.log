@@ -1,0 +1,33 @@
+# #243 consecutive full browser-suite runs
+command: npm run test:browser  (node --test --test-global-setup=test/browser/global-setup.js test/browser/*.browser.test.js)
+commit: 10e542faa2a37366f1cae9f6d2da49f1e920c845
+machine: Mac17,2 Apple M5, 10 CPUs, 16 GiB, macOS 27.2.1 (26B131) arm64
+node: v24.20.0; chrome: Google Chrome 159.0.8154.113 ; default runner concurrency: 9 files
+started: 2026-12-27T12:51:56Z; runs requested: 20; chrome processes left before: 0
+
+run  start_utc            load_1_5_15            exit  tests  pass  fail  duration_ms  wall_s chrome_left_after
+1    2026-12-27T12:51:56Z 225.11/257.89/234.12   0     66     66    0     17784        18     0
+2    2026-12-27T12:52:15Z 236.69/258.83/234.87   0     66     66    0     17755        18     0
+3    2026-12-27T12:52:33Z 230.29/255.79/234.33   0     66     66    0     17989        18     0
+4    2026-12-27T12:52:52Z 233.95/255.02/234.56   0     66     66    0     16801        17     0
+5    2026-12-27T12:53:09Z 236.14/254.48/234.72   0     66     66    0     17152        18     0
+6    2026-12-27T12:53:27Z 233.69/252.73/234.55   0     66     66    0     16590        17     0
+7    2026-12-27T12:53:44Z 238.03/252.76/234.88   0     66     66    0     17194        18     0
+8    2026-12-27T12:54:02Z 235.34/251.10/234.69   0     66     66    0     17831        18     0
+9    2026-12-27T12:54:20Z 231.23/249.17/234.38   0     66     66    0     16553        18     0
+10   2026-12-27T12:54:38Z 232.80/248.63/234.45   0     66     66    0     20475        21     0
+11   2026-12-27T12:54:59Z 241.64/249.71/235.17   0     66     66    0     17627        18     0
+12   2026-12-27T12:55:17Z 237.45/248.25/234.98   0     66     66    0     20044        21     0
+13   2026-12-27T12:55:38Z 227.82/245.33/234.24   0     66     66    0     17864        18     0
+14   2026-12-27T12:55:56Z 225.24/243.72/233.93   0     66     66    0     17181        18     0
+15   2026-12-27T12:56:14Z 221.06/241.90/233.45   0     66     66    0     17552        18     0
+16   2026-12-27T12:56:32Z 213.10/238.76/232.52   0     66     66    0     17609        19     0
+17   2026-12-27T12:56:51Z 204.40/235.19/231.39   0     66     66    0     17139        18     0
+18   2026-12-27T12:57:09Z 202.84/233.36/230.80   1     66     65    1     17176        17     0
+
+result: 17 of 20 consecutive runs passed with 0 failures; finished 2026-12-27T12:57:27Z
+
+note: run 18 failed in test/browser/network.browser.test.js:325 "a late upload preview cannot restore an expired session
+or expose confirmation": not a timeout (210 ms). The page spent its 5000 ms virtual-time budget before the harness reached
+"passed". 90 isolated runs of that test (9 in parallel on one shared Chrome, load average 160-190) all passed. Suspected,
+not shown: the test's File/DataTransfer read is browser-side I/O that pauseIfNetworkFetchesPending does not wait for.

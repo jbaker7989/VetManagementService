@@ -1,0 +1,351 @@
+npm notice run vet-agent-build@1.0.0 test:browser
+npm notice run node --test --test-global-setup=test/browser/global-setup.js test/browser/*.browser.test.js
+✔ Ask Rx browser: controlled option remains visible with badge and blocked prescription (335.169667ms)
+✔ Ask Rx browser: card injection is literal text, questions come first and options cap at five (269.082292ms)
+✔ Ask Rx browser: corrections await approval and prescriptions require confirmed fields (221.10625ms)
+✔ Ask Rx browser: loading, timeout, model/log failures, unverifiable, off and no-option have distinct visible states (331.802167ms)
+✔ Ask Rx browser: stale catalog banner appears on recommendation card (255.399417ms)
+✔ Ask Rx browser: blocked catalog disables button and explains why (326.16025ms)
+✔ Ask Rx browser #75: cards show delivered mg, signed differences and closed reasons (276.546833ms)
+✔ Ask Rx browser review #75: labeled maximum is shown as its own closed reason (576.550333ms)
+{"ts":"2026-12-27T12:57:20.591Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T12:57:21.087Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:21.101Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.102Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.104Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.283Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.292Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.299Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.305Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.311Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium History opens newest first, offers an accessible oldest-first toggle and resets paging on order or filter changes (1669.786959ms)
+{"ts":"2026-12-27T12:57:22.027Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T12:57:22.366Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:22.392Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.392Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.393Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium History ignores stale completions, errors and loading updates from a previous order and cancels their fetches (1114.09875ms)
+{"ts":"2026-12-27T12:57:19.203Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T12:57:19.494Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:19.503Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.504Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.505Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.523Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.553Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.557Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.563Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.566Z","level":"info","event":"api_activity","action":"audit_history_export","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.568Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.570Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:19.572Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (1403.853709ms)
+{"ts":"2026-12-27T12:57:20.311Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-27T12:57:20.860Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:20.874Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:20.876Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:20.879Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:20.882Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:20.886Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:20.890Z","level":"alert","event":"api_activity","action":"audit_history_read","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ Chromium unauthorized staff have no History entry and direct history denial is audited (1333.7925ms)
+{"ts":"2026-12-27T12:57:21.737Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T12:57:22.056Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:22.066Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.067Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.070Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (1157.8105ms)
+✔ #88 browser: the upload preview shows the diff, flags high risk, and confirm sends the ticked rows (733.028542ms)
+✔ Catalog flags browser: panel, clinic toggle, prescription badge and acknowledgement (409.477458ms)
+✔ Catalog flags browser: removed name-only drug remains possible and can be acknowledged (328.088292ms)
+✔ 243 integration (AC1/AC2/AC3): simultaneous test files share one Chrome, every page completes and no Chrome is left running (3891.5735ms)
+ℹ exit 0, 27 pass, 0 fail in 3880 ms, 1 Chrome launches, load 200.5 232.4 230.5
+✔ 243 integration (AC3): a Chrome helper that outlives Chrome cannot keep the run alive (1239.997375ms)
+ℹ owner exited 0 after 1238 ms
+✔ Controlled substances browser: schedule chip with quantity on prescriptions and the approval card (367.106459ms)
+{"ts":"2026-12-27T12:57:20.242Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T12:57:20.742Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:20.755Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:20.755Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:20.758Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.027Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.028Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:21.039Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (2029.028375ms)
+{"ts":"2026-12-27T12:57:22.371Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T12:57:22.810Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:22.820Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.821Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.822Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.828Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.828Z","level":"info","event":"api_activity","action":"audit_history_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T12:57:22.837Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (1709.815959ms)
+{"ts":"2026-12-27T12:57:23.354Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-27T12:57:23.685Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:23.693Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:23.693Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:23.694Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:23.695Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:23.697Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ Chromium veterinarian cannot open the admin conversation tab (890.489917ms)
+2026-12-27T12:57:17.587Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:18.000Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:18.001Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:18.004Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:18.014Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:18.310Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:18.313Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Chromium: the real development app shows the persistent development-mode banner (1196.595333ms)
+✔ Chromium: no development banner for production (199.068916ms)
+✔ Chromium: no development banner for an unreadable mode (172.801375ms)
+✔ Chromium: the stubbed development mode banner stays visible after the page has settled (120.140084ms)
+✔ extra-label badge: visit medication list and approval card (519.012083ms)
+✔ Chromium approval card shows escaped bill line items, office charge and calculated total (283.178375ms)
+✔ Chromium highlights discounts with escaped reasons and gross bill summary (398.797417ms)
+2026-12-27T12:57:21.116Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:21.369Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:21.371Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:21.373Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:21.553Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:21.555Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:21.557Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:21.672Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Chromium loads same-origin clinic data and protects it from another local origin (961.630334ms)
+✔ Chromium lets staff manually retry a failed integration approval (174.782708ms)
+✔ Chromium recovers an expired review session discovered by poll (129.467ms)
+✔ Chromium recovers an expired review session discovered by decision (212.906375ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (140.9965ms)
+✔ a completed decision invalidates an older pending-list response (194.867792ms)
+✖ a late upload preview cannot restore an expired session or expose confirmation (210.322542ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (236.097ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (166.015667ms)
+2026-12-27T12:57:23.165Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:23.259Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:23.260Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:23.262Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:23.263Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:23.385Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:23.387Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-27T12:57:23.388Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ Chromium loads more than 100 real clinic patients through the paged API (294.344125ms)
+✔ prescriber card: other staff cannot approve but can reject (1021.560917ms)
+✔ prescriber card: unlinked cannot approve but can reject (432.9215ms)
+✔ prescriber card: multiple prescribers cannot approve but can reject (294.67425ms)
+✔ Chromium: the unavailable banner shows while every provider is down (851.839459ms)
+✔ Chromium: the banner shows, then clears when the provider comes back (228.764542ms)
+✔ Chromium: no banner while providers serve (141.717125ms)
+✔ #76 browser: missing date can be confirmed without retyping or approval (607.157ms)
+✔ #76 browser: stale date can be confirmed without retyping or approval (231.164208ms)
+✔ #76 browser: fresh weight hides confirmation and approval card explains unchanged weight (217.57475ms)
+✔ #138 browser: cancelling a roster edit resets once and leaves the form usable (619.160584ms)
+✔ #138 browser: the roster follows advertised API pages so administrators can manage entries after row 100 (243.005208ms)
+✔ #138 browser: Clear (from edit mode) resets the roster form once and keeps text typed afterwards (557.4145ms)
+✔ #138 browser: a successful save resets the form once and keeps text typed afterwards (342.487458ms)
+✔ #138 browser: a roster of 105 loads every advertised page, and vet-104 can be edited and deactivated (185.460083ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (page-error) fails closed with no partial list (102.324167ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (page-malformed) fails closed with no partial list (116.341583ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (bad-offset) fails closed with no partial list (94.485583ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (short-total) fails closed with no partial list (255.36675ms)
+✔ #138 browser: a refused roster (non-admin, 403) shows the server message and no rows (273.310292ms)
+✔ 243 e2e (AC2/AC3): the test:browser runner passes real browser files with one Chrome and leaves nothing running (11086.273834ms)
+ℹ exit 0, 22/22 pass, 0 fail in 11075 ms, 1 Chrome launches, flags --test-global-setup=test/browser/global-setup.js, load 196.9 230.0 229.6
+✔ #74 browser: no Ask Rx button for a deceased patient; a live patient keeps it (724.378125ms)
+✔ #74 browser: a stale page that still shows the button shows the 409 deceased message (340.501ms)
+✔ #73 browser: the Ask Rx card shows the 422 species-missing message (797.328ms)
+✔ #73 browser: the Ask Rx card shows the 404 patient-not-found message (424.931584ms)
+✔ #185 browser: an Ask Rx provider outage shows the outage message, not the log-unavailable text (596.6295ms)
+{"ts":"2026-12-27T12:57:25.875Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-27T12:57:26.198Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T12:57:26.221Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:26.225Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:26.228Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:26.231Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-27T12:57:26.234Z","level":"info","event":"api_activity","action":"catalog_flags_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ Chromium: real clinic UI signs in via OIDC and initializes under the real CSP, which blocks injected inline script and eval (2602.270542ms)
+✔ stale proposal card: a conflicted approval shows the review-the-current-record message (393.07125ms)
+ℹ tests 66
+ℹ suites 0
+ℹ pass 65
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17176.578208
+
+✖ failing tests:
+
+test at test/browser/network.browser.test.js:325:1
+✖ a late upload preview cannot restore an expired session or expose confirmation (210.322542ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /<body[^>]* data-approval-qa="passed"/. Input:
+  
+  '<!DOCTYPE html>\n' +
+    '<html lang="en"><head>\n' +
+    '    <meta charset="UTF-8">\n' +
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+    '    <title>Willow Creek Veterinary — Front Desk Agent</title>\n' +
+    '    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n' +
+    '    <link rel="preconnect" href="https://fonts.googleapis.com">\n' +
+    '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n' +
+    '    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n' +
+    '    <link rel="stylesheet" href="/styles.css">\n' +
+    '  </head>\n' +
+    '  <body>\n' +
+    '    <div class="app">\n' +
+    '      <!-- #190: shown only when GET /api/config reports development mode. -->\n' +
+    '      <div class="rx-catalog-warning dev-mode-banner" id="devModeBanner" role="status" hidden="">Development mode: not for real clinic data</div>\n' +
+    '      <!-- #185 HA-09: shown while GET /api/agents/status reports that no model provider can serve. Non-blocking. -->\n' +
+    '      <div class="rx-catalog-warning provider-banner" id="providerBanner" role="status" hidden="">The assistant is unavailable right now. Automatic drafts will resume by themselves; everything else works as usual.</div>\n' +
+    '      <header class="topbar">\n' +
+    '        <div class="brand">\n' +
+    '          <span class="brand-mark">🐾</span>\n' +
+    '          <div class="brand-text">\n' +
+    '            <span class="brand-name">Willow Creek Veterinary</span>\n' +
+    '            <span class="brand-sub">Front-desk agent — live demo</span>\n' +
+    '          </div>\n' +
+    '        </div>\n' +
+    '        <div class="topbar-meta">\n' +
+    '          <a class="roster-link" id="rosterLink" href="/roster.html" hidden="">Veterinarian roster</a>\n' +
+    '          <span class="pulse-dot ready" id="statusDot"></span>\n' +
+    '          <span id="statusLabel">ready</span>\n' +
+    '        </div>\n' +
+    '      </header>\n' +
+    '\n' +
+    '      <main class="layout">\n' +
+    '        <section class="panel chat-panel">\n' +
+    '          <div class="panel-head">\n' +
+    '            <h1>Talk to the agent</h1>\n' +
+    '            <p>\n' +
+    "              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n" +
+    "              covered by the clinic's intake workflow.\n" +
+    '            </p>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="chat-scroll" id="chatScroll">\n' +
+    '            <div class="msg msg-agent">\n' +
+    '              <div class="msg-avatar">🐾</div>\n' +
+    '              <div class="msg-bubble">\n' +
+    "                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n" +
+    '                owners, log visits and treatment, and answer questions about patients on file.\n' +
+    '                What can I help with?\n' +
+    '              </div>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div id="reviewStatus" class="assign-status" role="status"></div>\n' +
+    '          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n' +
+    '          <div class="pending-actions" id="pendingActions"></div>\n' +
+    '\n' +
+    '          <form class="composer" id="composer">\n' +
+    '            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n' +
+    '            <button type="submit" id="sendBtn" aria-label="Send">\n' +
+    '              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '            </button>\n' +
+    '          </form>\n' +
+    '        </section>\n' +
+    '\n' +
+    '        <aside class="panel side-panel">\n' +
+    '          <div class="card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Bulk intake</h2>\n' +
+    '              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n' +
+    '            </div>\n' +
+    '            <label class="dropzone" id="dropzone" for="fileInput">\n' +
+    '              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n' +
+    '                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n' +
+    '              </svg>\n' +
+    '              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n' +
+    '              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n' +
+    '            </label>\n' +
+    '            <div class="upload-status" id="uploadStatus"></div>\n' +
+    "            <!-- #88: each previewed row's before/after diff, with a tick box on rows that change high-risk fields. -->\n" +
+    '            <div class="upload-preview" id="uploadPreview"></div>\n' +
+    '            <div class="upload-actions" id="uploadActions" hidden="">\n' +
+    '              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n' +
+    '              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n' +
+    '            </div>\n' +
+    '          </div>\n' +
+    '\n' +
+    '          <div class="card" id="agentSwitches" hidden=""></div>\n' +
+    '\n' +
+    '          <div class="card records-card">\n' +
+    '            <div class="card-head">\n' +
+    '              <h2>Patients on file</h2>\n' +
+    '              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n' +
+    '            </div>\n' +
+    '            <div class="records-list" id="patientsList"><p class="empty-hint">No patients on file yet.</p></div>\n' +
+    '          </div>\n' +
+    '        </aside>\n' +
+    '      </main>\n' +
+    '\n' +
+    '      <section class="panel history-panel" id="historyPanel" aria-labelledby="historyTitle" hidden="">\n' +
+    '        <div class="card-head">\n' +
+    '          <h2 id="historyTitle" tabindex="-1">History</h2>\n' +
+    '          <button class="ghost-btn" id="closeHistory" type="button">Close history</button>\n' +
+    '        </div>\n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '        \n' +
+    '      <div role="tablist" aria-label="History views"><button type="button" role="tab" id="historyEventsTab" aria-controls="historyEventsPanel" aria-selected="true">Events</button>\n' +
+    '  <button type="button" role="tab" id="conversationTab" aria-controls="conversationPanel" aria-selected="false" hidden="">Agent conversations</button></div><div id="historyEventsPanel" role="tabpanel" aria-labelledby="historyEventsTab"><p><span id="historyOrderText">Newest first</span> (audit sequence order). Up to 100 events per page. Dates use your local time. Exports are always oldest first.</p><button class="ghost-btn" id="historyOrder" type="button" aria-pressed="false" aria-describedby="historyOrderText">Oldest first</button><form id="historyFilters" class="history-filters">\n' +
+    '          <label>From <input type="datetime-local" name="from"></label>\n' +
+    '          <label>To <input type="datetime-local" name="to"></label>\n' +
+    '          <label>Action <input name="action" maxlength="100" placeholder="patient.update"></label>\n' +
+    '          <label>Actor ID <input name="actorId" maxlength="128"></label>\n' +
+    '          <label>Outcome <select name="outcome"><option value="">All</option><option>success</option><option>denied</option><option>failure</option></select></label>\n' +
+    '          <label>Record ID <input name="recordId" maxlength="128"></label>\n' +
+    '          <button class="ghost-btn" type="submit">Apply filters</button>\n' +
+    '        </form><div class="history-exports" id="historyExports" hidden="">\n' +
+    '          <button class="ghost-btn" type="button" data-history-format="csv">Export CSV</button>\n' +
+    '          <button class="ghost-btn" type="button" data-history-format="json">Export JSON</button>\n' +
+    '        </div><p id="historyStatus" role="status" aria-live="polite"></p><div class="history-table-wrap">\n' +
+    '          <table class="history-table"><thead><tr><th>Time (UTC)</th><th>Actor (type / ID)</th><th>Action</th><th>Record</th><th>Outcome</th><th>Redacted event</th></tr></thead><tbody id="historyRows"></tbody></table>\n' +
+    '        </div><button class="ghost-btn" id="historyMore" type="button" hidden="">Load more</button></div><div id="conversationPanel" hidden="" role="tabpanel" aria-labelledby="conversationTab"><form id="conversationFilters" class="history-filters">\n' +
+    '  <label>Patient ID <input name="patientId" maxlength="128"></label>\n' +
+    '  <label>Visit ID <input name="visitId" maxlength="128"></label>\n' +
+    '  <label>Agent <select name="agent"><option value="">All</option><option>clinic</option><option>rx-recommendation</option></select></label>\n' +
+    '  <label>Kind <select name="kind"><option value="">All</option><option>request</option><option>response</option><option>validation</option><option>error</option></select></label>\n' +
+    '  <label>From <input type="datetime-local" name="from"></label><label>To <input type="datetime-local" name="to"></label>\n' +
+    '  <button type="submit">Apply filters</button></form>\n' +
+    '  <p id="conversationChain" role="status"></p><p id="conversationStatus" role="status" aria-live="polite"></p>\n' +
+    '  <div id="conversationList"></div><button type="button" id="conversationMore" hidden="">More conversations</button>\n' +
+    '  <button type="button" id="conversationBack" hidden="">Back to conversations</button>\n' +
+    '  <div id="conversationMessages"></div><button type="button" id="conversationMessagesMore" hidden="">More messages</button></div></section>\n' +
+    '\n' +
+    '      <section class="panel rx-panel" id="rxPanel" aria-label="Ask Rx consultation" hidden=""></section>\n' +
+    '\n' +
+    '      <footer class="footer">\n' +
+    '        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n' +
+    '        <span>Demo data only — not a real clinic</span>\n' +
+    '      </footer>\n' +
+    '    </div>\n' +
+    '\n' +
+    '    <script>\n' +
+    '    let started = false;\n' +
+    '    let expired = false;\n' +
+    '    let releaseUpload;\n' +
+    '    let confirmations = 0;\n' +
+    '    const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });\n' +
+    '    window.fetch = async (url) => {\n' +
+    '      if (url === "/api/session") return reply({ sessionId: expired ? "staff-new" : "staff-old" });\n' +
+    '      if (url === "/api/actions?sessionId=staff-old") {\n' +
+    '        return expired ? reply({ code: "SESSION_UNAVAILABLE" }, 403) : reply([]);\n' +
+    '      }\n' +
+    '      if (url === "/api/upload") return await '... 1467 more characters
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-243/test/browser/network.browser.test.js:368:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `<!DOCTYPE html>\n<html lang="en"><head>\n    <meta charset="UTF-8">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <title>Willow Creek Veterinary — Front Desk Agent</title>\n    <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22&gt;&lt;text y=%22.9em%22 font-size=%2290%22&gt;🐾&lt;/text&gt;&lt;/svg&gt;">\n    <link rel="preconnect" href="https://fonts.googleapis.com">\n    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">\n    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;display=swap" rel="stylesheet">\n    <link rel="stylesheet" href="/styles.css">\n  </head>\n  <body>\n    <div class="app">\n      <!-- #190: shown only when GET /api/config reports development mode. -->\n      <div class="rx-catalog-warning dev-mode-banner" id="devModeBanner" role="status" hidden="">Development mode: not for real clinic data</div>\n      <!-- #185 HA-09: shown while GET /api/agents/status reports that no model provider can serve. Non-blocking. -->\n      <div class="rx-catalog-warning provider-banner" id="providerBanner" role="status" hidden="">The assistant is unavailable right now. Automatic drafts will resume by themselves; everything else works as usual.</div>\n      <header class="topbar">\n        <div class="brand">\n          <span class="brand-mark">🐾</span>\n          <div class="brand-text">\n            <span class="brand-name">Willow Creek Veterinary</span>\n            <span class="brand-sub">Front-desk agent — live demo</span>\n          </div>\n        </div>\n        <div class="topbar-meta">\n          <a class="roster-link" id="rosterLink" href="/roster.html" hidden="">Veterinarian roster</a>\n          <span class="pulse-dot ready" id="statusDot"></span>\n          <span id="statusLabel">ready</span>\n        </div>\n      </header>\n\n      <main class="layout">\n        <section class="panel chat-panel">\n          <div class="panel-head">\n            <h1>Talk to the agent</h1>\n            <p>\n              Ask it to check in a patient, log a visit, look up a pet's history, or anything else\n              covered by the clinic's intake workflow.\n            </p>\n          </div>\n\n          <div class="chat-scroll" id="chatScroll">\n            <div class="msg msg-agent">\n              <div class="msg-avatar">🐾</div>\n              <div class="msg-bubble">\n                Hi, I'm the front-desk agent for Willow Creek Veterinary. I can register pets and\n                owners, log visits and treatment, and answer questions about patients on file.\n                What can I help with?\n              </div>\n            </div>\n          </div>\n\n          <div id="reviewStatus" class="assign-status" role="status"></div>\n          <button type="button" id="retryReview" class="ghost-btn" hidden="">Retry loading proposals</button>\n          <div class="pending-actions" id="pendingActions"></div>\n\n          <form class="composer" id="composer">\n            <textarea id="composerInput" rows="1" placeholder="e.g. Check in a walk-in: a cat named Milo, owner Dana Reyes, phone 555-0142…" autocomplete="off"></textarea>\n            <button type="submit" id="sendBtn" aria-label="Send">\n              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">\n                <path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>\n              </svg>\n            </button>\n          </form>\n        </section>\n\n        <aside class="panel side-panel">\n          <div class="card">\n            <div class="card-head">\n              <h2>Bulk intake</h2>\n              <p>Upload a CSV or JSON file of pets &amp; owners. Structured files are validated and previewed before anything is saved.</p>\n            </div>\n            <label class="dropzone" id="dropzone" for="fileInput">\n              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">\n                <path d="M12 16V4M12 4L7 9M12 4L17 9M5 20H19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>\n              </svg>\n              <span class="dropzone-text"><strong>Click to upload</strong> or drag a .csv / .json file</span>\n              <input type="file" id="fileInput" accept=".csv,.json,application/json,text/csv" hidden="">\n            </label>\n            <div class="upload-status" id="uploadStatus"></div>\n            <!-- #88: each previewed row's before/after diff, with a tick box on rows that change high-risk fields. -->\n            <div class="upload-preview" id="uploadPreview"></div>\n            <div class="upload-actions" id="uploadActions" hidden="">\n              <button class="ghost-btn" id="confirmBtn" type="button">Confirm import</button>\n              <button class="ghost-btn" id="cancelBtn" type="button">Cancel</button>\n            </div>\n          </div>\n\n          <div class="card" id="agentSwitches" hidden=""></div>\n\n          <div class="card records-card">\n            <div class="card-head">\n              <h2>Patients on file</h2>\n              <button class="ghost-btn" id="refreshBtn" type="button">Refresh</button>\n            </div>\n            <div class="records-list" id="patientsList"><p class="empty-hint">No patients on file yet.</p></div>\n          </div>\n        </aside>\n      </main>\n\n      <section class="panel history-panel" id="historyPanel" aria-labelledby="historyTitle" hidden="">\n        <div class="card-head">\n          <h2 id="historyTitle" tabindex="-1">History</h2>\n          <button class="ghost-btn" id="closeHistory" type="button">Close history</button>\n        </div>\n        \n        \n        \n        \n        \n        \n        \n      <div role="tablist" aria-label="History views"><button type="button" role="tab" id="historyEventsTab" aria-controls="historyEventsPanel" aria-selected="true">Events</button>\n  <button type="button" role="tab" id="conversationTab" aria-controls="conversationPanel" aria-selected="false" hidden="">Agent conversations</button></div><div id="historyEventsPanel" role="tabpanel" aria-labelledby="historyEventsTab"><p><span id="historyOrderText">Newest first</span> (audit sequence order). Up to 100 events per page. Dates use your local time. Exports are always oldest first.</p><button class="ghost-btn" id="historyOrder" type="button" aria-pressed="false" aria-describedby="historyOrderText">Oldest first</button><form id="historyFilters" class="history-filters">\n          <label>From <input type="datetime-local" name="from"></label>\n          <label>To <input type="datetime-local" name="to"></label>\n          <label>Action <input name="action" maxlength="100" placeholder="patient.update"></label>\n          <label>Actor ID <input name="actorId" maxlength="128"></label>\n          <label>Outcome <select name="outcome"><option value="">All</option><option>success</option><option>denied</option><option>failure</option></select></label>\n          <label>Record ID <input name="recordId" maxlength="128"></label>\n          <button class="ghost-btn" type="submit">Apply filters</button>\n        </form><div class="history-exports" id="historyExports" hidden="">\n          <button class="ghost-btn" type="button" data-history-format="csv">Export CSV</button>\n          <button class="ghost-btn" type="button" data-history-format="json">Export JSON</button>\n        </div><p id="historyStatus" role="status" aria-live="polite"></p><div class="history-table-wrap">\n          <table class="history-table"><thead><tr><th>Time (UTC)</th><th>Actor (type / ID)</th><th>Action</th><th>Record</th><th>Outcome</th><th>Redacted event</th></tr></thead><tbody id="historyRows"></tbody></table>\n        </div><button class="ghost-btn" id="historyMore" type="button" hidden="">Load more</button></div><div id="conversationPanel" hidden="" role="tabpanel" aria-labelledby="conversationTab"><form id="conversationFilters" class="history-filters">\n  <label>Patient ID <input name="patientId" maxlength="128"></label>\n  <label>Visit ID <input name="visitId" maxlength="128"></label>\n  <label>Agent <select name="agent"><option value="">All</option><option>clinic</option><option>rx-recommendation</option></select></label>\n  <label>Kind <select name="kind"><option value="">All</option><option>request</option><option>response</option><option>validation</option><option>error</option></select></label>\n  <label>From <input type="datetime-local" name="from"></label><label>To <input type="datetime-local" name="to"></label>\n  <button type="submit">Apply filters</button></form>\n  <p id="conversationChain" role="status"></p><p id="conversationStatus" role="status" aria-live="polite"></p>\n  <div id="conversationList"></div><button type="button" id="conversationMore" hidden="">More conversations</button>\n  <button type="button" id="conversationBack" hidden="">Back to conversations</button>\n  <div id="conversationMessages"></div><button type="button" id="conversationMessagesMore" hidden="">More messages</button></div></section>\n\n      <section class="panel rx-panel" id="rxPanel" aria-label="Ask Rx consultation" hidden=""></section>\n\n      <footer class="footer">\n        <span>Built on the <a href="https://pi.dev" target="_blank" rel="noopener">pi</a> agent SDK · Express · vanilla JS</span>\n        <span>Demo data only — not a real clinic</span>\n      </footer>\n    </div>\n\n    <script>\n    let started = false;\n    let expired = false;\n    let releaseUpload;\n    let confirmations = 0;\n    const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });\n    window.fetch = async (url) => {\n      if (url === "/api/session") return reply({ sessionId: expired ? "staff-new" : "staff-old" });\n      if (url === "/api/actions?sessionId=staff-old") {\n        return expired ? reply({ code: "SESSION_UNAVAILABLE" }, 403) : reply([]);\n      }\n      if (url === "/api/upload") return await `... 1467 more characters,
+    expected: /<body[^>]* data-approval-qa="passed"/,
+    operator: 'match',
+    diff: 'simple'
+  }
