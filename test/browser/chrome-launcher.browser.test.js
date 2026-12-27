@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
@@ -59,4 +60,34 @@ for (let n = 0; n < 3; n++) test('file ${i} page ' + n, { timeout: 30000 }, asyn
   assert.equal(run.launches.length, 1, `one Chrome for ${filesAtOnce} files and ${filesAtOnce * 3} pages, not one per page: ${summary}`);
   assert.deepEqual(run.stillRunning, [], 'no Chrome is left running');
   assert.deepEqual(run.profilesLeft, [], 'the temporary profile is removed');
+});
+
+// Chrome starts helpers outside its process group (chrome_crashpad_handler, GoogleUpdater) that inherit its stdio. If
+// the launcher keeps a pipe to Chrome's stderr, they hold the test runner open after Chrome is gone (seen: 20-300 s).
+test('243 integration (AC3): a Chrome helper that outlives Chrome cannot keep the run alive', { timeout: 120000 }, async (t) => {
+  assert.ok(process.env.QA_CHROME, 'Set QA_CHROME to Chromium or Chrome');
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'vet-chrome-helper-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const wrapper = path.join(dir, 'chrome-with-helper.sh');
+  // A helper in its own session, like the updater: it keeps Chrome's stdin/stdout/stderr for 30 s.
+  await writeFile(wrapper, `#!/bin/sh\nperl -e 'use POSIX; setsid(); sleep 30' &\nexec ${JSON.stringify(process.env.QA_CHROME)} "$@"\n`, { mode: 0o755 });
+  const owner = `import { launchChrome, dumpDom } from ${JSON.stringify(new URL('./chrome.js', import.meta.url).href)};
+const chrome = await launchChrome({ executable: ${JSON.stringify(wrapper)} });
+process.env.VET_CHROME_WS = chrome.wsEndpoint;
+const dom = await dumpDom('data:text/html,<p id=ok>ok</p>', { budget: 1000, timeout: 20000 });
+if (!dom.includes('<p id="ok">ok</p>')) throw new Error('page did not load: ' + dom);
+await chrome.close();
+console.log('closed');
+`;
+  const started = Date.now();
+  const child = spawn(process.execPath, ['--input-type=module', '-e', owner], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, VET_CHROME_WS: '' } });
+  let output = '';
+  child.stdout.on('data', (d) => { output += d; });
+  child.stderr.on('data', (d) => { output += d; });
+  const [code] = await once(child, 'exit');
+  const ms = Date.now() - started;
+  t.diagnostic(`owner exited ${code} after ${ms} ms`);
+  assert.equal(code, 0, output);
+  assert.match(output, /closed/);
+  assert.ok(ms < 15000, `the process that launched Chrome exited ${ms} ms after starting; a helper holding Chrome's stdio must not delay it (it lives 30 s)`);
 });

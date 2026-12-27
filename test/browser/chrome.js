@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,14 +35,21 @@ const atMost = (promise, ms) => Promise.race([promise, new Promise((resolve) => 
 
 const alive = (child) => child.exitCode === null && child.signalCode === null;
 
-// Starts one Chrome in its own process group with a temporary profile. close() asks it to quit, kills the whole group
-// if it has not after CLOSE_GRACE_MS, and removes the profile. If this process exits first, the group is killed then.
+// Starts one Chrome in its own process group with a temporary profile. close() kills the group and removes the
+// profile. If this process exits first, the group is killed then; if it dies, the lifetime pipe makes Chrome quit.
 export async function launchChrome({ executable = process.env.QA_CHROME } = {}) {
   assert.ok(executable, 'Set QA_CHROME to the path of a Chromium or Chrome executable');
   const profile = mkdtempSync(path.join(os.tmpdir(), 'vet-chrome-'));
-  const child = spawn(executable, chromeLaunchArgs(profile), { detached: true, stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
+  // No pipe on Chrome's stdin/stdout/stderr: Chrome starts helpers outside its process group (chrome_crashpad_handler,
+  // GoogleUpdater) that inherit them and outlive Chrome, and a pipe they hold keeps this process from exiting. The
+  // endpoint is read from the DevToolsActivePort file instead. Fds 3 and 4 are the lifetime pipe (see chromeLaunchArgs).
+  const child = spawn(executable, chromeLaunchArgs(profile), { detached: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   if (process.env.VET_CHROME_LAUNCH_LOG && child.pid) appendFileSync(process.env.VET_CHROME_LAUNCH_LOG, `${JSON.stringify({ pid: child.pid, profile })}\n`);
   const exited = new Promise((resolve) => child.once('exit', resolve));
+  let exitedEarly = null;
+  child.once('error', (error) => { exitedEarly = error; });
+  child.once('exit', (code, signal) => { exitedEarly ??= new Error(`Chrome exited (${code ?? signal}) before opening DevTools`); });
+  const releasePipes = () => { for (const stream of [child.stdio[3], child.stdio[4]]) stream?.destroy(); };
   const killNow = () => {
     try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is already gone */ }
     rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
@@ -50,42 +57,33 @@ export async function launchChrome({ executable = process.env.QA_CHROME } = {}) 
   process.once('exit', killNow);
   let wsEndpoint;
   try {
-    wsEndpoint = await new Promise((resolve, reject) => {
-      let text = '';
-      const timer = setTimeout(() => reject(new Error(`Chrome did not open DevTools within ${START_LIMIT_MS} ms: ${text.slice(-2000)}`)), START_LIMIT_MS);
-      child.once('error', (error) => { clearTimeout(timer); reject(error); });
-      child.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`Chrome exited (${code ?? signal}) before opening DevTools: ${text.slice(-2000)}`)); });
-      child.stderr.on('data', (chunk) => {
-        text += chunk;
-        const match = /DevTools listening on (ws:\/\/\S+)/.exec(text);
-        if (match) { clearTimeout(timer); resolve(match[1]); }
-      });
-    });
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    const deadline = Date.now() + START_LIMIT_MS;
+    for (;;) {
+      if (exitedEarly) throw exitedEarly;
+      const lines = existsSync(portFile) ? readFileSync(portFile, 'utf8').split('\n') : [];
+      if (/^\d+$/.test(lines[0] ?? '') && lines[1]?.startsWith('/devtools/browser/')) { wsEndpoint = `ws://127.0.0.1:${lines[0]}${lines[1].trim()}`; break; }
+      if (Date.now() > deadline) throw new Error(`Chrome did not open DevTools within ${START_LIMIT_MS} ms`);
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
   } catch (error) {
     killNow();
+    releasePipes();
     process.removeListener('exit', killNow);
     throw error;
   }
-  child.stderr.removeAllListeners('data');
-  child.stderr.resume(); // keep draining Chrome's log so it never blocks on a full pipe
   child.stdio[4].resume();
   return {
     wsEndpoint,
     pid: child.pid,
     profile,
     // Lets a process that started its own Chrome (no global setup) exit normally; the exit hook still kills it.
-    unref() { child.unref(); for (const stream of [child.stderr, child.stdio[3], child.stdio[4]]) stream.unref?.(); },
+    unref() { child.unref(); for (const stream of [child.stdio[3], child.stdio[4]]) stream.unref?.(); },
+    // The profile is temporary, so there is nothing to shut down gracefully: kill the whole group at once.
     async close() {
-      if (alive(child)) {
-        try {
-          const session = await connectCdp(wsEndpoint, { timeout: CLOSE_GRACE_MS });
-          await atMost(session.send('Browser.close').catch(() => {}), CLOSE_GRACE_MS);
-          session.close();
-        } catch { /* fall through to the kill */ }
-        await atMost(exited, CLOSE_GRACE_MS);
-      }
-      killNow(); // also ends any helper process Chrome left in its group
+      killNow();
       if (alive(child)) await atMost(exited, CLOSE_GRACE_MS);
+      releasePipes();
       process.removeListener('exit', killNow);
     },
   };

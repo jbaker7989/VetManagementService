@@ -1,0 +1,32 @@
+# #243 consecutive full browser-suite runs
+command: npm run test:browser  (node --test --test-global-setup=test/browser/global-setup.js test/browser/*.browser.test.js)
+commit: 905fc9c82ebaceebda45263aa59894f37b30f1a2
+machine: Mac17,2 Apple M5, 10 CPUs, 16 GiB, macOS 27.2.1 (26B131) arm64
+node: v24.20.0; chrome: Google Chrome 159.0.8154.113 ; default runner concurrency: 9 files
+started: 2026-12-27T06:37:02Z; runs requested: 20; chrome processes left before: 0
+
+run  start_utc            load_1_5_15            exit  tests  pass  fail  duration_ms  wall_s chrome_left_after
+1    2026-12-27T06:37:02Z 102.15/82.50/56.38     0     65     65    0     20790        23     0
+2    2026-12-27T06:37:26Z 108.94/85.90/58.38     0     65     65    0     20461        25     0
+3    2026-12-27T06:37:52Z 110.76/88.32/60.05     0     65     65    0     19982        23     0
+4    2026-12-27T06:38:15Z 107.77/89.49/61.30     0     65     65    0     20686        27     0
+5    2026-12-27T06:38:42Z 129.64/96.29/64.58     0     65     65    0     20473        25     0
+6    2026-12-27T06:39:08Z 144.54/102.57/67.76    0     65     65    0     20150        25     0
+7    2026-12-27T06:39:33Z 132.45/103.28/69.04    0     65     65    0     17941        24     0
+8    2026-12-27T06:39:57Z 117.40/102.18/69.64    0     65     65    0     18148        23     0
+9    2026-12-27T06:40:20Z 108.38/101.39/70.30    0     65     65    0     19348        25     0
+10   2026-12-27T06:40:45Z 100.30/100.15/70.76    0     65     65    0     20472        26     0
+11   2026-12-27T06:41:11Z 93.84/98.70/71.09      0     65     65    0     19717        30     0
+12   2026-12-27T06:41:41Z 91.74/97.84/71.74      0     65     65    0     20538        44     0
+13   2026-12-27T06:42:25Z 87.32/95.98/72.41      0     65     65    0     20311        47     0
+14   2026-12-27T06:43:12Z 85.57/94.40/73.05      0     65     65    0     20196        47     0
+15   2026-12-27T06:43:59Z 81.19/92.23/73.36      0     65     65    0     20966        26     0
+16   2026-12-27T06:44:26Z 82.85/91.62/73.79      0     65     65    0     16390        21     0
+17   2026-12-27T06:44:48Z 85.30/91.63/74.22      0     65     65    0     19899        46     0
+18   2026-12-27T06:45:34Z 84.80/90.80/74.81      0     65     65    0     17104        22     0
+19   2026-12-27T06:45:56Z 86.48/90.77/75.27      0     65     65    0     22171        48     0
+20   2026-12-27T06:46:44Z 87.96/90.89/76.13      0     65     65    0     19825        25     0
+
+result: 20 of 20 consecutive runs passed with 0 failures; finished 2026-12-27T06:47:09Z
+
+note: 20/20 passed on 905fc9c, but 5 runs show wall - duration of 20-27 s: the runner was held open by Chrome helpers on its stderr pipe (Red 7). Repeated on the fixed commit in runs.log.

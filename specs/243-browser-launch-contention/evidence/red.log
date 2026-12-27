@@ -68,3 +68,11 @@ Green after replacing it with the http-upgrade client in test/browser/chrome.js:
 ## Red 6 (cleanup bound): a Chrome that never answers can hang cleanup
 `243 unit (AC3): a Chrome that never answers the page close cannot hold the test past its limit` ran to the 10 s runner limit
 before `Target.disposeBrowserContext` and `Browser.close` were bounded (atMost); green after.
+
+## Red 7 (runner held open): Chrome helpers outside its process group (chrome_crashpad_handler, GoogleUpdater) inherit Chrome's stderr; the launcher's stderr pipe kept the runner alive 18-25 s after teardown in 5 of the 20 passing runs and 2 of 4 timed runs (fd 14 peer = chrome_crashpad_handler + 4 GoogleUpdater, lsof), 2026-12-27T06:59:05Z
+$ node --test --test-name-pattern="outlives Chrome" test/browser/chrome-launcher.browser.test.js
+  AssertionError [ERR_ASSERTION]: the process that launched Chrome exited 30491 ms after starting; a helper holding Chrome's stdio must not delay it (it lives 30 s)
+ℹ fail 1
+ℹ owner exited 0 after 30491 ms
+ℹ pass 0
+Green: the same test after reading DevToolsActivePort instead of piping stderr: owner exited 0 after 753 ms; five timed full runs: teardown 18-33 ms, runner exit at teardown.
