@@ -13,6 +13,7 @@ import { createStore } from "../lib/store.js";
 import { createApp } from "../server.js";
 import { createTempStore } from "./helpers/app.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
 
 const OIDC_CLIENT = "vet-test-client";
 const CALLBACK = "https://clinic.test/auth/callback";
@@ -92,6 +93,7 @@ test("AUD-001 legacy change records are labeled unknown without fabricating staf
   const backupDir = path.join(path.dirname(temp.patientsPath), "backups");
   await mkdir(backupDir, { recursive: true });
   await writeFile(path.join(backupDir, "changes.jsonl"), JSON.stringify({ id: "legacy-1", source: "chat", sessionId: "shared-browser" }) + "\n");
+  await importLegacyFixture(path.dirname(temp.patientsPath)); // #209: the one-time import, not startup
   const backups = createBackups({ patientsPath: temp.patientsPath, visitsPath: temp.visitsPath, dir: backupDir });
   const [legacy] = await backups.listChanges();
   assert.deepEqual(legacy.actor, { type: "unknown", id: null, clinicId: null, role: null });

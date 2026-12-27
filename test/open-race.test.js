@@ -132,6 +132,7 @@ test("#36 e2e: node server.js started while another process creates the database
   assert.doesNotMatch(output, /recovery: interrupted workflow recovery failed|STORAGE_BUSY|database is locked/i, output);
 
   store = createStore({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json") });
-  assert.deepEqual((await store.listPatients()).map(({ id }) => id), ["p-0001", "p-0002"]);
-  assert.equal((await store.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length, 1, "the legacy import ran exactly once");
+  // #209: neither process reads the legacy files beside the database; it is created exactly once, empty.
+  assert.deepEqual((await store.listPatients()).map(({ id }) => id), [], "startup imports no legacy JSON");
+  assert.equal((await store.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length, 1, "the database was initialized exactly once");
 });

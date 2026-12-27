@@ -21,7 +21,7 @@ node scripts/legacy-history-import.js check-ids --data-dir <dir>
 
 Add `--json` to get a machine-readable report. Exit codes are 0 (done), 2 (refused, or identifiers need repair) and 1 (usage or storage error).
 
-`inventory`, `dry-run` and `apply` refuse with `AUTHORITY_ABSENT` (exit 2) on a volume that has no clinic authority yet. Opening such a volume would perform the irreversible #15 cutover, so start the clinic deployment once (it cuts over and binds the volume), then run the import. `check-ids` still works before cutover.
+`inventory`, `dry-run` and `apply` refuse with `AUTHORITY_ABSENT` (exit 2) on a volume that has no clinic authority yet. Run the one-time `npm run migrate:legacy-json` (the #15 cutover, #209) and start the clinic deployment once to bind the volume, then run this import. `check-ids` still works before cutover.
 
 1. Run `inventory` and check that every source you expect is listed. The tool always reads these:
    - the canonical legacy revisions
@@ -80,10 +80,10 @@ Duplicate codes are `in_run_duplicate`, `previously_imported` and `already_captu
 
 A patient or visit ID that audit history cannot name is refused. Such an ID contains characters other than letters, digits and `. _ : -`, or is longer than 128 characters. Before this change, `/readyz` reported 200 while every page containing that record returned 503. Now:
 
-- **Before the first cutover:** the clinic does not start serving. `/readyz` returns 503 and `/livez` returns 200. `check-ids` lists the collection, count and positions, never the values. Fix the ID in the legacy JSON file, and any visit `patientId` that points at it, keeping a copy of the original. Readiness then recovers.
+- **Before the one-time import:** `npm run migrate:legacy-json` refuses the source (`refused (SOURCE_INVALID)`, exit 2) and writes nothing (#209; startup never reads the files). `check-ids` lists the collection, count and positions, never the values. Fix the ID in the legacy JSON file, and any visit `patientId` that points at it, keeping a copy of the original, then run the import again.
 - **After cutover:** if the datastore already holds such an ID, readiness stays 503. Changing a clinical identifier needs an approved, lossless identifier mapping. This software does not apply one, and none has been approved. Escalate to the clinic administrator and the release owner. Do not edit the database by hand.
 
-A malformed legacy change log still blocks the first cutover (#15). To get past it, move the file aside, let the clinic cut over, then pass the file with `--change-log`. Its bad rows are then counted and reported as coverage gaps.
+A malformed legacy change log still blocks the one-time import (#15, #209). To get past it, move the file aside, run `npm run migrate:legacy-json`, then pass the file with `--change-log`. Its bad rows are then counted and reported as coverage gaps.
 
 ## Limits of what this proves
 

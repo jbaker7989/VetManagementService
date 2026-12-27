@@ -1,0 +1,21 @@
+# #209 mutation checks (lib/store.js restored byte-for-byte afterwards).
+
+## M1: startup loadLegacy reads the data directory again (readLegacySource + import on first open)
+  AssertionError [ERR_ASSERTION]: startup does not import patients.json
+✖ #209 integration AC1 (reported defect): opening a store on a directory holding legacy files and a marker reads none of them (14.676958ms)
+ℹ fail 1
+✖ failing tests:
+ℹ pass 23
+ℹ tests 25
+
+## M2: getClinicBinding reads .clinic-id again and refuses a mismatch with the database binding
+      at McpError.fromError (file://<repo>/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js:2097:16)
+  AssertionError [ERR_ASSERTION]: readiness gates still pass: {"status":"unavailable","catalog":null}
+  Error [McpError]: MCP error -32000: Connection closed
+✖ #209 e2e AC1: `node server.js` on an existing authority ignores legacy JSON files and a conflicting marker (646.867417ms)
+✖ #209 e2e AC1: the stdio MCP server starts on the same volume and lists only the database's records (96.732667ms)
+✖ #209 integration AC1 (reported defect): opening a store on a directory holding legacy files and a marker reads none of them (14.605375ms)
+ℹ fail 3
+✖ failing tests:
+ℹ pass 15
+ℹ tests 19

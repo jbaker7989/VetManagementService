@@ -13,12 +13,16 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createStore } from "../lib/store.js";
 import { createBackups } from "../lib/backups.js";
+import { migrateLegacyJson } from "../scripts/migrate-legacy-json.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
 
 const AUTHORITY_FILE = "vetscribe.sqlite";
 const CHILD = path.join(path.dirname(fileURLToPath(import.meta.url)), "helpers", "storage-child.js");
 const staff = Object.freeze({ type: "staff", id: "staff-1", clinicId: "north", role: "veterinarian" });
 
-async function dataDir(t, { patients = [], visits = [], files = {} } = {}) {
+// #209: records are seeded through the explicit one-time import (startup no longer reads the JSON); seed: false
+// leaves the legacy files unimported.
+async function dataDir(t, { patients = [], visits = [], files = {}, seed = true } = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "vet-authority-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(path.join(directory, "patients.json"), JSON.stringify(patients, null, 2));
@@ -27,8 +31,10 @@ async function dataDir(t, { patients = [], visits = [], files = {} } = {}) {
     await mkdir(path.dirname(path.join(directory, name)), { recursive: true });
     await writeFile(path.join(directory, name), content);
   }
+  if (seed && (patients.length || visits.length)) await importLegacyFixture(directory);
   return directory;
 }
+const importCli = (directory) => migrateLegacyJson({ source: directory, dataDir: directory }, { env: { VET_STORAGE: "sqlite" } });
 
 const open = (directory, options = {}) => createStore({
   patientsPath: path.join(directory, "patients.json"), visitsPath: path.join(directory, "visits.json"), ...options,
@@ -212,17 +218,19 @@ test("#15 integration 15-A/C/D: process termination before and after COMMIT reco
   assert.equal(retried.result.replayed, false);
 });
 
-test("#15 integration 15-D: validated legacy migration imports once, keeps provenance and never re-reads stale JSON", async (t) => {
+test("#15/#209 integration 15-D: the explicit legacy import runs once, keeps provenance, and startup never re-reads stale JSON", async (t) => {
   const legacyChange = JSON.stringify({ id: "abcd1234", at: "2026-01-01T00:00:00.000Z", source: "chat", sessionId: "s", type: "patient", recordId: "p-0001", before: null, after: { id: "p-0001", name: "Legacy", species: "cat" } });
   const directory = await dataDir(t, {
     patients: [{ id: "p-0001", name: "Legacy", species: "cat" }, { id: "legacy-ABC", name: null, species: null }],
     visits: [{ id: "x-1", patientId: "p-0001" }],
     files: { "backups/changes.jsonl": legacyChange + "\n" },
+    seed: false,
   });
+  assert.equal((await importCli(directory)).outcome, "imported");
   const store = open(directory);
   await store.checkReady();
   assert.deepEqual((await store.listPatients()).map(({ id }) => id), ["p-0001", "legacy-ABC"]);
-  const migrate = (await store.listAuditEvents()).filter(({ action }) => action === "storage.migrate");
+  const migrate = (await store.listAuditEvents()).filter(({ action }) => action === "storage.migrate").filter(({ metadata }) => metadata.patientCount > 0);
   assert.equal(migrate.length, 1);
   assert.deepEqual(migrate[0].metadata, { patientCount: 2, visitCount: 1, changeCount: 1, source: "migration" });
   assert.equal(migrate[0].actor.type, "system");
@@ -234,16 +242,20 @@ test("#15 integration 15-D: validated legacy migration imports once, keeps prove
   await backups.close?.();
   await store.close();
 
-  // After cutover legacy JSON is input only: editing it never changes authority.
+  // After the import legacy JSON is input only: editing it never changes authority, and a different source is refused.
   await writeFile(path.join(directory, "patients.json"), JSON.stringify([{ id: "p-9999", name: "Stale", species: "cat" }]));
   const reopened = open(directory);
   assert.deepEqual((await reopened.listPatients()).map(({ id }) => id), ["p-0001", "legacy-ABC"]);
   await reopened.checkReady();
-  assert.equal((await reopened.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length, 1, "no second import");
-  assert.deepEqual(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).map(({ id }) => id), ["p-9999"], "legacy JSON is not repaired");
+  const events = (await reopened.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length;
   await reopened.close();
+  await assert.rejects(importCli(directory), { code: "ALREADY_IMPORTED_DIFFERENT" });
+  const again = open(directory);
+  assert.equal((await again.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length, events, "no second import");
+  await again.close();
+  assert.deepEqual(JSON.parse(await readFile(path.join(directory, "patients.json"), "utf8")).map(({ id }) => id), ["p-9999"], "legacy JSON is not repaired");
 
-  // Deleting the authority after cutover must fail closed instead of reviving stale JSON.
+  // Deleting the authority after cutover must fail closed instead of starting an empty clinic.
   await rm(path.join(directory, AUTHORITY_FILE));
   const orphan = open(directory);
   await assert.rejects(orphan.checkReady());
@@ -251,7 +263,7 @@ test("#15 integration 15-D: validated legacy migration imports once, keeps prove
   await orphan.close();
 });
 
-test("#15 integration 15-D: malformed or partial legacy input fails closed without creating authority, then imports after repair", async (t) => {
+test("#15/#209 integration 15-D: malformed or partial legacy input is refused by the import before any authority exists, then imports after repair", async (t) => {
   for (const [label, files] of [
     ["truncated JSON", { "patients.json": "[{\"id\":\"p-1\"" }],
     ["malformed row", { "visits.json": "[null]" }],
@@ -259,20 +271,25 @@ test("#15 integration 15-D: malformed or partial legacy input fails closed witho
     ["malformed change log", { "backups/changes.jsonl": "{not json\n" }],
   ]) {
     await t.test(label, async (t) => {
-      const directory = await dataDir(t, { patients: [{ id: "p-1", name: "Kept", species: "cat" }], files });
-      const store = open(directory);
-      t.after(() => store.close());
-      await assert.rejects(store.checkReady());
-      await assert.rejects(store.listPatients(), "malformed retained data is never an empty clinic");
-      await assert.rejects(store.mutatePatient({ name: "New", species: "cat" }, {}));
+      const directory = await dataDir(t, { patients: [{ id: "p-1", name: "Kept", species: "cat" }], files, seed: false });
+      await assert.rejects(importCli(directory), { code: "LEGACY_INVALID" });
       assert.equal((await readdir(directory)).includes(AUTHORITY_FILE), false, "no authority created from invalid input");
       await writeFile(path.join(directory, "patients.json"), JSON.stringify([{ id: "p-1", name: "Kept", species: "cat" }]));
       await writeFile(path.join(directory, "visits.json"), "[]");
       await rm(path.join(directory, "backups"), { recursive: true, force: true });
+      assert.equal((await importCli(directory)).outcome, "imported");
+      const store = open(directory);
+      t.after(() => store.close());
       await store.checkReady();
       assert.deepEqual((await store.listPatients()).map(({ name }) => name), ["Kept"]);
     });
   }
+  // Startup ignores the same malformed files: the clinic opens empty and ready.
+  const ignored = await dataDir(t, { files: { "patients.json": "[{\"id\":", "visits.json": "[null]" }, seed: false });
+  const started = open(ignored);
+  await started.checkReady();
+  assert.deepEqual(await started.listPatients(), []);
+  await started.close();
   const empty = await mkdtemp(path.join(os.tmpdir(), "vet-authority-empty-"));
   t.after(() => rm(empty, { recursive: true, force: true }));
   const fresh = open(empty);

@@ -1,0 +1,34 @@
+# #209 red evidence, base 397714a9 (implementation unchanged; new tests only). Node v24.20.0. Paths shown as <repo>.
+
+$ node --test test/legacy-json-import-unit.test.js test/legacy-json-import-integration.test.js test/legacy-json-import-e2e.test.js
+✖ #209 e2e AC1: `node server.js` on an existing authority ignores legacy JSON files and a conflicting marker
+  AssertionError: readiness gates still pass: {"status":"unavailable","catalog":null}
+✖ #209 e2e AC1: the stdio MCP server starts on the same volume and lists only the database's records
+  McpError: MCP error -32000: Connection closed
+✖ #209 e2e AC1/AC2: `npm run migrate:legacy-json` imports a fresh volume once; a restarted server serves the records
+  AssertionError: 1 !== 0   (usage probe: npm reports the missing script, so the no-argument run never reaches a CLI)
+✖ #209 e2e AC2: clinic JSON is untracked and ignored; synthetic example input lives under test/fixtures
+  + actual undefined  - expected 'node scripts/migrate-legacy-json.js'
+✖ test/legacy-json-import-integration.test.js  ERR_MODULE_NOT_FOUND <repo>/scripts/migrate-legacy-json.js
+✖ test/legacy-json-import-unit.test.js         ERR_MODULE_NOT_FOUND <repo>/lib/legacyJsonImport.js
+ℹ tests 6  pass 0  fail 6
+
+# The reported defect and the provenance edge case, run against the existing modules only (temporary probe file
+# holding the integration "reported defect" test and the unit retention test rewritten for the baseline reader):
+✖ #209 integration AC1 (reported defect): opening a store on a directory holding legacy files and a marker reads none of them
+  AssertionError: startup does not import patients.json
+    actual: [ { id: 'p-0001', name: 'Synthetic Biscuit', ... }, { id: 'p-0002', name: 'Synthetic Pepper', ... } ]
+    expected: []
+✖ #209 unit AC1 (provenance edge case, baseline reader): retained copies hold exactly the validated, hashed bytes
+  AssertionError: patients.json
+    actual:   'cf928387…388d'  (sha256 of the 4-byte file copied later from the path)
+    expected: '4f53cda1…b945'  (sha256 of the 2 validated bytes recorded in the ledger)
+ℹ tests 2  pass 0  fail 2
+
+Why these failures prove the gap:
+- Startup reads the files: opening the store imports patients.json/visits.json (reproduction) and, on an existing
+  authority bound to "north", the leftover `.clinic-id` ("synthetic-clinic") makes web readiness unavailable and the
+  MCP server exit. That is the replica dependency on working-directory files that #209 removes.
+- There is no explicit entry point: `npm run migrate:legacy-json` does not exist (e2e), nor the import modules.
+- Retention copies the path after validation, so the retained bytes can differ from the ledger hash (status report
+  msg_bcf80282a862, folded into AC1's "retained-source copies").

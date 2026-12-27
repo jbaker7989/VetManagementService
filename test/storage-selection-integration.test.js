@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { once } from "node:events";
@@ -100,15 +100,20 @@ test("AC3/AC4: a postgres-selected authority serves the store and readiness repo
   assert.doesNotMatch(text, /db\.internal|s3cret|ECONNREFUSED|5432/);
   assert.deepEqual(JSON.parse(text).database, { status: "unavailable", migrationVersion: null });
 
-  // The database answers but a later readiness check (here the clinic marker) fails: 503, database still "ok".
+  // The database answers but a later readiness check fails: 503, database still "ok". #209: a legacy .clinic-id no
+  // longer affects readiness, so an unusable backup path (a file where the directory belongs) is the later check.
   stub.state.health = { ok: true, migrationVersion: "001-authority.sql" };
   await writeFile(path.join(f.memory, ".clinic-id"), "other-clinic\n");
+  assert.equal((await fetch(`${running.url}/readyz`)).status, 200, "a leftover marker is ignored");
+  const backups = path.join(f.memory, "backups");
+  if (existsSync(backups)) await rename(backups, `${backups}.aside`);
+  await writeFile(backups, "not a directory\n");
   const later = await fetch(`${running.url}/readyz`);
   assert.equal(later.status, 503);
   assert.deepEqual((await later.json()).database, { status: "ok", migrationVersion: "001-authority.sql" });
-  // #137 migrates a legacy marker (renamed to .clinic-id.migrated), so clean up either name.
   await rm(path.join(f.memory, ".clinic-id"), { force: true });
-  await rm(path.join(f.memory, ".clinic-id.migrated"), { force: true });
+  await rm(backups, { force: true });
+  if (existsSync(`${backups}.aside`)) await rename(`${backups}.aside`, backups);
 
   stub.state.health = () => { throw new Error(`password authentication failed ${URL_SECRET}`); };
   const thrown = await fetch(`${running.url}/readyz`);

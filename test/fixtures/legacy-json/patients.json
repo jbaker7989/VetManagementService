@@ -1,0 +1,4 @@
+[
+  { "id": "p-0001", "name": "Synthetic Biscuit", "species": "dog", "owner": { "name": "Example Owner A" } },
+  { "id": "p-0002", "name": "Synthetic Pepper", "species": "cat", "owner": { "name": "Example Owner B" } }
+]

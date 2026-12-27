@@ -38,21 +38,28 @@ test('#137 integration: collection JSON is never created or repaired after write
   for (const name of ['patients.json', 'visits.json']) assert.equal(existsSync(path.join(dir, name)), false, name);
 });
 
-test('#137 integration: legacy clinic marker migrates once by rename and mismatches fail readiness', async t => {
+// #209: the store never reads a legacy marker; only the explicit import binds from it, and a mismatch is refused.
+test('#137/#209 integration: a legacy clinic marker is ignored by the store; the explicit import binds it once and refuses a mismatch', async t => {
   const { dir, store, open } = await fixture(t);
   const marker = path.join(dir, '.clinic-id');
   await writeFile(marker, 'north\n');
-  assert.deepEqual(await store.getClinicBinding(), { markerClinicId: null, authorityClinicId: 'north', bound: true });
-  assert.equal(existsSync(marker), false);
-  assert.equal(await readFile(`${marker}.migrated`, 'utf8'), 'north\n');
+  assert.deepEqual(await store.getClinicBinding(), { markerClinicId: null, authorityClinicId: null, bound: false });
   await store.checkReady();
+  assert.equal(await readFile(marker, 'utf8'), 'north\n', 'startup neither reads nor renames the marker');
+  await writeFile(path.join(dir, 'patients.json'), '[]');
+  await writeFile(path.join(dir, 'visits.json'), '[]');
+  const { readLegacySource } = await import('../lib/storage/legacyImport.js');
+  assert.equal((await store.importLegacyJson(await readLegacySource(dir))).outcome, 'imported');
+  assert.deepEqual(await store.getClinicBinding(), { markerClinicId: null, authorityClinicId: 'north', bound: true });
   await store.close();
   await writeFile(marker, 'south\n');
   const reopened = open();
-  try { await assert.rejects(reopened.checkReady()); await assert.rejects(reopened.getClinicBinding()); }
-  finally { await reopened.close(); }
-  assert.equal(await readFile(marker, 'utf8'), 'south\n');
-  assert.equal(await readFile(`${marker}.migrated`, 'utf8'), 'north\n');
+  try {
+    await reopened.checkReady(); // a changed marker no longer affects readiness
+    await assert.rejects(reopened.importLegacyJson(await readLegacySource(dir)), { code: 'CLINIC_MISMATCH' });
+    assert.equal((await reopened.getClinicBinding()).authorityClinicId, 'north');
+  } finally { await reopened.close(); }
+  assert.equal(existsSync(`${marker}.migrated`), false);
 });
 
 test('#137 e2e: npm export reads authority without changing rows and audits counts', async t => {

@@ -9,6 +9,7 @@ agent-home/memory/backups/
 agent-home/.DS_Store
 agent-home/memory/vetscribe.sqlite*
 agent-home/memory/.storage-authority
-# Clinic data never belongs in the repository (DEP-04, #209). Startup still imports these files once if present.
+# Clinic data never belongs in the repository (DEP-04, #209). Startup never reads these files; import them once with
+# `npm run migrate:legacy-json -- --source <dir>`. Synthetic examples live in test/fixtures/legacy-json.
 agent-home/memory/patients.json
 agent-home/memory/visits.json
