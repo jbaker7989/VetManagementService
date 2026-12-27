@@ -1,13 +1,14 @@
 import { createServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { once } from "node:events";
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 
-export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {} } = {}) {
+export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {}, tls } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key", use: "sig", alg: "RS256" };
   const pendingCodes = new Map();
   let issuer;
-  const server = createServer(async (req, res) => {
+  const handle = async (req, res) => {
     const url = new URL(req.url, issuer);
     if (req.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
       res.setHeader("content-type", "application/json");
@@ -49,10 +50,11 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
       return res.end(JSON.stringify({ access_token: "fixture-access-token", token_type: "Bearer", expires_in: 300, id_token: `${payload}.${signature.toString("base64url")}` }));
     }
     res.writeHead(404); res.end();
-  });
+  };
+  const server = tls ? createHttpsServer(tls, handle) : createServer(handle);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  issuer = `http://127.0.0.1:${server.address().port}/`;
+  issuer = `${tls ? "https" : "http"}://127.0.0.1:${server.address().port}/`;
   return {
     issuer,
     async startLogin(redirectUri, clientId = "vet-test-client") {
