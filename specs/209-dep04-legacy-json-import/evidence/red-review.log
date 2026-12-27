@@ -1,0 +1,11 @@
+# #209 review follow-up (status msg_18388b66f10c): new tests before the fix, on the first implementation.
+$ node --test test/legacy-json-import-integration.test.js
+✖ #209 integration AC1 (review): a failure after COMMIT keeps the committed retained copy the ledger names
+  AssertionError: the committed copy is kept   actual: 0  expected: 1
+  (an afterCommit failure deleted the copy that the committed ledger names)
+✖ #209 integration AC1 (review): concurrent attempts in the same millisecond retain into separate directories
+  (both attempts wrote into one legacy-import-<stamp> directory; the second wx write failed with EEXIST)
+✖ #209 integration AC1: --dry-run validates and decides without writing
+  AssertionError: a fresh SQLite target is not created by a dry run
+    actual: [ '.storage-authority', 'vetscribe.sqlite' ]  expected: []
+ℹ tests 15  pass 11  fail 3

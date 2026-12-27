@@ -11,6 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { ListObjectVersionsCommand } from "@aws-sdk/client-s3";
 import { fixture, credentials, credentialEnv, rawClient, provisionBuckets, syntheticPolicy, seedClinic, tempDir, openStore, staff } from "./helpers.js";
 import { generateSigningKeyPair } from "../../lib/archive/signing.js";
+import { importLegacyFixture } from "../helpers/legacyJson.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CLI = path.join(ROOT, "scripts", "archive.js");
@@ -176,6 +177,7 @@ async function prebindLegacyClinic(t) {
     { id: "arch0001", at: "2026-01-10T08:00:00.000Z", source: "chat", sessionId: "s", actor: staff, type: "patient", recordId: "p-0001", before: null, after: { id: "p-0001", name: "SyntheticLegacyCat", owner } },
     { id: "arch0002", at: "2026-01-11T08:00:00.000Z", source: "ui", sessionId: "s", type: "patient", recordId: "p-0001", before: { id: "p-0001", owner: { phone: "555-0199" } }, after: { id: "p-0001", owner, notes: "synthetic legacy clinical note" } },
   ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+  await importLegacyFixture(directory); // #209: the #15 cutover is the explicit one-time import, before any start
   const store = openStore(directory);
   // Server startup order: the clinic binding guard reads the binding (creating the authority), THEN the volume is bound.
   assert.deepEqual(await store.getClinicBinding(), { markerClinicId: null, authorityClinicId: null, bound: false });
@@ -235,13 +237,14 @@ test("archive-cli: a clinic migrated before binding with #21 imported history ar
   assert.equal(restore.code, 0, restore.stderr);
   const report = JSON.parse(await readFile(path.join(destination, "restore-report.json"), "utf8"));
   assert.deepEqual(report.eventIds, expectedIds);
-  assert.equal(report.unboundLegacyCount, 1);
+  // #209 (D1): the new database's zero-count storage.migrate and the explicit import's storage.migrate both precede binding.
+  assert.equal(report.unboundLegacyCount, 2);
   const db = new DatabaseSync(path.join(destination, "restored-audit.sqlite"), { readOnly: true });
   const rows = db.prepare("SELECT sequence, event_id, clinic_provenance, record FROM archived_events ORDER BY sequence").all();
   db.close();
   const records = rows.map((row) => JSON.parse(row.record));
-  assert.deepEqual([records[0].action, records[0].clinicId, rows[0].clinic_provenance], ["storage.migrate", null, "unbound_legacy"]);
-  assert.ok(records.slice(1).every((r) => r.clinicId === "north" && r.clinicProvenance === "bound"), "no other event lost its clinic");
+  for (const i of [0, 1]) assert.deepEqual([records[i].action, records[i].clinicId, rows[i].clinic_provenance], ["storage.migrate", null, "unbound_legacy"]);
+  assert.ok(records.slice(2).every((r) => r.clinicId === "north" && r.clinicProvenance === "bound"), "no other event lost its clinic");
   const importedRecords = records.filter((r) => r.provenance?.kind === "legacy_import");
   assert.ok(importedRecords.length >= 1);
   assert.ok(importedRecords.every((r) => r.timestamp.startsWith("2026-01-1")), "original source time kept; import time only in provenance");

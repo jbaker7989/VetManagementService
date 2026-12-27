@@ -16,6 +16,7 @@ import { isPending, waitForLine } from "./helpers/child-signal.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CHILD = path.join(HERE, "helpers", "review-child.js");
+const ROOT = path.join(HERE, "..");
 
 const OWNER = { name: "Synthetic Reviewer Owner", phone: "555-019-7777", email: "review-owner@example.test", address: "7 Synthetic Review Lane" };
 const patients = [
@@ -104,18 +105,33 @@ async function legacyDir({ patients: legacyPatients = [], visits: legacyVisits =
   return { root, dir };
 }
 
-// REVIEW-2 (#15-C/D): several real processes open the same never-migrated volume at once.
-// Exactly one validated import may commit; nobody may see an empty clinic or import twice.
-test("review #15 integration: concurrent first opens from separate processes import legacy JSON exactly once", async (t) => {
+// REVIEW-2 (#15-C/D), updated by #209: several real processes open the same never-migrated volume at once. None of
+// them reads the legacy files, so all see one empty clinic. Then several real `migrate:legacy-json` processes import
+// it at once: exactly one validated import commits, the rest report already_imported, and the source is retained once.
+test("review #15/#209 integration: concurrent first opens initialize once; concurrent explicit imports commit exactly once", async (t) => {
   const { root, dir } = await legacyDir({ patients, visits });
   t.after(() => rm(root, { recursive: true, force: true }));
   const startAt = Date.now() + 400;
   const runs = await Promise.all(Array.from({ length: 4 }, () => runChild(dir, "open", { startAt })));
   for (const run of runs) assert.equal(run.code, 0, run.stderr);
-  for (const { result } of runs) assert.equal(result.patients, patients.length, "every process sees the imported clinic, never an empty one");
-  const migrations = runs.map(({ result }) => result.events.filter(({ action }) => action === "storage.migrate").map(({ eventId }) => eventId));
-  assert.ok(migrations.every((ids) => ids.length === 1), "one migration event");
-  assert.equal(new Set(migrations.flat()).size, 1, "every process sees the SAME migration event");
+  for (const { result } of runs) assert.equal(result.patients, 0, "startup imports nothing");
+  const initialized = runs.map(({ result }) => result.events.filter(({ action }) => action === "storage.migrate").map(({ eventId }) => eventId));
+  assert.ok(initialized.every((ids) => ids.length === 1) && new Set(initialized.flat()).size === 1, "one shared initialization event");
+
+  const cli = path.join(ROOT, "scripts", "migrate-legacy-json.js");
+  const imports = await Promise.all(Array.from({ length: 4 }, () => new Promise((resolve) => {
+    const child = spawn(process.execPath, [cli, "--source", dir, "--data-dir", dir, "--json"], { env: { PATH: process.env.PATH, HOME: process.env.HOME, VET_STORAGE: "sqlite" }, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = ""; let stderr = "";
+    child.stdout.on("data", (chunk) => { stdout += chunk; });
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("close", (code) => resolve({ code, stdout, stderr }));
+  })));
+  for (const run of imports) assert.equal(run.code, 0, run.stderr);
+  assert.deepEqual(imports.map(({ stdout }) => JSON.parse(stdout).outcome).sort(), ["already_imported", "already_imported", "already_imported", "imported"]);
+  const store = createStore({ patientsPath: path.join(dir, "patients.json"), visitsPath: path.join(dir, "visits.json") });
+  t.after(() => store.close());
+  assert.equal((await store.listPatients()).length, patients.length);
+  assert.equal((await store.listAuditEvents()).filter(({ action, metadata }) => action === "storage.migrate" && metadata.patientCount > 0).length, 1, "one import event");
   const retained = (await readdir(path.join(dir, "backups"))).filter((name) => name.startsWith("legacy-import-"));
   assert.equal(retained.length, 1, "legacy sources are retained once");
 });
@@ -222,23 +238,14 @@ test("review #16 e2e: client-supplied actor, clinic and request IDs cannot alter
 
 // REVIEW-7 (#23 x #16): a unique legacy ID that is valid for #23 but is not an audit token cannot be
 // named in a durable scope. Disclosure must fail closed: generic 503, no protected bytes.
-// Updated by #21 (resolves residual R-3): such an ID is now refused at cutover, so the clinic is not
-// served at all and readiness reports it (asserted in test/legacy-history-e2e.test.js). The no-disclosure
-// guarantee is unchanged: generic 503, no stored values, and no success event claims a disclosure.
-test("review #16 e2e: a legacy ID the audit scope cannot name fails closed without disclosing the page", async (t) => {
-  const app = await startTestApp({ patients: [...patients, { id: "legacy patient 7", name: "Space Id Pet", species: "cat", owner: { name: "Space Owner", phone: "555-019-0707" } }] });
-  t.after(() => app.close());
-  const list = await app.fetch("/api/patients");
-  const body = await list.text();
-  assert.equal(list.status, 503);
-  // The refusal now comes from the storage layer (cutover), whose existing generic message is used.
-  assert.ok(["Service temporarily unavailable", "Clinic storage unavailable"].includes(JSON.parse(body).error), body);
-  assert.deepEqual(Object.keys(JSON.parse(body)), ["error"]);
-  assert.doesNotMatch(body, /Space|Review Cat|555-019|legacy patient/);
-  const readiness = await app.fetch("/readyz");
-  assert.equal(readiness.status, 503, "readiness no longer hides the unreadable clinic (R-3)");
-  // The unsupported ID refuses cutover: no authority exists, so no event (success or otherwise) was committed.
-  await assert.rejects(durableEvents(app), (error) => { assert.ok(!String(error.message).includes("legacy patient 7")); return true; });
+// Updated by #21 (resolves residual R-3) and #209: such an ID is refused by the one-time import, so the clinic is
+// never served with it. The no-disclosure guarantee is unchanged: the refusal is generic and names no stored value.
+test("review #16/#209 e2e: a legacy ID the audit scope cannot name is refused by the import without disclosing it", async () => {
+  await assert.rejects(startTestApp({ patients: [...patients, { id: "legacy patient 7", name: "Space Id Pet", species: "cat", owner: { name: "Space Owner", phone: "555-019-0707" } }] }), (error) => {
+    assert.equal(error.code, "LEGACY_INVALID");
+    assert.doesNotMatch(String(error.message), /Space|Review Cat|555-019|legacy patient/);
+    return true;
+  });
 });
 
 // REVIEW-8 (#15-C concurrent processes, finite busy timeout): switching a brand-new database to WAL
@@ -263,6 +270,6 @@ test("review #15 integration: opening while another process is creating the data
   assert.equal(await release(), 0);
   const { listed, releasedFirst } = await listing;
   assert.equal(releasedFirst, true, "the open finished only after the other process released its lock");
-  assert.deepEqual(listed.map(({ id }) => id), ["p-0001", "p-0002"]);
+  assert.deepEqual(listed.map(({ id }) => id), [], "#209: the new database starts empty; legacy files are not read");
   assert.equal((await store.listAuditEvents()).filter(({ action }) => action === "storage.migrate").length, 1);
 });

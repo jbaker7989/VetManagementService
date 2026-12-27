@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createApp } from "../../server.js";
 import { createStore } from "../../lib/store.js";
 import { createApprovalGate } from "../../lib/approvalGate.js";
+import { importLegacyFixture } from "./legacyJson.js";
 
 // TEST_CLINIC_LOCATION stands in for VET_CLINIC_LOCATION so medication writes can form FDA prescription records.
 export const TEST_CLINIC_LOCATION = "Test Clinic, 1 Test St, Testville";
@@ -20,6 +21,11 @@ export async function createTempStore({ patients = [], visits = [], storeOptions
     writeFile(visitsPath, JSON.stringify(visits, null, 2)),
   ]);
 
+  // #209: startup no longer imports the files; seed the clinic through the explicit import instead.
+  if (patients.length || visits.length) {
+    if (storeOptions.authority) await importLegacyFixture(memory, { store: createStore({ patientsPath, visitsPath, ...storeOptions }) });
+    else await importLegacyFixture(memory);
+  }
   const store = createStore({ patientsPath, visitsPath, clinicLocation: TEST_CLINIC_LOCATION, ...storeOptions });
   return {
     directory,

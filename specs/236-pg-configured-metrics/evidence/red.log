@@ -1,0 +1,54 @@
+# #236 RED at base 397714a (tests written first, lib/storage/select.js unchanged)
+# VET_PG_TEST_URL=<disposable postgres:16 container, admin URL redacted> node --test --test-reporter=spec test/pg-configured-metrics-unit.test.js test/pg-configured-metrics-integration.test.js test/pg-configured-metrics-e2e.test.js
+✖ #236 e2e AC1/AC2: production server.js on configured PostgreSQL exports pool samples, retry counters and the database source without credentials or identifiers (2631.550417ms)
+✖ #236 integration AC1/AC2: the configured selector's PostgreSQL authority exports its own pool, a real retry and the database source (533.787416ms)
+✖ #236 integration AC2: a PostgreSQL volume bound to another clinic reports no pool or retry samples (351.992375ms)
+✖ #236 integration AC2: unreachable configured PostgreSQL storage reports the database source down without connection details (5.123917ms)
+✖ #236 unit AC1/AC3: the configured lazy PostgreSQL authority exposes metrics() and delegates to the adapter (0.85325ms)
+✖ #236 unit AC2/AC3: repeated metrics() reads reuse the selector's one pool and authority (0.114958ms)
+✖ #236 unit AC1: the collector reads the configured authority's pool and retry metrics and marks the database source up (0.918208ms)
+✖ #236 unit AC2: a closed configured authority reports the database source down with no pool or retry samples (0.167541ms)
+✖ #236 unit AC2: a configured authority that fails to start reports the database source down without error text (0.110875ms)
+✖ #236 unit AC2: an unverified clinic binding never reads the configured authority's metrics (0.558334ms)
+✔ #236 unit AC2: SQLite selects no authority, so the collector reports no database source and no vet_db samples (0.404334ms)
+ℹ tests 11
+ℹ pass 1
+ℹ fail 10
+
+# Failure reasons (in reporter order):
+✖ #236 e2e AC1/AC2: production server.js on configured PostgreSQL exports pool samples, retry counters and the database source without credentials or identifiers (2327.172584ms)
+  AssertionError [ERR_ASSERTION]: the database source answered
+    actual: undefined,
+    expected: 1,
+✖ #236 integration AC1/AC2: the configured selector's PostgreSQL authority exports its own pool, a real retry and the database source (339.793208ms)
+  AssertionError [ERR_ASSERTION]: the configured authority's metrics source answered
+    actual: undefined,
+    expected: 1,
+✖ #236 integration AC2: a PostgreSQL volume bound to another clinic reports no pool or retry samples (247.978ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: undefined,
+    expected: 0,
+✖ #236 integration AC2: unreachable configured PostgreSQL storage reports the database source down without connection details (21.612ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: undefined,
+    expected: 0,
+✖ #236 unit AC1/AC3: the configured lazy PostgreSQL authority exposes metrics() and delegates to the adapter (0.847209ms)
+  AssertionError [ERR_ASSERTION]: the lazy authority exposes metrics() like the adapter it wraps
+    actual: 'undefined',
+    expected: 'function',
+✖ #236 unit AC2/AC3: repeated metrics() reads reuse the selector's one pool and authority (0.1135ms)
+  TypeError: authority.metrics is not a function
+✖ #236 unit AC1: the collector reads the configured authority's pool and retry metrics and marks the database source up (0.760916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: undefined,
+    expected: 1,
+✖ #236 unit AC2: a closed configured authority reports the database source down with no pool or retry samples (0.132167ms)
+  TypeError: authority.metrics is not a function
+✖ #236 unit AC2: a configured authority that fails to start reports the database source down without error text (0.089417ms)
+  TypeError: authority.metrics is not a function
+✖ #236 unit AC2: an unverified clinic binding never reads the configured authority's metrics (0.525458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: undefined,
+    expected: 0,
+
+# Why this proves the defect: every PostgreSQL case through selectAuthority's lazy wrapper finds no metrics() (TypeError in unit; the collector omits the database source, so vet_metrics_source_up{source="database"} is absent instead of 1 or 0, and no vet_db_* samples), in-process and in production server.js. SQLite already has no database source and passes.

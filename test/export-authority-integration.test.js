@@ -124,7 +124,8 @@ if (url) {
     assert.equal(rows[0].n, 0, "export created no tables or schema");
   });
 
-  test("#238 integration (PostgreSQL, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change", async (t) => {
+  // #209: the marker is ignored (only `npm run migrate:legacy-json` reads it); the database binding check refuses.
+  test("#238 integration (PostgreSQL, AC2, V-8/#209): a leftover .clinic-id marker is ignored and never binds; no meta change", async (t) => {
     const { readFile, writeFile } = await import("node:fs/promises");
     const { pg, dataDir, out, pgDir } = await conflicting(t);
     await seed(pg.store(pgDir), { name: PG_PATIENT }); // unbound
@@ -133,11 +134,12 @@ if (url) {
     assert.equal(before.some((row) => row.key === "clinic_id"), false);
     const marker = path.join(dataDir, ".clinic-id");
     await writeFile(marker, "north\n");
-    await assert.rejects(exportCollections({ dataDir, out }, { env: pg.env }), { code: "CLINIC_BINDING_MISMATCH" });
+    // No configured clinic (a configured one needs TLS to PostgreSQL), so the unbound clinic exports; the SQLite case
+    // below covers the configured-clinic refusal.
+    assert.deepEqual(await exportCollections({ dataDir, out }, { env: pg.env }), { patientCount: 1, visitCount: 1 });
     assert.deepEqual(await meta(), before, "no binding row and no meta change");
     assert.equal(await readFile(marker, "utf8"), "north\n");
     assert.equal(existsSync(`${marker}.migrated`), false);
-    assert.equal(existsSync(out), false);
   });
 
   // CI flake (PR #240): pool.end() resolves before each backend has gone, so the fixture's forced drop can kill a closing
@@ -194,7 +196,7 @@ test("#238 integration (SQLite, AC2): a pre-existing parent with other files is 
 
 // --- V-8: a leftover .clinic-id marker never binds an unbound authority through export ---
 
-test("#238 integration (SQLite, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change", async (t) => {
+test("#238 integration (SQLite, AC2, V-8/#209): a leftover .clinic-id marker never binds; the binding check refuses with no meta change", async (t) => {
   const { DatabaseSync } = await import("node:sqlite");
   const { readFile, writeFile } = await import("node:fs/promises");
   const dataDir = await tempDir(t);

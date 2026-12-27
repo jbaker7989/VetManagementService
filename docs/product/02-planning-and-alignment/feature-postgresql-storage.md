@@ -55,7 +55,7 @@ SQLite also ties the service to one host and one volume.
 | Eval cases, recordings and reports | Developer test artefacts, versioned in git |
 | Catalog build inputs (`agent-home/rx/*.json`) | Stay as **reviewed release artefacts** from the refresh PR (#100, #101). The service **loads** them into versioned reference tables (DB-05) and serves only from the database |
 | stdout logs | Collected by the platform's log pipeline |
-| Chat transcripts | Not kept today, deliberately (privacy). Agent-to-agent messages already are |
+| Chat transcripts | Not kept, deliberately (privacy). Agent-to-agent messages already are. #180 HA-04 keeps only a typed, short-lived handover (counts, outcomes, tool names; no text): [chat-transcripts.md](../../devops/chat-transcripts.md) |
 
 ## Design decisions
 
@@ -237,6 +237,6 @@ As an operator, I want to move an existing SQLite deployment to PostgreSQL with 
 ## Open questions
 
 - **[OPEN]** Managed provider (RDS, Cloud SQL, Azure or self-hosted) and target PostgreSQL version. The draft assumes 16 or later.
-- **[OPEN]** Should chat transcripts stay unpersisted, or become an opt-in, retained, audited record?
+- **[DECIDED, #180]** Chat text stays unpersisted. Replica recovery uses a typed, bounded, owner-scoped handover with a retention window and an audited read ([chat-transcripts.md](../../devops/chat-transcripts.md)); a full conversation history would need its own decision.
 - **[OPEN]** Should the SQLite adapter stay supported for small single-clinic installs after cutover, or only for development and tests?
 - **[OPEN]** Multi-tenant (MT-001): database per tenant or schema per tenant on PostgreSQL? This decides DB-02's migration runner and DB-08's tool.

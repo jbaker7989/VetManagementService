@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -249,6 +250,7 @@ test("67 integration AC4: the installed pi session runtime runs a tool call and 
   const visitsPath = path.join(tmp, "memory/visits.json");
   await writeFile(patientsPath, JSON.stringify(seed.patients));
   await writeFile(visitsPath, "[]");
+  await importLegacyFixture(path.join(tmp, "memory")); // #209: explicit import, startup does not seed
   const config = {
     root: ROOT, tmp, realHome: os.homedir(), agentDir: path.join(tmp, "agent"), patientsPath, visitsPath,
     piAi: pathToFileURL(path.join(piAiDir, "dist/index.js")).href,

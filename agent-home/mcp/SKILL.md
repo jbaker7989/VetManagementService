@@ -108,7 +108,11 @@ data only.
 1. **Pick a local clinic ID and data directory**, for example
    `VET_CLINIC_ID=local-dev` and an absolute `VET_DATA_DIR`. The web app and the
    MCP server must use the same values (the first start binds the volume to that
-   clinic; an unscoped process then refuses to start on it).
+   clinic; an unscoped process then refuses to start on it). Neither server reads
+   legacy `patients.json`/`visits.json` or `.clinic-id`: to load synthetic legacy
+   JSON, stop both and run `npm run migrate:legacy-json -- --source <dir>` first
+   (for example `--source test/fixtures/legacy-json` with
+   `VET_CLINIC_ID=synthetic-clinic`).
 2. **Make a local machine credential.** Generate a token and its digest, and keep
    the token out of git and shell history files:
 

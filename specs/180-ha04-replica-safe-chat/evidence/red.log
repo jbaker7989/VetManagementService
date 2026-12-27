@@ -1,0 +1,26 @@
+# #180 HA-04 RED evidence (sanitized). Tests written first and run on base 397714a (no implementation).
+# Node v24.20.0; PostgreSQL 16 in a disposable local container (VET_PG_TEST_URL=<redacted>); nginx:stable-alpine via Docker.
+# command: VET_PG_TEST_URL=<redacted> node --test test/ha04-replica-chat-unit.test.js test/ha04-replica-chat-integration.test.js test/ha04-replica-chat-e2e.test.js
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/turnLeases.js' imported from <worktree>/test/ha04-replica-chat-unit.test.js
+✖ test/ha04-replica-chat-unit.test.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<worktree>/lib/turnLeases.js' imported from <worktree>/test/ha04-replica-chat-integration.test.js
+✖ test/ha04-replica-chat-integration.test.js
+ℹ tests 3  pass 0  fail 3
+
+# E2E alone (it imports nothing new, so it exercises base behavior through nginx and two real server.js replicas):
+✖ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact
+  AssertionError [ERR_ASSERTION]: {"type":"session","sessionId":"<session>"}
+  {"type":"text","delta":"Answer from "}
+  {"type":"text","delta":"B."}
+  {"type":"done"}
+  200 !== 409
+ℹ tests 1  pass 0  fail 1
+
+# Why this red proves the missing behavior: replica A was SIGKILLed while its turn was waiting on a pending approval.
+# On base the one-turn lock is process memory (lib/turnLocks.js), so replica B, reached through the shipped proxy, ran a
+# second turn for the same session at once (200) instead of the busy response, and did so with no recovery notice and
+# no knowledge of the earlier conversation. The unit and integration suites fail because the lease, fence and
+# transcript modules do not exist yet.
+# A first base run also failed earlier in the e2e fixture (a first chat stream ending after the session event at ~51 s);
+# it did not recur in later runs and is tracked in converge.md.

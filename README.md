@@ -456,6 +456,7 @@ docker compose down -v           # Stop app and delete data volume (warning: del
 # Set VET_PG_OWNER_PASSWORD, VET_PG_APP_PASSWORD, VET_PG_MIGRATE_URL and DATABASE_URL first (see .env.example).
 COMPOSE_PROFILES=postgres VET_STORAGE=postgres VET_PG_SSL=require docker compose up --build
 npm run db:migrate               # Run migrations by hand against DATABASE_URL (schema owner)
+npm run migrate:legacy-json -- --source <dir>  # One-time import of pre-#15 patients.json/visits.json, before first start (#209)
 
 # Hot-reload development:
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
@@ -663,9 +664,13 @@ probe-only internal authorities when the platform sends a different Host. Existi
 - **System prompt and domain rules** in `brain.md` (capability descriptions,
   data schema, workflows) are a supporting layer, not a security boundary. The
   server-side controls above are what enforce safety.
-- **Audit log** — each tool call (chat, intake, and MCP) is logged as one JSON
-  line to stdout with session id, IP, source, tool name, and arguments (masked:
-  email/phone/address hashed, note bodies omitted). Alert-level anomalies
+- **Audit log** — each tool call (chat, intake, and MCP; MCP writes to stderr) is
+  logged as one JSON line to stdout with session id, IP, source, actor, tool name,
+  the reviewed argument field names and field counts. Argument values (names,
+  contact data, clinical text, ids, filenames) are never logged (#245); the
+  durable workflow audit keeps the typed record scope behind its authorization.
+  A new tool or tool field must be reviewed in `REVIEWED_TOOL_FIELDS`
+  (`lib/audit.js`) before its name can appear. Alert-level anomalies
   (bulk reads, repeated mutation proposals, rejected approvals, injection
   phrases) are flagged with `"level":"alert"`. Retention and rotation are
   operator-controlled (e.g., via process manager or log shipper).
@@ -771,9 +776,9 @@ For details, see [`docs/devops/`](docs/devops/): feature spec and architecture, 
 ## Backups and recovery
 
 Clinic binding lives in the database meta key `clinic_id`, enforced write-once by triggers.
-On first access, a legacy `.clinic-id` is copied into meta and renamed `.clinic-id.migrated`.
-A file/database mismatch fails readiness. Preserve the database and retained migration file
-with the volume; new bindings create no clinic marker.
+Startup never reads a legacy `.clinic-id` marker (#209); `npm run migrate:legacy-json` binds an
+unbound database to it during the one-time import. A mismatch refuses the import. Preserve the
+database with the volume; new bindings create no clinic marker.
 
 Clinic data is stored in a transactional datastore, `agent-home/memory/vetscribe.sqlite`
 (Node 24 `node:sqlite`). Each change to a patient or visit commits the record, a protected
@@ -781,7 +786,10 @@ before/after revision and a versioned audit event together in one transaction, o
 of them. `patients.json` and `visits.json` are no longer rewritten on writes or startup. Run
 `npm run export -- --format json --out <dir>` for a consistent current JSON export (audited as
 `data.exported` with patient and visit counts). Use `VET_DATA_DIR` or `--data-dir <dir>` to select
-the source volume; without `--out`, output goes to a new `backups/exports/<time>/` folder in it (git-ignored, protect it like backups). The export refuses a data directory with no database and an `--out` equal to the data directory. Existing JSON data is validated and imported automatically the first time the store opens. The
+the source volume; without `--out`, output goes to a new `backups/exports/<time>/` folder in it (git-ignored, protect it like backups). The export refuses a data directory with no database and an `--out` equal to the data directory. Startup never reads
+legacy `patients.json`/`visits.json` (#209): import them once, before the first start, with
+`npm run migrate:legacy-json -- --source <legacy data dir>` (see
+[docs/devops/storage-authority.md](docs/devops/storage-authority.md#one-time-legacy-json-import-npm-run-migratelegacy-json-209)). The
 server takes an hourly point-in-time snapshot in `agent-home/memory/backups/` (git-ignored) if
 anything changed. Individual edits take no snapshot: the datastore's protected before/after
 revisions are what `revert` uses. `backups/index.json` lists the snapshots and is rebuilt from the

@@ -11,6 +11,8 @@ import { appendFile, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile 
 import { DatabaseSync } from "node:sqlite";
 import { AUTHORITY_FILE, createStore } from "../lib/store.js";
 import { checkStoredIdentifiers, runLegacyHistoryImport } from "../lib/legacyHistoryImport.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
+import { migrateLegacyJson } from "../scripts/migrate-legacy-json.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CRASH_CHILD = path.join(HERE, "helpers", "legacy-import-crash-child.js");
@@ -43,8 +45,9 @@ async function volume(t, { changes1 = [C1, C2], changes = [C3, C4], patients = [
   await writeFile(path.join(dir, "visits.json"), JSON.stringify(visits));
   if (changes1) await writeFile(path.join(backups, "changes.1.jsonl"), lines(changes1));
   if (changes) await writeFile(path.join(backups, "changes.jsonl"), lines(changes));
+  await importLegacyFixture(dir); // #209: the #15 cutover (canonical legacy revisions) is the explicit one-time import
   const store = open(dir);
-  if (bind) await store.bindClinic(bind); // opens the authority: the #15 cutover imports canonical legacy revisions
+  if (bind) await store.bindClinic(bind);
   else await store.checkReady();
   return { root, dir, store };
 }
@@ -272,11 +275,12 @@ test("#21 integration (R-3): a non-token legacy ID refuses cutover and readiness
   await mkdir(dir);
   await writeFile(path.join(dir, "patients.json"), JSON.stringify([patient, { id: "legacy patient 7", name: "Space Pet", owner: { phone: "555-022-1111" } }]));
   await writeFile(path.join(dir, "visits.json"), "[]");
+  // #209: the one-time import refuses the unsupported identifier before any authority exists.
+  await assert.rejects(migrateLegacyJson({ source: dir, dataDir: dir }, { env: { VET_STORAGE: "sqlite" } }),
+    (error) => { assert.equal(error.code, "LEGACY_INVALID"); assert.ok(!error.message.includes("legacy patient 7")); return true; });
+  assert.equal((await readdir(dir)).includes(AUTHORITY_FILE), false, "no authority is created from unsupported identifiers");
   const store = open(dir);
   t.after(() => store.close());
-  await assert.rejects(store.checkReady(), (error) => { assert.ok(!error.message.includes("legacy patient 7")); return true; });
-  await assert.rejects(store.listPatients(), "the clinic is never served as empty or partial");
-  assert.equal((await readdir(dir)).includes(AUTHORITY_FILE), false, "no authority is created from unsupported identifiers");
   const report = await checkStoredIdentifiers({ store, dataDir: dir });
   assert.deepEqual(report, { authority: "not_created", collections: { patients: { count: 1, positions: [2] }, visits: { count: 0, positions: [] } } });
   noSensitive(report);
@@ -296,8 +300,6 @@ test("#21 integration (R-3): a non-token legacy ID refuses cutover and readiness
   await mkdir(malformed);
   await writeFile(path.join(malformed, "patients.json"), "[null]");
   await writeFile(path.join(malformed, "visits.json"), "[]");
-  const bad = open(malformed);
-  t.after(() => bad.close());
-  await assert.rejects(bad.checkReady());
-  await assert.rejects(bad.listPatients());
+  await assert.rejects(migrateLegacyJson({ source: malformed, dataDir: malformed }, { env: { VET_STORAGE: "sqlite" } }), { code: "LEGACY_INVALID" });
+  assert.equal((await readdir(malformed)).includes(AUTHORITY_FILE), false);
 });

@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, writeFile, rename, rm, rmdir } from 'node:fs/promises';
+import { mkdir, writeFile, rename, rm, rmdir } from 'node:fs/promises';
 import { createStore } from '../lib/store.js';
 import { readStorageConfig } from '../lib/storage/config.js';
 import { selectAuthority } from '../lib/storage/select.js';
@@ -80,9 +80,8 @@ export async function exportCollections({ dataDir, out }, { env = process.env, l
   // Read-only from an existing authority: never create a database or run the legacy import here. On PostgreSQL
   // the SQLite path is never opened; ready() verifies migrations and never runs DDL.
   if (!authority && !existsSync(path.join(dataDir, 'vetscribe.sqlite'))) throw new Error('No clinic database in the data directory');
-  // V-8: the store migrates a legacy .clinic-id marker into the authority's binding (a write) and renames it. Export
-  // is read-only, so a marker of any kind refuses before any storage is opened; starting the server migrates it.
-  if (await lstat(path.join(dataDir, '.clinic-id')).then(() => true, (error) => error.code !== 'ENOENT')) throw unboundAuthority();
+  // V-8 / #209: a legacy .clinic-id marker is ignored. The store no longer reads or consumes it (only
+  // `npm run migrate:legacy-json` does), so export stays read-only and verifies the database binding below.
   const store = createStore({ patientsPath: path.join(dataDir, 'patients.json'), visitsPath: path.join(dataDir, 'visits.json'), authority });
   try {
     try { await store.checkReady(); } catch (error) {

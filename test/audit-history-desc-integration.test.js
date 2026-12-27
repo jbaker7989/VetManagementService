@@ -50,7 +50,7 @@ test("NH-037 integration: the real SQLite datastore answers bounded descending r
   assert.deepEqual(desc.map((e) => e.sequence), [20, 19, 18, 17, 16], "bounded, descending, inclusive upper bound");
   assert.deepEqual((await store.listAuditEvents({ order: "desc", throughSequence: 20, afterSequence: 17, limit: 50 })).map((e) => e.sequence), [20, 19, 18], "an exclusive lower bound also applies");
   const sparse = await store.listAuditEvents({ order: "desc", throughSequence: 30, action: "patient.update", limit: 3 });
-  const updates = asc.filter((e) => e.action === "patient.update").map((e) => e.sequence).reverse();
+  const updates = asc.filter((e) => e.action === "patient.update" && e.sequence <= 30).map((e) => e.sequence).reverse(); // at or below the bound
   assert.deepEqual(sparse.map((e) => e.sequence), updates.slice(0, 3), "the action push-down applies in descending order");
   assert.deepEqual(await store.listAuditEvents({ order: "desc", throughSequence: 0, limit: 5 }), [], "nothing at or below 0");
   assert.equal((await store.listAuditEvents({ order: "desc", throughSequence: Number.MAX_SAFE_INTEGER, limit: 1 }))[0].sequence, asc.at(-1).sequence, "the largest safe bound is accepted");

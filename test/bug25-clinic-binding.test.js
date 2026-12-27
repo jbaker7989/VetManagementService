@@ -18,6 +18,8 @@ import { createStore } from "../lib/store.js";
 import { createApp } from "../server.js";
 import { browserFetch } from "./helpers/app.js";
 import { devServerEnv } from "./helpers/serverEnv.js";
+import { importLegacyFixture } from "./helpers/legacyJson.js";
+import { readLegacySource } from "../lib/storage/legacyImport.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Imported lazily so the HTTP/E2E reproductions report the real defect (200) before the module exists.
@@ -44,6 +46,7 @@ async function volume({ patients = [{ id: "p-0001", name: PET, species: "cat", o
   const paths = { patientsPath: path.join(dataDir, "patients.json"), visitsPath: path.join(dataDir, "visits.json") };
   await writeFile(paths.patientsPath, JSON.stringify(patients));
   await writeFile(paths.visitsPath, "[]");
+  await importLegacyFixture(dataDir); // #209: seeded by the explicit import, never by startup
   const opened = [];
   return {
     dataDir, ...paths,
@@ -173,18 +176,22 @@ test("#25 integration: getClinicBinding reports actual marker and SQLite identit
   await assert.rejects(assertClinicConfiguration({ dataStore: markerless, clinicId: null }), /unavailable/i);
   await markerless.close();
 
-  // A marker copied from another clinic disagrees with the SQL authority: refused without naming either.
+  // #209: a marker copied from another clinic no longer reaches the store: the SQL binding alone decides, and the
+  // explicit import refuses the disagreement without naming either clinic.
   await writeFile(vol.marker, "south\n");
   const copied = vol.open();
-  await assert.rejects(copied.getClinicBinding(), (error) => {
+  assert.deepEqual(await copied.getClinicBinding(), { markerClinicId: null, authorityClinicId: "north", bound: true });
+  await assert.rejects(assertClinicConfiguration({ dataStore: copied, clinicId: "south" }), /unavailable/i);
+  await assertClinicConfiguration({ dataStore: copied, clinicId: "north" });
+  await assert.rejects(copied.importLegacyJson(await readLegacySource(vol.dataDir)), (error) => {
+    assert.equal(error.code, "CLINIC_MISMATCH");
     assert.doesNotMatch(error.message, NO_IDENTITIES);
     return true;
   });
-  await assert.rejects(assertClinicConfiguration({ dataStore: copied, clinicId: "south" }), /unavailable/i);
-  await assert.rejects(assertClinicConfiguration({ dataStore: copied, clinicId: "north" }), /unavailable/i);
   await copied.close();
 
-  // Malformed markers (bad identifier, empty, directory, symlink) fail closed.
+  // Malformed markers (bad identifier, empty, directory, symlink) are refused by the import's source reader; the
+  // store ignores them and keeps the SQL binding.
   for (const corrupt of [
     async () => writeFile(vol.marker, "../../north\n"),
     async () => writeFile(vol.marker, "\n"),
@@ -193,20 +200,23 @@ test("#25 integration: getClinicBinding reports actual marker and SQLite identit
   ]) {
     await rm(vol.marker, { recursive: true, force: true });
     await corrupt();
+    await assert.rejects(readLegacySource(vol.dataDir), { code: "CLINIC_BINDING_INVALID" });
     const store = vol.open();
-    await assert.rejects(store.getClinicBinding());
-    await assert.rejects(assertClinicConfiguration({ dataStore: store, clinicId: "north" }), /unavailable/i);
+    assert.equal((await store.getClinicBinding()).authorityClinicId, "north");
+    await assertClinicConfiguration({ dataStore: store, clinicId: "north" });
     await store.close();
   }
 });
 
-test("#25 integration: a malformed marker on a legacy volume is refused before the authority imports anything", async (t) => {
-  const vol = await volume();
-  t.after(() => vol.close());
-  await writeFile(vol.marker, "not a clinic\n");
-  const store = vol.open();
-  await assert.rejects(store.getClinicBinding());
-  assert.equal(existsSync(vol.database), false, "no SQLite import happened under an unvalidated marker");
+test("#25/#209 integration: a malformed marker on a legacy volume is refused by the import before any authority exists", async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "vet-bug25-legacy-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(path.join(directory, "patients.json"), JSON.stringify([{ id: "p-0001", name: PET, species: "cat" }]));
+  await writeFile(path.join(directory, "visits.json"), "[]");
+  await writeFile(path.join(directory, ".clinic-id"), "not a clinic\n");
+  const { migrateLegacyJson } = await import("../scripts/migrate-legacy-json.js");
+  await assert.rejects(migrateLegacyJson({ source: directory, dataDir: directory }, { env: { VET_STORAGE: "sqlite" } }), { code: "CLINIC_BINDING_INVALID" });
+  assert.equal(existsSync(path.join(directory, "vetscribe.sqlite")), false, "no SQLite import happened under an unvalidated marker");
 });
 
 test("#25 integration: createApp on the retained bound volume blocks anonymous, machine and mismatched access", async (t) => {

@@ -1,0 +1,28 @@
+# #236 follow-up: unhandled 57P01 during integration teardown (found by Codex in independent integration of ec3fc98)
+## Codex report: in the PostgreSQL run with OBS-01/03 and connection-loss, the first #236 integration test ended with an unhandled
+## pg "terminating connection due to administrator command"; 56 other tests passed. Cause: DROP DATABASE ... WITH (FORCE) right
+## after pool.end(), which can resolve before the server has removed the sessions; the forced drop terminates a closing client and
+## pg-pool re-emits the late 57P01 on a pool with no error listener.
+
+## RED at ec3fc98: VET_PG_TEST_URL=<disposable postgres:16, redacted> specs/236-pg-configured-metrics/evidence/stress.sh 5 8 <dir>
+## (8 parallel copies of test/pg-configured-metrics-integration.test.js, 5 rounds)
+runs=40 failed=10
+logs with 'terminating connection': 10
+excerpt:
+  ✖ #236 integration AC2: a PostgreSQL volume bound to another clinic reports no pool or retry samples
+    error: terminating connection due to administrator command
+        at parseErrorMessage (node_modules/pg-protocol/dist/parser.js:306:11)
+
+## Fix (test fixture only, no production change): the drop step is registered right after CREATE DATABASE and runs last in the
+## ordered LIFO teardown (server, then store and pool, then fixture pool). It waits up to 10 s for pg_stat_activity to show no
+## backend, then drops without FORCE. FORCE is only a last resort after the step has already failed, which fails the test. The admin
+## and fixture pools ignore errors only once ending. Each step is error-aware: the first failure is kept, later steps still run,
+## and the failure is rethrown. The post-close "pool drained" assertion now waits (bounded) instead of sampling once. All
+## acceptance assertions are unchanged.
+
+## GREEN: stress.sh 10 8 <dir>
+runs=80 failed=0
+logs with 'terminating connection': 0
+leftover vet_int236_* databases: 0
+## Codex's combination, 3 times: node --test test/obs01-metrics-*.test.js test/obs03-slo-alerts-*.test.js test/pg-connection-loss-*.test.js test/pg-configured-metrics-*.test.js
+ℹ tests 57 ℹ pass 57 ℹ fail 0 ℹ skipped 0   (x3)

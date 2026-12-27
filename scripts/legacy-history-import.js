@@ -26,8 +26,8 @@ Options:
 Exit codes: 0 done, 2 refused or identifiers need repair, 1 usage or storage error.`;
 
 const REPAIR = {
-  not_created: "Repair before first start: in the legacy patients.json/visits.json, give each listed record an ID of letters, digits and . _ : - "
-    + "(1-128 characters, starting with a letter or digit), update any visit patientId that refers to it, keep a copy of the original files, then restart.",
+  not_created: "Repair before the one-time import: in the legacy patients.json/visits.json, give each listed record an ID of letters, digits and . _ : - "
+    + "(1-128 characters, starting with a letter or digit), update any visit patientId that refers to it, keep a copy of the original files, then run npm run migrate:legacy-json again.",
   present: "These records are already in the clinic datastore, so readiness stays unavailable. Changing a clinical identifier needs an approved, "
     + "lossless identifier mapping, which this tool does not apply. Escalate to the clinic administrator and release owner; do not edit the database by hand.",
 };

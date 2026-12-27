@@ -1,0 +1,36 @@
+# #245 green run (lib/audit.js allowlist). Node v24.20.0. Synthetic values only; raw output omitted.
+$ node --test test/operational-log-unit.test.js test/operational-log-integration.test.js test/operational-log-e2e.test.js
+✔ #245 e2e AC1/AC2: chat, intake and MCP service output contains tool identities and no synthetic record value
+✔ #245 integration AC1/AC2: chat and intake tool calls reach the shared sink as metadata only, and the durable audit is unchanged
+✔ #245 unit AC1 (reported defect): a normal patient edit leaves no patient or owner value in the tool_call line
+✔ #245 unit AC1/AC2: tool_call carries tool identity, reviewed field names and counts, and the operational identity
+✔ #245 unit AC1: unknown tools, unknown and nested fields, and unexpected types are counted, never named or valued
+✔ #245 unit AC1 (error output): hostile args never throw, never reach the error log, and are marked unreadable
+✔ #245 unit AC1: the shared sink passes only reviewed fields on every event and projects the actor
+✔ #245 unit AC2: anomaly alerts keep their thresholds, windows and operational metadata
+✔ #245 unit AC1: every chat, intake, rx and MCP tool field has been reviewed for the operational sink
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+ℹ skipped 0
+
+$ node --test <related audit, identity, redteam, approval, workflow and MCP suites> (see converge.md)
+ℹ tests 117
+ℹ pass 117
+ℹ fail 0
+ℹ skipped 0
+
+$ npm test   (no VET_PG_TEST_URL)
+ℹ tests 1728
+ℹ pass 1683
+ℹ fail 1
+ℹ cancelled 1
+ℹ skipped 43
+failures (load/timing, both pass when rerun alone):
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports
+✖ 69 unit AC4: 100,000 items in pi.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap
+$ node --test test/zod4-unit.test.js test/eval-replay.test.js
+ℹ tests 17 / pass 17 / fail 0
+
+$ git diff --check  -> clean
+$ node scripts/audit-gate.js  -> exit 0 (no findings)
