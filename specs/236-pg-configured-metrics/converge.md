@@ -12,3 +12,5 @@ The implementation matches the plan: one delegating method in `lib/storage/selec
 Red: 11 tests, 1 pass, 10 fail (no `metrics()` on the lazy authority; `database` source absent). Green: 11/11; related regressions 101/101; full `npm test` without PostgreSQL 1685 pass, 0 fail, 44 skipped. With PostgreSQL: 1820 pass, 1 fail, the known HA-03 load flake #242. It does not use metrics, and in isolated reruns it passed 3 of 4.
 
 Outstanding: a second full PostgreSQL run after the teardown refactor was not finished at handoff. Codex runs the full matrix on the integrated revision. No new defects found.
+
+Follow-up (Codex integration): the integration teardown raced a forced DROP DATABASE against closing sessions, giving an unhandled 57P01 (reproduced 10/40 under parallel stress). It now waits (bounded) for the backends to leave and drops without FORCE. Stress 0/80, and the OBS-01/03 + connection-loss + #236 set passes 57/57 three times. Evidence in `evidence/teardown.log`.

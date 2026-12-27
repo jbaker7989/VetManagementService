@@ -19,6 +19,7 @@
 
 ## Phase 4: Convergence
 - [x] T12 `converge.md`.
+- [x] T13 Codex integration finding: an unhandled 57P01 in integration teardown after the forced drop. Reproduced test-first (stress 10/40 failed). Fixed with a bounded backend wait, a non-forced drop and tolerant ended pools. Stress 0/80. Evidence in `evidence/teardown.log`.
 
 ## AC-to-test map
 | AC | Level | File | Test |
