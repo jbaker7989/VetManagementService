@@ -12,6 +12,10 @@ import { openRetainedSource } from "../lib/storage/retainedTables.js";
 import { projectRetainedRow, retainedRecordProblems } from "../lib/archive/retainedRecords.js";
 import { createAuthorityRetainedSource } from "../lib/archive/authorityRetainedSource.js";
 import { sqliteFactory } from "./storage-contract/sqliteFactory.js";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 const handoff = await import("../lib/agents/handoff.js").catch(() => ({}));
 const SERVICE = Object.freeze({ type: "system", id: "agent-workflow", clinicId: null, role: "service" });
@@ -223,3 +227,106 @@ for (const [name, factory, skip] of ADAPTERS) {
     for (const record of archived) assert.equal(sourceRowHash("agent_messages", record.row), record.row.hash);
   });
 }
+
+test("56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row", async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  const engine = handoff.createHandoffs({ store: temp.store, registry: handoffRegistry(t), executor: EXEC, clinicId: null });
+  const original = { type: "system", id: "agent-workflow", clinicId: null, role: "service" };
+  const root = engine.root({ caller: "workflow", agentId: "visit-summary", runId: "run-56", conversationId: "c-56", initiator: original });
+  const outcomes = [];
+  const run = async ({ agentId, handoff: next }) => {
+    if (agentId !== "visit-summary") return "lines";
+    // Escalate the caller-owned object: as staff veterinarian the Rx pair would pass the permission check.
+    Object.assign(original, { type: "staff", id: "vet-9", role: "veterinarian" });
+    try { await next("rx-recommendation", "dose?"); outcomes.push("rx ran"); } catch (error) { outcomes.push(error.reason); }
+    outcomes.push((await next("bill-draft", "lines?")).text);
+    return "summary";
+  };
+  await engine.hop(root, { callee: "visit-summary", content: "go", run });
+  assert.deepEqual(outcomes, ["initiator_not_permitted", "lines"]);
+  const rows = await temp.store.listAgentMessages({ conversationId: "c-56" });
+  assert.ok(rows.length === 4 && rows.every((r) => r.initiator.id === "agent-workflow" && r.initiator.type === "system"), "every row keeps the root snapshot");
+  assert.ok(!rows.some((r) => r.toAgent === "rx-recommendation"));
+  const refusal = (await temp.store.listAuditEvents({ action: "agent.handoff_refused" })).at(-1);
+  assert.equal(refusal.initiator.id, "agent-workflow");
+});
+
+test("56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic", async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  const engine = handoff.createHandoffs({ store: temp.store, registry: handoffRegistry(t), executor: EXEC, clinicId: "north" });
+  let ran = 0;
+  for (const clinicId of [null, "south"]) {
+    const root = engine.root({ caller: "workflow", agentId: "visit-summary", runId: `run-${clinicId}`, conversationId: "c-56", initiator: { ...SERVICE, clinicId } });
+    await assert.rejects(engine.hop(root, { callee: "visit-summary", content: "go", run: async () => { ran++; return "x"; } }), (error) => error.reason === "clinic_mismatch");
+  }
+  assert.equal(ran, 0);
+  assert.equal((await temp.store.listAgentMessages({ conversationId: "c-56" })).length, 0);
+  const refusals = await temp.store.listAuditEvents({ action: "agent.handoff_refused" });
+  assert.deepEqual(refusals.map((e) => [e.metadata.reason, e.initiator]), [["clinic_mismatch", undefined], ["clinic_mismatch", undefined]], "the unverified initiator is not attributed");
+});
+
+// Legacy bytes: test/fixtures/pre56/authority.sqlite was written by the pre-#56 code (generate.mjs) and has never been
+// opened by #56 code, so agent_messages has no hop columns.
+const PRE56 = fileURLToPath(new URL("./fixtures/pre56/authority.sqlite", import.meta.url));
+const legacyCopy = (t) => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "vet-pre56-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, AUTHORITY_FILE);
+  copyFileSync(PRE56, file);
+  return file;
+};
+const digest = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+
+test("56 review integration AC3: never-opened pre-#56 bytes have no hop columns and archive read-only with NULL hop fields and unchanged hashes", async (t) => {
+  const file = legacyCopy(t);
+  const before = digest(file);
+  const probe = new DatabaseSync(file, { readOnly: true });
+  assert.deepEqual(probe.prepare("PRAGMA table_info(agent_messages)").all().map((c) => c.name).filter((c) => ["parent_message_id", "depth"].includes(c)), []);
+  probe.close();
+  const source = openRetainedSource({ file });
+  t.after(() => source.close());
+  const rows = source.listRows("agent_messages");
+  assert.equal(rows.length, 3);
+  const { sourceRowHash } = await import("../lib/archive/verify.js");
+  for (const row of rows) {
+    const record = projectRetainedRow("agent_messages", row, { clinicId: "north" });
+    assert.deepEqual([record.row.parent_message_id, record.row.depth], [null, null]);
+    assert.deepEqual(retainedRecordProblems(record, { clinicId: "north", table: "agent_messages" }), []);
+    assert.equal(sourceRowHash("agent_messages", record.row), record.row.hash, "the pre-#56 hash still verifies");
+  }
+  assert.equal(digest(file), before, "the read-only archive source never upgrades or writes the file");
+});
+
+const PG_SKIP = process.env.VET_PG_TEST_URL ? false : "set VET_PG_TEST_URL to run against PostgreSQL 16";
+test("56 review integration AC3 (PostgreSQL): sqlite->pg migration of never-opened pre-#56 bytes keeps NULL hop fields, chains and archive hashes", { skip: PG_SKIP }, async (t) => {
+  const file = legacyCopy(t);
+  const before = digest(file);
+  const { postgresFactory } = await import("./storage-contract/postgresFactory.js");
+  const { migrateSqliteToPg } = await import("../scripts/migrate-sqlite-to-pg.js");
+  const target = await postgresFactory(t);
+  const report = await migrateSqliteToPg({ from: file, pool: target.pool, schema: target.authority.schema });
+  assert.equal(report.ok, true, JSON.stringify(report.problems));
+  assert.equal(report.status, "migrated");
+  assert.equal(report.chains.agent_messages, "ok");
+  assert.deepEqual(report.tables.filter((row) => row.count !== "match" || row.checksum !== "match"), []);
+  assert.equal(digest(file), before, "the source file is never written");
+  const { rows: raw } = await target.pool.query(`SELECT parent_message_id, depth FROM ${target.authority.schema}.agent_messages ORDER BY seq`);
+  assert.deepEqual(raw, [1, 2, 3].map(() => ({ parent_message_id: null, depth: null })));
+  const store = createStore({ patientsPath: path.join(target.directory, "patients.json"), visitsPath: path.join(target.directory, "visits.json"), authority: target.make(), clinicLocation: TEST_CLINIC_LOCATION });
+  const legacy = await store.listAgentMessages();
+  assert.ok(legacy.every((r) => !("depth" in r) && !("parentMessageId" in r)), "legacy rows read back without hop fields");
+  assert.deepEqual(await store.verifyAgentMessages(), { ok: true, count: 3 });
+  // Hop rows continue the same chain after cutover, and every row archives and re-hashes.
+  const actor = { type: "system", id: "fixture", role: "service", clinicId: null };
+  const service = { type: "system", id: "agent-workflow", role: "service", clinicId: legacy[0].initiator.clinicId ?? null };
+  const rootRow = await store.appendAgentMessage({ conversationId: "c-after", fromAgent: "workflow", toAgent: "visit-summary", kind: "request", content: "after", initiator: service, depth: 1 }, { actor });
+  await store.appendAgentMessage({ conversationId: "c-after", fromAgent: "visit-summary", toAgent: "bill-draft", kind: "request", content: "child", initiator: service, depth: 2, parentMessageId: rootRow.messageId }, { actor });
+  assert.deepEqual(await store.verifyAgentMessages(), { ok: true, count: 5 });
+  const { sourceRowHash } = await import("../lib/archive/verify.js");
+  const archived = (await createAuthorityRetainedSource({ authority: target.authority }).listRows("agent_messages", { afterSeq: 0, limit: 100 }))
+    .map((row) => projectRetainedRow("agent_messages", row, { clinicId: "north" }));
+  assert.deepEqual(archived.map((r) => [r.row.parent_message_id, r.row.depth]), [[null, null], [null, null], [null, null], [null, 1], [rootRow.messageId, 2]]);
+  for (const record of archived) assert.equal(sourceRowHash("agent_messages", record.row), record.row.hash);
+});

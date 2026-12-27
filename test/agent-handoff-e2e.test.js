@@ -38,7 +38,13 @@ test("56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that s
     catch (error) { outcomes.push(`${callee}:${error.reason}`); return null; }
   };
   // Stand-in for the model only. Top-level bill-draft jobs (depth 1) answer directly.
-  const runModel = async ({ agentId, depth, handoff, signal }) => {
+  const exposed = new Set();
+  const runModel = async (args) => {
+    const { agentId, depth, handoff, signal } = args;
+    // #254: the model runner gets no identity evidence it could alter between root and hop. Tampering with what it
+    // was given must change nothing that is logged or authorized.
+    for (const key of Object.keys(args)) exposed.add(key);
+    Object.assign(args, { initiator: { type: "staff", id: "vet-9", role: "veterinarian", clinicId: "north" }, runId: "forged" });
     if (agentId === "visit-summary") {
       await attempt(handoff, "bill-draft", "List the billable services for this visit.");
       await attempt(handoff, "owner-reminder", "Remind the owner.");
@@ -98,4 +104,44 @@ test("56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that s
   const refusals = await temp.store.listAuditEvents({ action: "agent.handoff_refused" });
   assert.deepEqual(refusals.map((e) => e.metadata.reason).sort(), ["cycle", "depth_exceeded", "pair_not_allowed"]);
   assert.ok(refusals.every((e) => e.runId === conversation.runId && e.outcome === "denied" && e.clinicId === "north"));
+  // #254/#255 through the normal entry: the runner never saw an initiator or envelope, every hop row and refusal is
+  // attributed to the clinic-bound workflow identity, and no forged run id or veterinarian identity reached the log.
+  assert.deepEqual([...exposed].sort(), ["agentId", "depth", "handoff", "meter", "prompt", "signal"]);
+  assert.ok(rows.every((r) => JSON.stringify(r.initiator) === JSON.stringify({ type: "system", id: "agent-workflow", clinicId: "north", role: "service" })));
+  assert.ok(refusals.every((e) => e.initiator.id === "agent-workflow" && e.initiator.clinicId === "north"));
+  assert.ok(!rows.some((r) => r.runId === "forged" || r.initiator.id === "vet-9"));
+});
+
+// One clinic bound to "north" with the summary agent on, and a job worker whose workflow identity carries workerClinic.
+async function boundWorker(t, workerClinic) {
+  const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee" } }],
+    visits: [{ id: "v-1", patientId: "p-1", status: "in-treatment", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] }] });
+  const closers = [() => temp.close()];
+  t.after(async () => { for (const close of closers.reverse()) await close(); });
+  const north = { type: "staff", id: "admin-1", clinicId: "north", role: "admin" };
+  await temp.store.upsertVisit({ id: "v-1", reasonForVisit: "limping" }, { source: "ui", actor: { type: "staff", id: "desk-1", clinicId: "north", role: "staff" } }); // binds the store to north
+  await temp.store.setAgentSwitch("visit-summary", true, { actor: north });
+  const service = { type: "system", id: "agent", clinicId: "north", role: "service" };
+  const state = createDurableState({ authority: temp.store.authority });
+  const workflow = createWorkflowAudit({ dataStore: temp.store, executor: service });
+  const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
+  closers.push(() => approvals.cancelAll());
+  const seen = { calls: 0, diagnostics: [] };
+  const jobs = createAgentJobs({ store: temp.store, state, approvals, workflow, roster: { list: async () => [] }, clinicId: workerClinic, env: {},
+    registry: handoffRegistry(t), diagnostics: (line) => seen.diagnostics.push(line), runModel: async () => { seen.calls++; return JSON.stringify(SUMMARY); } });
+  await jobs.request({ agentId: "visit-summary", visitId: "v-1", actor: north });
+  assert.equal(await jobs.runOnce(), true);
+  return { ...seen, messages: await temp.store.listAgentMessages(), status: (await jobs.list("v-1"))[0].status };
+}
+
+test("56 e2e #255: through the job worker, a clinic-bound run with another clinic's identity fails closed; the same run with its own clinic drafts", { timeout: 60000 }, async (t) => {
+  const foreign = await boundWorker(t, "south");
+  assert.equal(foreign.calls, 0, "nothing reached a model");
+  assert.equal(foreign.messages.length, 0, "no hop was logged under the foreign identity");
+  assert.equal(foreign.status, "queued", "the attempt failed and waits for a retry");
+  assert.match(foreign.diagnostics.join("\n"), /attempt 1 failed/);
+  // Control: identical setup, only the worker's clinic identity differs.
+  const own = await boundWorker(t, "north");
+  assert.deepEqual([own.calls, own.status], [1, "drafted"]);
+  assert.ok(own.messages.length > 0 && own.messages.every((m) => m.initiator.clinicId === "north" && m.depth === 1));
 });

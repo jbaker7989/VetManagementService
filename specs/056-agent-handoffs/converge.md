@@ -35,11 +35,25 @@ The first full run (`evidence/npm-test-initial.log`) found four real issues, all
 
 ## Unresolved risks
 
-- An operator who archives from, or migrates (sqlite→pg), a SQLite authority file that no #56 process has opened yet would read it without the hop columns. The retained source handles this with NULLs. The migration script selects `*` and maps through `tables.js`, which was not separately tested on an un-upgraded file.
+- A SQLite authority file that no #56 process has opened has no hop columns. This is now covered with real pre-#56 bytes (`test/fixtures/pre56/authority.sqlite`, written by commit 82cb302 code via `generate.mjs`). The read-only archive source yields NULL hop fields and unchanged hashes without writing the file, and sqlite→pg migration copies it with matching counts, checksums and chain, NULL hop columns, unchanged source bytes, and archive re-hash on PostgreSQL. Both tests passed on the first run, so this was a coverage gap, not a defect.
 - PostgreSQL deployments must run migration 007 before #56 code writes hop rows, and the existing migration-checksum readiness check enforces this. The archive-reader role keeps table-level SELECT, so no grant change is needed.
 - Browser runs depend on host load (#243). They passed 4/4 locally, and CI must confirm them on the integrated revision.
 - Hop timeouts rely on the callee honoring its abort signal. A non-cooperating callee gets a 2 s grace, then is abandoned. Its result and any later hand-off are refused and never logged, but its process work may continue briefly.
 - Since there are no shipped pairs, the issue's own example (summary → Rx) remains unshippable by design under AC4 for service-initiated runs. A product decision is needed before #61 adds real pairs.
+
+## Review follow-up (coordinator findings 1–3; bugs #254 and #255)
+
+1. **Initiator snapshot (#254).** `root()` now validates the initiator with `normalizeActor` and keeps a frozen copy of only `type`, `id`, `clinicId` and `role`. Before the fix, a caller that mutated its own object mid-chain (service → staff veterinarian) reached the veterinarian-only Rx callee (red: `[ 'rx ran', 'lines' ]`). It is now refused (`initiator_not_permitted`), and every row and refusal keeps the snapshot.
+2. **Fail closed in a bound clinic (#255).** `initiatorMayUse` and `authorizeHandoff` require `initiator.clinicId === clinicId` whenever the engine is clinic-bound. A missing, empty or other clinic is refused as `clinic_mismatch`, and the unverified initiator is not attributed in the refusal audit. Unbound local-development engines are unchanged. Red: a null-clinic veterinarian was accepted, and the integration "Missing expected rejection".
+3. **Legacy migration.** See Unresolved risks (now covered).
+
+Bug acceptance mapping:
+
+- **#254.** Root-time frozen snapshot of approved fields: unit "root() snapshots the trusted identity" (original mutated after root, refused, nothing logged, audit carries the snapshot). Integration: escalation mid-chain is refused, and all 4 rows and the refusal keep `agent-workflow`. End-to-end: in the visit-close worker test, the model runner receives only `agentId, depth, handoff, meter, prompt, signal` (no initiator or envelope), and a forged initiator and run id written into its arguments reach no row or refusal.
+- **#255.** Unit: a missing (null, undefined or empty) or different clinic is refused as `clinic_mismatch` for staff and service, same-clinic staff and service still pass, and unbound engines are unchanged. Datastore integration: a north-bound engine refuses and audits null and `south` initiators with no row written and the unverified initiator not attributed. Normal entry end-to-end: a worker carrying `south` into a north-bound clinic makes no model call and logs no hop, and the identical `north` worker drafts. The normal worker builds its initiator from its own clinic, so a missing clinic id cannot be produced through that entry. At normal entry the mismatch is stopped by the storage binding when the run starts (before the hand-off gate).
+- **Red-first note.** The unit and integration tests failed on 619361f (4 failures). The two legacy-bytes tests and the two E2E additions passed on 619361f too (recorded in `review-red.log`), because those paths were not defective: the defects were reachable only through the hand-off engine API.
+
+Evidence: `evidence/review-red.log` (6 tests: 4 failed for findings 1–2, 2 legacy-bytes tests passed), `evidence/review-green.log` (final 24/24 handoff tests with PostgreSQL 16.15; 81/81 migration, storage-contract, retention, Rx, autonomy and provider-outage suites), `evidence/review-npm-test.log` (full `npm test -- --test-concurrency=1` before the E2E-only additions: 1742 tests, 1697 passed, 0 failed, 45 skipped, exit 0). One existing unit assertion required the logged initiator to be the caller's object by reference. It now asserts the frozen root snapshot, deep equality, and that the snapshot is frozen and cannot be mutated.
 
 ## Completion
 

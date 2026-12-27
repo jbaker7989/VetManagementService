@@ -83,7 +83,11 @@ test("56 unit AC4: envelopes are issued only by the engine, frozen, and carry th
   const result = await engine.hop(root, { callee: "visit-summary", content: "draft", run });
   assert.equal(result.text, "summary + bill lines");
   assert.deepEqual(seen.map((s) => [s.agentId, s.depth, s.initiator, s.runId]), [["visit-summary", 1, SERVICE, "run-1"], ["bill-draft", 2, SERVICE, "run-1"]]);
-  assert.ok(messages.every((m) => m.initiator === SERVICE && m.runId === "run-1"));
+  assert.ok(messages.every((m) => m.initiator === root.initiator && m.runId === "run-1"), "the one frozen root snapshot (#56 review: a copy, not the caller's object)");
+  assert.deepEqual(root.initiator, SERVICE);
+  assert.equal(Object.isFrozen(root.initiator), true);
+  assert.throws(() => { root.initiator.role = "veterinarian"; }, TypeError);
+  assert.equal(root.initiator.role, "service", "the envelope identity is frozen and unchanged");
   // A forged copy (same fields, not engine-issued) cannot be used to restart the depth count.
   const forged = { ...root, depth: 0 };
   await assert.rejects(engine.hop(forged, { callee: "visit-summary", content: "x", run }), (error) => error.code === "HANDOFF_REFUSED" && error.reason === "invalid");
@@ -123,4 +127,45 @@ test("56 unit AC3: hop fields are validated and hashed, while legacy rows hash e
   const hopped = { ...legacy, parentMessageId: "m-0", depth: 2 };
   assert.notEqual(agentMessageHash("0".repeat(64), hopped), agentMessageHash("0".repeat(64), legacy));
   assert.notEqual(agentMessageHash("0".repeat(64), hopped), agentMessageHash("0".repeat(64), { ...hopped, depth: 1, parentMessageId: null }), "depth is covered by the hash");
+});
+
+test("56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization", async (t) => {
+  const registry = handoffRegistry(t);
+  const audits = [];
+  const messages = [];
+  const store = {
+    appendAuditEvent: async (event) => { audits.push(event); return event; },
+    appendAgentMessage: async (message) => { const row = { ...message, messageId: `m-${messages.length + 1}` }; messages.push(row); return row; },
+  };
+  const engine = createHandoffs({ store, registry, executor: SERVICE, clinicId: "north" });
+  const original = { type: "staff", id: "desk-1", clinicId: "north", role: "staff", scopes: ["chat"] };
+  const root = engine.root({ caller: "ask-rx", agentId: "rx-recommendation", runId: "run-1", conversationId: "c-1", initiator: original });
+  assert.notEqual(root.initiator, original, "a copy, not the caller's object");
+  assert.equal(Object.isFrozen(root.initiator), true);
+  assert.deepEqual(root.initiator, { type: "staff", id: "desk-1", clinicId: "north", role: "staff" }, "trusted identity fields only");
+  original.role = "veterinarian"; // the caller escalates its own object after the chain started
+  original.clinicId = "south";
+  await assert.rejects(engine.hop(root, { callee: "rx-recommendation", content: "x", run: async () => "ran" }),
+    (error) => error.reason === "initiator_not_permitted");
+  assert.equal(messages.length, 0);
+  assert.deepEqual(audits.at(-1).initiator, { type: "staff", id: "desk-1", clinicId: "north", role: "staff" });
+  assert.throws(() => engine.root({ caller: "workflow", agentId: "visit-summary", runId: "r", conversationId: "c", initiator: { type: "staff", id: "x", role: "staff", clinicId: "north", get evil() { return 1; } } }), /initiator/);
+});
+
+test("56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's", (t) => {
+  const registry = handoffRegistry(t);
+  const summary = registry.get("visit-summary");
+  const rx = registry.get("rx-recommendation");
+  const envelope = (initiator) => at("workflow", ["workflow"], 0, initiator);
+  for (const initiator of [{ ...VET, clinicId: null }, { ...VET, clinicId: undefined }, { ...SERVICE, clinicId: null }, { ...VET, clinicId: "south" }, { ...SERVICE, clinicId: "" }]) {
+    const label = JSON.stringify(initiator);
+    assert.equal(initiatorMayUse(initiator, rx, { clinicId: "north" }), false, label);
+    assert.equal(initiatorMayUse(initiator, summary, { clinicId: "north" }), false, label);
+    assert.deepEqual(authorizeHandoff({ registry, envelope: envelope(initiator), callee: initiator.type === "staff" ? "rx-recommendation" : "visit-summary", clinicId: "north" }),
+      { ok: false, reason: "clinic_mismatch" }, label);
+  }
+  // Unbound (local development) engines keep accepting initiators without a clinic.
+  assert.equal(initiatorMayUse({ ...VET, clinicId: null }, rx, { clinicId: null }), true);
+  assert.deepEqual(authorizeHandoff({ registry, envelope: envelope({ ...SERVICE, clinicId: null }), callee: "visit-summary", clinicId: null }), { ok: true, depth: 1 });
+  assert.equal(initiatorMayUse(VET, rx, { clinicId: "north" }), true);
 });
