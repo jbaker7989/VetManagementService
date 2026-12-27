@@ -1,0 +1,51 @@
+# Baseline on main 82cb302 (unchanged), Mac17,2 Apple M5 10 CPUs 16 GiB, macOS 27.2.1, Node v24.20.0, Chrome 159.0.8154.113, 2026-12-27 ~05:05Z, host load average ~85-125 (other round-17 workers)
+
+## npm run test:browser, full run 1: exit 1
+ℹ tests 63
+ℹ pass 59
+ℹ fail 4
+ℹ duration_ms 76376.990875
+Chrome failure signatures in the log:
+   3 code: 2
+   2 killed: true
+   6 Teardown watchdog expired
+
+## npm run test:browser, full run 2: exit 1
+ℹ tests 63
+ℹ pass 54
+ℹ fail 9
+ℹ duration_ms 65435.347792
+Chrome failure signatures in the log:
+   9 code: 2
+   5 killed: true
+  18 Teardown watchdog expired
+
+## npm run test:browser, full run 3: exit 1
+ℹ tests 63
+ℹ pass 59
+ℹ fail 4
+ℹ duration_ms 84652.406167
+Chrome failure signatures in the log:
+   4 code: 2
+   1 killed: true
+   8 Teardown watchdog expired
+
+## run 2 failing tests
+✖ #138 browser: cancelling a roster edit resets once and leaves the form usable (14876.303375ms)
+✖ Ask Rx browser: blocked catalog disables button and explains why (22037.031417ms)
+✖ Chromium highlights discounts with escaped reasons and gross bill summary (18072.3865ms)
+✖ Chromium History ignores stale completions, errors and loading updates from a previous order and cancels their fetches (19771.801625ms)
+✖ Chromium loads same-origin clinic data and protects it from another local origin (18118.290708ms)
+✖ Chromium unauthorized staff have no History entry and direct history denial is audited (26760.064833ms)
+✖ Chromium veterinarian cannot open the admin conversation tab (30143.779875ms)
+✖ Chromium: no banner while providers serve (27352.892667ms)
+✖ Chromium: the stubbed development mode banner stays visible after the page has settled (15889.466333ms)
+
+## node --test --test-concurrency=1 test/browser/*.browser.test.js (serial): exit 1
+ℹ tests 63
+ℹ pass 53
+ℹ fail 10
+ℹ duration_ms 365005.964583
+Teardown watchdog lines: 20
+
+## orphan: after the parallel runs, a --dump-dom Chrome (ppid 1, elapsed 13:52) was still running and was killed by hand

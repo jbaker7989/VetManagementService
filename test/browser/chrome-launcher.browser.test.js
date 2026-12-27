@@ -10,10 +10,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { runBrowserRunner } from '../helpers/browserRunner.js';
 
-const PAGE = `<!DOCTYPE html><html><body><p id="state">start</p><script>
+const PAGE = `<!DOCTYPE html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter&display=swap"></head><body><p id="state">start</p><script>
   let ticks = 0;
   const timer = setInterval(() => { ticks++; if (ticks === 50) { clearInterval(timer); fetch('/data').then((r) => r.text()).then((t) => { document.body.dataset.loaded = t; }); } }, 40);
   setTimeout(() => { document.querySelector('#state').textContent = 'timers ran'; }, 3000);
+  // public/index.html loads Google Fonts; virtual time waits for every pending fetch, so the internet must be refused.
+  fetch('https://fonts.googleapis.com/css2?family=Inter').then(() => 'reached').catch(() => 'blocked').then((r) => { document.body.dataset.internet = r; });
 </script></body></html>`;
 
 test('243 integration (AC1/AC2/AC3): simultaneous test files share one Chrome, every page completes and no Chrome is left running', { timeout: 300000 }, async (t) => {
@@ -41,6 +43,7 @@ for (let n = 0; n < 3; n++) test('file ${i} page ' + n, { timeout: 30000 }, asyn
   const dom = await dumpDom(${JSON.stringify(url)}, { budget: 8000, timeout: 22000 });
   assert.match(dom, /data-loaded="synthetic-data"/);
   assert.match(dom, /<p id="state">timers ran<\\/p>/);
+  assert.match(dom, /data-internet="blocked"/);
   assert.match(dom, /^<!DOCTYPE html>/);
 });
 `);

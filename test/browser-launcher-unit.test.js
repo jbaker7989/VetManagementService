@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
-import { chromeLaunchArgs, pageDump } from './browser/chrome.js';
+import { chromeLaunchArgs, createFrameDecoder, encodeClientFrame, pageDump } from './browser/chrome.js';
 
 const root = new URL('../', import.meta.url);
 
@@ -22,6 +22,7 @@ function scriptedChrome({ afterNavigate = ['frameStartedLoading', 'budgetExpired
         if (step === 'childFrame') emit('Page.frameStartedLoading', { frameId: 'F2' });
         if (step === 'budgetExpired') emit('Emulation.virtualTimeBudgetExpired', {});
         if (step === 'otherPageExpired') emit('Emulation.virtualTimeBudgetExpired', {}, 'S9');
+        if (step === 'pendingFetch') { emit('Network.requestWillBeSent', { requestId: 'R1', request: { method: 'GET', url: 'http://127.0.0.1:1/api/slow' } }); emit('Network.requestWillBeSent', { requestId: 'R2', request: { method: 'GET', url: 'http://127.0.0.1:1/app.js' } }); emit('Network.loadingFinished', { requestId: 'R2' }); }
       }
       return navigateError ? { frameId: 'T1', errorText: navigateError } : { frameId: 'T1' };
     },
@@ -75,6 +76,7 @@ test('243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools p
   assert.ok(args.includes('--remote-debugging-port=0'), 'the OS picks the port, so parallel runs cannot collide');
   assert.ok(args.includes('--remote-debugging-pipe'), 'Chrome quits when its owner dies however it dies (the kernel closes the pipe), so an interrupted run leaves no Chrome');
   assert.ok(args.includes('--user-data-dir=/tmp/vet-chrome-profile-x'));
+  assert.ok(args.includes('--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'), 'hermetic: only loopback resolves, so an internet fetch (index.html\'s Google Fonts) fails at once instead of holding virtual time');
   for (const flag of ['--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking', '--disable-sync']) assert.ok(args.includes(flag), flag);
   for (const flag of ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']) assert.ok(args.includes(flag), `${flag}: parallel pages are not deprioritised`);
   assert.equal(args.filter((a) => a.startsWith('--user-data-dir=')).length, 1);
@@ -87,7 +89,7 @@ test('243 unit (AC2): a page follows Chrome\'s dump sequence and its context is 
   const dom = await pageDump(chrome, 'http://127.0.0.1:1/page', { budget: 8000, timeout: 22000 });
   assert.equal(dom, '<!DOCTYPE html>\n<html><body data-ok="yes"></body></html>');
   const methods = chrome.calls.map((c) => c.method);
-  assert.deepEqual(methods, ['Target.createBrowserContext', 'Target.createTarget', 'Target.attachToTarget', 'Page.enable', 'Page.navigate', 'Emulation.setVirtualTimePolicy', 'Runtime.evaluate', 'Target.disposeBrowserContext']);
+  assert.deepEqual(methods, ['Target.createBrowserContext', 'Target.createTarget', 'Target.attachToTarget', 'Page.enable', 'Network.enable', 'Page.navigate', 'Emulation.setVirtualTimePolicy', 'Runtime.evaluate', 'Target.disposeBrowserContext']);
   const find = (m) => chrome.calls.find((c) => c.method === m);
   assert.deepEqual(find('Target.createTarget').params, { url: 'about:blank', browserContextId: 'C1' }, 'every page gets its own context');
   assert.deepEqual(find('Page.navigate').params, { url: 'http://127.0.0.1:1/page' });
@@ -100,12 +102,14 @@ test('243 unit (AC2): a page follows Chrome\'s dump sequence and its context is 
 });
 
 test('243 unit (AC3): a page that never spends its budget fails once at its limit with URL, budget and limit, without a retry', async () => {
-  const chrome = scriptedChrome({ afterNavigate: ['frameStartedLoading'] });
+  const chrome = scriptedChrome({ afterNavigate: ['frameStartedLoading', 'pendingFetch'] });
   const started = Date.now();
   await assert.rejects(pageDump(chrome, 'http://127.0.0.1:1/hung', { budget: 8000, timeout: 60 }), (error) => {
     assert.match(error.message, /http:\/\/127\.0\.0\.1:1\/hung/);
     assert.match(error.message, /8000 ms virtual-time budget/);
     assert.match(error.message, /60 ms/);
+    assert.match(error.message, /stopped while running virtual time/, 'says which step the page was stuck at');
+    assert.match(error.message, /requests still in flight: GET http:\/\/127\.0\.0\.1:1\/api\/slow$/, 'names the fetch that holds virtual time (finished ones are not listed)');
     return true;
   });
   assert.ok(Date.now() - started < 2000, 'fails at its own limit');
@@ -118,6 +122,8 @@ test('243 unit (AC3): a page that never spends its budget fails once at its limi
 test('243 unit (AC3): a Chrome error during a page is reported once and the context is still disposed', async () => {
   const navFail = scriptedChrome({ navigateError: 'net::ERR_CONNECTION_REFUSED', afterNavigate: [] });
   await assert.rejects(pageDump(navFail, 'http://127.0.0.1:1/', { budget: 5000, timeout: 5000 }), /ERR_CONNECTION_REFUSED.*http:\/\/127\.0\.0\.1:1\//);
+  const neverStarts = scriptedChrome({ afterNavigate: [] });
+  await assert.rejects(pageDump(neverStarts, 'http://127.0.0.1:1/z', { budget: 5000, timeout: 50 }), /stopped while loading the page/);
   assert.equal(navFail.calls.at(-1).method, 'Target.disposeBrowserContext');
   assert.equal(navFail.calls.filter((c) => c.method === 'Page.navigate').length, 1);
 
@@ -129,4 +135,46 @@ test('243 unit (AC3): a Chrome error during a page is reported once and the cont
   gone.send = async (method, params, sessionId) => { gone.calls.push({ method, params, sessionId }); if (method === 'Target.attachToTarget') throw new Error('Chrome closed the DevTools connection'); return method === 'Target.createBrowserContext' ? { browserContextId: 'C1' } : { targetId: 'T1' }; };
   await assert.rejects(pageDump(gone, 'http://127.0.0.1:1/y', { budget: 5000, timeout: 5000 }), /Chrome closed the DevTools connection/);
   assert.equal(gone.calls.at(-1).method, 'Target.disposeBrowserContext');
+});
+
+test('243 unit (AC3): a Chrome that never answers the page close cannot hold the test past its limit', async () => {
+  const stuck = scriptedChrome();
+  const send = stuck.send.bind(stuck);
+  stuck.send = (method, params, sessionId) => (method === 'Target.disposeBrowserContext' ? (stuck.calls.push({ method, params, sessionId }), new Promise(() => {})) : send(method, params, sessionId));
+  const started = Date.now();
+  const dom = await pageDump(stuck, 'http://127.0.0.1:1/', { budget: 5000, timeout: 300 });
+  assert.match(dom, /data-ok="yes"/);
+  assert.ok(Date.now() - started < 2000, `closing waited ${Date.now() - started} ms`);
+  assert.equal(stuck.calls.at(-1).method, 'Target.disposeBrowserContext');
+});
+
+// Server-to-client frames are unmasked; build them the way Chrome does.
+function serverFrame(opcode, payload, fin = true) {
+  const body = Buffer.from(payload);
+  const head = body.length < 126 ? Buffer.from([(fin ? 0x80 : 0) | opcode, body.length])
+    : body.length < 65536 ? Buffer.from([(fin ? 0x80 : 0) | opcode, 126, body.length >> 8, body.length & 255])
+      : Buffer.concat([Buffer.from([(fin ? 0x80 : 0) | opcode, 127]), (() => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(body.length)); return b; })()]);
+  return Buffer.concat([head, body]);
+}
+
+test('243 unit (AC2): the DevTools WebSocket codec masks client frames and reassembles split, long and fragmented server frames', () => {
+  for (const size of [0, 5, 125, 126, 65535, 65536, 200000]) {
+    const text = 'x'.repeat(size);
+    const frame = encodeClientFrame(text);
+    assert.equal(frame[0], 0x81, 'final text frame');
+    assert.equal(frame[1] & 0x80, 0x80, 'client frames are masked');
+    const lengthBytes = size < 126 ? 0 : size < 65536 ? 2 : 8;
+    const declared = size < 126 ? frame[1] & 0x7f : size < 65536 ? frame.readUInt16BE(2) : Number(frame.readBigUInt64BE(2));
+    assert.equal(declared, size);
+    const mask = frame.subarray(2 + lengthBytes, 6 + lengthBytes);
+    const unmasked = Buffer.from(frame.subarray(6 + lengthBytes)).map((b, i) => b ^ mask[i % 4]);
+    assert.equal(Buffer.from(unmasked).toString(), text);
+  }
+  const messages = []; const controls = [];
+  const decode = createFrameDecoder({ message: (text) => messages.push(text), control: (opcode, payload) => controls.push([opcode, payload.toString()]) });
+  const long = JSON.stringify({ id: 1, result: { value: 'y'.repeat(70000) } });
+  const stream = Buffer.concat([serverFrame(1, '{"id":7}'), serverFrame(1, long), serverFrame(1, '{"a":', false), serverFrame(9, 'ping'), serverFrame(0, '1}', true), serverFrame(8, '')]);
+  for (let i = 0; i < stream.length; i += 997) decode(stream.subarray(i, i + 997)); // arbitrary TCP chunking
+  assert.deepEqual(messages, ['{"id":7}', long, '{"a":1}']);
+  assert.deepEqual(controls, [[9, 'ping'], [8, '']]);
 });

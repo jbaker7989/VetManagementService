@@ -25,7 +25,7 @@ for i in $(seq 1 "$runs"); do
   start=$(date -u +%FT%TZ); t0=$(date +%s)
   npm run test:browser > "$log" 2>&1; code=$?
   wall=$(( $(date +%s) - t0 ))
-  get() { grep -E "^ℹ $1 [0-9]+$" "$log" | tail -1 | awk '{print $3}'; }
+  get() { grep -E "^ℹ $1 [0-9.]+$" "$log" | tail -1 | awk '{printf "%d", $3}'; }
   printf '%-4s %-20s %-22s %-5s %-6s %-5s %-5s %-12s %-6s %s\n' "$i" "$start" "$load" "$code" "$(get tests)" "$(get pass)" "$(get fail)" "$(get duration_ms)" "$wall" "$(leftover)" >> "$out"
   if [ "$code" -ne 0 ] || [ "$(get fail)" != "0" ]; then cp "$log" "$dir/first-failure-run-$i.log"; rm -f "$log"; break; fi
   rm -f "$log"; passed=$((passed + 1))

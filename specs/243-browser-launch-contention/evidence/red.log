@@ -40,3 +40,31 @@ $ node --test test/browser-launcher-unit.test.js
 ℹ pass 5
 ℹ fail 1
 ✖ 243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools port and the given profile, and never dump-dom (0.479541ms)
+
+## Red 4 (stall cause): pages wait on the internet. Found by the in-flight request list: two pages timed out 'while running virtual time; requests still in flight: GET https://fonts.googleapis.com/css2?...' (public/index.html's Google Fonts). 2026-12-27T06:15:11Z
+$ node --test test/browser-launcher-unit.test.js
+✖ 243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools port and the given profile, and never dump-dom (0.474666ms)
+ℹ fail 1
+ℹ pass 6
+ℹ tests 7
+$ node --test test/browser/chrome-launcher.browser.test.js
+      '<html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter&amp;display=swap"></head><body data-internet="reached" data-loaded="synthetic-data"><p id="state">timers
+      actual: `<!DOCTYPE html>\n<html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter&amp;display=swap"></head><body data-internet="reached" data-loaded="synthetic-da
+      expected: /data-internet="blocked"/,
+    AssertionError [ERR_ASSERTION]: The input did not match the regular expression /data-internet="blocked"/. Input:
+ℹ exit 1, 0 pass, 27 fail in 2976 ms, 1 Chrome launches, load 11.3 9.8 16.6
+ℹ fail 1
+ℹ pass 0
+ℹ tests 1
+
+## Red 5 (transport): Node's built-in WebSocket (undici) failed DevTools handshakes under load
+Stress: one shared Chrome, 12 concurrent workers x 25 sequential pages (300 pages per run) of a synthetic page with timers, plus
+12 `node -e 'for(;;){}'` busy loops on 10 CPUs. With `new WebSocket(...)` per page: 2/900, 1/300, 1/300 pages failed with
+`could not connect to Chrome DevTools ... (error unknown)`; undici reported only `TypeError` from
+`failWebsocketConnection` ("Received network error or non-101 status code"), close 1006, 6-12 ms after the attempt.
+1200 raw `http.request` upgrades to the same endpoint under the same load all returned 101.
+Green after replacing it with the http-upgrade client in test/browser/chrome.js: 6 x 300 = 1800/1800 pages under the same load.
+
+## Red 6 (cleanup bound): a Chrome that never answers can hang cleanup
+`243 unit (AC3): a Chrome that never answers the page close cannot hold the test past its limit` ran to the 10 s runner limit
+before `Target.disposeBrowserContext` and `Browser.close` were bounded (atMost); green after.
