@@ -58,6 +58,7 @@ import { createIntegrationProposals, parseIntegrationProposal } from "./lib/inte
 import { canonicalSpecies } from "./lib/rx/species.js";
 import { defaultScheduleOf } from "./lib/prescriberGate.js";
 import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
+import { CORRECTION_HTTP_ACTION, PrescriptionCorrectionError, parseCorrectionRequest, prescriptionStates } from "./lib/prescriptionCorrections.js";
 import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, collectOperationalGauges, metrics as processMetrics, metricsEnabled, modelAvailability, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -767,6 +768,49 @@ export function createApp({
     }
   });
 
+  // --- #196 CLN-01: the original prescriber voids or amends a saved prescription (lib/prescriptionCorrections.js). ---
+  // A staff action, like re-weighing: it bypasses the agent and the approval queue because the prescriber's own submission
+  // is the sign-off. The store re-checks the target, the roster and the sign-off inside its commit transaction and records
+  // the success event there; HTTP records only refusals and failures (closed reasons, never the free-text reason).
+  post("/visits/:id/prescriptions/:index/correction", [], async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    const actor = actorFor(res);
+    const target = { type: "visit", id: req.params.id };
+    const refuse = async (status, reason, body) => {
+      const recorded = status === 403 || status === 404
+        ? await recordDenial(eventFor(res, { action: CORRECTION_HTTP_ACTION, outcome: "denied", target, metadata: { source: "ui", reason, status } }))
+        : await recordFailure(res, { action: CORRECTION_HTTP_ACTION, target, metadata: { source: "ui", reason, status } });
+      if (!recorded) return unavailable(res);
+      return res.status(status).json(body);
+    };
+    if (res.locals.machineClient || (identity.clinicId && actor?.type !== "staff")) {
+      return refuse(403, "permission_denied", { error: "Only the original prescriber can void or amend a prescription" });
+    }
+    const index = /^(0|[1-9][0-9]{0,3})$/.test(req.params.index) ? Number(req.params.index) : null;
+    if (index === null || typeof dataStore.correctPrescription !== "function") return refuse(404, "not_found", { error: "No prescription at that position on this visit" });
+    let request;
+    try { request = parseCorrectionRequest(req.body); } catch (error) { return rejectRequest(res, 400, { error: error.message }, "invalid"); }
+    try {
+      const { replacement, ...fields } = request;
+      const { record, replayed } = await dataStore.correctPrescription({ visitId: req.params.id, index, ...fields, ...(replacement ? { replacement } : {}) },
+        { source: "ui", actor, requestId: res.locals.requestId }, { env });
+      const correction = (record.prescriptionCorrections ?? []).findLast((c) => c.index === index) ?? null;
+      return res.json({ visitId: record.id, correction, prescriptions: prescriptionStates(record), replayed: replayed === true });
+    } catch (error) {
+      if (error instanceof PrescriptionCorrectionError) {
+        const reason = { 403: "permission_denied", 404: "not_found", 409: "conflict", 503: "error" }[error.status] ?? "invalid_request";
+        if (error.status === 503) { await recordFailure(res, { action: CORRECTION_HTTP_ACTION, target, metadata: { source: "ui", reason, status: 503 } }); return unavailable(res); }
+        return refuse(error.status, reason, { error: error.message, code: error.code });
+      }
+      if (error?.code === "PRESCRIPTION_RECORD_INCOMPLETE") return refuse(422, "invalid_request", { error: error.message });
+      if (error?.code === "REQUEST_CONFLICT" || error?.status === 409) return refuse(409, "conflict", { error: "This submission was already used for a different correction; reload the visit" });
+      if (error?.status === 400 && error?.expose) return refuse(400, "invalid_request", { error: error.message });
+      logError(`prescription correction: failed (${reasonFor(error)})`);
+      await recordFailure(res, { action: CORRECTION_HTTP_ACTION, target, metadata: { source: "ui", reason: "error", status: 500 } });
+      return internalError(res);
+    }
+  });
+
   // --- Ask Rx: deterministic, veterinarian-initiated consultations ---
 
   // #45 UI routes (coordinator-approved context/proposal scope extension).
@@ -1284,6 +1328,14 @@ export function createApp({
     if (rows.length > MAX_EXPORT_ROWS) {
       return rejectRequest(res, 413, { error: `An export may contain at most ${MAX_EXPORT_ROWS} rows; narrow the date range or drug` }, "invalid_request");
     }
+    // #196: each returned original's current state, from a bounded lookup of its own correction ids (also corrections made
+    // after the range). Without it the report would show a voided entry as current, so it fails closed.
+    let status;
+    try { status = typeof dataStore.controlledSubstanceStatus === "function" ? await dataStore.controlledSubstanceStatus(rows) : new Map(); }
+    catch {
+      await recordFailure(res, { action: CONTROLLED_EXPORT_ACTION, target, metadata: { reason: "error" } });
+      return unavailable(res);
+    }
     const filter = Object.entries(query).filter(([, value]) => value !== undefined).map(([name]) => name);
     const committed = await record(eventFor(res, {
       action: CONTROLLED_EXPORT_ACTION, outcome: "success", target,
@@ -1296,7 +1348,7 @@ export function createApp({
       "Content-Disposition": `attachment; filename="controlled-substances-${actor.clinicId}-${query.from}-${query.to}.csv"`,
       "X-Content-Type-Options": "nosniff",
     });
-    return res.send(controlledLogCsv(rows));
+    return res.send(controlledLogCsv(rows, { status }));
   });
 
   // #186 OBS-01: the staff path of the scrape (the machine path is registered before the API middleware, above). A

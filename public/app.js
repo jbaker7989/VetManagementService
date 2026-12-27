@@ -1,6 +1,7 @@
 import { attachVisitDrafts, draftTitle, loadAgents, renderAgentSwitches, watchProviderStatus } from "./agents.js";
 import { collectPages, withOffset } from "./paging.js";
 import { createRequestGate, historyQuery, historyRows } from "./history.js";
+import { historyLines, orphanCorrections, prescriptionStates } from "./prescriptionHistory.js";
 
 const chatScroll = document.getElementById("chatScroll");
 const composer = document.getElementById("composer");
@@ -605,6 +606,113 @@ function extraLabelBadge(medication) {
     : "";
 }
 
+// #196 CLN-01: state badge, linked history (always set as text) and, for a veterinarian, the void or amend form on a current
+// saved entry. The server decides who may sign: only the original prescriber's own account succeeds.
+const RX_STATE_LABELS = { voided: "Voided", superseded: "Superseded" };
+const RX_REPLACEMENT_FIELDS = [["name", "Medication"], ["dosage", "Dosage"], ["frequency", "Frequency"], ["route", "Route"], ["instructions", "Instructions"],
+  ["quantityDispensed", "Quantity dispensed (controlled only)"], ["quantityUnits", "Units (controlled only)"]];
+function rxLink(visitId, index, text) {
+  const link = document.createElement("a");
+  link.className = "rx-history-link";
+  link.href = `#rx-${visitId}-${index}`;
+  link.textContent = text;
+  return link;
+}
+function addPrescriptionHistory(prescription, visit, medication, state) {
+  if (!state) return;
+  const label = RX_STATE_LABELS[state.state] ?? (state.replaces !== null ? "Replacement" : null);
+  if (label) {
+    const badge = document.createElement("span");
+    badge.className = `calculated-badge rx-state-badge rx-state-${state.state}`;
+    badge.textContent = label;
+    prescription.append(" ", badge);
+  }
+  const lines = historyLines(visit, state.index);
+  if (lines.length) {
+    const history = document.createElement("div");
+    history.className = "rx-history";
+    for (const text of lines) {
+      const line = document.createElement("div");
+      line.textContent = text;
+      history.appendChild(line);
+    }
+    if (state.replacedBy !== null) history.appendChild(rxLink(visit.id, state.replacedBy, `View replacement (entry ${state.replacedBy + 1})`));
+    if (state.replaces !== null) history.appendChild(rxLink(visit.id, state.replaces, `View original (entry ${state.replaces + 1})`));
+    prescription.appendChild(history);
+  }
+  if (staffRole === "veterinarian" && state.state === "current" && typeof medication.prescribedAt === "string") {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ghost-btn rx-correct-btn";
+    button.textContent = "Void or amend";
+    button.addEventListener("click", () => {
+      const open = prescription.querySelector("form.rx-correct-form");
+      if (open) open.remove();
+      else prescription.appendChild(correctionForm(visit, medication, state.index));
+    });
+    prescription.append(" ", button);
+  }
+}
+function correctionForm(visit, medication, index) {
+  const form = document.createElement("form");
+  form.className = "rx-correct-form";
+  let idempotencyKey = crypto.randomUUID(); // one per submission; a retry of the same submission reuses it
+  const kind = document.createElement("select");
+  kind.name = "kind";
+  for (const [value, text] of [["void", "Void (entered by mistake)"], ["amend", "Amend (replace with a corrected entry)"]]) kind.add(new Option(text, value));
+  const reason = document.createElement("textarea");
+  reason.name = "reason";
+  reason.required = true;
+  reason.maxLength = 500;
+  reason.placeholder = "Reason (required)";
+  const amend = document.createElement("fieldset");
+  amend.hidden = true;
+  for (const [field, text] of RX_REPLACEMENT_FIELDS) {
+    const input = document.createElement("input");
+    input.name = field;
+    input.placeholder = text;
+    input.setAttribute("aria-label", text);
+    const value = medication[field];
+    if (value !== undefined && value !== null) input.value = String(value);
+    amend.appendChild(input);
+  }
+  kind.addEventListener("change", () => { amend.hidden = kind.value !== "amend"; });
+  const submit = document.createElement("button");
+  submit.type = "submit";
+  submit.textContent = "Sign and save correction";
+  const status = document.createElement("span");
+  status.setAttribute("role", "status");
+  form.append(kind, reason, amend, submit, status);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = { kind: kind.value, reason: reason.value, expected: { name: medication.name, prescribedAt: medication.prescribedAt }, idempotencyKey };
+    if (kind.value === "amend") {
+      const replacement = {};
+      for (const [field] of RX_REPLACEMENT_FIELDS) {
+        const value = amend.querySelector(`[name="${field}"]`).value.trim();
+        if (value) replacement[field] = field === "quantityDispensed" ? Number(value) : value;
+      }
+      body.replacement = replacement;
+    }
+    submit.disabled = true;
+    status.textContent = "";
+    try {
+      const response = await fetch(`/api/visits/${encodeURIComponent(visit.id)}/prescriptions/${index}/correction`, {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" }, body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "The correction was not saved. Try again.");
+      idempotencyKey = crypto.randomUUID();
+      status.textContent = "Correction saved.";
+      refreshPatients();
+    } catch (error) {
+      status.textContent = error.message;
+      submit.disabled = false;
+    }
+  });
+  return form;
+}
+
 function addPrescriptions(info, patientId, visits) {
   for (const visit of (visits ?? []).filter(visit => visit.patientId === patientId && visit.medications?.length)) {
     const entry = document.createElement("div");
@@ -613,8 +721,11 @@ function addPrescriptions(info, patientId, visits) {
     const title = document.createElement("strong");
     title.textContent = `Prescriptions · ${visit.id}`;
     entry.appendChild(title);
+    const states = prescriptionStates(visit);
     visit.medications.forEach((medication, index) => {
       const prescription = document.createElement("div");
+      prescription.id = `rx-${visit.id}-${index}`;
+      prescription.className = "rx-entry";
       prescription.textContent = medication.name;
       prescription.insertAdjacentHTML("beforeend", scheduleChip(medication));
       const extraLabel = extraLabelBadge(medication);
@@ -634,8 +745,15 @@ function addPrescriptions(info, patientId, visits) {
         });
         prescription.appendChild(badge);
       }
+      addPrescriptionHistory(prescription, visit, medication, states[index]);
       entry.appendChild(prescription);
     });
+    for (const orphan of orphanCorrections(visit)) {
+      const line = document.createElement("div");
+      line.className = "rx-history";
+      line.textContent = `Correction of an entry no longer at its position (${orphan.name ?? "unknown"}, ${orphan.correctedAt ?? ""}): ${orphan.reason ?? ""}`;
+      entry.appendChild(line);
+    }
     info.appendChild(entry);
   }
 }

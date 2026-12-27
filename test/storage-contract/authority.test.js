@@ -41,7 +41,7 @@ export function authorityContract(name, factory) {
     await authority.write(async tx => {
       const calls = {
         listRecords: ['patients'], getRecord: ['patients', 'p'], putRecord: ['patients', { id: 'p' }], deleteRecord: ['patients', 'absent'], replaceCollection: ['visits', []],
-        insertRevision: [{ revisionId: 'rev', kind: 'change', entry: {} }], findRevision: ['rev'], listRevisions: [], maxRevisionSeq: [], latestRevisionSeq: ['patients', 'p'],
+        insertRevision: [{ revisionId: 'rev', kind: 'change', entry: {} }], findRevision: ['rev'], listRevisions: [], listRecordRevisions: [{ collection: 'visits', recordId: 'v', kind: 'change' }], maxRevisionSeq: [], latestRevisionSeq: ['patients', 'p'],
         insertEvent: [event(1), 'fp'], findEventByRequest: ['r1', 'odd'], getEvent: ['e1'], listEvents: [], eventStats: [],
         getRequest: ['r1'], putRequest: [{ requestId: 'r1', fingerprint: 'fp', result: {}, eventId: 'e1', createdAt: stamp }],
         getLease: ['run', 'key'], putLease: [{ kind: 'run', key: 'key', owner: 'a', fence: 1, expiresAt: 1, state: 'held' }], listLeases: [{ kind: 'run', state: 'held', expiresAtOrBefore: 2 }],
@@ -49,7 +49,7 @@ export function authorityContract(name, factory) {
         insertAgentMessage: [agent(1)], lastAgentMessageHash: [], listAgentMessages: [],
         listFilteredAgentMessages: [{ filters: { agent: 'a' } }], agentConversationContext: ['run'],
         upsertAgentConversation: [conversation(1)], agentConversationsNeedRebuild: [], listAgentConversations: [],
-        insertControlledSubstance: [controlled(1)], lastControlledSubstanceHash: [], listControlledSubstances: [],
+        insertControlledSubstance: [controlled(1)], lastControlledSubstanceHash: [], listControlledSubstances: [], findControlledSubstances: [['cs1']],
         insertCatalogFlag: [flag], listCatalogFlags: [], hasCatalogFlagAck: ['f1', 'vet'], insertCatalogFlagAck: [{ flagId: 'f1', actorId: 'vet', createdAt: stamp }],
         getMeta: ['key'], setMeta: ['key', 'value'], quickCheck: [],
         // #140 snapshots, archive checkpoints and the alerts outbox.
@@ -218,6 +218,12 @@ export function authorityContract(name, factory) {
       await tx.insertRevision({ revisionId: 'legacy-null', kind: 'legacy', entry: {} });
       assert.equal(await tx.latestRevisionSeq('patients', 'b'), 7);
       assert.equal(await tx.latestRevisionSeq('visits', 'absent'), 7);
+      // #196: one record's revisions of one kind, in seq order, paged by afterSeq and limit.
+      await tx.insertRevision({ revisionId: 'b3', kind: 'change', collection: 'patients', recordId: 'b', entry: { n: 3 } });
+      assert.deepEqual((await tx.listRecordRevisions({ collection: 'patients', recordId: 'b', kind: 'change' })).map((r) => r.revisionId), ['b1', 'b3']);
+      assert.deepEqual((await tx.listRecordRevisions({ collection: 'patients', recordId: 'b', kind: 'change', limit: 1 })).map((r) => r.seq), [3]);
+      assert.deepEqual((await tx.listRecordRevisions({ collection: 'patients', recordId: 'b', kind: 'change', afterSeq: 3 }))[0].entry, { n: 3 });
+      assert.deepEqual(await tx.listRecordRevisions({ collection: 'visits', recordId: 'absent', kind: 'change' }), []);
       await tx.setMeta('custom', 'one'); await tx.setMeta('custom', 'two');
       assert.equal(await tx.getMeta('custom'), 'two');
       await tx.putImportRow({ rowKey: 'row', payloadHash: 'fp', eventId: 'e1', batchId: 'batch', sourceRef: 'synthetic', importedAt: stamp });
@@ -304,6 +310,10 @@ export function authorityContract(name, factory) {
       assert.deepEqual((await tx.listControlledSubstances({ afterSeq: 1, limit: 1 }))[0], { ...controlled(2, 'controlled-1'), seq: 2 });
       assert.deepEqual(await tx.listControlledSubstances({ prescribedBefore: stamp }), []);
       assert.equal((await tx.listControlledSubstances({ prescribedFrom: stamp })).length, 2);
+      // #196: a bounded lookup by entry id, in seq order; unknown ids are absent and an oversized list is refused.
+      assert.deepEqual((await tx.findControlledSubstances(['cs2', 'absent', 'cs1', 'cs2'])).map((row) => row.entry_id), ['cs1', 'cs2']);
+      assert.deepEqual(await tx.findControlledSubstances([]), []);
+      await assert.rejects(tx.findControlledSubstances(Array.from({ length: 501 }, (_v, n) => `x${n}`)), TypeError);
     });
     await assert.rejects(authority.write(async tx => { await tx.insertAgentMessage(agent(3)); await tx.insertControlledSubstance(controlled(3)); await tick(); throw new Error('rollback heads'); }), /rollback heads/);
     await authority.read(async tx => { assert.equal(await tx.lastAgentMessageHash(), 'agent-2'); assert.equal(await tx.lastControlledSubstanceHash(), 'controlled-2'); });

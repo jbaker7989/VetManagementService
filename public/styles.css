@@ -742,3 +742,11 @@ body {
 .draft-note { border-left: 4px solid #b54708; padding: 6px 10px; margin: 6px 0; white-space: pre-wrap; }
 .visit-drafts { margin-top: 8px; }
 .visit-draft-text { white-space: pre-wrap; margin: 2px 0 8px; }
+
+/* #196 CLN-01 prescription corrections */
+.rx-state-voided, .rx-state-superseded { background: #f3e6e6; color: #7a2323; }
+.rx-entry .rx-history { margin: .2rem 0 .3rem 1rem; color: #555; white-space: pre-wrap; }
+.rx-history-link { margin-right: .6rem; }
+.rx-entry:target { outline: 2px solid #aa5713; outline-offset: 2px; }
+.rx-correct-form { display: grid; gap: .3rem; margin: .3rem 0 .5rem 1rem; max-width: 32rem; }
+.rx-correct-form fieldset { display: grid; gap: .3rem; border: 0; padding: 0; margin: 0; }

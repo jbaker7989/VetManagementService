@@ -1,0 +1,96 @@
+# #196 red evidence, stage 1: new tests against unchanged code (base 397714a), v24.20.0, 2026-12-27T00:24:58Z
+# Command: node --test test/prescription-corrections-unit.test.js test/prescription-corrections-integration.test.js test/prescription-corrections-e2e.test.js
+# Why: every level fails because the story's modules do not exist yet (lib/prescriptionCorrections.js and the shared history module). Nothing passes by accident.
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/public/prescriptionHistory.js' imported from <repo>/test/prescription-corrections-e2e.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+✖ test/prescription-corrections-e2e.test.js (1843.561833ms)
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/lib/prescriptionCorrections.js' imported from <repo>/test/prescription-corrections-integration.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+✖ test/prescription-corrections-integration.test.js (165.923667ms)
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/lib/prescriptionCorrections.js' imported from <repo>/test/prescription-corrections-unit.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+✖ test/prescription-corrections-unit.test.js (43.482041ms)
+ℹ tests 3
+ℹ pass 0
+ℹ fail 3
+ℹ skipped 0
+✖ failing tests:
+✖ test/prescription-corrections-e2e.test.js (1843.561833ms)
+✖ test/prescription-corrections-integration.test.js (165.923667ms)
+✖ test/prescription-corrections-unit.test.js (43.482041ms)
+
+# Browser: QA_CHROME=<chrome> node --test test/browser/prescription-corrections.browser.test.js
+✖ Prescription corrections browser: state badges, linked text history and the correction form (3.980875ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ Prescription corrections browser: state badges, linked text history and the correction form (3.980875ms)
+
+# Stage 2, 2026-12-27T00:27:07Z: only the pure modules (public/prescriptionHistory.js, lib/prescriptionCorrections.js) and the prescriber identity fields (lib/prescriptions.js) exist. The store, route, CSV, retention, readers and UI are unchanged.
+# Command: node --test test/prescription-corrections-unit.test.js test/prescription-corrections-integration.test.js test/prescription-corrections-e2e.test.js
+✖ e2e AC1–AC4: the prescriber amends a controlled entry and voids another, and sees the history in the visit view and report (111.226333ms)
+✖ failing tests:
+✖ integration (sqlite, review) AC1.a: a namesake vet with a new roster id cannot sign the original prescriber's record (7.31525ms)
+✖ integration (sqlite, review) AC1.a: older entries sign off only from attributable save evidence (10.72425ms)
+✖ integration (sqlite) AC1.a: a different vet, desk staff and a deactivated prescriber are refused; nothing changes (9.386333ms)
+✖ integration (sqlite) AC1.a: the database roster is re-read inside the commit transaction (11.247042ms)
+✖ integration (sqlite) AC1.b: an invalid replacement is refused by the prescription path and nothing is saved (6.007833ms)
+✖ integration (sqlite) AC1.c: a retry returns the prior outcome; the same key with different input is a conflict (11.057167ms)
+✖ integration (sqlite) AC1/AC2: a void keeps the original, links the correction and commits revision and audit together (25.111583ms)
+✖ integration (sqlite) AC1/AC2: an amendment appends a validated replacement by the original prescriber and links both ways (18.324959ms)
+✖ integration (sqlite) AC2.a: retention (#53) refuses a revert that would undo a void or drop a replacement (5.599125ms)
+✖ integration (sqlite) AC2.b: parallel amendments leave exactly one current replacement; a stale target is refused (5.907875ms)
+✖ integration (sqlite) AC2.c/AC3.b: a failed correction row rolls back the replacement, transition, audit and request (7.075917ms)
+✖ integration (sqlite) AC2.c/AC4.c: other write paths cannot forge corrections, and pre-#196 visits read unchanged (6.619042ms)
+✖ integration (sqlite) AC3: a controlled void appends a linked correction row; earlier rows are unchanged and the chain verifies (7.890875ms)
+✖ integration (sqlite) AC3.b: a controlled amendment writes the replacement row and the correction row in one event (6.398666ms)
+✔ unit AC1 (review): a renamed original prescriber still signs; a same-name vet with another id never can (0.156833ms)
+✔ unit AC1 (review): an older entry needs attributable save evidence that names the signer, or it is refused as ambiguous (0.191459ms)
+✔ unit AC1 (review): new prescription records carry the roster id and linked staff id; callers cannot inject them (0.229666ms)
+✔ unit AC1: a void needs a nonblank reason, the expected entry and an idempotency key (0.955875ms)
+✔ unit AC1: an unreadable roster fails closed (0.042167ms)
+✔ unit AC1: local development (no clinic, development mode) signs off as local-development, like #48 (0.047083ms)
+✔ unit AC1: malformed requests are refused before anything is read (1.050125ms)
+✔ unit AC1: only the original prescriber, signed in as the staff account linked at save time, can sign off (0.844041ms)
+✖ unit AC2: a revert or restore that drops a correction record counts as dropping a prescription record (0.206833ms)
+✔ unit AC2: states link the original to its replacement; a replacement can itself be amended; legacy visits are all current (0.216ms)
+✔ unit AC2: the target must exist, match what the client saw, be a saved record and still be current (0.186291ms)
+✔ unit AC2/AC4: a correction whose target no longer matches its position is ignored for state and shown as an orphan (0.059042ms)
+✔ unit AC3: correction rows have a linked, parseable entry id; other ids are not corrections (0.086208ms)
+✔ unit AC3: the original row is the k-th matching non-correction row; a correction row copies it and chains (0.525167ms)
+✖ unit AC4: the CSV report carries correction, corrects_entry_id and status as trailing columns, escaped (0.4155ms)
+✖ unit AC4: the Rx context lists only current medications and the model view marks corrected entries (0.112042ms)
+ℹ tests 31
+ℹ pass 13
+ℹ fail 18
+ℹ skipped 0
+# Why this proves the missing behavior: the pure rules pass. Each failure is a missing piece of the story. The store has no correctPrescription, the HTTP route does not exist (404), the CSV has no correction or status columns, retention does not count a dropped correction record, and the Rx context still lists a voided entry as current.
+# Representative causes:
+   1     actual: 0,
+   1   AssertionError [ERR_ASSERTION]: oidc|vet2: {"error":"Not found"}
+   1   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^"seq","prescribed_at","drug_name","schedule","quantity","units".*"hash","correction","corrects_entry_id","status"$/. Input:
+   1   AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Carprofen/. Input:
+   2   TypeError: f.store.correctPrescription is not a function
+  11   TypeError: store.correctPrescription is not a function
+# Browser: QA_CHROME=<chrome> node --test test/browser/prescription-corrections.browser.test.js
+ℹ fail 1
+✖ failing tests:
+ℹ pass 0
+✖ Prescription corrections browser: state badges, linked text history and the correction form (681.636708ms)
+ℹ tests 1
+
+# Stage 3, 2026-12-27T00:43:27Z: coordinator review 2 (recovery lock). lockedCorrections() was temporarily disabled to always return [], with the rest of the implementation complete, then restored.
+# Command: node --test --test-name-pattern='forced recovery|ordinary correction follows' test/prescription-corrections-integration.test.js
+    code: 'ERR_ASSERTION',
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+ℹ fail 1
+✖ failing tests:
+✔ integration (sqlite, review) AC2.a: an ordinary correction follows the #53 forced path: refused, or forced, audited and kept in history (33.83325ms)
+✖ integration (sqlite, review) AC2.a/AC3: forced recovery can never undo a controlled correction the log already records (91.586ms)
+ℹ pass 1
+ℹ tests 2
+# Why: with the lock off, the forced restore of the pre-correction visit succeeds (missing expected rejection). The visit would then show the controlled entry current while its log row voids it. The ordinary-correction forced path does not depend on the lock and still passes.

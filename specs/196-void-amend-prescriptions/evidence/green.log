@@ -1,0 +1,86 @@
+# #196 green evidence, v24.20.0, 2026-12-27T00:46:01Z. Throwaway PostgreSQL 16 in Docker on a random local port; password from openssl rand -hex 16, not recorded.
+
+## 1. Targeted, with PostgreSQL
+# VET_PG_TEST_URL=<pg-url> node --test test/prescription-corrections-unit.test.js test/prescription-corrections-integration.test.js test/prescription-corrections-e2e.test.js test/storage-contract/authority.test.js
+✔ e2e AC1–AC4: the prescriber amends a controlled entry and voids another, and sees the history in the visit view and report (147.854875ms)
+✔ integration (sqlite) AC1/AC2: a void keeps the original, links the correction and commits revision and audit together (34.798291ms)
+✔ integration (sqlite) AC1/AC2: an amendment appends a validated replacement by the original prescriber and links both ways (9.402708ms)
+✔ integration (sqlite) AC1.c: a retry returns the prior outcome; the same key with different input is a conflict (7.063417ms)
+✔ integration (sqlite) AC2.b: parallel amendments leave exactly one current replacement; a stale target is refused (15.326292ms)
+✔ integration (sqlite) AC3: a controlled void appends a linked correction row; earlier rows are unchanged and the chain verifies (15.0425ms)
+✔ integration (sqlite) AC3.b: a controlled amendment writes the replacement row and the correction row in one event (11.029583ms)
+✔ integration (postgres) AC1/AC2: a void keeps the original, links the correction and commits revision and audit together (447.046583ms)
+✔ integration (postgres) AC1/AC2: an amendment appends a validated replacement by the original prescriber and links both ways (275.226ms)
+✔ integration (postgres) AC1.c: a retry returns the prior outcome; the same key with different input is a conflict (285.217ms)
+✔ integration (postgres) AC2.b: parallel amendments leave exactly one current replacement; a stale target is refused (303.066833ms)
+✔ integration (postgres) AC3: a controlled void appends a linked correction row; earlier rows are unchanged and the chain verifies (256.474042ms)
+✔ integration (postgres) AC3.b: a controlled amendment writes the replacement row and the correction row in one event (278.905542ms)
+✔ integration (sqlite) AC1.a: a different vet, desk staff and a deactivated prescriber are refused; nothing changes (24.632833ms)
+✔ integration (sqlite, review) AC1.a: a namesake vet with a new roster id cannot sign the original prescriber's record (11.147ms)
+✔ integration (sqlite) AC1.a: the database roster is re-read inside the commit transaction (7.596042ms)
+✔ integration (sqlite, review) AC1.a: older entries sign off only from attributable save evidence (8.821459ms)
+✔ integration (sqlite) AC1.b: an invalid replacement is refused by the prescription path and nothing is saved (7.938ms)
+✔ integration (sqlite) AC2.c/AC3.b: a failed correction row rolls back the replacement, transition, audit and request (8.026709ms)
+✔ integration (sqlite) AC2.a: retention (#53) refuses a revert that would undo a void or drop a replacement (22.75225ms)
+✔ integration (sqlite) AC2.c/AC4.c: other write paths cannot forge corrections, and pre-#196 visits read unchanged (6.084916ms)
+✔ integration (sqlite, review) AC2.a/AC3: forced recovery can never undo a controlled correction the log already records (5.683083ms)
+✔ integration (sqlite, review) AC2.a: an ordinary correction follows the #53 forced path: refused, or forced, audited and kept in history (5.480417ms)
+✔ unit AC1: a void needs a nonblank reason, the expected entry and an idempotency key (1.017625ms)
+✔ unit AC1: malformed requests are refused before anything is read (2.070333ms)
+✔ unit AC1: only the original prescriber, signed in as the staff account linked at save time, can sign off (0.212791ms)
+✔ unit AC1 (review): a renamed original prescriber still signs; a same-name vet with another id never can (0.103708ms)
+✔ unit AC1 (review): an older entry needs attributable save evidence that names the signer, or it is refused as ambiguous (0.159167ms)
+✔ unit AC1: an unreadable roster fails closed (0.037542ms)
+✔ unit AC1: local development (no clinic, development mode) signs off as local-development, like #48 (0.04875ms)
+✔ unit AC1 (review): new prescription records carry the roster id and linked staff id; callers cannot inject them (0.214666ms)
+✔ unit AC2: the target must exist, match what the client saw, be a saved record and still be current (0.175542ms)
+✔ unit AC2: states link the original to its replacement; a replacement can itself be amended; legacy visits are all current (0.211ms)
+✔ unit AC2/AC4: a correction whose target no longer matches its position is ignored for state and shown as an orphan (0.0575ms)
+✔ unit AC3: correction rows have a linked, parseable entry id; other ids are not corrections (0.082042ms)
+✔ unit AC3: the original row is the k-th matching non-correction row; a correction row copies it and chains (0.750916ms)
+✔ unit AC4: the CSV report carries correction, corrects_entry_id and status as trailing columns, escaped (0.336083ms)
+✔ unit AC2: a revert or restore that drops a correction record counts as dropping a prescription record (0.149291ms)
+✔ unit AC4: the Rx context lists only current medications and the model view marks corrected entries (0.130708ms)
+✔ unit AC1 (review): save evidence comes from the change that added the position; absent, foreign or unattributable gives none (0.090375ms)
+✔ unit AC4: the page copy of the shared history module is byte-identical to the server one (2.851084ms)
+✔ test/storage-contract/authority.test.js (28.65225ms)
+ℹ tests 42
+ℹ pass 42
+ℹ fail 0
+ℹ skipped 0
+
+## 2. Targeted, without PostgreSQL (the PostgreSQL variants are not registered, not skipped)
+# node --test test/prescription-corrections-unit.test.js test/prescription-corrections-integration.test.js test/prescription-corrections-e2e.test.js test/storage-contract/authority.test.js
+ℹ tests 36
+ℹ pass 36
+ℹ fail 0
+ℹ skipped 0
+
+## 3. Browser (all browser suites, including the new one)
+# QA_CHROME=<chrome> node --test test/browser/*.browser.test.js
+ℹ tests 64
+ℹ pass 64
+ℹ fail 0
+ℹ skipped 0
+✔ Prescription corrections browser: state badges, linked text history and the correction form (1228.758375ms)
+
+## 4. Full suite without PostgreSQL
+# npm test
+ℹ tests 1754
+ℹ pass 1711
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 43
+# The skips are the existing PostgreSQL-only cases.
+
+## 5. Full suite with PostgreSQL
+# VET_PG_TEST_URL=<pg-url> npm test
+ℹ tests 1851
+ℹ pass 1851
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## 6. git diff --check: clean
+
+## Related regression suites inside 4 and 5 (all pass): controlled-substances-*, retention-*, prescriber/approval-gate-rx, revert-orphans and backups, archive-reader-*, ask-rx-*, agent-workflow-*, catalog-flags, extra-label-*, http-audit-unit, storage-contract, migrate-sqlite-to-pg-*, export-authority-*, agent-registry.
