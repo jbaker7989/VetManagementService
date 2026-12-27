@@ -1,0 +1,137 @@
+# #56 PostgreSQL-backed suites, 2026-12-27T04:49:04Z; PostgreSQL 16.15 throwaway container, VET_PG_TEST_URL=postgres://postgres:<redacted>@127.0.0.1:<random port>/postgres
+$ node --test --test-concurrency=1 test/agent-handoff-integration.test.js test/postgres-authority.test.js test/storage-contract/authority.test.js test/migrate-sqlite-to-pg-integration.test.js test/migrate-sqlite-to-pg-e2e.test.js test/snapshots-archive-db-integration.test.js test/snapshots-archive-db-e2e.test.js test/export-authority-integration.test.js test/ha09-provider-outage-integration.test.js test/retention-integration.test.js test/archive-reader-integration.test.js test/archive-reader-e2e.test.js
+✔ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (182.224084ms)
+✔ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (55.348917ms)
+✔ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (548.353958ms)
+✔ 56 integration AC5: a callee still running after its hop timed out cannot start another hop (150.651334ms)
+✔ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (26.113958ms)
+✔ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (18.290958ms)
+✔ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (20.933916ms)
+✔ 56 integration AC1/AC4: a callee switched off for the clinic (MA-16) cannot be reached by a hand-off (45.980875ms)
+✔ 56 integration AC3 (SQLite): hop parent and depth round-trip, verify and archive through the storage adapter (18.54275ms)
+✔ 56 integration AC3 (PostgreSQL): hop parent and depth round-trip, verify and archive through the storage adapter (532.551167ms)
+✔ db09-e2e: archive health reads the retained tables through the archive-reader identity and fails closed without it (3647.51025ms)
+✔ db09-e2e: mutations attempted with the archive-reader identity are denied, safely, and change nothing (2252.37775ms)
+✔ db09-integration: the reader role can SELECT only the allowlist, and no role can change or remove retained or audit rows (639.446083ms)
+✔ db09-integration: the reader source reads the exact retained rows through the read port and the chains verify (392.431083ms)
+✔ db09-integration: the retained archive cycle exports through the reader identity and verifies (410.434667ms)
+✔ db09-integration: missing, revoked and drifted grants, a privileged identity, the wrong clinic or schema all fail closed; replay heals (711.6035ms)
+✔ db09-integration: no rows, an unbound clinic, migration replay, and grant runner refusals (398.865291ms)
+✔ #238 integration (SQLite, AC3): default (VET_STORAGE unset) exports the SQLite clinic with 0700/0600 files and audits there (199.517458ms)
+✔ #238 integration (SQLite, AC3): explicit VET_STORAGE=sqlite exports the SQLite clinic with 0700/0600 files and audits there (139.351666ms)
+✔ #238 integration (SQLite, AC3): production with explicit VET_STORAGE=sqlite and matching clinic exports the SQLite clinic with 0700/0600 files and audits there (14.729708ms)
+✔ #238 integration (SQLite, AC2): a mismatched VET_CLINIC_ID refuses with no files and no audit event (13.706458ms)
+✔ #238 integration (SQLite, AC3): production with VET_STORAGE unset refuses before opening the SQLite file (12.644208ms)
+✔ #238 integration (PostgreSQL, AC1): export reads PostgreSQL, audits there, and leaves the historical SQLite file alone (495.33975ms)
+✔ #238 integration (PostgreSQL, AC2): when the success audit cannot commit, no export files remain and nothing is audited (303.14525ms)
+✔ #238 integration (PostgreSQL, AC2): an unwritable --out leaves no files and audits a closed-reason failure in PostgreSQL (318.569667ms)
+✔ #238 integration (PostgreSQL, AC2): an unmigrated database refuses without DDL, files or credentials in the error (64.16125ms)
+✔ #238 integration (PostgreSQL, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change (303.249084ms)
+✔ #238 integration (PostgreSQL, fixture): a late connection error on an ended fixture pool's client is not uncaught (235.246917ms)
+✔ #238 integration (SQLite, AC2): a nested --out under a fresh parent leaves no new directories when the audit write fails (19.179625ms)
+✔ #238 integration (SQLite, AC2): a pre-existing parent with other files is untouched when a nested --out export fails (19.512625ms)
+✔ #238 integration (SQLite, AC2, V-8): a leftover .clinic-id marker is refused with no binding row and no meta change (16.319583ms)
+✔ HA-09 integration AC2 (SQLite): a job closed during an outage is deferred without using an attempt, then resumes and drafts (1557.486083ms)
+✔ HA-09 integration AC2 (SQLite): a deferred job whose source visit changes goes stale instead of drafting (85.840958ms)
+✔ HA-09 integration AC2 (SQLite): a 25-hour outage ends with the job stale, never run late (53.060833ms)
+✔ HA-09 integration AC2 (SQLite): an outage found mid-run (the model call itself) also defers, and re-checks later (23.425958ms)
+✔ HA-09 integration AC2 (PostgreSQL): a job closed during an outage is deferred without using an attempt, then resumes and drafts (453.929125ms)
+✔ HA-09 integration AC2 (PostgreSQL): a deferred job whose source visit changes goes stale instead of drafting (398.573459ms)
+✔ HA-09 integration AC2 (PostgreSQL): a 25-hour outage ends with the job stale, never run late (322.353833ms)
+✔ HA-09 integration AC2 (PostgreSQL): an outage found mid-run (the model call itself) also defers, and re-checks later (478.240125ms)
+✔ HA-09 integration AC3 (K1 stub): a draft agent with evalSuite "none" never uses the secondary provider (15.3695ms)
+✔ HA-09 integration AC3 (#214 provider pool): a draft agent with evalSuite "none" never uses the secondary provider (33.191833ms)
+2026-12-27T04:49:23.670Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:49:23.682Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-27T04:49:23.685Z","level":"info","event":"api_activity","action":"agent.provider_unavailable","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-27T04:49:23.689Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-27T04:49:23.691Z","level":"info","event":"api_activity","action":"agent.provider_unavailable","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+2026-12-27T04:49:23.795Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:49:23.799Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-27T04:49:23.801Z agent turn failed: hidden from client (io_error): SQLITE_IOERR /var/db
+✔ HA-09 integration AC1: chat and text intake show the unavailable message with its code, and audit the outage value-free (248.526542ms)
+{"ts":"2026-12-27T04:49:24.006Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-27T04:49:24.008Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:49:24.011Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+{"ts":"2026-12-27T04:49:24.016Z","level":"info","event":"api_activity","action":"agent.provider_unavailable","outcome":"failure","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+✔ HA-09 integration AC1: Ask Rx returns 503 with the unavailable message and code, and audits the outage (217.730625ms)
+{"ts":"2026-12-27T04:49:24.182Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-27T04:49:24.200Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-27T04:49:24.202Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-27T04:49:24.204Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-27T04:49:24.219Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ HA-09 integration AC1: GET /api/agents/status reports the pool value-free; staff see no reasons, admins do (153.95075ms)
+✔ end-to-end: npm run migrate:sqlite-to-pg moves a clinic to PostgreSQL, re-runs idempotently and fails on tampering (4506.215ms)
+✔ integration: a populated SQLite store round-trips; the PostgreSQL authority reads identical data and keeps its chains going (587.6535ms)
+✔ integration: a re-run is idempotent: it verifies and copies nothing (451.546417ms)
+✔ integration: a tampered target row fails verification with a value-free report naming the table and check (443.761875ms)
+✔ integration: an interrupted run resumes after verifying the rows already copied (445.586209ms)
+✔ integration: a resumed run refuses to continue when an already-copied row changed (330.164625ms)
+✔ integration: a dry run reports the plan and writes nothing to the target (381.983958ms)
+✔ integration: refusals: another clinic, a non-empty target, an older target schema and an unknown source table (1375.927875ms)
+✔ integration: the clinic binding must match, and an archive verify failure fails the migration (708.391584ms)
+✔ PostgreSQL unit: bounded retry of 40001 (0.557834ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.079167ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.116125ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (0.389667ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (57.985ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.262ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (229.700417ms)
+✔ PostgreSQL contract: every transaction operation returns a promise (269.520958ms)
+✔ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (245.75925ms)
+✔ PostgreSQL contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (262.342833ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (222.338833ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (224.32725ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (224.269875ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (161.607291ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (153.476792ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (198.444041ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (275.339084ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (382.705166ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (200.51375ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (233.899709ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (261.651541ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (236.181167ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (454.341ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (390.579792ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (251.575208ms)
+✔ PostgreSQL contract: #178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock (263.056666ms)
+✔ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (249.075667ms)
+✔ PostgreSQL contract: agent jobs hold a deferred state through claim, transition and reopen (240.371541ms)
+✔ PostgreSQL contract: a state take is single use across two authorities on the same data (225.973542ms)
+✔ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (247.53925ms)
+✔ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (233.65075ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (226.345292ms)
+✔ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (225.554625ms)
+✔ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (429.038958ms)
+✔ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (348.047792ms)
+✔ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (235.700041ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (252.707ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (258.771917ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (325.925708ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (299.318791ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (221.702208ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (517.84425ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (516.40325ms)
+✔ retention-integration: every retained table that exists blocks UPDATE and DELETE in the real authority (132.078041ms)
+✔ retention-integration: no code path deletes, updates, drops or alters a retained table (grep guard) (26.4525ms)
+✔ retention-integration: the read-only source treats an absent retained table as having no rows (98.308083ms)
+✔ retention-integration: agent messages, controlled-substance rows and agent.message events archive, verify, reconcile and restore (297.85125ms)
+✔ retention-integration: a retained table with rows and no five-year class refuses, sending nothing for it (26.515041ms)
+✔ retention-integration: revert refuses to drop a saved prescription unless forced with a reason, and history keeps it (127.360375ms)
+✔ retention-integration: snapshot restore refuses to drop a saved prescription unless forced, in one recovery transaction (72.716833ms)
+✔ #140 e2e (SQLite): restore CLI imports legacy snapshot files, lists them from the database and restores one (902.769875ms)
+✔ #140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL (1274.658ms)
+✔ #140 integration (SQLite): snapshot, restore with a safety snapshot, and #80 pruning all run in the database (106.604083ms)
+✔ #140 integration (SQLite): archive delivery keeps its checkpoint, lock and alerts in the database (66.920333ms)
+✔ #140 integration (PostgreSQL): snapshot, restore with a safety snapshot, and #80 pruning all run in the database (354.778167ms)
+✔ #140 integration (PostgreSQL): archive delivery keeps its checkpoint, lock and alerts in the database (367.326417ms)
+✔ test/storage-contract/authority.test.js (38.175333ms)
+ℹ tests 110
+ℹ suites 0
+ℹ pass 110
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48134.257083

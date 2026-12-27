@@ -729,6 +729,12 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* #56 MA-14: agent hand-off tree. A depth-2 hop sits under the depth-1 hop that called it. */
+#conversationMessages article.hop-depth-2 {
+  margin-left: 2rem;
+  padding-left: .75rem;
+  border-left: 3px solid #8a94a6;
+}
 #conversationList button {
   text-align: left;
   white-space: normal;

@@ -17,7 +17,7 @@ import { startOidcProvider } from "../helpers/oidc-provider.js";
 import { call, clinicEnv, serve, signIn, seedAuditRows, systemActor } from "../helpers/audit-history.js";
 const run = promisify(execFile);
 
-async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1" }) {
+async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false }) {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to the path of a Chromium or Chrome executable");
   const temp = await createTempStore({ patients: [{ id: "p-order", name: "Order Cat", species: "cat" }] });
   t.after(() => temp.close());
@@ -28,8 +28,17 @@ async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|a
   const headers = await signIn(running.base, provider);
   const actor = { type: 'system', id: 'fixture', role: 'service', clinicId: null };
   const initiator = { type: 'staff', id: 'vet-1', role: 'veterinarian', clinicId: null };
-  await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'clinic', toAgent: 'rx-recommendation', kind: 'request', initiator, content: 'Consultation request from the clinic agent.\nRequested by: veterinarian vet-1\nPatient id: p-order\nVisit id: v-order\n<script>window.xssExecuted=true</script>' }, { actor });
-  for (const kind of ['response', 'validation', 'error']) await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'rx-recommendation', toAgent: 'clinic', kind, initiator, content: kind === 'validation' ? '{"errors":[]}' : 'Synthetic ' + kind }, { actor });
+  if (hops) { // #56: a legacy row, then a depth-1 hop with a depth-2 child hop and its reply.
+    const service = { type: 'system', id: 'agent-workflow', role: 'service', clinicId: null };
+    const hop = (fields) => temp.store.appendAgentMessage({ conversationId: 'c-hops', initiator: service, runId: 'run-hops', ...fields }, { actor });
+    await hop({ fromAgent: 'ask-rx', toAgent: 'rx-recommendation', kind: 'request', content: 'Legacy row', initiator });
+    const root = await hop({ fromAgent: 'workflow', toAgent: 'visit-summary', kind: 'request', content: 'Root hop', depth: 1 });
+    const child = await hop({ fromAgent: 'visit-summary', toAgent: 'bill-draft', kind: 'request', content: 'Child hop', depth: 2, parentMessageId: root.messageId });
+    await hop({ fromAgent: 'bill-draft', toAgent: 'visit-summary', kind: 'response', content: 'Child reply', depth: 2, parentMessageId: child.messageId });
+  } else {
+    await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'clinic', toAgent: 'rx-recommendation', kind: 'request', initiator, content: 'Consultation request from the clinic agent.\nRequested by: veterinarian vet-1\nPatient id: p-order\nVisit id: v-order\n<script>window.xssExecuted=true</script>' }, { actor });
+    for (const kind of ['response', 'validation', 'error']) await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'rx-recommendation', toAgent: 'clinic', kind, initiator, content: kind === 'validation' ? '{"errors":[]}' : 'Synthetic ' + kind }, { actor });
+  }
   if (broken) {
     const db = new DatabaseSync(path.join(path.dirname(temp.patientsPath), AUTHORITY_FILE));
     db.exec("DROP TRIGGER agent_messages_no_update; UPDATE agent_messages SET content='synthetic changed content' WHERE seq=2");
@@ -105,6 +114,32 @@ test('Chromium veterinarian cannot open the admin conversation tab', { timeout: 
       if (document.querySelector('.patient-row')) {
         const tab = document.getElementById('conversationTab');
         document.body.dataset.conversationQa = tab?.hidden && !document.querySelector('[aria-label="History for patient Order Cat"]') ? 'passed' : 'failed'; clearInterval(timer);
+      }
+    }, 80);
+  ` });
+  assert.equal((dom.match(/data-conversation-qa="([^"]*)"/) ?? [null, 'no result'])[1], 'passed');
+});
+
+test('Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level', { timeout: 45000 }, async (t) => {
+  const { dom } = await fixture(t, { hops: true, harness: `
+    let step = 0;
+    const timer = setInterval(() => {
+      const history = document.querySelector('[aria-label="History for patient Order Cat"]');
+      if (step === 0 && history) { history.click(); step++; }
+      const tab = document.getElementById('conversationTab');
+      if (step === 1 && tab && !tab.hidden) { tab.click(); step++; }
+      const open = document.querySelector('[data-conversation-id]');
+      if (step === 2 && open) { open.click(); step++; }
+      const detail = document.getElementById('conversationMessages');
+      if (step === 3 && detail?.children.length === 4) {
+        const [legacy, root, child, reply] = [...detail.children];
+        const depths = [legacy, root, child, reply].map((row) => row.dataset.depth ?? 'none').join(',');
+        const rootId = root.dataset.messageId;
+        const ok = depths === 'none,1,2,2' && !legacy.textContent.includes('Hop depth') && root.textContent.includes('Hop depth 1')
+          && child.textContent.includes('Hop depth 2') && child.textContent.includes('Parent message: ' + rootId)
+          && reply.textContent.includes('Parent message: ' + child.dataset.messageId) && child.classList.contains('hop-depth-2');
+        document.body.dataset.conversationQa = ok ? 'passed' : 'failed:' + depths;
+        clearInterval(timer);
       }
     }, 80);
   ` });
