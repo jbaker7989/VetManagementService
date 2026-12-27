@@ -45,18 +45,51 @@ function teardown(t) {
   return (step) => steps.push(step);
 }
 
+// pool.end() can resolve before the server has removed each session, and a forced drop then terminates a closing
+// client whose late 57P01 pg-pool re-emits on the pool (unhandled without a listener). An ended pool's errors are
+// expected and ignored; a live pool's errors still surface.
+const tolerant = (pool) => pool.on("error", (error) => { if (!pool.ending) throw error; });
+const BACKEND_DEADLINE_MS = 10_000;
+
+// Polls (bounded) until no backend matches; resolves with the count still connected at the deadline (0 = gone).
+async function backendsLeft(admin, name, { applicationName = null, deadlineMs = BACKEND_DEADLINE_MS } = {}) {
+  const until = Date.now() + deadlineMs;
+  for (;;) {
+    const { rows: [{ n }] } = await admin.query(
+      "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1 AND ($2::text IS NULL OR application_name = $2) AND pid <> pg_backend_pid()",
+      [name, applicationName]);
+    if (n === 0 || Date.now() >= until) return n;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 async function disposableDatabase(defer) {
   const name = `vet_int236_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
-  const admin = new pg.Pool({ connectionString: url, max: 1 });
+  const admin = tolerant(new pg.Pool({ connectionString: url, max: 1 }));
   await admin.query(`CREATE DATABASE ${name}`);
   const databaseUrl = new URL(url);
   databaseUrl.pathname = `/${name}`;
-  const fixture = new pg.Pool({ connectionString: databaseUrl.href, max: 1 });
+  const fixture = tolerant(new pg.Pool({ connectionString: databaseUrl.href, max: 1 }));
+  // Registered before migrating, so a failed setup still drops the database. It runs after every later step (the
+  // server, then the store and its pool), and only drops once no backend is left: no forced termination on success.
+  defer(async () => {
+    let failure;
+    try { await fixture.end(); } catch (error) { failure ??= error; }
+    try {
+      const left = await backendsLeft(admin, name);
+      if (left === 0) await admin.query(`DROP DATABASE IF EXISTS ${name}`);
+      else {
+        failure ??= new Error(`${left} backend(s) still connected to the disposable database after ${BACKEND_DEADLINE_MS} ms`);
+        await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); // last resort, after the teardown has failed
+      }
+    } catch (error) { failure ??= error; }
+    try { await admin.end(); } catch (error) { failure ??= error; }
+    if (failure) throw failure;
+  });
   await fixture.query("CREATE SCHEMA vetscribe");
   await migratePostgres({ pool: fixture, schema: "vetscribe", appRole: decodeURIComponent(databaseUrl.username) || "postgres" });
-  defer(async () => { await fixture.end(); await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await admin.end(); });
   databaseUrl.searchParams.set("application_name", APP_NAME);
-  return { name, fixture, databaseUrl: databaseUrl.href };
+  return { name, admin, fixture, databaseUrl: databaseUrl.href };
 }
 
 async function storeOn(defer, authority) {
@@ -117,7 +150,8 @@ if (url) {
     const closed = renderExposition(await collectOperationalGauges({ authority, timeoutMs: 1000 }));
     assert.equal(sample(closed, 'vet_metrics_source_up{source="database"}'), 0);
     assert.doesNotMatch(closed, DB_FAMILY);
-    const after = Number((await db.fixture.query("SELECT count(*) AS n FROM pg_stat_activity WHERE datname = $1 AND application_name = $2", [db.name, APP_NAME])).rows[0].n);
+    // The app's sessions leave asynchronously after pool.end(): wait (bounded) rather than sample once.
+    const after = await backendsLeft(db.admin, db.name, { applicationName: APP_NAME });
     assert.equal(after, 0, "close drained the one pool and the scrape opened no other");
   });
 
