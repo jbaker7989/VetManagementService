@@ -47,7 +47,9 @@ test("e2e AC2/AC3: an MCP read whose store fails with SQLITE_IOERR returns fixed
   }
   assert.deepEqual(protocolErrors, []);
   await client.close();
-  assert.match(stderr(), /mcp tool: hidden from client \(io_error\)/);
+  assert.match(stderr(), /mcp tool list_patients: hidden from client \(io_error\) class=Error correlationId=[a-f0-9-]{36}/);
+  assert.match(stderr(), /mcp tool find_patient: hidden from client \(io_error\) class=Error correlationId=[a-f0-9-]{36}/);
+  assert.doesNotMatch(stderr(), LEAK);
 });
 
 test("e2e AC2/AC3: an MCP bulk intake whose row writes fail shows a fixed row reason", async (t) => {

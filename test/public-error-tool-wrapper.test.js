@@ -49,7 +49,8 @@ test("integration F3: a proposal whose findPatient throws gives the model generi
   assert.equal(outcome.isError, true);
   assert.equal(textOf(outcome), "The upsert_patient tool failed; nothing was saved.");
   assert.doesNotMatch(JSON.stringify(outcome), LEAK);
-  assert.ok(lines.some((line) => /tool upsert_patient: hidden from client \(io_error\): SQLITE_IOERR/.test(line)), lines.join("\n"));
+  assert.ok(lines.some((line) => /tool upsert_patient: hidden from client \(io_error\) class=Error correlationId=[a-f0-9-]{36}$/.test(line)), lines.join("\n"));
+  assert.doesNotMatch(lines.join("\n"), LEAK);
 });
 
 test("integration F3: an untraced read tool that throws gives the model generic text", async (t) => {
