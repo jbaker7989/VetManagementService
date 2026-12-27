@@ -43,8 +43,6 @@ Three levels (constitution III): unit `test/legacy-json-import-unit.test.js` (6)
 - `evidence/green.log`: suite results.
 
 ## Outstanding
-- **`npm run test:archive`: 1 failure (15 pass, 1 skip).** "archive-cli: a clinic migrated before binding ..." expects
-  one unbound event and gets two, most likely the D1 zero-count initialization event plus the import's event. Fix
-  either the fixture assertion or D1 (create the SQLite database with the import as its opening migration). Not done.
-- Docker: only SEC-002 and #137 ran (2/2 pass); the full Docker suite did not run. Browser 63/63 passed.
+- Docker: only SEC-002 and #137 ran (2/2 pass); the full Docker suite did not run. Browser 63/63 and the archive
+  suite 16/16 (1 PostgreSQL-only skip) passed; the archive prebind test now expects D1's two unbound migration events.
 - Not run: clinical and Rx eval replay CLIs, Node 24 CI.

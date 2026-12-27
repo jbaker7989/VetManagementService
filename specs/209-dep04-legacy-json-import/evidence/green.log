@@ -61,10 +61,10 @@ not touch legacy import; it passed 3/3 when rerun alone and in both final full r
 $ node --test --test-name-pattern="SEC-002: readiness detects malformed persisted rows|#137: volume uses database binding" test/docker/docker.docker.test.js
 ℹ tests 2  pass 2  fail 0
 
-## Archive suite: ONE FAILURE, NOT FIXED (outstanding)
+## Archive suite
+First run: 1 failure ("archive-cli: a clinic migrated before binding ..."). The prebind fixture now opens a new database
+(zero-count storage.migrate) and then imports (a second storage.migrate), so two unbound migration events precede the
+binding where the test expected one (decision D1). The test now expects both: unboundLegacyCount 2 and the first two
+archived records unbound, every later one bound to "north".
 $ npm run test:archive
-ℹ tests 17  pass 15  fail 1  skipped 1
-✖ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores
-  with explicit unbound-legacy provenance   (AssertionError: actual 2, expected 1)
-Probable cause: decision D1 (converge.md). The prebind fixture now opens a new database (zero-count storage.migrate) and
-then imports (second storage.migrate), so it sees two unbound migration events where it expected one.
+ℹ tests 17  pass 16  fail 0  skipped 1   (the skip is the PostgreSQL-only db09 case)
