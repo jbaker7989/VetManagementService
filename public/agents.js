@@ -1,11 +1,23 @@
 // MA-15/16: automatic drafts in the staff UI. All record and agent text enters the DOM as text, never as HTML.
 const HEADERS = { "X-Requested-With": "vet-agent" };
-const STATUS = { queued: "waiting to start", running: "being written", drafted: "ready in the review queue", failed: "failed", skipped: "not run" };
+// #57: a failed draft tells staff what to do; a switched-off agent's event is shown as kept but not run.
+const STATUS = { queued: "waiting to start", running: "being written", drafted: "ready in the review queue", failed: "draft failed — re-run", skipped: "not run", deferred: "waiting for the assistant" };
+const SKIPPED = { agent_off: "not run — switched off" };
 const NAMES = { "bill-draft": "Bill", "visit-summary": "Visit summary", "owner-reminder": "Owner reminder", triage: "Triage" };
 const WHEN = { "visit.closed": "when a visit closes", "visit.checked_in": "at check-in", "followup.scheduled": "when a follow-up is booked" };
 
-export const draftTitle = (agent) => `${NAMES[agent] ?? "Agent"} draft`;
-export const runText = (run) => `${NAMES[run.agentId] ?? run.agentId}: ${STATUS[run.status] ?? run.status}`;
+const EVENTS = { "visit.closed": "visit closed", "visit.checked_in": "checked in", "followup.scheduled": "follow-up booked", "staff.requested": "re-run by staff" };
+
+// #57: a draft's title names the event that caused it; drafts stored before #57 carry none.
+export const draftTitle = (agent, event) => `${NAMES[agent] ?? "Agent"} draft${EVENTS[event] ? ` (${EVENTS[event]})` : ""}`;
+export const rerunLabel = (agent) => `Re-run ${(NAMES[agent] ?? "agent").toLowerCase()} draft`;
+export const runText = (run) => `${NAMES[run.agentId] ?? run.agentId}: ${(run.status === "skipped" && SKIPPED[run.reason]) || STATUS[run.status] || run.status}`;
+// The latest run of each agent (runs as GET /api/visits/:id/agent-runs lists them), in the order agents first ran.
+export function latestRuns(runs) {
+  const latest = new Map();
+  for (const run of [...runs].sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)))) latest.set(run.agentId, run);
+  return [...latest.values()];
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -74,7 +86,8 @@ export function attachVisitDrafts(container, { visit, agents, onRequested }) {
   const enabled = agents.filter((agent) => agent.enabled);
   if (!summary && !reminder && !triage && !enabled.length) return;
   const details = element("details", undefined, "visit-drafts");
-  details.append(element("summary", `Drafts and summary · ${visit.id}`));
+  const heading = element("summary", `Drafts and summary · ${visit.id}`);
+  details.append(heading);
   if (triage) details.append(element("p", `Triage: ${triage.level}${triage.specialty ? `, ${triage.specialty}` : ""}. ${triage.reasons}`));
   if (summary) for (const [title, text] of [["Reason", summary.reason], ["Findings", summary.findings], ["Treatment", summary.treatment], ["Medications", (summary.medications ?? []).join("\n") || "None"], ["When to call", summary.whenToCall]]) {
     details.append(element("strong", title), element("p", text, "visit-draft-text"));
@@ -82,12 +95,16 @@ export function attachVisitDrafts(container, { visit, agents, onRequested }) {
   if (reminder) details.append(element("strong", "Reminder message (not sent)"), element("p", reminder.message, "visit-draft-text"));
   const status = element("div", "", "assign-status");
   status.setAttribute("role", "status");
+  // #57 (AC4): each agent's latest run; a failed one is also named on the closed panel, so it is seen without opening it.
   const refresh = async () => {
-    try { status.textContent = (await request(`/api/visits/${encodeURIComponent(visit.id)}/agent-runs`)).slice(-5).map(runText).join(" · "); }
-    catch (error) { status.textContent = error.message; }
+    try {
+      const runs = latestRuns(await request(`/api/visits/${encodeURIComponent(visit.id)}/agent-runs`));
+      status.textContent = runs.map(runText).join(" · ");
+      heading.textContent = `Drafts and summary · ${visit.id}${runs.some((run) => run.status === "failed") ? " · draft failed — re-run" : ""}`;
+    } catch (error) { status.textContent = error.message; }
   };
   for (const agent of enabled) {
-    const button = element("button", `Draft ${(NAMES[agent.id] ?? agent.displayName).toLowerCase()} again`, "ghost-btn");
+    const button = element("button", rerunLabel(agent.id), "ghost-btn");
     button.type = "button";
     button.addEventListener("click", async () => {
       button.disabled = true;
@@ -103,4 +120,5 @@ export function attachVisitDrafts(container, { visit, agents, onRequested }) {
   details.append(status);
   details.addEventListener("toggle", () => { if (details.open && enabled.length) refresh(); });
   container.append(details);
+  if (enabled.length) refresh();
 }

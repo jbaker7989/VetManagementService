@@ -1,0 +1,61 @@
+# Red for the last-attempt adoption edge: cap checked before adoption (the first implementation order)
+$ VET_PG_TEST_URL=<ephemeral> node --test --test-name-pattern="last attempt" test/ma15-durable-triggers.test.js
+✖ integration (SQLite): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (847.271125ms)
+✖ integration (PostgreSQL): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (487.010792ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1475.412167
+
+✖ failing tests:
+
+test at test/ma15-durable-triggers.test.js:178:3
+✖ integration (SQLite): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (847.271125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'failed',
+  +   undefined
+  -   'drafted',
+  -   '1e55b568-2ece-47d3-b80c-8029fb7ed1a2'
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:184:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'failed', undefined ],
+    expected: [ 'drafted', '1e55b568-2ece-47d3-b80c-8029fb7ed1a2' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:178:3
+✖ integration (PostgreSQL): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (487.010792ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'failed',
+  +   undefined
+  -   'drafted',
+  -   'acbd3307-5730-4fd7-b295-8dc2f21d126c'
+    ]
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:184:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'failed', undefined ],
+    expected: [ 'drafted', 'acbd3307-5730-4fd7-b295-8dc2f21d126c' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
