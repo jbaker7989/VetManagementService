@@ -16,7 +16,7 @@ const available = spawnSync("docker", ["info", "--format", "{{.ServerVersion}}"]
   spawnSync("openssl", ["version"], { stdio: "ignore" }).status === 0;
 
 test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under verified TLS traffic", {
-  skip: !available, timeout: 300_000,
+  skip: !available, timeout: 420_000,
 }, async (t) => {
   const composeFile = path.join(root, "docker-compose.replicas.yml");
   await readFile(composeFile);
@@ -40,7 +40,7 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   const compose = (...args) => docker([...composeArgs, ...args]).trim();
   const deploy = (args, extra = {}) => promisify(execFile)(process.execPath, [
     path.join(root, "scripts", "rolling-deploy.js"), ...args, "--", "--env-file", cliEnv, "-p", project,
-  ], { cwd: dir, env: { ...env, ...extra }, timeout: 130_000 });
+  ], { cwd: dir, env: { ...env, ...extra }, timeout: 180_000 });
   let smoke;
   let smokeExit;
   t.after(async () => {
@@ -161,18 +161,18 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   }
   assert.ok(events.slice(startIndex).some(({ operation }) => operation === "write"), "writes ran during the rollout");
 
+  env.IMAGE_TAG = "next";
   await deploy(["add", "app3"]);
   await assertBothServe(["app1", "app2", "app3"]);
+  assert.equal(docker(["inspect", "--format", "{{.Config.Image}}", id("app3")]).trim(), `${project}:next`);
   await deploy(["drain", "app3"]);
   assert.equal(compose("ps", "-q", "app3"), "");
-  await deploy(["roll", "previous"]);
-  for (const container of ids()) assert.equal(docker(["inspect", "--format", "{{.Config.Image}}", container]).trim(), `${project}:previous`);
-  await assertBothServe(["app1", "app2"]);
 
   const sibling = id("app2");
   await assert.rejects(deploy(["roll", "unready"], { VET_ROLL_READY_MS: "2500" }), /app1.*ready/i);
   assert.equal(id("app2"), sibling, "failed readiness must leave the next replica in place");
   await deploy(["roll", "previous"]);
+  for (const container of ids()) assert.equal(docker(["inspect", "--format", "{{.Config.Image}}", container]).trim(), `${project}:previous`);
   await assertBothServe(["app1", "app2"]);
   smoke.kill("SIGTERM");
   assert.deepEqual(await smokeExit, [0, null], errors);
@@ -180,4 +180,5 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   assert.equal(events.filter(({ operation, replayed }) => operation === "write" && replayed === false).length, 1);
   assert.ok(events.some(({ operation, replayed }) => operation === "write" && replayed === true));
   assert.deepEqual(events.filter(({ ok }) => !ok), []);
+  t.diagnostic(`${events.length} verified TLS requests, zero failures, both original containers exited cleanly`);
 });

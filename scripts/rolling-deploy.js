@@ -45,7 +45,9 @@ async function main(argv) {
     }
   }
   const compose = (command, label) => docker([...args, ...command], label);
-  const proxy = (command, label) => compose(["exec", "-T", "proxy", ...command], label);
+  const { stdout: proxyId } = await compose(["ps", "-q", "proxy"], "Find nginx");
+  if (!proxyId.trim()) throw new Error("The nginx service must be running");
+  const proxy = (command, label) => docker(["exec", proxyId.trim(), ...command], label);
   const pool = async () => {
     const { stdout } = await proxy(["wget", "-qO-", `${CONTROL}/pool`], "Read nginx pool");
     const members = stdout.trim().split(" ");
