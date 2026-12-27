@@ -100,17 +100,37 @@ test("Chromium loads same-origin clinic data and protects it from another local 
   assert.match(await load(`http://127.0.0.1:${differentOrigin.address().port}`), /<p id="result">Blocked<\/p>/);
 });
 
-async function runReviewFixture(t, harness, budget = 5000) {
+// options: a budget (ms), or { budget, onDiagnostics, requests }. onDiagnostics gets the page's #263 budget-expiry
+// report (test/browser/chrome.js); requests collects the paths the page fetched from this server.
+async function runReviewFixture(t, harness, options = 5000) {
+  const { budget = 5000, onDiagnostics, requests } = typeof options === "number" ? { budget: options } : options;
   const browser = process.env.QA_CHROME;
   assert.ok(browser, "Set QA_CHROME to the path of a Chromium or Chrome executable");
-  const [html, script, paging, history, agents] = await Promise.all([
+  const [html, script, paging, history, agents, diagnostics] = await Promise.all([
     readFile(new URL("../../public/index.html", import.meta.url), "utf8"),
     readFile(new URL("../../public/app.js", import.meta.url), "utf8"),
     readFile(new URL("../../public/paging.js", import.meta.url), "utf8").catch(() => ""),
     readFile(new URL("../../public/history.js", import.meta.url), "utf8"),
     readFile(new URL("../../public/agents.js", import.meta.url), "utf8"),
+    readFile(new URL("../../public/diagnostics.js", import.meta.url), "utf8").catch(() => ""),
   ]);
-  const app = createServer((req, res) => {
+  const app = createServer(async (req, res) => {
+    requests?.push(req.url);
+    if (req.url === "/diagnostics.js") {
+      res.setHeader("Content-Type", "text/javascript");
+      return res.end(diagnostics);
+    }
+    // #263: the app serves tslog's browser ESM build at /vendor/tslog/ (server.js); so does this fixture.
+    if (req.url.startsWith("/vendor/tslog/") && /^[\w./-]+\.js$/.test(req.url) && !req.url.includes("..")) {
+      try {
+        const source = await readFile(new URL("../../node_modules/tslog/esm/" + req.url.slice("/vendor/tslog/".length), import.meta.url), "utf8");
+        res.setHeader("Content-Type", "text/javascript");
+        return res.end(source);
+      } catch {
+        res.statusCode = 404;
+        return res.end();
+      }
+    }
     if (req.url === "/app.js") {
       res.setHeader("Content-Type", "text/javascript");
       return res.end(script);
@@ -132,7 +152,7 @@ async function runReviewFixture(t, harness, budget = 5000) {
   }).listen(0, "127.0.0.1");
   await once(app, "listening");
   t.after(() => new Promise((resolve) => app.close(resolve)));
-  const stdout = await dumpDom(`http://127.0.0.1:${app.address().port}`, { budget, timeout: 18000 });
+  const stdout = await dumpDom(`http://127.0.0.1:${app.address().port}`, { budget, timeout: 18000, onDiagnostics });
   return stdout;
 }
 
@@ -323,7 +343,10 @@ test("a completed decision invalidates an older pending-list response", { timeou
 });
 
 test("a late upload preview cannot restore an expired session or expose confirmation", { timeout: 30000 }, async (t) => {
+  // #263: this fixture once spent its budget early (243 converge F2). It opts in to the upload diagnostics and records
+  // what the page was doing when the budget ran out, so a failing suite run says which phase virtual time ran in.
   const harness = `<script>
+    localStorage.setItem("vetDiagnostics", "upload");
     let started = false;
     let expired = false;
     let releaseUpload;
@@ -365,7 +388,150 @@ test("a late upload preview cannot restore an expired session or expose confirma
       }
     }, 40);
   </script>`;
-  assert.match(await runReviewFixture(t, harness), /<body[^>]* data-approval-qa="passed"/);
+  let report;
+  const dom = await runReviewFixture(t, harness, { onDiagnostics: (r) => { report = r; t.diagnostic(`263 upload diagnostics ${JSON.stringify(r)}`); } });
+  assert.match(dom, /<body[^>]* data-approval-qa="passed"/, `263 upload diagnostics: ${JSON.stringify(report)}`);
+});
+
+// #263 e2e: the opt-in upload-preview diagnostics in real Chrome under virtual time, read back through the harness's
+// budget-expiry report. Synthetic values stand in for what must never be logged.
+const DIAG_SECRETS = ["Rowan-Example-owner", "Rowan Example", "555-0167", "Secret Pip", "staff-diag-77", "name,species", "Checking"];
+const UPLOAD_PHASES = ["file.read.start", "file.read.finish", "upload.request.start", "upload.response", "upload.stream.start",
+  "upload.stream.event", "upload.stream.event", "upload.stream.event", "upload.stream.event", "upload.stream.finish",
+  "preview.render.start", "preview.render.finish"];
+
+function uploadHarness({ optIn = true, beforeUpload = "", uploadReply }) {
+  return `<script>
+    ${optIn ? 'localStorage.setItem("vetDiagnostics", "upload");' : ""}
+    ${beforeUpload}
+    const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
+    window.fetch = async (url) => {
+      if (url === "/api/session") return reply({ sessionId: "staff-diag-77" });
+      if (url === "/api/upload") return (${uploadReply})();
+      return reply([]);
+    };
+    let started = false;
+    const timer = setInterval(() => {
+      if (started) return;
+      started = true;
+      const files = new DataTransfer();
+      files.items.add(new File(["name,species,owner\\nSecret Pip,cat,Rowan Example 555-0167"], "Rowan-Example-owner.csv"));
+      const input = document.getElementById("fileInput");
+      input.files = files.files;
+      input.dispatchEvent(new Event("change"));
+      clearInterval(timer);
+    }, 40);
+  </script>`;
+}
+
+const PREVIEW_STREAM = `() => new Response([
+  JSON.stringify({ type: "session", sessionId: "staff-diag-77" }),
+  JSON.stringify({ type: "text", delta: "Checking Secret Pip" }),
+  JSON.stringify({ type: "preview", pendingId: "diag-preview", created: 1, updated: 0, rejected: [],
+    patients: [{ row: 1, action: "created", name: "Secret Pip", changes: [{ field: "owner", before: null, after: "Rowan Example 555-0167" }] }] }),
+  JSON.stringify({ type: "done" }),
+].join("\\n") + "\\n")`;
+
+async function uploadDiagnostics(t, harness, requests) {
+  let report;
+  const dom = await runReviewFixture(t, harness, { onDiagnostics: (r) => { report = r; t.diagnostic(`263 report ${JSON.stringify(r)}`); }, requests });
+  assert.ok(report, "the harness reported the page's diagnostics when its budget ran out");
+  return { dom, report };
+}
+
+test("263 e2e (AC1/AC3/AC4): an opted-in upload logs every phase in order with timing and no sensitive values", { timeout: 30000 }, async (t) => {
+  const { dom, report } = await uploadDiagnostics(t, uploadHarness({ uploadReply: PREVIEW_STREAM }));
+  assert.match(dom, /Preview: 1 created, 0 updated, 0 rejected/, "the upload itself still works");
+  assert.equal(report.outcome, "budget-expired");
+  assert.equal(report.budgetMs, 5000);
+  const events = report.pageEvents;
+  assert.deepEqual(events.map((e) => e.phase), UPLOAD_PHASES, JSON.stringify(events));
+  assert.deepEqual(events.map((e) => e.seq), events.map((_, i) => i + 1));
+  assert.ok(events.every((e) => e.flow === "upload" && e.run === 1));
+  for (let i = 1; i < events.length; i++) {
+    assert.ok(events[i].atMs >= events[i - 1].atMs, `page clock never goes back (${events[i].phase})`);
+    assert.ok(Math.abs(events[i].sinceStartMs - (events[i].atMs - events[0].atMs)) < 0.2, "sinceStartMs is measured from file.read.start");
+    assert.ok(Math.abs(events[i].sincePrevMs - (events[i].atMs - events[i - 1].atMs)) < 0.2, "sincePrevMs is measured from the previous phase");
+  }
+  const byteCount = new TextEncoder().encode("name,species,owner\nSecret Pip,cat,Rowan Example 555-0167").length;
+  assert.equal(events[0].bytes, byteCount, "file read start carries the byte count only");
+  assert.equal(events[1].bytes, byteCount);
+  assert.deepEqual([events[3].httpStatus, events[3].ok], [200, true]);
+  assert.deepEqual(events.filter((e) => e.phase === "upload.stream.event").map((e) => e.eventType), ["session", "text", "preview", "done"]);
+  assert.deepEqual([events[9].events, events[10].rows, events[10].rejected, events[11].rows], [4, 1, 0, 1]);
+  assert.ok(report.virtualNowMs >= events.at(-1).atMs, "the budget ran out after the last phase");
+  // AC7: status, location and duration for every phase, and nothing left pending.
+  const source = { "file.read": "public/app.js#handleFile", "upload.request": "public/app.js#readStream", "upload.stream": "public/app.js#readStream", "preview.render": "public/app.js#showPreview" };
+  assert.deepEqual(events.map((e) => [e.span, e.status]), [["file.read", "start"], ["file.read", "success"], ["upload.request", "start"], ["upload.request", "success"],
+    ["upload.stream", "start"], ["upload.stream", "event"], ["upload.stream", "event"], ["upload.stream", "event"], ["upload.stream", "event"], ["upload.stream", "success"],
+    ["preview.render", "start"], ["preview.render", "success"]]);
+  assert.ok(events.every((e) => e.source === source[e.span]), "each phase names the app function that logged it");
+  for (const end of events.filter((e) => e.status === "success")) {
+    const start = events.find((e) => e.span === end.span && e.status === "start");
+    assert.ok(Math.abs(end.durationMs - (end.atMs - start.atMs)) < 0.2, `${end.phase} durationMs is measured from its own start`);
+  }
+  assert.deepEqual(report.pagePending, [], "every span finished");
+  assert.deepEqual(report.harnessPhases.map((p) => [p.phase, p.status, p.source]), ["page.open", "page.load", "virtual-time.run", "dom.read"].map((phase) => [phase, "success", "test/browser/chrome.js#pageDump"]));
+  const logged = JSON.stringify(report);
+  for (const secret of DIAG_SECRETS) assert.ok(!logged.includes(secret), `${secret} is not in the diagnostics`);
+});
+
+test("263 e2e (AC6): a failed file read logs file.read.error with its name only, and a broken or refused response logs its error", { timeout: 45000 }, async (t) => {
+  const failedRead = await uploadDiagnostics(t, uploadHarness({
+    beforeUpload: 'File.prototype.text = function () { return Promise.reject(new DOMException("Secret Pip could not be read", "NotReadableError")); };',
+    uploadReply: PREVIEW_STREAM,
+  }));
+  assert.deepEqual(failedRead.report.pageEvents.map((e) => [e.phase, e.errorName]), [["file.read.start", undefined], ["file.read.error", "NotReadableError"]],
+    "nothing is uploaded after a failed read");
+  const readError = failedRead.report.pageEvents.at(-1);
+  assert.deepEqual([readError.span, readError.status, readError.source], ["file.read", "fail", "public/app.js#handleFile"]);
+  assert.ok(Number.isFinite(readError.durationMs));
+  assert.match(readError.callsite, /^handleFile@app\.js:\d+:\d+$/, "AC7: the error names the app function and line that logged it");
+  assert.ok(Array.isArray(readError.errorStack), "a sanitized stack (code locations only)");
+  assert.deepEqual(failedRead.report.pagePending, []);
+
+  const brokenStream = await uploadDiagnostics(t, uploadHarness({ uploadReply: `() => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(JSON.stringify({ type: "session", sessionId: "staff-diag-77" }) + "\\n"));
+      setTimeout(() => controller.error(new TypeError("Secret Pip stream broke")), 50);
+    },
+  }))` }));
+  assert.deepEqual(brokenStream.report.pageEvents.map((e) => e.phase).slice(-3), ["upload.stream.start", "upload.stream.event", "upload.stream.error"]);
+  assert.equal(brokenStream.report.pageEvents.at(-1).errorName, "TypeError");
+  assert.deepEqual([brokenStream.report.pageEvents.at(-1).status, brokenStream.report.pageEvents.at(-1).source], ["fail", "public/app.js#readStream"]);
+  assert.match(brokenStream.report.pageEvents.at(-1).callsite, /^readStream@app\.js:\d+:\d+$/);
+  assert.match(brokenStream.dom, /Upload failed/, "the upload still fails as before");
+
+  const refused = await uploadDiagnostics(t, uploadHarness({ uploadReply: `() => reply({ error: "Secret Pip refused" }, 500)` }));
+  assert.deepEqual(refused.report.pageEvents.map((e) => e.phase), ["file.read.start", "file.read.finish", "upload.request.start", "upload.response"]);
+  assert.deepEqual([refused.report.pageEvents.at(-1).status, refused.report.pageEvents.at(-1).ok], ["fail", false]);
+  assert.equal(refused.report.pageEvents.at(-1).httpStatus, 500);
+  for (const run of [failedRead, brokenStream, refused]) {
+    const logged = JSON.stringify(run.report);
+    for (const secret of [...DIAG_SECRETS, "could not be read", "stream broke", "refused"]) assert.ok(!logged.includes(secret), `${secret} is not in the diagnostics`);
+  }
+});
+
+test("263 e2e (AC7): an upload response that never arrives is reported pending at readStream when the budget runs out", { timeout: 30000 }, async (t) => {
+  // A mocked fetch is a JS promise, not a network fetch, so virtual time keeps running while it is outstanding.
+  const { report } = await uploadDiagnostics(t, uploadHarness({ uploadReply: "() => new Promise(() => {})" }));
+  assert.equal(report.outcome, "budget-expired");
+  assert.deepEqual(report.pageEvents.map((e) => [e.phase, e.status]), [["file.read.start", "start"], ["file.read.finish", "success"], ["upload.request.start", "start"]]);
+  assert.equal(report.pagePending.length, 1);
+  const [pending] = report.pagePending;
+  assert.deepEqual([pending.phase, pending.span, pending.status, pending.source], ["upload.request.pending", "upload.request", "pending", "public/app.js#readStream"]);
+  assert.ok(pending.elapsedMs > 4000, `virtual time ran ${pending.elapsedMs} ms inside the pending request`);
+  assert.deepEqual(report.inFlight, [], "nothing was on the network, so nothing paused virtual time");
+  for (const secret of DIAG_SECRETS) assert.ok(!JSON.stringify(report).includes(secret), `${secret} is not in the diagnostics`);
+});
+
+test("263 e2e (AC4): without opt-in the upload works, tslog is never requested and the page records no diagnostics", { timeout: 30000 }, async (t) => {
+  const requests = [];
+  const { dom, report } = await uploadDiagnostics(t, uploadHarness({ optIn: false, uploadReply: PREVIEW_STREAM }), requests);
+  assert.match(dom, /Preview: 1 created, 0 updated, 0 rejected/);
+  assert.equal(report.pageEvents, null, "no diagnostics on the page");
+  assert.deepEqual(requests.filter((url) => url.startsWith("/vendor/")), [], "tslog is not loaded");
+  assert.ok(requests.includes("/app.js"));
 });
 
 test("a rejected replacement session backs off without an immediate renewal loop", { timeout: 30000 }, async (t) => {

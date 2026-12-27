@@ -1,0 +1,37 @@
+## Red 2026-12-27T18:10:34Z on 26c825f + uncommitted tests only (no implementation)
+$ node --test --test-reporter=tap test/upload-diagnostics-unit.test.js test/upload-diagnostics-integration.test.js test/browser-launcher-unit.test.js
+ok 1 - 243 unit (AC2): test:browser runs the shared-Chrome global setup at default runner concurrency
+ok 2 - 243 unit (AC2): no browser test file starts Chrome itself; every page goes through dumpDom
+ok 3 - 243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools port and the given profile, and never dump-dom
+ok 4 - 243 unit (AC2): a page follows Chrome's dump sequence and its context is disposed
+ok 5 - 243 unit (AC3): a page that never spends its budget fails once at its limit with URL, budget and limit, without a retry
+ok 6 - 243 unit (AC3): a Chrome error during a page is reported once and the context is still disposed
+ok 7 - 243 unit (AC3): a Chrome that never answers the page close cannot hold the test past its limit
+not ok 8 - 263 unit (AC2/AC3): budget expiry reports budget, real elapsed, page clock, in-flight paths without queries and page events
+  error: |-
+not ok 9 - 263 unit (AC2): a page that hits its limit still reports its diagnostics once
+  error: |-
+ok 10 - 243 unit (AC2): the DevTools WebSocket codec masks client frames and reassembles split, long and fragmented server frames
+not ok 11 - 263 integration (AC5): the app serves the tslog browser build and every module it imports, as JavaScript under its CSP
+  error: |-
+not ok 12 - 263 integration (AC4/AC5): diagnostics.js is served and index.html does not load tslog by default
+  error: |-
+#     throw new ERR_MODULE_NOT_FOUND(
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r17-243/public/diagnostics.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r17-243/test/upload-diagnostics-unit.test.js
+#   code: 'ERR_MODULE_NOT_FOUND',
+not ok 3 - test/upload-diagnostics-unit.test.js
+  error: 'test failed'
+# tests 13
+# pass 8
+# fail 5
+$ node --test --test-reporter=tap --test-name-pattern="263|late upload" test/browser/network.browser.test.js
+ok 1 - a late upload preview cannot restore an expired session or expose confirmation
+not ok 2 - 263 e2e (AC1/AC3/AC4): an opted-in upload logs every phase in order with timing and no sensitive values
+  error: "the harness reported the page's diagnostics when its budget ran out"
+not ok 3 - 263 e2e (AC6): a failed file read logs file.read.error with its name only, and a broken or refused response logs its error
+  error: "the harness reported the page's diagnostics when its budget ran out"
+not ok 4 - 263 e2e (AC4): without opt-in the upload works, tslog is never requested and the page records no diagnostics
+  error: "the harness reported the page's diagnostics when its budget ran out"
+# tests 4
+# pass 1
+# fail 3

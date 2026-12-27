@@ -10,6 +10,7 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'n
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { safeCallsite, safeStack } from '../../public/diagnostics.js';
 
 const START_LIMIT_MS = 30000;
 const CLOSE_GRACE_MS = 5000;
@@ -207,13 +208,25 @@ export async function connectCdp(wsEndpoint, { timeout }) {
 const PAGE_STATE = "JSON.stringify({ readyState: document.readyState, virtualNowMs: Math.round(performance.now()), body: (document.body?.outerHTML ?? '').slice(0, 400) })";
 const PROBE_MS = 1000;
 
+// #263 what an opted-in page recorded about its upload-preview phases (public/diagnostics.js), with its own clock.
+const PAGE_DIAGNOSTICS = "JSON.stringify({ virtualNowMs: Math.round(performance.now() * 10) / 10, ...(window.__vetDiagnostics?.snapshot() ?? { tslog: null, events: null }) })";
+// Method and path only: request URLs carry session IDs in their queries.
+const requestLabel = (method, url) => { try { return `${method} ${new URL(url).pathname}`; } catch { return `${method} (unparsed URL)`; } };
+
 // What Chrome's own --dump-dom prints.
 const SERIALIZE_DOM = "(document.doctype ? new XMLSerializer().serializeToString(document.doctype) + '\\n' : '') + document.documentElement.outerHTML";
 
 // Loads url in a fresh browser context the way `chrome --virtual-time-budget=<budget> --dump-dom <url>` does: the
 // budget starts when the main frame starts loading, virtual time pauses while fetches are pending, and the DOM is
 // read when the budget is spent. Fails once, with url, budget and limit, if that takes more than `timeout` real ms.
-export async function pageDump(session, url, { budget, timeout }) {
+// onDiagnostics (#263, optional) gets one report when the budget is spent or the limit is hit: the budget, the real ms
+// spent while virtual time ran, the page's virtual clock, the requests still in flight (method and path) and the
+// page's own phase events, plus pending markers for its unfinished spans, and this harness's own phases (page.open,
+// page.load, virtual-time.run, dom.read) with status, start, duration and source: success, pending when the limit
+// stopped it, or fail with a sanitized error. When the budget is spent the page is probed at once and the report is
+// made after the DOM read. It is diagnosis only and never changes the outcome.
+const HARNESS_SOURCE = 'test/browser/chrome.js#pageDump';
+export async function pageDump(session, url, { budget, timeout, onDiagnostics }) {
   assert.ok(Number.isInteger(budget) && budget > 0, 'budget is the page\'s virtual-time budget in ms');
   assert.ok(Number.isInteger(timeout) && timeout > 0, 'timeout is the page\'s real-time limit in ms');
   const unsubscribe = [];
@@ -226,8 +239,47 @@ export async function pageDump(session, url, { budget, timeout }) {
   let step = 'opening the page';
   let pageSession;
   const inFlight = new Map(); // requestId -> "METHOD url": what virtual time waits for while fetches are pending
+  const paths = new Map(); // requestId -> "METHOD /path", for the diagnostics report
+  let virtualStartedAt;
+  let reported = false;
+  const startedAt = Date.now();
+  const harnessPhases = [];
+  let current = null;
+  const begin = (phase) => {
+    end('success');
+    current = { phase, source: HARNESS_SOURCE, status: 'start', startedAtMs: Date.now() - startedAt, began: Date.now() };
+    harnessPhases.push(current);
+  };
+  const end = (status, error, callsite) => {
+    if (!current) return;
+    current.status = status;
+    current.durationMs = Date.now() - current.began;
+    if (error) Object.assign(current, { errorName: typeof error.name === 'string' && /^\w{1,40}$/.test(error.name) ? error.name : 'other', errorStack: safeStack(error.stack), callsite });
+    current = null;
+  };
+  const phasesNow = () => harnessPhases.map(({ began, ...phase }) => (phase.status === 'start'
+    ? { ...phase, status: 'pending', elapsedMs: Date.now() - began } : phase));
+  let page = null; // the page's own diagnostics, probed when the budget is spent or the limit is hit
+  const probePage = async () => {
+    const inFlightNow = [...paths.values()];
+    let found = { virtualNowMs: null, events: null };
+    if (pageSession) {
+      const probe = session.send('Runtime.evaluate', { expression: PAGE_DIAGNOSTICS, returnByValue: true }, pageSession)
+        .then((r) => JSON.parse(String(r?.result?.value)), () => found);
+      found = (await atMost(probe, PROBE_MS)) ?? found;
+    }
+    page = { ...found, inFlight: inFlightNow, realElapsedMs: virtualStartedAt === undefined ? null : Date.now() - virtualStartedAt };
+  };
+  const report = async (outcome) => {
+    if (!onDiagnostics || reported) return;
+    reported = true;
+    if (!page) await probePage();
+    onDiagnostics({ outcome, budgetMs: budget, realElapsedMs: page.realElapsedMs, virtualNowMs: page.virtualNowMs, inFlight: page.inFlight,
+      pageTslog: page.tslog ?? null, pageEvents: page.events, pagePending: page.pending ?? [], harnessPhases: phasesNow() });
+  };
   const limit = new Promise((_, reject) => {
     timer = setTimeout(async () => {
+      await report('limit').catch(() => {});
       const waiting = inFlight.size ? `; requests still in flight: ${[...inFlight.values()].join(', ')}` : '';
       // Diagnosis only, never a second attempt: does the stuck page still answer, and what does it say about itself?
       let state = 'no page yet';
@@ -239,6 +291,7 @@ export async function pageDump(session, url, { budget, timeout }) {
     }, timeout);
   });
   const work = (async () => {
+    begin('page.open');
     ({ browserContextId } = await session.send('Target.createBrowserContext', { disposeOnDetach: true }));
     const { targetId } = await session.send('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await session.send('Target.attachToTarget', { targetId, flatten: true });
@@ -246,29 +299,45 @@ export async function pageDump(session, url, { budget, timeout }) {
     await session.send('Page.enable', {}, sessionId);
     unsubscribe.push(session.onEvent((m) => {
       if (m.sessionId !== sessionId) return;
-      if (m.method === 'Network.requestWillBeSent') inFlight.set(m.params.requestId, `${m.params.request.method} ${m.params.request.url}`);
-      else if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') inFlight.delete(m.params.requestId);
+      if (m.method === 'Network.requestWillBeSent') {
+        inFlight.set(m.params.requestId, `${m.params.request.method} ${m.params.request.url}`);
+        paths.set(m.params.requestId, requestLabel(m.params.request.method, m.params.request.url));
+      } else if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') {
+        inFlight.delete(m.params.requestId);
+        paths.delete(m.params.requestId);
+      }
     }));
     await session.send('Network.enable', {}, sessionId);
     const mainFrameStarted = nextEvent((m) => m.sessionId === sessionId && m.method === 'Page.frameStartedLoading' && m.params?.frameId === targetId);
     const budgetSpent = nextEvent((m) => m.sessionId === sessionId && m.method === 'Emulation.virtualTimeBudgetExpired');
     step = 'loading the page';
+    begin('page.load');
     const navigation = await session.send('Page.navigate', { url }, sessionId);
     if (navigation?.errorText) throw new Error(`Chrome could not load the page: ${navigation.errorText} (${url})`);
     await mainFrameStarted;
     step = 'running virtual time';
+    begin('virtual-time.run');
+    virtualStartedAt = Date.now();
     await session.send('Emulation.setVirtualTimePolicy', { policy: 'pauseIfNetworkFetchesPending', budget }, sessionId);
     await budgetSpent;
+    if (onDiagnostics) await probePage();
     step = 'reading the DOM';
+    begin('dom.read');
     const { result, exceptionDetails } = await session.send('Runtime.evaluate', { expression: SERIALIZE_DOM, returnByValue: true }, sessionId);
     if (exceptionDetails || typeof result?.value !== 'string') {
       throw new Error(`the DOM of ${url} could not be read: ${exceptionDetails?.exception?.description ?? exceptionDetails?.text ?? result?.type}`);
     }
+    end('success');
+    await report('budget-expired');
     return result.value;
   })();
   work.catch(() => {}); // the limit may win; the page's own error is then not the one reported
   try {
     return await Promise.race([work, limit]);
+  } catch (error) {
+    if (!reported && current) end('fail', error, safeCallsite(new Error().stack)); // this line names pageDump
+    await report('error').catch(() => {});
+    throw error;
   } finally {
     clearTimeout(timer);
     for (const off of unsubscribe) off();
@@ -284,11 +353,11 @@ async function sharedEndpoint() {
   return (await processChrome).wsEndpoint;
 }
 
-export async function dumpDom(url, { budget, timeout }) {
+export async function dumpDom(url, { budget, timeout, onDiagnostics }) {
   assert.ok(process.env.QA_CHROME, 'Set QA_CHROME to the path of a Chromium or Chrome executable');
   const session = await connectCdp(await sharedEndpoint(), { timeout });
   try {
-    return await pageDump(session, url, { budget, timeout });
+    return await pageDump(session, url, { budget, timeout, onDiagnostics });
   } finally {
     session.close();
   }

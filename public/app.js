@@ -1,6 +1,17 @@
 import { attachVisitDrafts, draftTitle, loadAgents, renderAgentSwitches, watchProviderStatus } from "./agents.js";
 import { collectPages, withOffset } from "./paging.js";
 import { createRequestGate, historyQuery, historyRows } from "./history.js";
+import { createUploadDiagnostics } from "./diagnostics.js";
+
+// #263: opt-in upload-preview phase diagnostics (localStorage.vetDiagnostics = "upload"). Off by default, and then
+// tslog is never loaded. Start-up never waits for it, and a diagnostics failure never stops the app.
+const diagnostics = (() => {
+  try {
+    return createUploadDiagnostics();
+  } catch {
+    return { enabled: false, flow: () => () => {} };
+  }
+})();
 
 const chatScroll = document.getElementById("chatScroll");
 const composer = document.getElementById("composer");
@@ -167,16 +178,25 @@ async function streamRequest(url, body, callbacks) {
   }
 }
 
-async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, onError, onEvent }) {
+// trace (#263, optional): phase diagnostics for this request; it gets only counts, status and event types.
+async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, onError, onEvent, trace }) {
   const requestSession = await ensureSession();
   if (url === "/api/upload/confirm" && body.sessionId !== requestSession) {
     throw new Error("Session changed. Upload the file again for a new preview.");
   }
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
-    body: JSON.stringify({ ...body, sessionId: requestSession }),
-  });
+  trace?.("upload.request.start");
+  let res;
+  try {
+    res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
+      body: JSON.stringify({ ...body, sessionId: requestSession }),
+    });
+  } catch (error) {
+    trace?.("upload.request.error", { error });
+    throw error;
+  }
+  trace?.("upload.response", { httpStatus: res.status, ok: res.ok });
 
   if (!res.ok || !res.body) {
     onError(await describeFailure(res));
@@ -186,10 +206,21 @@ async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, o
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let chunks = 0;
+  let events = 0;
+  trace?.("upload.stream.start");
 
   while (true) {
-    const { value, done } = await reader.read();
+    let read;
+    try {
+      read = await reader.read();
+    } catch (error) {
+      trace?.("upload.stream.error", { error, chunks, events });
+      throw error;
+    }
+    const { value, done } = read;
     if (done) break;
+    chunks++;
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop();
@@ -201,6 +232,8 @@ async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, o
       } catch {
         continue;
       }
+      events++;
+      trace?.("upload.stream.event", { eventType: evt?.type });
       if (evt.type === "session") continue;
       if (evt.type === "text") onText(evt.delta);
       else if (evt.type === "tool_start") onToolStart(evt.toolName);
@@ -213,6 +246,7 @@ async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, o
       else onEvent?.(evt, requestSession);
     }
   }
+  trace?.("upload.stream.finish", { chunks, events });
 }
 
 async function sendMessage(text) {
@@ -359,13 +393,20 @@ function checkedUploadRows() {
   return [...uploadPreview.querySelectorAll(".upload-row-check:checked")].map((box) => Number(box.dataset.row)).filter(Number.isInteger);
 }
 
-function showPreview(preview, previewSession) {
+function showPreview(preview, previewSession, trace) {
   if (previewSession !== sessionId) {
     setUploadStatus("Session changed. Upload the file again for a new preview.", "error");
     return;
   }
-  setUploadStatus(summaryText("Preview", preview));
-  renderUploadPreview(preview);
+  trace?.("preview.render.start", { rows: preview.patients?.length, rejected: preview.rejected?.length });
+  try {
+    setUploadStatus(summaryText("Preview", preview));
+    renderUploadPreview(preview);
+  } catch (error) {
+    trace?.("preview.render.error", { error });
+    throw error;
+  }
+  trace?.("preview.render.finish", { rows: uploadPreview.querySelectorAll(".upload-row").length });
   if (preview.pendingId) {
     pendingIntake = { pendingId: preview.pendingId, sessionId: previewSession };
     uploadActions.hidden = false;
@@ -379,7 +420,16 @@ async function handleFile(file) {
   }
   hideUploadActions();
   setUploadStatus(`Reading ${file.name}…`);
-  const content = await file.text();
+  const trace = diagnostics.flow("upload");
+  trace("file.read.start", { bytes: file.size });
+  let content;
+  try {
+    content = await file.text();
+  } catch (error) {
+    trace("file.read.error", { error });
+    throw error;
+  }
+  trace("file.read.finish", { bytes: file.size });
 
   setUploadStatus(`Checking ${file.name}…`);
   let summary = "";
@@ -391,6 +441,7 @@ async function handleFile(file) {
     "/api/upload",
     { filename: file.name, content },
     {
+      trace,
       onText: (delta) => {
         summary += delta;
         setUploadStatus(summary);
@@ -413,7 +464,7 @@ async function handleFile(file) {
   );
 
   if (sawError) setUploadStatus(`Upload failed: ${sawError}`, "error");
-  else if (preview) showPreview(preview, previewSession);
+  else if (preview) showPreview(preview, previewSession, trace);
   else setUploadStatus(summary || "Done.", "success");
   refreshPatients();
 }

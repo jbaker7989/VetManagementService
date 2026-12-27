@@ -1,0 +1,35 @@
+## Green 2026-12-27T18:13:31Z on 26c825f + uncommitted implementation
+## Note: the first green attempt failed the late-upload fixture with diagnostics on: app.js awaited the tslog import before attaching listeners, so the harness's change event fired first (pageEvents []); fixed by making createUploadDiagnostics synchronous with a pending queue (unit test 5 added).
+$ node --test --test-reporter=tap test/upload-diagnostics-unit.test.js test/upload-diagnostics-integration.test.js test/browser-launcher-unit.test.js test/dependency-security.test.js
+ok 1 - 243 unit (AC2): test:browser runs the shared-Chrome global setup at default runner concurrency
+ok 2 - 243 unit (AC2): no browser test file starts Chrome itself; every page goes through dumpDom
+ok 3 - 243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools port and the given profile, and never dump-dom
+ok 4 - 243 unit (AC2): a page follows Chrome's dump sequence and its context is disposed
+ok 5 - 243 unit (AC3): a page that never spends its budget fails once at its limit with URL, budget and limit, without a retry
+ok 6 - 243 unit (AC3): a Chrome error during a page is reported once and the context is still disposed
+ok 7 - 243 unit (AC3): a Chrome that never answers the page close cannot hold the test past its limit
+ok 8 - 263 unit (AC2/AC3): budget expiry reports budget, real elapsed, page clock, in-flight paths without queries and page events
+ok 9 - 263 unit (AC2): a page that hits its limit still reports its diagnostics once
+ok 10 - 243 unit (AC2): the DevTools WebSocket codec masks client frames and reassembles split, long and fragmented server frames
+ok 11 - 67 unit: advisory range matching is exact at boundaries, prereleases and nested copies
+ok 12 - 67 unit AC1/AC2: the locked production graph resolves no version affected by a compatibly fixable advisory
+ok 13 - 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range
+ok 14 - 263 integration (AC5): the app serves the tslog browser build and every module it imports, as JavaScript under its CSP
+ok 15 - 263 integration (AC4/AC5): diagnostics.js is served and index.html does not load tslog by default
+ok 16 - 263 unit (AC4): diagnostics are off unless vetDiagnostics is "upload", and off never loads tslog
+ok 17 - 263 unit (AC1): phase events go through tslog in order with seq, atMs, sinceStartMs and sincePrevMs
+ok 18 - 263 unit (AC3): sanitizeFields keeps only allow-listed numeric, boolean and enumerated values
+ok 19 - 263 unit (AC3): stored events carry no tslog metadata, file contents, names, session IDs or payloads
+ok 20 - 263 unit (AC4/AC6): start-up never waits for tslog, and a tslog that fails to load keeps the phases without throwing
+# tests 20
+# pass 20
+# fail 0
+$ node --test --test-reporter=tap --test-name-pattern="263|late upload" test/browser/network.browser.test.js
+ok 1 - a late upload preview cannot restore an expired session or expose confirmation
+# 263 upload diagnostics {"outcome":"budget-expired","budgetMs":5000,"realElapsedMs":37,"virtualNowMs":5005.4,"inFlight":[],"pageTslog":"ready","pageEvents":[{"seq":1,"flow":"upload","run":1,"phase":"file.read.start","atMs":73.6,"sinceStartMs":0,"sincePrevMs":0,"bytes":23},{"seq":2,"flow":"upload","run":1,"phase":"file.read.finish","atMs":73.6,"sinceStartMs":0,"sincePrevMs":0,"bytes":23},{"seq":3,"flow":"upload","run":1,"phase":"upload.request.start","atMs":73.6,"sinceStartMs":0,"sincePrevMs":0},{"seq":4,"flow":"upload","run":1,"phase":"upload.response","atMs":1573.6,"sinceStartMs":1500,"sincePrevMs":1500,"status":200,"ok":true},{"seq":5,"flow":"upload","run":1,"phase":"upload.stream.start","atMs":1573.6,"sinceStartMs":1500,"sincePrevMs":0},{"seq":6,"flow":"upload","run":1,"phase":"upload.stream.event","atMs":1573.6,"sinceStartMs":1500,"sincePrevMs":0,"eventType":"session"},{"seq":7,"flow":"upload","run":1,"phase":"upload.stream.event","atMs":1573.6,"sinceStartMs":1500,"sincePrevMs":0,"eventType":"preview"},{"seq":8,"flow":"upload","run":1,"phase":"upload.stream.event","atMs":1573.6,"sinceStartMs":1500,"sincePrevMs":0,"eventType":"done"},{"seq":9,"flow":"upload","run":1,"phase":"upload.stream.finish","atMs":1573.6,"sinceStartMs":1500,"sincePrevMs":0,"events":3,"chunks":1}]}
+ok 2 - 263 e2e (AC1/AC3/AC4): an opted-in upload logs every phase in order with timing and no sensitive values
+ok 3 - 263 e2e (AC6): a failed file read logs file.read.error with its name only, and a broken or refused response logs its error
+ok 4 - 263 e2e (AC4): without opt-in the upload works, tslog is never requested and the page records no diagnostics
+# tests 4
+# pass 4
+# fail 0

@@ -8,6 +8,8 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
+// The directory of tslog's ESM build (its Node entry sits beside index.browser.js).
+const TSLOG_BROWSER_DIR = path.dirname(fileURLToPath(import.meta.resolve("tslog")));
 
 import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, agentJobs as defaultAgentJobs, providerPool as defaultProviderPool, rxAgent as defaultRxAgent, workflow as agentWorkflow, veterinarians as processRoster } from "./lib/agentSession.js";
 import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_PATIENT_NOT_FOUND, RX_UNVERIFIABLE, SPECIES_MISSING } from "./lib/rxAgent.js";
@@ -502,6 +504,9 @@ export function createApp({
     }
   });
   app.use("/api", api);
+  // #263: tslog's browser ESM build (relative imports only) for the opt-in diagnostics in public/diagnostics.js. The app
+  // has no bundler and its CSP is script-src 'self', so the installed package is served from this origin.
+  app.use("/vendor/tslog", express.static(TSLOG_BROWSER_DIR, { index: false, fallthrough: false, setHeaders(res) { res.setHeader("Cache-Control", "no-cache"); } }));
   app.use(express.static(path.join(__dirname, "public"), {
     setHeaders(res, file) {
       if (file.endsWith(".html") || file.endsWith(".js")) res.setHeader("Cache-Control", "no-cache");

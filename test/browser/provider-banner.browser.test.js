@@ -25,7 +25,7 @@ const visibleBanner = (dom) => {
 
 // statuses: the available flag returned by each successive status call (the last one repeats).
 async function stubbedPage(t, statuses) {
-  const names = ["index.html", "app.js", "paging.js", "history.js", "agents.js"];
+  const names = ["index.html", "app.js", "paging.js", "history.js", "agents.js", "diagnostics.js"];
   const [html, ...scripts] = await Promise.all(names.map((name) => readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")));
   const harness = `<script>
     const statuses = ${JSON.stringify(statuses)};

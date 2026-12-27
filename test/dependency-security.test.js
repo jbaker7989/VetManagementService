@@ -72,6 +72,7 @@ const BASELINE_RANGES = {
     express: "^5.3.0",
     "openid-client": "6.9.1",
     pg: "8.23.1", // #135 DB-02 PostgreSQL adapter: exact pin, approved by the round 8 coordinator
+    tslog: "5.5.1", // #263 opt-in browser diagnostics: exact pin; served to the browser from /vendor/tslog/
     typebox: "^1.4.10",
     zod: "^4.6.7",
   },

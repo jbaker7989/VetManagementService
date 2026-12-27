@@ -1,0 +1,31 @@
+# Tasks: #263 diagnostics
+
+- [x] T1 Read the issue, #243 converge F2, the constitution; inspect the static-asset architecture (plan.md).
+- [x] T2 Unit `test/upload-diagnostics-unit.test.js` (Node, real tslog):
+  - `263 unit (AC4): diagnostics are off unless vetDiagnostics is "upload", and off never loads tslog`
+  - `263 unit (AC1): phase events go through tslog in order with seq, atMs, sinceStartMs and sincePrevMs`
+  - `263 unit (AC3): sanitizeFields keeps only allow-listed numeric, boolean and enumerated values`
+  - `263 unit (AC3): stored events carry no tslog metadata, file contents, names, session IDs or payloads`
+- [x] T3 Unit in `test/browser-launcher-unit.test.js` (scripted DevTools peer):
+  - `263 unit (AC2/AC3): budget expiry reports budget, real elapsed, page clock, in-flight paths without queries and page events`
+  - `263 unit (AC2): a page that hits its limit still reports its diagnostics once`
+- [x] T4 Integration `test/upload-diagnostics-integration.test.js` (real `createApp` over HTTP):
+  - `263 integration (AC5): the app serves the tslog browser build and every module it imports, as JavaScript under its CSP`
+  - `263 integration (AC4/AC5): diagnostics.js is served and index.html does not load tslog by default`
+- [x] T5 E2E in `test/browser/network.browser.test.js` (real Chrome, virtual time):
+  - `263 e2e (AC1/AC3/AC4): an opted-in upload logs every phase in order with timing and no sensitive values`
+  - `263 e2e (AC6): a failed file read logs file.read.error with its name only, and a broken response stream logs upload.stream.error`
+  - `263 e2e (AC4): without opt-in the upload works and the page records no diagnostics`
+  - late-upload test records its expiry report with `t.diagnostic` (AC2)
+- [x] T6 Run T2–T5 red; record `evidence/red.log`.
+- [x] T7 Implement (plan.md design 1–5). T2–T5 green; record `evidence/green.log`.
+- [x] T7a (AC7, coordinator addition) Tests first, red in `evidence/red-ac7.log`:
+  - Unit `263 unit (AC7): every phase carries span, status and source, terminals carry durationMs, and unfinished spans are reported pending`
+  - Unit `263 unit (AC7/AC3): error records carry a safe name, code, sanitized stack and the logging callsite, and nothing else`
+  - Unit (launcher) `263 unit (AC7): the harness report lists its phases with status, duration and source, pending at the limit and failed on a Chrome error`
+  - E2E `263 e2e (AC7): an upload response that never arrives is reported pending at readStream when the budget runs out`
+  - E2E AC1 and AC6 tests extended with span/status/source/durationMs/callsite and harness-phase assertions
+  - Integration: the existing AC5 tests cover the served module graph that carries the AC7 fields (no new boundary).
+- [x] T7b Implement AC7 (`public/diagnostics.js` spans/pending/safeStack/safeCallsite, `public/app.js` error objects and request/render errors, `test/browser/chrome.js` harness phases). Green in `evidence/green-ac7.log`.
+- [x] T8 Focused repeats of the late-upload fixture and full `npm run test:browser` runs with diagnostics; record phase timings in `evidence/runs.log` and the cause finding (or its absence) in converge.md.
+- [x] T9 `npm test`, `git diff --check`; commit.

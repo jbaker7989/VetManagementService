@@ -1,0 +1,23 @@
+# Spec: #263 upload-preview diagnostics (observability story)
+
+Issue: [#263](https://github.com/jbaker7989/vet-agent-build/issues/263) "Browser late upload preview can exhaust virtual-time budget before harness sees it". Source finding: `specs/243-browser-launch-contention/converge.md` F2.
+
+This story adds the evidence that the issue's first criterion needs. It does not fix the flake and does not resolve #263 unless the cause is established by the evidence it produces.
+
+## Problem
+
+`test/browser/network.browser.test.js` "a late upload preview cannot restore an expired session or expose confirmation" once spent its 5 000 ms virtual-time budget in about 210 ms of real time and the harness never saw `data-approval-qa="passed"`. Nothing recorded where the page was in the upload-preview path when the budget ran out. The suspected gap is `File.text()`, which is not a network fetch and so does not pause virtual time under `pauseIfNetworkFetchesPending`. The upload response in that fixture is a mocked `fetch` (a JS promise, also not a network fetch), and preview rendering is synchronous DOM work. Any of the three could be where virtual time ran.
+
+## Acceptance criteria
+
+- **AC1 Phase events.** With diagnostics enabled, one upload emits ordered, timed, structured events through tslog: `file.read.start`, `file.read.finish` or `file.read.error`, `upload.request.start`, `upload.response`, `upload.stream.start`, one `upload.stream.event` per NDJSON event, `upload.stream.finish` or `upload.stream.error`, and `preview.render.start` / `preview.render.finish` when a preview is shown. Each event carries `seq`, `phase`, `atMs` (page clock, which is virtual time under the harness), `sinceStartMs` and `sincePrevMs`.
+- **AC2 Budget expiry report.** When a harness page's virtual-time budget expires (or its real-time limit is hit) the harness reports the budget, the real elapsed milliseconds, the page's virtual clock, the requests still in flight (method and path only) and the page's phase events.
+- **AC3 Privacy.** No event or report contains file contents, file names, patient or owner values, session IDs, request payloads, error messages, URL origins or query strings, or host paths. Only allow-listed numeric, boolean and enumerated fields are kept: `bytes`, `httpStatus`, `ok`, `eventType` (from a fixed set), `events`, `chunks`, `rows`, `rejected`, `errorName` (from a fixed set), `errorCode` (integer or CONSTANT_CASE), and the AC7 location fields.
+- **AC4 Opt-in.** Diagnostics are off by default. They are on only when `localStorage.vetDiagnostics` is `"upload"`. When off, tslog is not loaded and the upload path behaves exactly as before. Events stay in the page (`window.__vetDiagnostics`); nothing is sent to the server.
+- **AC5 Loadable in the app.** tslog loads through the app's own static boundary (`/vendor/tslog/`, served from the installed package's browser ESM build under `script-src 'self'`), never through a bare package specifier the browser cannot resolve.
+- **AC6 Error paths.** A `File.text()` rejection emits `file.read.error` with the error name only and the upload still fails as before; a response body stream that errors emits `upload.stream.error`; a non-OK response emits `upload.response` with `ok: false`. A rejected `fetch` emits `upload.request.error`; a render that throws emits `preview.render.error`.
+- **AC7 Actionable status and location** (coordinator addition, 2026-12-27). Every page event names its `span` (`file.read`, `upload.request`, `upload.stream`, `preview.render`), its `status` (`start`, `success`, `fail`, or `event` for a stream event) and a stable `source` (`public/app.js#handleFile`, `#readStream`, `#showPreview`). Each terminal event carries `durationMs` from its own start; a non-OK response is `fail`. A span that started and never ended is reported as an explicit `<span>.pending` marker with `startedAtMs` and `elapsedMs` (`pagePending`). Failure events carry `errorName`, `errorCode` when safe, `errorStack` (sanitized frames `function@last/two-segments:line:col`) and `callsite` (the frame that logged it). The harness report adds its own phases (`page.open`, `page.load`, `virtual-time.run`, `dom.read`, source `test/browser/chrome.js#pageDump`) with status `success`, `pending` (stopped by the limit, with `elapsedMs`) or `fail` (with the same sanitized error fields), `startedAtMs` and `durationMs`; on a budget expiry the report is made after the DOM read, with the page probed when the budget ran out.
+
+## Out of scope
+
+Fixing the flake (issue criterion 2), the 20-run gate (criterion 4), server-side logging, and any change to budgets, timeouts or retries.

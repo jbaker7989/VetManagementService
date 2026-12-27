@@ -22,6 +22,7 @@ function scriptedChrome({ afterNavigate = ['frameStartedLoading', 'budgetExpired
         if (step === 'childFrame') emit('Page.frameStartedLoading', { frameId: 'F2' });
         if (step === 'budgetExpired') emit('Emulation.virtualTimeBudgetExpired', {});
         if (step === 'otherPageExpired') emit('Emulation.virtualTimeBudgetExpired', {}, 'S9');
+        if (step === 'pendingQueryFetch') emit('Network.requestWillBeSent', { requestId: 'R3', request: { method: 'POST', url: 'http://127.0.0.1:1/api/actions?sessionId=staff-old#frag' } });
         if (step === 'pendingFetch') { emit('Network.requestWillBeSent', { requestId: 'R1', request: { method: 'GET', url: 'http://127.0.0.1:1/api/slow' } }); emit('Network.requestWillBeSent', { requestId: 'R2', request: { method: 'GET', url: 'http://127.0.0.1:1/app.js' } }); emit('Network.loadingFinished', { requestId: 'R2' }); }
       }
       return navigateError ? { frameId: 'T1', errorText: navigateError } : { frameId: 'T1' };
@@ -147,6 +148,80 @@ test('243 unit (AC3): a Chrome that never answers the page close cannot hold the
   assert.match(dom, /data-ok="yes"/);
   assert.ok(Date.now() - started < 2000, `closing waited ${Date.now() - started} ms`);
   assert.equal(stuck.calls.at(-1).method, 'Target.disposeBrowserContext');
+});
+
+// #263: what the page was doing when its virtual-time budget ran out. The probe answers like the page's own
+// window.__vetDiagnostics; the DOM read answers with the page.
+function withDiagnosticsProbe(chrome, events) {
+  const send = chrome.send.bind(chrome);
+  chrome.send = (method, params, sessionId) => {
+    if (method === 'Runtime.evaluate' && params.expression.includes('__vetDiagnostics')) {
+      chrome.calls.push({ method, params, sessionId });
+      return Promise.resolve({ result: { type: 'string', value: JSON.stringify({ virtualNowMs: 5012, events }) } });
+    }
+    return send(method, params, sessionId);
+  };
+  return chrome;
+}
+
+test('263 unit (AC2/AC3): budget expiry reports budget, real elapsed, page clock, in-flight paths without queries and page events', async () => {
+  const events = [{ seq: 1, flow: 'upload', run: 1, phase: 'file.read.start', atMs: 40, sinceStartMs: 0, sincePrevMs: 0, bytes: 24 }];
+  const chrome = withDiagnosticsProbe(scriptedChrome({ afterNavigate: ['frameStartedLoading', 'pendingQueryFetch', 'budgetExpired'] }), events);
+  const reports = [];
+  const dom = await pageDump(chrome, 'http://127.0.0.1:1/page?sessionId=staff-old', { budget: 5000, timeout: 5000, onDiagnostics: (report) => reports.push(report) });
+  assert.match(dom, /data-ok="yes"/, 'the DOM is still what the page dump returns');
+  assert.equal(reports.length, 1, 'one report per page');
+  const [report] = reports;
+  assert.equal(report.outcome, 'budget-expired');
+  assert.equal(report.budgetMs, 5000);
+  assert.ok(Number.isFinite(report.realElapsedMs) && report.realElapsedMs >= 0, 'real time spent while the budget ran');
+  assert.equal(report.virtualNowMs, 5012, 'the page clock when the budget ran out');
+  assert.deepEqual(report.inFlight, ['POST /api/actions'], 'method and path only: no query (session IDs) or fragment');
+  assert.deepEqual(report.pageEvents, events);
+  assert.ok(!JSON.stringify(report).includes('staff-old'), 'no session ID from the page or request URLs');
+  const methods = chrome.calls.map((c) => c.method);
+  assert.deepEqual(methods.slice(-3), ['Runtime.evaluate', 'Runtime.evaluate', 'Target.disposeBrowserContext'], 'probe, then the DOM read, then close');
+  assert.match(chrome.calls.at(-3).params.expression, /__vetDiagnostics/);
+});
+
+test('263 unit (AC2): a page that hits its limit still reports its diagnostics once', async () => {
+  const chrome = withDiagnosticsProbe(scriptedChrome({ afterNavigate: ['frameStartedLoading', 'pendingQueryFetch'] }), []);
+  const reports = [];
+  await assert.rejects(pageDump(chrome, 'http://127.0.0.1:1/hung', { budget: 8000, timeout: 60, onDiagnostics: (report) => reports.push(report) }), /within 60 ms/);
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].outcome, 'limit');
+  assert.deepEqual(reports[0].inFlight, ['POST /api/actions']);
+  assert.deepEqual(reports[0].pageEvents, []);
+  assert.equal(chrome.calls.filter((c) => c.method === 'Page.navigate').length, 1, 'diagnostics never retry the page');
+});
+
+// #263 AC7: the harness's own phases, so a report says where in test/browser/chrome.js a page stopped.
+const HARNESS = 'test/browser/chrome.js#pageDump';
+test('263 unit (AC7): the harness report lists its phases with status, duration and source, pending at the limit and failed on a Chrome error', async () => {
+  const done = [];
+  await pageDump(withDiagnosticsProbe(scriptedChrome(), []), 'http://127.0.0.1:1/ok', { budget: 5000, timeout: 5000, onDiagnostics: (r) => done.push(r) });
+  assert.deepEqual(done[0].harnessPhases.map((p) => [p.phase, p.status, p.source]), [
+    ['page.open', 'success', HARNESS], ['page.load', 'success', HARNESS], ['virtual-time.run', 'success', HARNESS], ['dom.read', 'success', HARNESS],
+  ], 'the report comes after the DOM read, with every harness phase finished');
+  assert.ok(done[0].harnessPhases.every((p) => Number.isFinite(p.startedAtMs) && Number.isFinite(p.durationMs) && p.durationMs >= 0));
+  assert.deepEqual(done[0].pagePending, [], 'a page with no diagnostics has nothing pending');
+
+  const hung = [];
+  await assert.rejects(pageDump(withDiagnosticsProbe(scriptedChrome({ afterNavigate: ['frameStartedLoading'] }), []), 'http://127.0.0.1:1/hung?sessionId=staff-old', { budget: 8000, timeout: 60, onDiagnostics: (r) => hung.push(r) }));
+  const last = hung[0].harnessPhases.at(-1);
+  assert.deepEqual([last.phase, last.status, last.source], ['virtual-time.run', 'pending', HARNESS], 'the phase the limit stopped is an explicit pending marker');
+  assert.ok(Number.isFinite(last.elapsedMs) && last.durationMs === undefined);
+
+  const broken = [];
+  const chrome = scriptedChrome({ evaluate: new Error('Target closed for staff-old') });
+  await assert.rejects(pageDump(chrome, 'http://127.0.0.1:1/x?sessionId=staff-old', { budget: 5000, timeout: 5000, onDiagnostics: (r) => broken.push(r) }), /Target closed/);
+  assert.equal(broken.length, 1);
+  assert.equal(broken[0].outcome, 'error');
+  const failed = broken[0].harnessPhases.at(-1);
+  assert.deepEqual([failed.phase, failed.status, failed.errorName], ['dom.read', 'fail', 'Error']);
+  assert.ok(Array.isArray(failed.errorStack) && failed.errorStack.length > 0, 'a sanitized stack');
+  assert.match(failed.callsite, /^pageDump@browser\/chrome\.js:\d+:\d+$/, 'the harness code that caught the error');
+  assert.ok(!JSON.stringify(broken[0]).includes('staff-old') && !JSON.stringify(broken[0]).includes('/Users/'), 'no session IDs, messages or host paths');
 });
 
 // Server-to-client frames are unmasked; build them the way Chrome does.

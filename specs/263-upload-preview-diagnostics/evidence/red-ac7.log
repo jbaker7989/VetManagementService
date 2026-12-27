@@ -1,0 +1,39 @@
+## Red (AC7) 2026-12-27T18:34:11Z on 26c825f + uncommitted AC1-AC6 implementation + new AC7 tests (no AC7 implementation)
+$ node --test --test-reporter=tap test/upload-diagnostics-unit.test.js test/browser-launcher-unit.test.js
+ok 1 - 243 unit (AC2): test:browser runs the shared-Chrome global setup at default runner concurrency
+ok 2 - 243 unit (AC2): no browser test file starts Chrome itself; every page goes through dumpDom
+ok 3 - 243 unit (AC2/AC3): launch flags are headless, use an ephemeral DevTools port and the given profile, and never dump-dom
+ok 4 - 243 unit (AC2): a page follows Chrome's dump sequence and its context is disposed
+ok 5 - 243 unit (AC3): a page that never spends its budget fails once at its limit with URL, budget and limit, without a retry
+ok 6 - 243 unit (AC3): a Chrome error during a page is reported once and the context is still disposed
+ok 7 - 243 unit (AC3): a Chrome that never answers the page close cannot hold the test past its limit
+ok 8 - 263 unit (AC2/AC3): budget expiry reports budget, real elapsed, page clock, in-flight paths without queries and page events
+ok 9 - 263 unit (AC2): a page that hits its limit still reports its diagnostics once
+not ok 10 - 263 unit (AC7): the harness report lists its phases with status, duration and source, pending at the limit and failed on a Chrome error
+  error: "Cannot read properties of undefined (reading 'map')"
+ok 11 - 243 unit (AC2): the DevTools WebSocket codec masks client frames and reassembles split, long and fragmented server frames
+ok 12 - 263 unit (AC4): diagnostics are off unless vetDiagnostics is "upload", and off never loads tslog
+ok 13 - 263 unit (AC1): phase events go through tslog in order with seq, atMs, sinceStartMs and sincePrevMs
+not ok 14 - 263 unit (AC3): sanitizeFields keeps only allow-listed numeric, boolean and enumerated values
+  error: |-
+ok 15 - 263 unit (AC3): stored events carry no tslog metadata, file contents, names, session IDs or payloads
+ok 16 - 263 unit (AC4/AC6): start-up never waits for tslog, and a tslog that fails to load keeps the phases without throwing
+not ok 17 - 263 unit (AC7): every phase carries span, status and source, terminals carry durationMs, and unfinished spans are reported pending
+  error: |-
+not ok 18 - 263 unit (AC7/AC3): error records carry a safe name, code, sanitized stack and the logging callsite, and nothing else
+  error: |-
+# tests 18
+# pass 14
+# fail 4
+$ node --test --test-reporter=tap --test-global-setup=test/browser/global-setup.js --test-name-pattern="263|late upload" test/browser/network.browser.test.js
+ok 1 - a late upload preview cannot restore an expired session or expose confirmation
+not ok 2 - 263 e2e (AC1/AC3/AC4): an opted-in upload logs every phase in order with timing and no sensitive values
+  error: |-
+not ok 3 - 263 e2e (AC6): a failed file read logs file.read.error with its name only, and a broken or refused response logs its error
+  error: |-
+not ok 4 - 263 e2e (AC7): an upload response that never arrives is reported pending at readStream when the budget runs out
+  error: |-
+ok 5 - 263 e2e (AC4): without opt-in the upload works, tslog is never requested and the page records no diagnostics
+# tests 5
+# pass 2
+# fail 3
