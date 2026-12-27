@@ -43,7 +43,7 @@ test("Chromium: the real development app shows the persistent development-mode b
 });
 
 async function stubbedPage(t, config) {
-  const [html, script, paging, history, agents] = await Promise.all(["index.html", "app.js", "paging.js", "history.js", "agents.js"]
+  const [html, script, paging, history, agents, prescriptionHistory] = await Promise.all(["index.html", "app.js", "paging.js", "history.js", "agents.js", "prescriptionHistory.js"]
     .map((name) => readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")));
   const harness = `<script>
     window.fetch = async (url) => {
@@ -52,7 +52,7 @@ async function stubbedPage(t, config) {
       return new Response("[]");
     };
   </script>`;
-  const scripts = { "/app.js": script, "/paging.js": paging, "/history.js": history, "/agents.js": agents };
+  const scripts = { "/app.js": script, "/paging.js": paging, "/history.js": history, "/agents.js": agents, "/prescriptionHistory.js": prescriptionHistory };
   const server = createServer((req, res) => {
     if (scripts[req.url] !== undefined) {
       res.setHeader("Content-Type", "text/javascript");
