@@ -1,0 +1,98 @@
+$ DOTENV_CONFIG_PATH=/dev/null node --test test/hidden-error*.test.js test/public-error*.test.js test/multi-agent-rx.test.js test/ma-autonomy.test.js
+Exit status: 0
+
+✔ #252 AC1–AC3 e2e: HTTP chat, intake and approval preserve responses and omit exception text from process output (2393.987042ms)
+✔ #252 AC1–AC3 e2e: MCP proposal failure preserves the protocol result and durable outcome (248.686459ms)
+✔ #252 AC1–AC3 integration: the model tool and SQLite approval keep their failure contracts (196.027458ms)
+✔ #252 AC1–AC3 integration: an SDK read rejects with the same model response and safe stderr (72.659375ms)
+✔ #252 AC1–AC3 unit: hidden diagnostics contain only reviewed metadata (1.049125ms)
+✔ #252 AC1–AC3 unit: misleading metadata is dropped and public responses remain exact (2.099625ms)
+✔ MA-15 unit: only real transitions are events (2.700333ms)
+✔ MA-15 integration: closing a visit queues its drafts in the same transaction and nothing reaches the record unapproved (2287.749291ms)
+✔ MA-15 integration: a failed change queues nothing (81.2195ms)
+✔ MA-15 integration: two workers never run one job twice, and a crashed worker's job is taken over after its lease (52.567208ms)
+✔ MA-15 integration: failures back off, stop after three attempts, and staff can run the draft again (88.820458ms)
+✔ MA-15 integration: approving one draft does not invalidate another, but a change to its sources does (178.477ms)
+✔ MA-16 integration: agents are off by default, events are kept but not run, and only an admin can switch (61.641542ms)
+✔ MA-16 integration: switching an agent off discards queued work and any answer still being written (35.859375ms)
+✔ MA-18 unit: code sets every price; invented codes, sources and duplicates are refused (1.367ms)
+✔ MA-18 integration: the approved bill gets the server's office charge; services with no fee are listed for staff (42.039125ms)
+✔ MA-19 unit: medications come from the record and invented numbers, drugs and links are refused (26.197459ms)
+✔ MA-19 integration: only a veterinarian can approve a summary (92.474208ms)
+✔ MA-20 unit: code fills the date; prices, links, drugs and extra numbers are refused (15.210625ms)
+✔ MA-20 integration: with no date it suggests one, and approving that drafts the message (62.672458ms)
+✔ MA-21 unit: red flags are found by code, whatever the wording around them (1.456875ms)
+✔ MA-21 unit: the model must quote the complaint, use the roster and never diagnose or downgrade (5.8785ms)
+✔ MA-21 integration: an emergency is drafted with no model call and saved only when staff confirm (54.608208ms)
+✔ MA-15 integration: an instruction hidden in the record is sent as data, and an unusable answer is retried once then failed (84.637375ms)
+✔ MA-15 integration: the worker touches nothing until the clinic storage checks pass, and then carries on (84.698291ms)
+✔ eCFR parser keeps each approved drug section verbatim with species and Rx-only flag, skipping reserved sections (4.444875ms)
+✔ bundled FDA catalog is complete, dated and every section carries its citation (37.265958ms)
+✔ catalog search ranks by name, filters by species, caps results and never invents an entry (134.950458ms)
+✔ agent messages are stored in full, hash-chained, audited in the same transaction, and append-only in the database (203.317542ms)
+✔ agent message chain verification detects edited, reordered and removed rows (43.714292ms)
+✔ invalid agent messages are refused before anything is written (113.749ms)
+✔ prescription records get the roster vet, the patient's owner, the save time and the clinic location from trusted sources (0.514ms)
+✔ the store completes new prescriptions, ignores caller-supplied owner/time/location, and never rewrites older entries (122.762542ms)
+✔ an incomplete prescription refuses the whole change and saves nothing (77.439166ms)
+✔ upsert_visit refuses an incomplete prescription before a proposal exists (64.814708ms)
+✔ only veterinarians (or the unconfigured local user) may consult the Rx agent (0.370459ms)
+✔ the Rx agent gets read-only tools only: no write tool and no way to call back (9.27675ms)
+✔ a consultation logs the request before the Rx agent sees it and the answer before Ask Rx does (161.769542ms)
+✔ a non-veterinarian's consultation is refused before anything is sent or logged (13.275542ms)
+✔ catalog version is recorded for both invalid model validation attempts (82.58175ms)
+✔ a failed Rx agent is logged as an error message and no recommendation is returned (65.565459ms)
+✔ no agent-to-agent traffic flows when the log cannot be written (18.053375ms)
+✔ clinic agent cannot reach the Rx agent even when a consultation function is supplied (2.432583ms)
+✔ the Rx request quotes the veterinarian's question as data (0.105625ms)
+2026-12-27T23:27:10.956Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:27:10.958Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-27T23:27:10.964Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-27T23:27:10.967Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:27:10.969Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:27:10.977Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:27:10.984Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:27:10.987Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:27:10.992Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ admins with audit-read can list and verify the agent-to-agent log; ordinary readers cannot (107.431542ms)
+✔ a model error from the Rx agent is logged as a failure without provider details (61.959667ms)
+✔ both agents share one optional model pin; a half-set pin is refused (0.426708ms)
+✔ e2e AC2/AC3: an MCP read whose store fails with SQLITE_IOERR returns fixed text and logs the reason code (768.901625ms)
+✔ e2e AC2/AC3: an MCP bulk intake whose row writes fail shows a fixed row reason (426.377167ms)
+✔ e2e AC1: deliberate MCP errors still reach the client, without echoing uploaded content (699.31525ms)
+✔ e2e follow-up: MCP shows the removed opt-in's refusal and the approval API's fixed text (581.559917ms)
+2026-12-27T23:27:09.872Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:27:10.057Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ integration AC2/AC3: chat NDJSON error is generic and the log carries the reason code (281.053541ms)
+2026-12-27T23:27:10.237Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:27:10.245Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✔ integration AC2/AC3: upload NDJSON error is generic when saving the pending intake fails (225.590959ms)
+2026-12-27T23:27:10.383Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ integration AC2/AC3: upload confirm NDJSON error is generic and logged with a reason code (86.517125ms)
+2026-12-27T23:27:10.411Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:27:10.414Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✔ integration AC2/AC3: the upload row summary shows a fixed reason for a store fault, and exposed errors still show (91.077375ms)
+✔ integration AC2/AC3: the approval tool result the model receives is generic; exposed errors still show (101.773333ms)
+✔ integration AC2: commitIntake keeps zod validation text but hides other row errors (4.6485ms)
+✔ unit follow-up: the store's fixed-text and id-only errors are exposed; a cost line that quotes item text is not (31.318333ms)
+✔ integration follow-up: the model's approval result names the missing id and the bill-total rule (47.628042ms)
+2026-12-27T23:27:10.682Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:27:10.686Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ integration follow-up: an exposed store error reaches the chat NDJSON stream (22.8445ms)
+✔ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (253.928625ms)
+✔ integration F3: an untraced read tool that throws gives the model generic text (4.209ms)
+✔ integration F3: the Rx agent's consult-scoped read gives the model generic text (10.512917ms)
+✔ integration F3: exposed errors still reach the model through the wrapper and through saving (443.166375ms)
+✔ unit AC1: an unmarked internal error returns the fixed fallback, never its text (0.564833ms)
+✔ unit AC1: exposed errors and allowlisted codes keep their message (0.123917ms)
+✔ unit AC1: zod validation errors show their field-level issues (4.564209ms)
+✔ unit AC1: reasonCode returns a closed, value-free code (0.394459ms)
+✔ unit AC1: a hidden error is logged once with its reason code and reviewed metadata (0.082875ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 69
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6292.981583

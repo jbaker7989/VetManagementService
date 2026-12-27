@@ -36,12 +36,12 @@ import { securityHeadersMiddleware } from "./lib/securityHeaders.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
 import { log, logError } from "./lib/log.js";
-import { publicMessage } from "./lib/publicError.js";
+import { logHiddenError, publicMessage } from "./lib/publicError.js";
 import { isProviderUnavailable, PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE } from "./lib/agents/providerOutage.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
 import { installShutdown } from "./lib/shutdown.js";
 import { catalogRefreshJob, createScheduler, isFenced } from "./lib/scheduledWork.js";
-import { intSetting } from "./lib/envConfig.js";
+import { intSetting, InvalidIntegerSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
 import { DEVELOPMENT_WARNING, assertOperatingMode, assertPrescriberLinks, assertSafeAgentSettings, embeddedMode, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { ROSTER_ADMIN_ACTION, createDatabaseRoster } from "./lib/rosterStore.js";
@@ -324,16 +324,18 @@ export function createApp({
     }
   }
 
-  // MA-28: provider and runtime errors can carry URLs and internals; staff see fixed text, operators see the log.
-  // #87 (K3): exposed and allowlisted errors keep their text; the rest is logged with a closed reason code.
-  const turnErrorMessage = (err) =>
-    publicMessage(err, "The assistant could not finish this request. Try again.", { context: "agent turn failed", log: logError });
   // #185 HA-09 (K3): when no provider can serve, staff see the pool's message with its code, and the outage is audited
-  // value-free (source and reason only). Every other failure keeps the generic text above.
+  // value-free (source and reason only). Other turn failures use the shared formatter.
   const recordOutage = (res, source, target = { type: "agent_session" }) => recordFailure(res, {
     action: "agent.provider_unavailable", target, metadata: { source, reason: "provider_unavailable" } }).catch(() => null);
   const turnError = async (err, res, source) => {
-    if (!isProviderUnavailable(err)) return { type: "error", message: turnErrorMessage(err) };
+    if (!isProviderUnavailable(err)) {
+      const message = publicMessage(err, "The assistant could not finish this request. Try again.", {
+        context: source === "intake" ? "intake turn failed" : "agent turn failed",
+        correlationId: res.locals.requestId, log: logError,
+      });
+      return { type: "error", message };
+    }
     await recordOutage(res, source);
     return { type: "error", message: PROVIDER_UNAVAILABLE_MESSAGE, code: PROVIDER_UNAVAILABLE };
   };
@@ -654,7 +656,10 @@ export function createApp({
   });
   get("/fee-schedule", [], async (_req, res) => {
     try { return res.set("Cache-Control", "no-store").json(await readFeeSchedule()); }
-    catch (error) { logError(`fee schedule: ${error.message}`); return res.status(500).json({ error: "The fee schedule could not be read" }); }
+    catch (error) {
+      logHiddenError(error, { context: "fee schedule read", correlationId: res.locals.requestId, log: logError });
+      return res.status(500).json({ error: "The fee schedule could not be read" });
+    }
   });
 
   // The only source of session ids. Passing a still-valid id resumes it.
@@ -742,7 +747,9 @@ export function createApp({
 
   // Only errors flagged `expose` show their message to the client; everything else is logged and sent generically.
   const failVeterinarianRequest = (res, err) => {
-    if (err.cause || !err.expose) console.error(`veterinarians: ${err.message}${err.cause ? ` (${err.cause.message})` : ""}`);
+    if (err.cause || !err.expose) {
+      logHiddenError(err, { context: "veterinarians", correlationId: res.locals.requestId, log: logError });
+    }
     res.status(err.status ?? 500).json({ error: err.expose ? err.message : "Internal server error" });
   };
 
@@ -1405,7 +1412,9 @@ export function createApp({
       send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor, requestId: res.locals.requestId }, { checkedRows })) });
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: publicMessage(err, CONFIRM_FAILED, { context: "upload confirm", log: logError }) });
+      send({ type: "error", message: publicMessage(err, CONFIRM_FAILED, {
+        context: "upload confirm", correlationId: res.locals.requestId, log: logError,
+      }) });
     } finally {
       res.end();
     }
@@ -1477,8 +1486,12 @@ export function createApp({
   // Unknown API routes are refused (and recorded) rather than falling through to static files.
   api.use((_req, res) => rejectRequest(res, 404, { error: "Not found" }, "not_found"));
 
-  app.use(async (err, req, res, next) => {
-    if (res.headersSent) return next(err);
+  app.use(async (err, req, res, _next) => {
+    if (res.headersSent) {
+      // Express's default handler writes the exception stack to stderr before closing an open response.
+      logHiddenError(err, { context: "response stream failed", correlationId: res.locals.requestId, log: logError });
+      return res.destroy();
+    }
     const status = err.status ?? 500;
     const body = { error: err.expose ? err.message : "Internal server error" };
     // Body parsing refusals (malformed JSON, oversized bodies) on the API are recorded denials.
@@ -1548,7 +1561,7 @@ export function start({
     return reference;
   })().catch((error) => { preparing = undefined; throw error; }));
   app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining, referenceData: ensureReferenceData });
-  ensureReferenceData().catch((error) => logError(`reference data: not ready (${error?.code && /^[A-Za-z0-9_]{1,40}$/.test(error.code) ? error.code : reasonFor(error)}${error?.artifact ? ` ${error.artifact}` : ""}): ${error?.expose || error?.name === "CatalogArtifactError" ? error.message : "see the runbook"}`));
+  ensureReferenceData().catch((error) => logHiddenError(error, { context: "reference data: not ready", log: logError }));
   // #17: background work is durable evidence under configured system principals (never stdout-only).
   const recordSystem = async (input) => {
     try {
@@ -1641,10 +1654,10 @@ export function start({
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
     log(`Vet clinic agent front end running at http://${hostname}:${address.port}`);
     scheduler.every("scheduled-snapshot", snapshotIntervalMs, (claim) => snapshot("scheduled", claim),
-      { onError: (err) => logError(`backup: scheduled snapshot failed: ${err.message}`) });
+      { onError: (error) => logHiddenError(error, { context: "backup: scheduled snapshot failed", log: logError }) });
   });
   server.once("error", (err) => {
-    logError(`Could not listen on configured HOST and PORT ${port}: ${err.code ?? "listener error"}`);
+    logHiddenError(err, { context: "Could not listen on configured HOST and PORT", log: logError });
     process.exitCode = 1;
   });
   installShutdown(server, {
@@ -1676,7 +1689,8 @@ export function start({
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { start(); } catch (err) {
-    logError(err.message);
+    if (err?.expose === true || err instanceof InvalidIntegerSetting) logError(err.message);
+    else logHiddenError(err, { context: "server: startup failed", log: logError });
     process.exitCode = 1;
   }
 }
