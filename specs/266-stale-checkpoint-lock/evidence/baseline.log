@@ -1,0 +1,17 @@
+# T1 baseline, base 5f91340, node v24.20.0, 2026-12-27T20:36:08Z
+$ node --test test/cycle3-claude-review.test.js test/archive-unit.test.js test/retention-integration.test.js test/snapshots-archive-db-unit.test.js test/snapshots-archive-db-integration.test.js
+ℹ tests 34
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 9684.562292
+$ node specs/266-stale-checkpoint-lock/evidence/stale-release-repro.mjs
+1. A = openCheckpoint()        -> acquired           lock={"pid":38042,"host":"<host>","at":"2026-12-27T20:36:18.490Z"}
+2. A.release()                 -> lock removed       lock=<absent>
+3. B = openCheckpoint()        -> acquired (B owns)  lock={"pid":38042,"host":"<host>","at":"2026-12-27T20:36:18.497Z"}
+4. A.release() again (stale)   -> B's lock removed   lock=<absent>
+5. C = openCheckpoint()        -> ACQUIRED while B still holds (two owners)
+   state                                             lock={"pid":38042,"host":"<host>","at":"2026-12-27T20:36:18.501Z"}

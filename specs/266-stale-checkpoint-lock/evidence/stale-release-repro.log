@@ -1,0 +1,7 @@
+# node v24.20.0, base 5f91340, 2026-12-27T20:29:45Z, $ node specs/266-stale-checkpoint-lock/evidence/stale-release-repro.mjs
+1. A = openCheckpoint()        -> acquired           lock={"pid":27305,"host":"<host>","at":"2026-12-27T20:29:45.827Z"}
+2. A.release()                 -> lock removed       lock=<absent>
+3. B = openCheckpoint()        -> acquired (B owns)  lock={"pid":27305,"host":"<host>","at":"2026-12-27T20:29:45.836Z"}
+4. A.release() again (stale)   -> B's lock removed   lock=<absent>
+5. C = openCheckpoint()        -> ACQUIRED while B still holds (two owners)
+   state                                             lock={"pid":27305,"host":"<host>","at":"2026-12-27T20:29:45.840Z"}

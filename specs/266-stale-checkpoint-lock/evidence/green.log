@@ -1,0 +1,40 @@
+# Green (after the Codex review fix: per-handle one-shot flag removed), node v24.20.0, base 5f91340 + working tree, 2026-12-27T20:53:49Z
+$ node --test test/checkpoint-lock-owner-unit.test.js test/local-lock-unit.test.js test/checkpoint-lock-owner-integration.test.js test/checkpoint-lock-owner-e2e.test.js test/stale-lock-race-unit.test.js test/stale-lock-race-integration.test.js test/cycle3-claude-review.test.js
+✔ 266 e2e (AC3/AC7): a stale checkpoint handle released during a running archive cycle does not let a concurrent cycle in (184.625166ms)
+✔ 266 e2e (AC5/AC7): an archive cycle releases its own lock and a later cycle reacquires and continues from the acknowledged sequence (178.865167ms)
+✔ 266 integration (AC3/AC5): a stale release from an earlier owner process cannot evict the current owner process, and the next process acquires after the owner releases (248.970625ms)
+✔ 266 integration (AC2/AC4): owner releases racing stale-lock contenders never leave two processes holding (2112.937292ms)
+✔ 266 integration (AC4): live, remote, unknown-host, malformed and non-integer-pid locks are never reclaimed by a real contender process (355.1485ms)
+✔ 266 unit (AC3): a stale handle's second release does not remove a later owner's lock (49.1525ms)
+✔ 266 unit (AC2): release leaves a lock that another owner now holds byte-for-byte untouched (17.664375ms)
+✔ 266 unit (AC2/AC5): release is idempotent and the next opener acquires after a normal release (15.008583ms)
+✔ 266 unit (AC1): every acquisition writes a fresh owner token with pid, host and at (22.358458ms)
+✔ 266 unit (AC2): a failed open removes only its own lock and the next opener sees the same checkpoint error (13.966209ms)
+✔ 266 unit (AC5): release waits for a busy guard, and leaves the lock in place when the guard never clears (1077.33825ms)
+✔ 266 unit (AC5): a release that met a stuck guard can be retried on the same handle once the guard clears, and removes only its own lock (1039.186667ms)
+✔ 266 unit (AC4): reclaim removes a dead legacy record without a token, and protected records stay (16.17575ms)
+✔ C3R #21 e2e: inventory, dry-run and apply on a volume that was never cut over refuse value-free and leave it untouched (450.932834ms)
+✔ C3R #21 integration: the import library refuses before opening (and so before cutting over) an absent authority (11.26075ms)
+✔ C3R #18 integration (real processes, #266 AC6): with the winner held until every loser returns, exactly one of several archivers reclaims a dead archiver's stale lock (1664.174834ms)
+✔ C3R #18 unit: hold cases and disposition manifests may only name exact versions in the configured clinic's own archive keys (2.382125ms)
+✔ C3R #18 integration (real HTTP + AWS SDK): an oversized archive object is refused before its body is buffered, with or without a declared length (247.862042ms)
+✔ C3R #18 unit: reconcile quarantines a partial-prefix archive, a mismatched pending object and an archive behind the checkpoint (0.318167ms)
+✔ C3R #24 integration (two real processes, real SQLite): a concurrent retry of one request commits once; the same request ID from another principal is 409 (154.426458ms)
+✔ C3R #18 integration (real filesystem): a restore destination that resolves into the clinic data directory through a symlink is refused before any read (2.631542ms)
+✔ C3R #21 integration (real SQLite): canonical legacy revisions over the per-source row cap refuse the run before any write (7.239ms)
+✔ 266 unit (AC2): owner match requires the same token, pid and host; anything else is not the caller's lock (2.558875ms)
+✔ 266 unit (AC2): a partial creation write is recognised only as a prefix of the creator's own record (0.2145ms)
+✔ 266 unit (AC2/AC5): an owner release removes only a matching record and reports why it left any other (94.490166ms)
+✔ 266 unit (AC4): reclaim removes only the exact stale record observed, never one that changed since (40.604625ms)
+✔ 266 unit (AC2): creation write-failure cleanup removes only the creator's own partial record (18.42ms)
+✔ 266 integration (AC6/AC5): after the race winner releases, a fresh archiver process acquires the lock (380.858791ms)
+✔ 266 unit (AC6): the trial classifier reports overlap only when a holder acquires before the previous holder released (0.357916ms)
+✔ 266 unit (AC6): the release barrier frees the winner only after every loser has returned (1.7235ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2838.853709

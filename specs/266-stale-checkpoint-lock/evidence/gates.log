@@ -1,0 +1,47 @@
+# T13/T14 gates (re-run after the Codex review fix), node v24.20.0, base 5f91340 + working tree (uncommitted), host Darwin arm64 10 CPUs
+
+$ node --test test/archive-unit.test.js test/retention-integration.test.js test/retention-review-fixes.test.js test/snapshots-archive-db-unit.test.js test/snapshots-archive-db-integration.test.js test/archive-reader-integration.test.js test/obs01-metrics-integration.test.js test/retention-tester-retest.test.js
+ℹ tests 42
+ℹ pass 35
+ℹ fail 0
+ℹ skipped 7
+ℹ duration_ms 1550.355667
+(7 skipped: all VET_PG_TEST_URL-gated -- 5 db09-integration, OBS-01 integration AC1, #140 PostgreSQL)
+
+$ git diff HEAD -- lib/storage scripts server.js   # AC7
+(empty)
+$ git diff --check
+(clean)
+$ checkpoint.js export list vs HEAD
+(identical)
+
+$ npm test   # started 2026-12-27T20:54:20Z
+ℹ tests 1768
+ℹ pass 1722
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 46
+ℹ duration_ms 109194.289333
+real 109.37
+(46 skipped: all PostgreSQL-gated -- the PG run below has 0 skipped)
+
+$ VET_PG_TEST_URL=<throwaway postgres:16 container vet-266-pg2, removed afterwards> npm test
+ℹ tests 1860
+ℹ pass 1860
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 123154.891917
+real 123.36
+
+$ npm run test:archive   # self-contained local Object Lock provider, synthetic credentials, container removed
+ℹ tests 17
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 17145.514666
+real 18.58
+(1 skipped: db09-archive retained export through the archive-reader identity -- PostgreSQL-gated, pre-existing)
+
+Unrelated failures: none in any run.

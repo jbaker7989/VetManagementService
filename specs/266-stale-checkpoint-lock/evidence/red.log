@@ -1,0 +1,94 @@
+# Red (behaviour-first), production code unchanged at 5f91340 (lib/ clean), node v24.20.0, 2026-12-27T20:38:48Z
+# No test file imports a module that does not exist yet; every failure below is a behaviour assertion.
+$ node --test test/checkpoint-lock-owner-unit.test.js test/checkpoint-lock-owner-integration.test.js test/checkpoint-lock-owner-e2e.test.js
+✖ 266 e2e (AC3/AC7): a stale checkpoint handle released during a running archive cycle does not let a concurrent cycle in (54.618083ms)
+✖ 266 e2e (AC5/AC7): an archive cycle releases its own lock and a later cycle reacquires and continues from the acknowledged sequence (93.426375ms)
+✖ 266 integration (AC3/AC5): a stale release from an earlier owner process cannot evict the current owner process, and the next process acquires after the owner releases (154.842958ms)
+✖ 266 integration (AC2/AC4): owner releases racing stale-lock contenders never leave two processes holding (263.942875ms)
+✔ 266 integration (AC4): live, remote, unknown-host, malformed and non-integer-pid locks are never reclaimed by a real contender process (359.566042ms)
+✖ 266 unit (AC3): a stale handle's second release does not remove a later owner's lock (20.09125ms)
+✖ 266 unit (AC2): release leaves a lock that another owner now holds byte-for-byte untouched (10.396792ms)
+✔ 266 unit (AC2/AC5): release is idempotent and the next opener acquires after a normal release (10.372333ms)
+✖ 266 unit (AC1): every acquisition writes a fresh owner token with pid, host and at (17.163084ms)
+✔ 266 unit (AC2): a failed open removes only its own lock and the next opener sees the same checkpoint error (14.673125ms)
+✖ 266 unit (AC5): release waits for a busy guard, and leaves the lock in place when the guard never clears (52.184667ms)
+✖ 266 unit (AC4): reclaim removes a dead legacy record without a token, and protected records stay (14.020417ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 3
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1011.324958
+✖ failing tests:
+✖ 266 e2e (AC3/AC7): a stale checkpoint handle released during a running archive cycle does not let a concurrent cycle in (54.618083ms)
+  AssertionError [ERR_ASSERTION]: A's lock survives the stale release
+    actual: false,
+    expected: true,
+✖ 266 e2e (AC5/AC7): an archive cycle releases its own lock and a later cycle reacquires and continues from the acknowledged sequence (93.426375ms)
+  AssertionError [ERR_ASSERTION]: each cycle's lock record carries an owner token
+    actual: undefined,
+    expected: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+✖ 266 integration (AC3/AC5): a stale release from an earlier owner process cannot evict the current owner process, and the next process acquires after the owner releases (154.842958ms)
+  AssertionError [ERR_ASSERTION]: B's lock survives A's stale release
+    actual: false,
+    expected: true,
+✖ 266 integration (AC2/AC4): owner releases racing stale-lock contenders never leave two processes holding (263.942875ms)
+  AssertionError [ERR_ASSERTION]: trial 1: nobody joins B as a second owner
+    actual: [ { r: 'GOT' }, { r: 'NO ARCHIVE_LOCKED' }, { r: 'NO ARCHIVE_LOCKED' }, { r: 'NO ARCHIVE_LOCKED' } ],
+    expected: [ { r: 'NO ARCHIVE_LOCKED' }, { r: 'NO ARCHIVE_LOCKED' }, { r: 'NO ARCHIVE_LOCKED' }, { r: 'NO ARCHIVE_LOCKED' } ],
+✖ 266 unit (AC3): a stale handle's second release does not remove a later owner's lock (20.09125ms)
+  AssertionError [ERR_ASSERTION]: B's lock survives A's stale release
+    actual: false,
+    expected: true,
+✖ 266 unit (AC2): release leaves a lock that another owner now holds byte-for-byte untouched (10.396792ms)
+  AssertionError [ERR_ASSERTION]: a release whose owner does not match removes nothing
+    actual: false,
+    expected: true,
+✖ 266 unit (AC1): every acquisition writes a fresh owner token with pid, host and at (17.163084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 'at', 'host', 'pid' ],
+    expected: [ 'at', 'host', 'pid', 'token' ],
+✖ 266 unit (AC5): release waits for a busy guard, and leaves the lock in place when the guard never clears (52.184667ms)
+  AssertionError [ERR_ASSERTION]: release waits while the guard is held
+    actual: true,
+    expected: false,
+✖ 266 unit (AC4): reclaim removes a dead legacy record without a token, and protected records stay (14.020417ms)
+  AssertionError [ERR_ASSERTION]: a dead legacy holder is reclaimed and replaced by a tokened record
+    actual: undefined,
+    expected: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+
+# Red, pure-helper unit file (written before lib/archive/localLock.js exists; isolated in its own file so it cannot block the behaviour tests above)
+$ node --test test/local-lock-unit.test.js
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/bug-266-atomic-lock/lib/archive/localLock.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/bug-266-atomic-lock/test/local-lock-unit.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+✖ test/local-lock-unit.test.js (42.578375ms)
+ℹ tests 1
+ℹ pass 0
+
+# Red, AC6 harness unit (before test/helpers/staleLockRace.js exists). The false positive itself is the old design's recorded behaviour
+# (sequential-observation.log: double GOT in 2/30 and 29/30 trials, 0 overlaps); this test pins it once the helper exists.
+$ node --test test/stale-lock-race-unit.test.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module 'test/helpers/staleLockRace.js' imported from test/stale-lock-race-unit.test.js
+✖ test/stale-lock-race-unit.test.js (27.247083ms)
+ℹ tests 1
+ℹ pass 0
+
+# AC6 behaviour red: the OLD C3R #18 rule rejects a deterministic, non-overlapping sequential schedule
+$ node specs/266-stale-checkpoint-lock/evidence/old-rule-false-positive.mjs
+outputs: ["GOT","GOT"] | overlapping holders: 0 (second started after first exited)
+old C3R #18 assertion holders === 1: FAIL (holders = 2)
+
+# Review fix (Codex finding): red BEFORE the fix -- the per-handle flag is set before releaseLocalLock succeeds, so a
+# guard_busy release makes every later release() on that handle a no-op. 2026-12-27T20:53:26Z
+$ node --test --test-name-pattern="stuck guard can be retried" test/checkpoint-lock-owner-unit.test.js
+✖ 266 unit (AC5): a release that met a stuck guard can be retried on the same handle once the guard clears, and removes only its own lock (1018.163709ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ 266 unit (AC5): a release that met a stuck guard can be retried on the same handle once the guard clears, and removes only its own lock (1018.163709ms)
+  AssertionError [ERR_ASSERTION]: the same handle's retried release now removes its own lock
+    actual: true,
