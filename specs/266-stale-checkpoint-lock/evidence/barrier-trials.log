@@ -1,0 +1,8 @@
+# host: Darwin arm64, 10 CPUs, node v24.20.0, base 5f91340, 2026-12-27T20:18:54Z
+$ node barrier-trials.mjs 150 8 0 0
+{"trials":150,"procs":8,"load":0,"jitter":0,"exactlyOneGot":150,"overlap":0,"zeroGot":0,"otherOutcome":0,"seconds":100}
+$ node barrier-trials.mjs 150 8 12 0
+{"trials":150,"procs":8,"load":12,"jitter":0,"exactlyOneGot":150,"overlap":0,"zeroGot":0,"otherOutcome":0,"seconds":117}
+$ node barrier-trials.mjs 150 12 12 5
+(run 3 -- 12 processes, 12 busy loops, 5 ms jitter -- interrupted by the coordinator before it finished; no result.
+ The coordinator ruled the two completed runs sufficient and stopped further stress repetitions.)

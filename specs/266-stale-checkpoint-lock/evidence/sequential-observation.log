@@ -1,0 +1,22 @@
+# #266 evidence: the ORIGINAL C3R #18 design (winner holds 300 ms or 50 ms, then releases; parent writes `go` after a
+# fixed 400 ms wait; the assertion counts every GOT in the trial). Each child timestamps boot, go-seen, got and release
+# (performance.timeOrigin + performance.now(), ms relative to the parent writing `go`).
+# host: Darwin arm64, 10 CPUs, node v24.20.0, base 5f91340, 2026-12-27 (run from the scratchpad copy of
+# sequential-observation.mjs / sequential-child.mjs; same code as saved here).
+
+$ node sequential-observation.mjs 30 4 300 0     # the C3R #18 shape: 4 processes, 300 ms hold, no load
+trial 4:  [{"got":"80.8","rel":"381.7","seen":"73.1"},{"got":"432.7","rel":"733.5","seen":"425.7"}]
+trial 10: [{"got":"12.5","rel":"313.9","seen":"2.5"},{"got":"402.3","rel":"703.1","seen":"365.8"}]
+{ trials: 30, procs: 4, hold: 300, load: 0, multiGot: 2, overlappingHolders: 0, trialsWithLateStarter: 22 }
+
+$ node sequential-observation.mjs 30 8 50 10     # 8 processes, 50 ms hold, 10 busy loops
+(29 trials listed; every later GOT starts after the previous holder's release, e.g.)
+trial 0:  [{"got":"9.8","rel":"60.9","seen":"2.0"},{"got":"67.8","rel":"134.2","seen":"61.6"}]
+trial 2:  [{"got":"9.9","rel":"61.3"},{"got":"90.5","rel":"141.4"},{"got":"163.1","rel":"213.7"},{"got":"236.5","rel":"288.6"}]
+trial 15: [{"got":"197.8","rel":"248.1","seen":"1.1"},{"got":"316.8","rel":"367.7","seen":"295.1"}]
+{ trials: 30, procs: 8, hold: 50, load: 10, multiGot: 29, overlappingHolders: 0, trialsWithLateStarter: 30 }
+
+Reading: "multiGot" trials are what the C3R #18 assertion reports as a failure (two GOT). In all 31 of them the
+second GOT began after the first holder released (got[n] >= rel[n-1]); overlappingHolders is 0. trialsWithLateStarter
+counts trials where at least one child booted after `go` was written, i.e. the fixed 400 ms start wait did not hold.
+The double GOT is a valid sequential reacquisition, not two simultaneous owners.

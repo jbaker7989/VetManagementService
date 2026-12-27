@@ -21,10 +21,10 @@ import { createOperatorTransport } from "../lib/archive/s3Transport.js";
 import { planReconcile } from "../lib/archive/reconcile.js";
 import { initialState } from "../lib/archive/checkpoint.js";
 import { importLegacyFixture } from "./helpers/legacyJson.js";
+import { classifyTrial, lockExists, runHeldRace, staleLockDir } from "./helpers/staleLockRace.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LEGACY_CLI = path.join(ROOT, "scripts", "legacy-history-import.js");
-const LOCK_CHILD = path.join(ROOT, "test", "helpers", "claude-review-lock-child.js");
 const ASSIGN_CHILD = path.join(ROOT, "test", "helpers", "claude-review-assign-child.js");
 const staff = { type: "staff", id: "vet-1", clinicId: "north", role: "veterinarian" };
 
@@ -87,29 +87,22 @@ test("C3R #21 integration: the import library refuses before opening (and so bef
   untouched(dir);
 });
 
-test("C3R #18 integration (real processes): a stale lock left by a dead archiver is reclaimed by exactly one of several concurrent archivers", async (t) => {
+// #266 AC6: the winner HOLDS the lock until every loser has returned (test/helpers/staleLockRace.js), so the race asserts
+// exclusivity. The old version released after a fixed 300 ms and counted every GOT in the trial, so a late contender's
+// valid sequential acquisition after that release failed it (specs/266-stale-checkpoint-lock/evidence). Post-release
+// reacquisition and protected (live, remote, malformed) holders are covered by test/stale-lock-race-integration.test.js
+// and test/checkpoint-lock-owner-integration.test.js.
+test("C3R #18 integration (real processes, #266 AC6): with the winner held until every loser returns, exactly one of several archivers reclaims a dead archiver's stale lock", async (t) => {
   const TRIALS = 12;
   const PROCS = 4;
   for (let trial = 0; trial < TRIALS; trial += 1) {
-    const dir = await tempDir(t, "vet-c3r-lock-");
-    const sync = await tempDir(t, "vet-c3r-lock-sync-");
     // A lock from a process on THIS host that no longer exists (the crash-recovery reclaim path).
-    await writeFile(path.join(dir, "north.lock"), JSON.stringify({ pid: 2 ** 22 + 12345 + trial, host: os.hostname(), at: "2026-12-12T00:00:00.000Z" }));
-    const children = Array.from({ length: PROCS }, () => run(LOCK_CHILD, [dir, sync, "300"]));
-    await new Promise((resolve) => setTimeout(resolve, 400)); // every child is up and polling for "go"
-    await writeFile(path.join(sync, "go"), "1");
-    const outputs = (await Promise.all(children)).map((r) => r.stdout.trim());
-    const holders = outputs.filter((line) => line === "GOT").length;
-    assert.equal(holders, 1, `trial ${trial}: exactly one archiver holds the exclusive lock, got ${JSON.stringify(outputs)}`);
-    assert.ok(outputs.filter((line) => line !== "GOT").every((line) => line === "NO ARCHIVE_LOCKED"), JSON.stringify(outputs));
+    const dir = await staleLockDir(t, { pid: 2 ** 22 + 12345 + trial });
+    const reports = await runHeldRace(t, dir, PROCS);
+    assert.equal(classifyTrial(reports), "one", `trial ${trial}: exactly one archiver holds the exclusive lock, got ${JSON.stringify(reports)}`);
+    assert.ok(reports.filter((report) => report.r !== "GOT").every((report) => report.r === "NO ARCHIVE_LOCKED"), JSON.stringify(reports));
+    assert.equal(lockExists(dir), false, "the winner released its own lock");
   }
-  // A lock whose holder is alive is never reclaimed.
-  const dir = await tempDir(t, "vet-c3r-lock-live-");
-  const sync = await tempDir(t, "vet-c3r-lock-live-sync-");
-  await writeFile(path.join(dir, "north.lock"), JSON.stringify({ pid: process.pid, host: os.hostname(), at: "2026-12-12T00:00:00.000Z" }));
-  const live = run(LOCK_CHILD, [dir, sync, "50"]);
-  await writeFile(path.join(sync, "go"), "1");
-  assert.equal((await live).stdout.trim(), "NO ARCHIVE_LOCKED");
 });
 
 // ---- #18 hold / disposition cases are bound to the configured clinic's archive key space ----

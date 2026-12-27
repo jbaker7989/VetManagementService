@@ -1,0 +1,36 @@
+# T12 mutation check (re-run after the Codex review fix that removed the per-handle one-shot flag), node v24.20.0,
+# base 5f91340 + working tree, 2026-12-27T20:54:12Z. Each mutation was applied to a copy-backed lib/archive/localLock.js,
+# the four owner test files were run, and the file was restored byte-identical (cmp; no MUTATION marker left in lib/archive/*.js).
+$ node --test test/checkpoint-lock-owner-unit.test.js test/checkpoint-lock-owner-integration.test.js test/checkpoint-lock-owner-e2e.test.js test/local-lock-unit.test.js
+
+## (1) releaseLocalLock removes unconditionally (no owner-token match) -- the pre-fix path-based release
+✖ failing tests:
+✖ 266 e2e (AC3/AC7): a stale checkpoint handle released during a running archive cycle does not let a concurrent cycle in (52.7165ms)
+✖ 266 integration (AC3/AC5): a stale release from an earlier owner process cannot evict the current owner process, and the next process acquires after the owner releases (151.975791ms)
+✖ 266 integration (AC2/AC4): owner releases racing stale-lock contenders never leave two processes holding (175.165042ms)
+✖ 266 unit (AC3): a stale handle's second release does not remove a later owner's lock (20.397458ms)
+✖ 266 unit (AC2): release leaves a lock that another owner now holds byte-for-byte untouched (8.20525ms)
+✖ 266 unit (AC5): a release that met a stuck guard can be retried on the same handle once the guard clears, and removes only its own lock (1015.487042ms)
+✖ 266 unit (AC2/AC5): an owner release removes only a matching record and reports why it left any other (21.243708ms)
+ℹ tests 18
+ℹ pass 11
+ℹ fail 7
+
+## (2) releaseLocalLock runs its read-compare-remove OUTSIDE the shared guard
+✖ failing tests:
+✖ 266 unit (AC5): release waits for a busy guard, and leaves the lock in place when the guard never clears (47.865709ms)
+✖ 266 unit (AC5): a release that met a stuck guard can be retried on the same handle once the guard clears, and removes only its own lock (15.654292ms)
+✖ 266 unit (AC2/AC5): an owner release removes only a matching record and reports why it left any other (21.67825ms)
+ℹ tests 18
+ℹ pass 15
+ℹ fail 3
+
+## Reading
+- The owner-token match is now the single defence against a stale or repeated release (the per-handle flag was removed);
+  without it the five-step reproduction is red at every level (U1, I1, I2, E1) plus the mismatch and retry tests.
+- Guard serialization of release is pinned by the busy-guard, retry-after-stuck-guard and local-lock release tests.
+
+## Superseded (first run, before the review fix; kept for the record)
+- (a) token check removed, flag kept: 2 fail. (b) flag removed, token kept: 0 fail. (c) both removed: 6 fail.
+  That run showed no test pinned the flag; the Codex review then found the flag was harmful (a guard_busy release made
+  every later release on that handle a no-op), so it was removed.
