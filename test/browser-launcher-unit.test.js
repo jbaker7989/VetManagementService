@@ -109,7 +109,8 @@ test('243 unit (AC3): a page that never spends its budget fails once at its limi
     assert.match(error.message, /8000 ms virtual-time budget/);
     assert.match(error.message, /60 ms/);
     assert.match(error.message, /stopped while running virtual time/, 'says which step the page was stuck at');
-    assert.match(error.message, /requests still in flight: GET http:\/\/127\.0\.0\.1:1\/api\/slow$/, 'names the fetch that holds virtual time (finished ones are not listed)');
+    assert.match(error.message, /requests still in flight: GET http:\/\/127\.0\.0\.1:1\/api\/slow;/, 'names the fetch that holds virtual time (finished ones are not listed)');
+    assert.match(error.message, /page state: .*data-ok/s, 'says whether the stuck page still answers, and what it reports');
     return true;
   });
   assert.ok(Date.now() - started < 2000, 'fails at its own limit');

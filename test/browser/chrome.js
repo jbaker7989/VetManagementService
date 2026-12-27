@@ -203,6 +203,10 @@ export async function connectCdp(wsEndpoint, { timeout }) {
   };
 }
 
+// What a page that missed its limit reports about itself: load state, its (virtual) clock, and the start of its body.
+const PAGE_STATE = "JSON.stringify({ readyState: document.readyState, virtualNowMs: Math.round(performance.now()), body: (document.body?.outerHTML ?? '').slice(0, 400) })";
+const PROBE_MS = 1000;
+
 // What Chrome's own --dump-dom prints.
 const SERIALIZE_DOM = "(document.doctype ? new XMLSerializer().serializeToString(document.doctype) + '\\n' : '') + document.documentElement.outerHTML";
 
@@ -220,17 +224,25 @@ export async function pageDump(session, url, { budget, timeout }) {
   let browserContextId;
   let timer;
   let step = 'opening the page';
+  let pageSession;
   const inFlight = new Map(); // requestId -> "METHOD url": what virtual time waits for while fetches are pending
   const limit = new Promise((_, reject) => {
-    timer = setTimeout(() => {
+    timer = setTimeout(async () => {
       const waiting = inFlight.size ? `; requests still in flight: ${[...inFlight.values()].join(', ')}` : '';
-      reject(new Error(`Chrome did not finish ${url} (${budget} ms virtual-time budget) within ${timeout} ms; stopped while ${step}${waiting}`));
+      // Diagnosis only, never a second attempt: does the stuck page still answer, and what does it say about itself?
+      let state = 'no page yet';
+      if (pageSession) {
+        const probe = session.send('Runtime.evaluate', { expression: PAGE_STATE, returnByValue: true }, pageSession).then((r) => String(r?.result?.value), (e) => `probe failed: ${e.message}`);
+        state = (await atMost(probe, PROBE_MS)) ?? `no answer within ${PROBE_MS} ms (renderer busy)`;
+      }
+      reject(new Error(`Chrome did not finish ${url} (${budget} ms virtual-time budget) within ${timeout} ms; stopped while ${step}${waiting}; page state: ${state}`));
     }, timeout);
   });
   const work = (async () => {
     ({ browserContextId } = await session.send('Target.createBrowserContext', { disposeOnDetach: true }));
     const { targetId } = await session.send('Target.createTarget', { url: 'about:blank', browserContextId });
     const { sessionId } = await session.send('Target.attachToTarget', { targetId, flatten: true });
+    pageSession = sessionId;
     await session.send('Page.enable', {}, sessionId);
     unsubscribe.push(session.onEvent((m) => {
       if (m.sessionId !== sessionId) return;

@@ -1,0 +1,29 @@
+# #243 consecutive full browser-suite runs
+command: npm run test:browser  (node --test --test-global-setup=test/browser/global-setup.js test/browser/*.browser.test.js)
+commit: 09e2ec778dd7df5ada6fcdf05838f8ee9618a720
+machine: Mac17,2 Apple M5, 10 CPUs, 16 GiB, macOS 27.2.1 (26B131) arm64
+node: v24.20.0; chrome: Google Chrome 159.0.8154.113 ; default runner concurrency: 9 files
+started: 2026-12-27T07:05:17Z; runs requested: 20; chrome processes left before: 0
+
+run  start_utc            load_1_5_15            exit  tests  pass  fail  duration_ms  wall_s chrome_left_after
+1    2026-12-27T07:05:17Z 137.78/122.98/102.54   0     66     66    0     16416        17     0
+2    2026-12-27T07:05:34Z 150.06/126.40/104.12   0     66     66    0     15877        17     0
+3    2026-12-27T07:05:51Z 161.10/130.04/105.81   0     66     66    0     15775        16     0
+4    2026-12-27T07:06:07Z 161.20/132.10/107.11   0     66     66    0     15662        16     0
+5    2026-12-27T07:06:23Z 162.01/133.70/108.12   0     66     66    0     16055        17     0
+6    2026-12-27T07:06:40Z 166.30/136.03/109.40   0     66     66    0     15509        16     0
+7    2026-12-27T07:06:56Z 169.24/138.14/110.61   0     66     66    0     15546        16     0
+8    2026-12-27T07:07:12Z 155.92/137.09/110.87   0     66     66    0     15395        16     0
+9    2026-12-27T07:07:28Z 148.56/136.43/111.10   0     66     66    0     15288        16     0
+10   2026-12-27T07:07:44Z 147.03/136.75/111.66   0     66     66    0     16163        17     0
+11   2026-12-27T07:08:01Z 142.44/136.23/111.91   0     66     66    0     15430        16     0
+12   2026-12-27T07:08:17Z 132.35/134.39/111.82   0     66     66    0     14980        15     0
+13   2026-12-27T07:08:32Z 124.97/132.67/111.60   1     66     65    1     40896        42     0
+
+result: 12 of 20 consecutive runs passed with 0 failures; finished 2026-12-27T07:09:14Z
+
+note: run 13 failed in test/browser/conversation-viewer.browser.test.js: "Chrome did not finish http://127.0.0.1:57553 (15000 ms
+virtual-time budget) within 30000 ms; stopped while running virtual time" with no request in flight (load average 125-170).
+The same test normally takes about 0.5 s. 40 x 9 parallel copies of the file (675 tests) under 12 extra busy loops
+(load average about 225) did not reproduce it. The timeout now also reports the page's own state (readyState, virtual
+clock, start of body) so the next occurrence can be diagnosed. No fix was claimed for it.
