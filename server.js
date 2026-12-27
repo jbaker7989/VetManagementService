@@ -24,7 +24,9 @@ import { readFeeSchedule } from "./lib/agents/feeSchedule.js";
 import { isAgentSession } from "./lib/agents/jobRecords.js";
 import { startAgentWorker } from "./lib/agents/jobs.js";
 import { createStopTracker } from "./lib/agents/stopReason.js";
-import { createTurnLocks } from "./lib/turnLocks.js";
+import { bindTurnFence, createMemoryTurnLeases, createTurnLeases, isTurnFenced } from "./lib/turnLeases.js";
+import { RECOVERY_NOTICE, SESSION_RECOVERED, createTranscripts, recoveryContext, retentionMsFrom } from "./lib/chatTranscripts.js";
+import { DEFAULT_TURN_LEASE_MS, leaseMsFrom } from "./lib/leases.js";
 import { createStreamScrubber } from "./lib/outputFilter.js";
 import { createPendingStore } from "./lib/pendingStore.js";
 import { createDurableState, createMemoryState } from "./lib/durableState.js";
@@ -300,8 +302,7 @@ export function createApp({
     }
   };
   // Runs one turn inside its workflow run and always records how the run ended (never throws for audit).
-  async function runTurn(run, getTurnSession, prompt, send, audited) {
-    const stats = { toolCalls: 0 };
+  async function runTurn(run, getTurnSession, prompt, send, audited, stats = { toolCalls: 0 }) {
     let outcome = "success";
     let reason;
     let session;
@@ -335,8 +336,87 @@ export function createApp({
     await recordOutage(res, source);
     return { type: "error", message: PROVIDER_UNAVAILABLE_MESSAGE, code: PROVIDER_UNAVAILABLE };
   };
-  const turnLocks = createTurnLocks();
   const busy = (res) => rejectRequest(res, 409, { code: "SESSION_BUSY", error: "The assistant is still answering your previous message. Wait for it to finish." }, "conflict");
+
+  // #180 HA-04 (AC1): one turn per session across replicas, as a durable lease in the clinic authority
+  // (lib/turnLeases.js). The lease also checks, in its own transaction, that the session belongs to the caller when
+  // the session registry lives in that same authority. Authority-less app doubles keep the in-process MA-29 lock.
+  const turnLocks = dataStore?.authority
+    ? createTurnLeases({ authority: dataStore.authority, ttlMs: leaseMsFrom(env.VET_TURN_LEASE_MS, DEFAULT_TURN_LEASE_MS), diagnostics: logError })
+    : createMemoryTurnLeases();
+  const leaseChecksOwner = Boolean(dataStore?.authority) && sessions.storedIn === dataStore.authority;
+  // #180 (AC2, AC3): the typed conversation handover (lib/chatTranscripts.js, docs/devops/chat-transcripts.md).
+  const transcripts = dataStore?.authority ? createTranscripts({ authority: dataStore.authority, retentionMs: retentionMsFrom(env) }) : null;
+  // The last transcript turn whose model session this process holds, per <context>:<sessionId>. A process that never
+  // served the session (a survivor, a restart, a replacement) has none and rebuilds from the transcript. Entries expire
+  // with the model session's idle TTL (lib/agentSession.js), so the map stays bounded.
+  // Pruned independently of use: a timer drops entries idle past the model session's TTL (an abandoned session never
+  // comes back to evict itself), and the map is capped (oldest first), so it stays bounded either way.
+  const hosted = new Map();
+  const HOSTED_MAX = 10_000;
+  const hostedTurn = (key) => {
+    const entry = hosted.get(key);
+    if (!entry) return 0;
+    if (Date.now() - entry.at > IDLE_TTL_MS) { hosted.delete(key); return 0; }
+    return entry.turn;
+  };
+  const hostTurn = (key, turn) => {
+    hosted.delete(key);
+    hosted.set(key, { turn, at: Date.now() });
+    while (hosted.size > HOSTED_MAX) hosted.delete(hosted.keys().next().value);
+  };
+  const pruneHosted = () => { const cutoff = Date.now() - IDLE_TTL_MS; for (const [key, entry] of hosted) if (entry.at <= cutoff) hosted.delete(key); };
+  setInterval(pruneHosted, Math.min(IDLE_TTL_MS, 10 * 60 * 1000)).unref();
+  const sessionRefused = (res) => rejectRequest(res, 403, { code: "SESSION_UNAVAILABLE", error: "Unknown or expired session; request one from POST /api/session" }, "session");
+  // Takes the session's turn lease (busy: 409). The handle's onLost aborts the running model turn.
+  async function takeTurn(res, context, sessionId) {
+    const turn = { handle: null, session: null, ownerKey: owner(res), key: `${context}:${sessionId}` };
+    try {
+      turn.handle = await turnLocks.acquire(context, sessionId, {
+        owner: leaseChecksOwner ? turn.ownerKey : undefined,
+        onLost: () => { try { turn.session?.abort?.(); } catch { /* already finished */ } },
+      });
+    } catch (error) {
+      if (error?.code === "SESSION_UNAVAILABLE") { await sessionRefused(res); return null; }
+      if (error instanceof TypeError) { await rejectRequest(res, 400, { error: "Invalid sessionId" }, "invalid"); return null; }
+      await unavailable(res);
+      return null;
+    }
+    if (!turn.handle) { await busy(res); return null; }
+    return turn;
+  }
+  // When this process does not hold the newest turns of the conversation, the handover note for them. The read is
+  // audited (value free) before anything recovered reaches the model or the stream; false when it cannot be.
+  async function recoveryFor(res, turn, context, sessionId) {
+    if (!transcripts) return null;
+    let transcript;
+    try { transcript = await transcripts.read({ context, sessionId, owner: turn.ownerKey }); } catch { return false; }
+    const since = hostedTurn(turn.key);
+    turn.since = Math.max(since, transcript?.turn ?? 0);
+    if (!transcript || transcript.turn <= since) return null;
+    let pending = [];
+    try { pending = await approvals.list(sessionId); } catch { pending = []; }
+    const note = recoveryContext({ transcript, sinceTurn: since, pending });
+    if (!note) return null;
+    const committed = await record(eventFor(res, {
+      action: "agent_session.recovered", outcome: "success", target: { type: "agent_session" },
+      metadata: { source: context, recordCount: transcript.entries.filter((entry) => entry.turn > since).length },
+    }));
+    return committed ? note : false;
+  }
+  // The turn's transcript entries; fenced by its lease, and never fatal to the answer itself.
+  async function beginTranscript(turn, context, sessionId, entry) {
+    if (!transcripts) return;
+    try { turn.number = await transcripts.beginTurn(turn.handle, { context, sessionId, owner: turn.ownerKey, ...entry }); }
+    catch (error) { if (!isTurnFenced(error)) logError("transcript: turn not recorded (storage_unavailable)"); }
+  }
+  async function endTranscript(turn, context, sessionId, { outcome, tools }) {
+    if (turn.number) {
+      await transcripts.endTurn(turn.handle, { context, sessionId, owner: turn.ownerKey, turn: turn.number, outcome, tools: [...tools] })
+        .catch((error) => { if (!isTurnFenced(error)) logError("transcript: turn end not recorded (storage_unavailable)"); });
+    }
+    if (turn.session && !turn.handle.lost) hostTurn(turn.key, turn.number ?? turn.since ?? 0);
+  }
 
   // Streams one agent turn: scrubs text, audits tool calls, and aborts the
   // turn once it uses more tools than allowed.
@@ -355,6 +435,7 @@ export function createApp({
       } else if (event.type === "tool_execution_start") {
         // #245: the shared sink logs tool identity and reviewed field names and counts only, never argument values.
         audit.toolCall({ tool: event.toolName, args: event.args, ...audited });
+        stats.tools?.add(event.toolName); // #180: tool NAMES for the typed transcript (allowlisted there)
         send({ type: "tool_start", toolName: event.toolName });
         stats.toolCalls = ++toolCalls;
         if (toolCalls === limits.maxToolCallsPerTurn + 1) session.abort();
@@ -1000,9 +1081,14 @@ export function createApp({
       return rejectRequest(res, 413, { error: `message is too long (limit ${limits.maxMessageChars} characters)` }, "invalid_request");
     }
 
-    const release = turnLocks.acquire("chat", sessionId);
-    if (!release) return busy(res);
+    // #180 HA-04: the session's turn lease comes first; nothing about the turn is written without it.
+    const turn = await takeTurn(res, "chat", sessionId);
+    if (!turn) return;
+    const stats = { toolCalls: 0, tools: new Set() };
+    let outcome = "done";
     try {
+    const recovery = await recoveryFor(res, turn, "chat", sessionId);
+    if (recovery === false) return unavailable(res);
     // The agent turn can disclose clinic data in streamed text, so its intent is durable before any byte.
     const turnEvent = await record(eventFor(res, {
       action: "agent_turn", outcome: "success", target: { type: "agent_session" }, metadata: { source: "chat", messageChars: message.length },
@@ -1010,6 +1096,8 @@ export function createApp({
     if (!turnEvent) return unavailable(res);
     const run = await startTurnRun(res, "chat", turnEvent);
     if (!run) return unavailable(res);
+    bindTurnFence(run, turn.handle); // proposals of this turn commit only while it holds the lease
+    await beginTranscript(turn, "chat", sessionId, { kind: "staff", chars: message.length });
 
     const send = openStream(res, sessionId);
     const audited = { sessionId, ip: req.ip, source: "chat", actor: res.locals.actor };
@@ -1018,17 +1106,21 @@ export function createApp({
     try {
       await runTurn(run, async () => {
         const session = await getSession(sessionId, "chat", res.locals.actor, run);
+        turn.session = session;
         send({ type: "session", sessionId });
+        if (recovery) send({ type: "notice", code: SESSION_RECOVERED, message: RECOVERY_NOTICE });
         return session;
-      }, message, send, audited);
+      }, recovery ? `${recovery}\n\nStaff message:\n${message}` : message, send, audited, stats);
       send({ type: "done" });
     } catch (err) {
+      outcome = "error";
       send(await turnError(err, res, "chat"));
     } finally {
-      release();
+      await endTranscript(turn, "chat", sessionId, { outcome, tools: stats.tools });
+      await turn.handle.release();
       res.end();
     }
-    } finally { release(); }
+    } finally { await turn.handle.release(); }
   });
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
@@ -1197,10 +1289,16 @@ export function createApp({
       if (!committed) return unavailable(res);
     }
     let intakeRun;
-    const release = plan ? () => {} : turnLocks.acquire("intake", sessionId);
-    if (!release) return busy(res);
+    // #180 HA-04: a text intake is an agent turn and takes the session's intake turn lease; a structured preview is not.
+    const turn = plan ? { handle: { release: async () => false } } : await takeTurn(res, "intake", sessionId);
+    if (!turn) return;
+    const stats = { toolCalls: 0, tools: new Set() };
+    let outcome = "done";
+    let recovery = null;
     try {
     if (!plan) {
+      recovery = await recoveryFor(res, turn, "intake", sessionId);
+      if (recovery === false) return unavailable(res);
       const turnEvent = await record(eventFor(res, {
         action: "agent_turn", outcome: "success", target: { type: "agent_session" },
         metadata: { source: "intake", format: "text", contentChars: upload.text.length },
@@ -1208,6 +1306,8 @@ export function createApp({
       if (!turnEvent) return unavailable(res);
       intakeRun = await startTurnRun(res, "intake", turnEvent);
       if (!intakeRun) return unavailable(res);
+      bindTurnFence(intakeRun, turn.handle);
+      await beginTranscript(turn, "intake", sessionId, { kind: "upload", chars: upload.text.length });
     }
 
     const send = openStream(res, sessionId);
@@ -1221,16 +1321,24 @@ export function createApp({
       } else {
         const audited = { sessionId, ip: req.ip, source: "intake", actor: res.locals.actor };
         audit.screenText({ text: upload.text, ...audited });
-        await runTurn(intakeRun, () => getSession(sessionId, "intake", res.locals.actor, intakeRun), buildTextIntakePrompt(upload.text), send, audited);
+        const prompt = buildTextIntakePrompt(upload.text);
+        await runTurn(intakeRun, async () => {
+          const session = await getSession(sessionId, "intake", res.locals.actor, intakeRun);
+          turn.session = session;
+          if (recovery) send({ type: "notice", code: SESSION_RECOVERED, message: RECOVERY_NOTICE });
+          return session;
+        }, recovery ? `${recovery}\n\nStaff message:\n${prompt}` : prompt, send, audited, stats);
       }
       send({ type: "done" });
     } catch (err) {
+      outcome = "error";
       send(await turnError(err, res, "intake"));
     } finally {
-      release();
+      if (!plan) await endTranscript(turn, "intake", sessionId, { outcome, tools: stats.tools });
+      await turn.handle.release();
       res.end();
     }
-    } finally { release(); }
+    } finally { await turn.handle.release(); }
   });
 
   const CONFIRM_FAILED = "The upload could not be saved. Nothing more was changed; check the patient list and try again.";

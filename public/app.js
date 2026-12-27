@@ -120,6 +120,16 @@ function addMessage(role, text) {
   return bubble;
 }
 
+function addNotice(text) {
+  const row = document.createElement("div");
+  row.className = "msg-notice";
+  row.setAttribute("role", "status");
+  row.textContent = text;
+  chatScroll.appendChild(row);
+  scrollToBottom();
+  return row;
+}
+
 function addToolBadge(toolName) {
   const el = document.createElement("div");
   el.className = "msg-tool";
@@ -174,7 +184,8 @@ async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, o
   }
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
+    // #180 HA-04: the proxy keeps a conversation on one replica by this header (deploy/replicas-proxy.conf).
+    headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent", "X-Vet-Session": requestSession },
     body: JSON.stringify({ ...body, sessionId: requestSession }),
   });
 
@@ -210,6 +221,8 @@ async function readStream(url, body, { onText, onToolStart, onToolEnd, onDone, o
         onError(evt.message);
       }
       else if (evt.type === "done") onDone();
+      // #180 HA-04: another server rebuilt this conversation; staff are told what it could not carry over.
+      else if (evt.type === "notice" && typeof evt.message === "string") addNotice(evt.message);
       else onEvent?.(evt, requestSession);
     }
   }
