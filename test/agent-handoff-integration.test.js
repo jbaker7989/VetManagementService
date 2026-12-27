@@ -204,7 +204,7 @@ test("56 integration AC1/AC4: a callee switched off for the clinic (MA-16) canno
   assert.ok(!(await f.messages()).some((r) => r.toAgent === "bill-draft"));
 });
 
-// The same hop tree through both storage adapters (PostgreSQL: migration 007), including the authority archive source.
+// The same hop tree through both storage adapters (PostgreSQL: migration 008), including the authority archive source.
 const ADAPTERS = [["SQLite", sqliteFactory, false], ["PostgreSQL", async (t) => (await import("./storage-contract/postgresFactory.js")).postgresFactory(t),
   process.env.VET_PG_TEST_URL ? false : "set VET_PG_TEST_URL to run against PostgreSQL 16"]];
 for (const [name, factory, skip] of ADAPTERS) {
