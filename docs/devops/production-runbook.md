@@ -607,15 +607,63 @@ value means.
 - **`DEPLOY_KNOWN_HOSTS`**: update the environment secret after any VM rebuild or host-key change, re-verifying the fingerprint out of band. Deploys refuse unknown or changed host keys by design.
 - **Registry credentials**: none stored; the job token expires with each run.
 
+## Rolling deploys for replicas (#181)
+
+Use `docker-compose.replicas.yml` for two app replicas on one Compose host with shared PostgreSQL 16 and an nginx TLS endpoint. The release workflow above uses the single-app Compose definition. Run the replica commands on the deployment host from a checkout that includes `deploy/` and `scripts/`.
+
+In the Compose variables file, set `IMAGE_REPO` to the full image repository, such as `ghcr.io/jbaker7989/vetmanagementservice`, and set `IMAGE_TAG` to the deployed immutable tag. Set `VET_APP_ENV_FILE` to the restricted app environment file with the clinic, staff OIDC, `ALLOWED_ORIGINS` and provider settings described above. The origin and registered OIDC callback must match the published HTTPS endpoint. Set `DATABASE_URL` for the app role and `VET_PG_MIGRATE_URL` for the owner role, using the Compose hostname `postgres`, and supply `VET_PG_OWNER_PASSWORD` and `VET_PG_APP_PASSWORD` from the secret store. The stack defaults to PostgreSQL TLS in `require` mode. The [PostgreSQL storage section](#postgresql-storage-required-in-production-136-211) covers installing a database CA for `verify-full`.
+
+Set `VET_PROXY_CERT_DIR` to a protected directory containing the endpoint certificate chain as `localhost.pem` and its private key as `localhost-key.pem`. nginx publishes on loopback port 3443 by default. Set `VET_PROXY_BIND` and `VET_PROXY_PORT` for the approved host interface and port. The app and database have no published ports. For a fresh project, start the stack and verify TLS and readiness using the CA for the public hostname.
+
+```sh
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml up -d --wait
+curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
+```
+
+For a deploy, retain the previous image tag, confirm the new schema is compatible with both images, and make the new image available from the registry. Run the rolling command. After it succeeds, set `IMAGE_TAG` in the Compose variables file to the new tag for future operations. The command runs the new image's one-shot migrator, then detaches, stops, and replaces each replica in sequence. It first checks a replacement's own `/readyz` through nginx, admits it to the pool, and then verifies that nginx actually selects it for `/readyz` from the pool before moving on.
+
+```sh
+node scripts/rolling-deploy.js roll "$NEXT_TAG" -- --env-file "$COMPOSE_VARS"
+```
+
+Scale up with the third app service and scale down by withdrawing it from the pool before stopping it. The `add` command starts the profiled service using the configured `IMAGE_TAG` and admits it after readiness. To drain `app1` or `app2` by hand for maintenance, use the same `drain` command with its service name and use `add` to bring it back. The command refuses to drain the last ready pool member.
+
+```sh
+node scripts/rolling-deploy.js add app3 -- --env-file "$COMPOSE_VARS"
+node scripts/rolling-deploy.js drain app3 -- --env-file "$COMPOSE_VARS"
+```
+
+If a replacement fails readiness, review that replica's logs. It stays out of the pool and the rollout leaves the next replica in place. `VET_ROLL_READY_MS` defaults to 60000 per readiness stage. Roll back by running the previous tag through the same command, then set `IMAGE_TAG` back in the Compose variables file and verify `/readyz`. This rolls back the application image against the current database schema. Keep schema changes compatible throughout the rollback window.
+
+```sh
+node scripts/rolling-deploy.js roll "$PREVIOUS_TAG" -- --env-file "$COMPOSE_VARS"
+curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
+```
+
+The proxy persists the pool across restarts. During normal operations, use the rolling command to replace app containers. An interrupted operator command can leave `/var/lib/vet-routing/roll.lock` inside the proxy. Verify that the original command and any Compose child process have exited, then inspect the serving pool and remove the empty lock directory. Rerun the rollout or roll back.
+
+```sh
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/pool
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy rmdir /var/lib/vet-routing/roll.lock
+```
+
+Staff stay signed in because sessions are shared in PostgreSQL. nginx uses a consistent hash of the chat session header to prefer the same replica. During a withdrawal only affected sessions move, and the next replica can recover the durable transcript. An admitted stream has up to `VET_DRAIN_MS` to finish after SIGTERM. A turn waiting on an approval may end during shutdown, with the pending approval available on another replica. nginx retries eligible reads when a peer fails or returns 503. It never resubmits a POST already sent to a replica. A request refused during draining receives a clean 503 with `REPLICA_DRAINING` when it reaches the app, so staff can resend that request.
+
+In a synthetic rehearsal, run the smoke driver against the HTTPS origin before starting the rollout and send it SIGTERM after the rollout ends. Pass the test CA, a restricted file holding the signed-in test staff cookie, and a JSON file with the `path` and `body` of a synthetic prescription correction, including its `idempotencyKey`. The driver sends readiness and patient reads and repeats the same correction submission. It emits a timestamp and status for each request and exits nonzero after any failed request.
+
+```sh
+node scripts/deploy-smoke.js "$VET_ORIGIN" "$TLS_CA" "$COOKIE_FILE" "$SYNTHETIC_WRITE_JSON"
+```
+
 ## Shutdown behaviour
 
-On SIGTERM the app stops accepting connections, lets in-flight requests finish, takes a final snapshot and exits. `SHUTDOWN_TIMEOUT_MS` (10 s) forces exit if that stalls; Compose waits `stop_grace_period` (15 s) before SIGKILL, so the app's own limit always fires first. With PostgreSQL, the store then closes, which drains the connection pool. Expected logs: `shutdown: received SIGTERM, closing server` then `shutdown: complete`.
+SIGTERM and SIGINT mark the app unready before refusing new work. Admitted requests can finish during `VET_DRAIN_MS` (10 s). After that window the app closes the listener, releases local leases, takes a final snapshot and closes storage. `SHUTDOWN_TIMEOUT_MS` (10 s) bounds cleanup. Set `VET_STOP_GRACE_PERIOD` (25 s) above the sum of both app timers so the app's own deadlines fire before Compose sends SIGKILL. Expected logs are `shutdown: received SIGTERM, draining server` followed by `shutdown: complete`.
 
 ## Constraints
 
-- **Replicas and availability.** The consistency model, the 99.99% availability target, RPO and RTO are in [ADR HA-01](adr-ha-01-consistency-and-availability.md). Today's deployment is one app replica and does not meet that target; until HA-02 to HA-05 land, run one app replica on PostgreSQL as well. The stories that close the gap are HA-02 ([#178](https://github.com/jbaker7989/VetManagementService/issues/178)), HA-03 ([#179](https://github.com/jbaker7989/VetManagementService/issues/179)), HA-04 ([#180](https://github.com/jbaker7989/VetManagementService/issues/180)), HA-05 ([#181](https://github.com/jbaker7989/VetManagementService/issues/181)), HA-06 ([#182](https://github.com/jbaker7989/VetManagementService/issues/182)) and HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)). On SQLite, never run two app containers on the same volume or scale the service: processes sharing the volume serialize writes with `BEGIN IMMEDIATE`, but SQLite is single-host. Production mode refuses SQLite since #211 ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
+- **Replicas and availability.** The replica Compose project keeps serving through a planned app replacement. PostgreSQL, nginx, and the Compose host are shared dependencies. The consistency model, the 99.99% availability target, RPO and RTO are in [ADR HA-01](adr-ha-01-consistency-and-availability.md). Use PostgreSQL for replicas. Production mode requires PostgreSQL since #211 ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
 - **Image size.** About 566 MB against a 650 MB budget, enforced by `npm run test:docker`. The original 200 MB target was dropped as unachievable with the `node:24-slim` base plus the app's production dependencies.
-- Downtime during a deploy is the container restart (a few seconds); `up -d --wait` returns once the healthcheck passes.
+- A single-app deployment is unavailable during the container restart. `up -d --wait` returns when the healthcheck passes.
 
 ## Troubleshooting
 

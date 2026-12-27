@@ -1,0 +1,96 @@
+✖ HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under verified TLS traffic (1.241583ms)
+✖ HA-05 AC1–AC3: a draining PostgreSQL replica finishes accepted work while its sibling serves (22369.541209ms)
+✖ HA-05 AC1/AC2: SIGTERM flips readiness, refuses new work, and waits for the active stream (0.697667ms)
+✖ HA-05 AC2: the drain deadline closes an unfinished response and gives cleanup its own deadline (0.109291ms)
+✖ HA-05 AC2/AC3: a failed replacement stays detached and the next replica is untouched (0.458416ms)
+✖ HA-05 AC3: the runbook lists the commands exercised by the rollout rehearsal (4.801917ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22471.45475
+
+✖ failing tests:
+
+test at test/docker/ha05-rolling-deploy.docker.test.js:17:1
+✖ HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under verified TLS traffic (1.241583ms)
+  Error: ENOENT: no such file or directory, open '/Users/jbaker/orca/workspaces/vet-agent-build/r19-181/docker-compose.replicas.yml'
+      at async open (node:internal/fs/promises:1345:25)
+      at async readFile (node:internal/fs/promises:1996:14)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-181/test/docker/ha05-rolling-deploy.docker.test.js:21:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'open',
+    path: '/Users/jbaker/orca/workspaces/vet-agent-build/r19-181/docker-compose.replicas.yml'
+  }
+
+test at test/ha05-rolling-deploy-integration.test.js:58:1
+✖ HA-05 AC1–AC3: a draining PostgreSQL replica finishes accepted work while its sibling serves (22369.541209ms)
+  AssertionError [ERR_ASSERTION]: timed out waiting for replica
+      at until (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-181/test/ha05-rolling-deploy-integration.test.js:26:10)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-181/test/ha05-rolling-deploy-integration.test.js:112:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'fail',
+    diff: 'simple'
+  }
+
+test at test/ha05-rolling-deploy-unit.test.js:7:1
+✖ HA-05 AC1/AC2: SIGTERM flips readiness, refuses new work, and waits for the active stream (0.697667ms)
+  TypeError: shutdown.createRequestDrain is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-181/test/ha05-rolling-deploy-unit.test.js:14:26)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/ha05-rolling-deploy-unit.test.js:44:1
+✖ HA-05 AC2: the drain deadline closes an unfinished response and gives cleanup its own deadline (0.109291ms)
+  TypeError: shutdown.createRequestDrain is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-181/test/ha05-rolling-deploy-unit.test.js:46:26)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/ha05-rolling-deploy-unit.test.js:74:1
+✖ HA-05 AC2/AC3: a failed replacement stays detached and the next replica is untouched (0.458416ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-181/scripts/rolling-deploy.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-181/test/ha05-rolling-deploy-unit.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-181/scripts/rolling-deploy.js'
+  }
+
+test at test/ha05-rolling-deploy-unit.test.js:86:1
+✖ HA-05 AC3: the runbook lists the commands exercised by the rollout rehearsal (4.801917ms)
+  AssertionError [ERR_ASSERTION]: rolling-deploy.js roll "$NEXT_TAG"
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-181/test/ha05-rolling-deploy-unit.test.js:92:13)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

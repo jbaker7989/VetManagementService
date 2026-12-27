@@ -12,7 +12,7 @@ const admin = identity.staff("oidc|synthetic-admin");
 const roster = createDatabaseRoster({ authority: () => store.authority });
 veterinarians.use(roster);
 await roster.create({ name: "Dr. Synthetic", staffId: vet.id }, { actor: admin });
-const patient = await store.upsertPatient({ name: "Synthetic Pet", species: "dog" }, { actor: vet });
+const patient = await store.upsertPatient({ name: "Synthetic Pet", species: "dog", owner: { name: "Synthetic Owner" } }, { actor: vet });
 const visit = await store.upsertVisit({ patientId: patient.id, assignedVeterinarian: "Dr. Synthetic", status: "checked-in" }, { actor: vet });
 const prescribed = await store.upsertVisit({ id: visit.id, medications: [
   { name: "carprofen", dosage: "1 tablet", frequency: "q24h", route: "oral" },

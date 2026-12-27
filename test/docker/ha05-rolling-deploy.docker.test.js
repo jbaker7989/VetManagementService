@@ -39,7 +39,7 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   const composeArgs = ["compose", "--env-file", cliEnv, "-p", project, "-f", composeFile];
   const compose = (...args) => docker([...composeArgs, ...args]).trim();
   const deploy = (args, extra = {}) => promisify(execFile)(process.execPath, [
-    path.join(root, "scripts", "rolling-deploy.js"), ...args, "--", "--env-file", cliEnv, "-p", project, "-f", composeFile,
+    path.join(root, "scripts", "rolling-deploy.js"), ...args, "--", "--env-file", cliEnv, "-p", project,
   ], { cwd: dir, env: { ...env, ...extra }, timeout: 130_000 });
   let smoke;
   let smokeExit;
@@ -62,7 +62,8 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   await once(reservation, "listening");
   const origin = `https://127.0.0.1:${reservation.address().port}`;
   await writeFile(appEnv, [
-    "VET_MODE=production", "VET_CLINIC_ID=synthetic-ha05", "VET_OIDC_ISSUER=https://identity.invalid",
+    "VET_MODE=production", "VET_CLINIC_ID=synthetic-ha05", "VET_CLINIC_LOCATION=Synthetic Clinic",
+    "VET_OIDC_ISSUER=https://identity.invalid",
     "VET_OIDC_CLIENT_ID=synthetic", `VET_OIDC_REDIRECT_URI=${origin}/auth/callback`,
     'VET_STAFF_MEMBERS=[{"sub":"oidc|synthetic-vet","id":"smoke-vet","role":"veterinarian"},{"sub":"oidc|synthetic-admin","id":"smoke-admin","role":"admin"}]',
     `ALLOWED_ORIGINS=${origin}`,
@@ -86,7 +87,10 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   assert.ok(!model.services.postgres.ports?.length);
   assert.deepEqual(model.services.proxy.ports.map(({ target }) => target), [8443]);
   await dockerAsync(["build", "-t", `${project}:previous`, root]);
-  docker(["tag", `${project}:previous`, `${project}:next`]);
+  docker(["build", "-t", `${project}:next`, "-"], {
+    input: `FROM ${project}:previous\nLABEL vet.test-release=next\n`,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
   docker(["build", "-t", `${project}:unready`, "-"], {
     input: `FROM ${project}:previous\nCMD ["node","-e","setInterval(() => {}, 1000)"]\n`,
     stdio: ["pipe", "pipe", "pipe"],
@@ -125,7 +129,7 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   await until(() => events.some((event) => event.operation === "write" && event.status === 200));
   async function assertBothServe(replicas) {
     const output = await dockerAsync([...composeArgs, "exec", "-T", "proxy", "sh", "-c",
-      'for i in $(seq 1 60); do wget -qSO /dev/null "http://127.0.0.1:8080/routed/readyz" 2>&1; done']);
+      'for i in $(seq 1 24); do wget -qSO /dev/null "http://127.0.0.1:8080/routed/readyz" 2>&1; done']);
     const routed = [...output.stdout.matchAll(/X-Vet-Upstream:\s*([^\s,]+)/gi)].map((match) => match[1]);
     for (const replica of replicas) {
       const address = docker(["inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", id(replica)]).trim();
@@ -134,16 +138,20 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   }
   await assertBothServe(["app1", "app2"]);
   const oldIds = ids();
+  const oldImage = docker(["inspect", "--format", "{{.Image}}", oldIds[0]]).trim();
   const since = new Date(Date.now() - 1_000).toISOString();
   const startIndex = events.length;
   await deploy(["roll", "next"]);
   const newIds = ids();
   for (let i = 0; i < oldIds.length; i++) assert.notEqual(newIds[i], oldIds[i]);
-  for (const container of newIds) assert.equal(docker(["inspect", "--format", "{{.Config.Image}}", container]).trim(), `${project}:next`);
+  for (const container of newIds) {
+    assert.equal(docker(["inspect", "--format", "{{.Config.Image}}", container]).trim(), `${project}:next`);
+    assert.notEqual(docker(["inspect", "--format", "{{.Image}}", container]).trim(), oldImage);
+  }
   await assertBothServe(["app1", "app2"]);
   const lifecycle = docker(["events", "--since", since, "--until", new Date().toISOString(),
     "--filter", `label=com.docker.compose.project=${project}`, "--filter", "event=die", "--filter", "event=start",
-    "--format", "{{.Action}} {{.ID}} {{index .Actor.Attributes \"exitCode\"}}"]);
+    "--format", "{{.Action}} {{.Actor.ID}} {{index .Actor.Attributes \"exitCode\"}}"]);
   const phases = [`die ${oldIds[0]} 0`, `start ${newIds[0]}`, `die ${oldIds[1]} 0`, `start ${newIds[1]}`];
   let last = -1;
   for (const phase of phases) {
@@ -169,6 +177,7 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   smoke.kill("SIGTERM");
   assert.deepEqual(await smokeExit, [0, null], errors);
   assert.ok(events.filter(({ operation, status }) => operation === "patients" && status === 200).length > 4);
+  assert.equal(events.filter(({ operation, replayed }) => operation === "write" && replayed === false).length, 1);
   assert.ok(events.some(({ operation, replayed }) => operation === "write" && replayed === true));
   assert.deepEqual(events.filter(({ ok }) => !ok), []);
 });
