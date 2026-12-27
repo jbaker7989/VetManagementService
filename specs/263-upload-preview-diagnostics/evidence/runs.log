@@ -1,5 +1,5 @@
 # #263 late-upload fixture diagnostics; commit 26c825f + uncommitted; 2026-12-27T18:37:48Z
-# machine: Mac17,2 10 CPUs; node v24.20.0; Google Chrome 159.0.8154.113 
+# machine: Mac17,2 10 CPUs; node v24.20.0; Google Chrome 159.0.8154.113
 # columns: kind run load late_upload tests fail outcome virtualNowMs realElapsedMs vt_run file_read_startAt file_read_ms request_ms stream_ms events pagePending inFlight
 focused	1	169.18	ok	1	0	budget-expired	5025.2	34	success	93.6	0	1500	0	9	[]	[]
 focused	2	169.18	ok	1	0	budget-expired	5063.7	174	success	123.7	0	1500	0	9	[]	[]
