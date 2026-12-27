@@ -33,7 +33,7 @@ Tenant isolation: integration test with two clinic stores (`north`, `south`): a 
 
 ## Risks and follow-ups
 - The kill switch is environment-only and read at startup; changing it needs a restart (documented).
-- A switch moves at most 10,000 open jobs of one agent per transaction (the adapters' list page limit); far above any real queue.
+- ~~A switch moves at most 10,000 open jobs of one agent per transaction~~: fixed by #261, below.
 - A held job is still subject to the 24-hour stale rule, so a long pause discards old work on resume (documented).
 - rx-recommendation keeps its eval-gated MA-07 enablement as its per-clinic switch; it is covered by the kill switch only (clarify Q2).
 
@@ -43,3 +43,19 @@ Tenant isolation: integration test with two clinic stores (`north`, `south`): a 
 - **Regression:** `test/ma16-switches-teardown.test.js` holds the model call open on a gate so the worker is mid-job when teardown starts, then asserts the order is model returned → worker stopped → store closed, the directory is gone, and no storage error occurred.
 - **Red** (`evidence/teardown-red.log`): on 37eb127 the regression fails (`f.startWorker is not a function`). A copy that uses the e2e test's old pattern reproduces the race: the order was `store-closed, model-returned, worker-stopped`.
 - **Green** (`evidence/teardown-green.log`): the regression plus the four MA-16 files with PostgreSQL 16 gave 20 tests, 20 pass. The e2e and teardown files run 20 times in a row passed 20 of 20, with host load average around 106–146.
+
+## Validator finding #261: a switch stopped at the first 10,000 open jobs
+- **Cause:** `setAgentState` read open jobs with a single `t.listState(JOBS_TABLE, { owner: "open" })`. Both adapters cap that at `MAX_EVENT_PAGE` (10,000) with no cursor. With more open rows, off or paused committed and reported a count, but later rows stayed queued or deferred.
+- **Fix:**
+  - `listState` takes an optional `afterSeq` keyset cursor in both adapters. Paged rows carry their `seq`, and the row shape without a cursor is unchanged.
+  - The new `lib/storage/statePages.js` `eachStateRow` reads page after page until a page comes back empty, so an adapter's cap can't end it early. It fails the transaction if the cursor is missing or doesn't advance.
+  - `setAgentState` walks every open job with it inside its single write transaction. The switch, the job moves, the audit event and its `count` still commit or roll back together.
+  - The kill switch and the worker's start-of-run state check are unchanged.
+- **Tests:** test seam `test/helpers/statePageClamp.js` caps listState pages of a real authority (write transactions) at N rows, in place of 10,000 rows.
+  - Unit `test/ma16-switch-paging-unit.test.js`: walks every row under a cap, and fails closed when the cursor doesn't advance.
+  - Contract, SQLite and PostgreSQL: paging by `afterSeq` while rows move owner in the same transaction.
+  - Integration `test/ma16-switch-paging-integration.test.js`, SQLite and PostgreSQL 16, pages of 2: pause, resume and off each move all 5 visit-summary jobs, leave the interleaved bill-draft jobs alone, and audit `count: 5`. A failure on page 2 rolls back the state, page 1's moves and the audit event.
+  - E2E `test/ma16-switch-paging-e2e.test.js`: OIDC admin `PUT /api/agents/:id` with pages of 1 holds and then cancels both jobs, and the worker runs only the agent that is on.
+- **Red** (`evidence/issue-261-red.log`), unchanged lib at 5d0c721 with PostgreSQL 16: 8 new tests fail. The integration count was 1 instead of 5, the E2E jobs stayed `queued`, the contract had no `seq`, and the unit file failed at import.
+- **Green** (`evidence/issue-261-green.log`): 157 tests, 157 pass with PostgreSQL. These are the new files plus the storage contracts, the PostgreSQL authority, the MA-16, MA-15 and durable-state suites, and HA-02. `npm test` without PostgreSQL: 1747 tests, 1701 pass, 0 fail, 46 skipped. `git diff --check` is clean.
+- **Not changed (separate scope):** `durableState.list` and `claim` also read one capped page. The worker claims the oldest due job, so a cap only delays later jobs and never makes one run while disabled. `jobs.list(visitId)` could miss rows past 10,000 open jobs.
