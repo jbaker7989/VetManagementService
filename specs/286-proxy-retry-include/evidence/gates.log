@@ -1,4 +1,4 @@
-# #286 targeted gates, 2026-12-28T06:35:06Z. Base r23/plan (a8b3a3e); red commit 4d4d210; implementation in the next commit.
+# #286 targeted gates, 2026-12-28T06:35:06Z. Base r23/plan (a8b3a3e); red commit 4d4d210; implementation commit 3e79c29.
 
 1. New and changed tests plus the existing tests of the touched modules (green.log section 1)
    $ VET_PG_TEST_URL=postgres://vet:<redacted>@127.0.0.1:55486/vet VET_EVAL_API_KEY='' node --test test/ha05-proxy-retry-include-{unit,integration,e2e}.test.js test/ha04-nginx-host-route-{unit,integration}.test.js test/ha04-replica-chat-{e2e,unit,integration}.test.js test/ha05-rolling-deploy-{unit,integration}.test.js
@@ -20,6 +20,6 @@
    -> exit 0, "None." (no open advisories)
 
 6. $ git diff --check r23/plan...HEAD
-   -> exit 0 (recorded after the implementation commit below)
+   -> exit 0 on 3e79c29 (implementation commit)
 
 Not run, as the brief says: the full npm test, the browser suite and the rest of the Docker suite.
