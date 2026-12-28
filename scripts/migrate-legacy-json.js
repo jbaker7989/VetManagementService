@@ -13,7 +13,7 @@ import { readStorageConfig } from "../lib/storage/config.js";
 import { selectAuthority } from "../lib/storage/select.js";
 import { operatingMode } from "../lib/startupChecks.js";
 import { createClinicIdentity } from "../lib/clinicIdentity.js";
-import { readLegacySource } from "../lib/storage/legacyImport.js";
+import { readLegacySource, staleStagingReport, sweepStaleStaging } from "../lib/storage/legacyImport.js";
 import { LegacyImportRefusal, decideLegacyImport, legacyImportReport } from "../lib/legacyJsonImport.js";
 import { AUTHORITY_FILE } from "../lib/store.js";
 
@@ -26,6 +26,8 @@ export const USAGE = `Usage: npm run migrate:legacy-json -- --source <legacy dat
                       database (opening an existing one may repair its compatibility projection, as any open does)
   --json              one JSON object on stdout
 Destination: VET_STORAGE=postgres with DATABASE_URL, else SQLite in the data directory. Production needs VET_STORAGE.
+Stale .legacy-import-staging-* directories (older than 1h) are reported as a count; an import removes them while it
+holds the destination's import lock. A second import waits for that lock (up to 6 s), then is refused (IMPORT_IN_PROGRESS).
 Exit codes: 0 imported or already imported, 2 refused, 1 usage or storage error.`;
 
 // Fixed, value-free usage/configuration errors (exit 1).
@@ -59,26 +61,69 @@ function destination(env, clinicFlag) {
   return { config: readStorageConfig(env), clinicId };
 }
 
-// `loaders` is the selectAuthority test seam; `storeOptions` carries fault-injection hooks for tests only.
-export async function migrateLegacyJson({ source, dataDir, clinicId: clinicFlag, dryRun = false }, { env = process.env, loaders, storeOptions = {} } = {}) {
+// #293: the destination's exclusive import lock (authority.acquireLock, #140: a fenced lease on SQLite, a session
+// advisory lock on PostgreSQL). A non-dry run holds it from after the readiness check through retention and commit, so
+// stale staging directories are removed only while no other import of this command can be staging copies.
+// A second import waits for the lock (bounded), so concurrent runs still end as one `imported` and the rest
+// `already_imported`. A killed holder's lock goes with its PostgreSQL session at once; on SQLite its lease lapses within
+// the TTL (renewed every TTL/3 while held), so a rerun straight after a kill waits at most that long. Only a lock still
+// held after the wait refuses (IMPORT_IN_PROGRESS). If a long write transaction delays a renewal past the TTL, a waiter
+// can take the lock early; it then still removes only directories older than the set age, and the import decision is
+// re-made inside the write transaction.
+export const IMPORT_LOCK = "legacy-json-import";
+const IMPORT_LOCK_TTL_MS = 5000;
+export const IMPORT_LOCK_WAIT_MS = 6000; // just past the SQLite lease TTL, so a rerun after a kill proceeds
+const IMPORT_LOCK_POLL_MS = 100;
+
+async function acquireImportLock(authority, waitMs) {
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    const lock = await authority.acquireLock(IMPORT_LOCK, { ttlMs: IMPORT_LOCK_TTL_MS });
+    if (lock || Date.now() >= deadline) return lock;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(IMPORT_LOCK_POLL_MS, Math.max(0, deadline - Date.now()))));
+  }
+}
+
+// Attaches the sweep's counts to a result or an error when anything was stale (the CLI prints them either way).
+const withStaging = (target, staging) => (staging?.found && target !== null && typeof target === "object" ? Object.assign(target, { staleStaging: staging }) : target);
+
+// `loaders` is the selectAuthority test seam; `storeOptions` carries fault-injection hooks for tests only; `lockWaitMs`
+// bounds the wait for the import lock (tests shorten it).
+export async function migrateLegacyJson({ source, dataDir, clinicId: clinicFlag, dryRun = false }, { env = process.env, loaders, storeOptions = {}, lockWaitMs = IMPORT_LOCK_WAIT_MS } = {}) {
   const { config, clinicId } = destination(env, clinicFlag);
   // Validate the whole source before any storage is opened or created.
   const legacy = await readLegacySource(source);
   if (!legacy.files.some(({ name }) => name === "patients.json" || name === "visits.json")) throw new LegacyImportRefusal("NO_SOURCE");
   const authority = selectAuthority(config, loaders);
   const counts = { patientCount: legacy.patients.length, visitCount: legacy.visits.length, changeCount: legacy.changes.length };
-  // A dry run against an absent SQLite database decides against an empty target and creates nothing.
-  if (dryRun && !authority && !existsSync(path.join(dataDir, AUTHORITY_FILE))) {
-    const decision = decideLegacyImport({ source: legacy, configuredClinicId: clinicId,
-      target: { patientCount: 0, visitCount: 0, revisionCount: 0, provenance: null, boundClinicId: null } });
-    if (decision.action === "refuse") throw new LegacyImportRefusal(decision.code);
-    return { outcome: "would_import", ...counts, sources: legacy.files.map(({ name, sha256, size }) => ({ name, sha256, size })) };
+  const backupDir = path.join(dataDir, "backups");
+  // A dry run only reports stale staging directories: it takes no lock and removes nothing.
+  if (dryRun) {
+    const staging = await sweepStaleStaging(backupDir, { remove: false });
+    // A dry run against an absent SQLite database decides against an empty target and creates nothing.
+    if (!authority && !existsSync(path.join(dataDir, AUTHORITY_FILE))) {
+      const decision = decideLegacyImport({ source: legacy, configuredClinicId: clinicId,
+        target: { patientCount: 0, visitCount: 0, revisionCount: 0, provenance: null, boundClinicId: null } });
+      if (decision.action === "refuse") throw withStaging(new LegacyImportRefusal(decision.code), staging);
+      return withStaging({ outcome: "would_import", ...counts, sources: legacy.files.map(({ name, sha256, size }) => ({ name, sha256, size })) }, staging);
+    }
+    const store = createStore({ patientsPath: path.join(dataDir, "patients.json"), visitsPath: path.join(dataDir, "visits.json"), authority, ...storeOptions });
+    try {
+      return withStaging(await store.importLegacyJson(legacy, { clinicId, dryRun }), staging);
+    } catch (error) { throw withStaging(error, staging); } finally { await store.close(); }
   }
   const store = createStore({ patientsPath: path.join(dataDir, "patients.json"), visitsPath: path.join(dataDir, "visits.json"), authority, ...storeOptions });
+  let staging;
   try {
-    if (!dryRun) await store.checkReady(); // the same readiness gates the server applies, before any import write
-    return await store.importLegacyJson(legacy, { clinicId, dryRun });
-  } finally { await store.close(); }
+    await store.checkReady(); // the same readiness gates the server applies, before any import write
+    const lock = await acquireImportLock(store.authority, lockWaitMs);
+    if (!lock) throw new LegacyImportRefusal("IMPORT_IN_PROGRESS");
+    try {
+      // Before this attempt stages anything, so it can never remove its own directory.
+      staging = await sweepStaleStaging(backupDir, { remove: true });
+      return withStaging(await store.importLegacyJson(legacy, { clinicId, dryRun }), staging);
+    } finally { await lock.release().catch(() => {}); } // else the lease expires, or the session ends at close
+  } catch (error) { throw withStaging(error, staging); } finally { await store.close(); }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
@@ -88,19 +133,25 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     console.error(`legacy-json import: ${error.expose ? error.message : "invalid options"}\n${USAGE}`);
     process.exit(1);
   }
-  const print = (result, stream) => stream(options.json ? JSON.stringify(result) : legacyImportReport(result));
+  // #293: stale staging counts ride in the one JSON object, or as one extra closed line after the outcome line.
+  const print = (result, stream, staleStaging = result.staleStaging) => {
+    if (options.json) return stream(JSON.stringify(staleStaging ? { ...result, staleStaging } : result));
+    stream(legacyImportReport(result));
+    const line = staleStagingReport(staleStaging);
+    if (line) stream(line);
+  };
   try {
     print(await migrateLegacyJson(options), console.log);
   } catch (error) {
     if (error instanceof LegacyImportRefusal || error?.code === "LEGACY_INVALID" || error?.code === "CLINIC_BINDING_INVALID") {
-      print({ outcome: "refused", code: error instanceof LegacyImportRefusal ? error.code : error.code === "LEGACY_INVALID" ? "SOURCE_INVALID" : "SOURCE_MARKER_INVALID" }, console.error);
+      print({ outcome: "refused", code: error instanceof LegacyImportRefusal ? error.code : error.code === "LEGACY_INVALID" ? "SOURCE_INVALID" : "SOURCE_MARKER_INVALID" }, console.error, error.staleStaging);
       process.exitCode = 2;
     } else if (error instanceof UsageError) {
       console.error(`legacy-json import: ${error.message}`);
       process.exitCode = 1;
     } else {
       // Storage or driver errors can carry a connection string or path: only a closed code is printed.
-      print({ outcome: "failed", code: typeof error?.code === "string" && /^[A-Z_]{1,40}$/.test(error.code) ? error.code : "STORAGE_ERROR" }, console.error);
+      print({ outcome: "failed", code: typeof error?.code === "string" && /^[A-Z_]{1,40}$/.test(error.code) ? error.code : "STORAGE_ERROR" }, console.error, error?.staleStaging);
       process.exitCode = 1;
     }
   }

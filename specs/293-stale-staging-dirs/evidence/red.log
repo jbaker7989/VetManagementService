@@ -1,0 +1,183 @@
+# #293 red run on r24/plan + tests only (1c6fd50); PostgreSQL test skipped (no VET_PG_TEST_URL)
+$ node --test test/legacy-stale-staging-293-unit.test.js test/legacy-stale-staging-293-integration.test.js test/legacy-stale-staging-293-e2e.test.js
+✖ #293 e2e AC1: migrate:legacy-json reports and removes a stale staging directory as a count, with no paths (169.889375ms)
+✖ #293 integration AC1/AC2: an import holding the lock removes only the orphan older than the set age (SQLite) (43.000875ms)
+✖ #293 integration AC1/AC2: a dry run reports the old orphan and removes nothing (with and without a database) (4.623167ms)
+✖ #293 integration AC1/AC2: while another import holds the lock, the import refuses and leaves every orphan (SQLite) (29.859667ms)
+﹣ #293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan (0.164208ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+✖ #293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old (107.516167ms)
+✖ #293 unit AC1: the set age is one hour and the prefix is the staging prefix retention uses (0.623292ms)
+✖ #293 unit AC1: the age filter keeps only real staging directories at least the set age old (0.087709ms)
+✖ #293 unit AC1: the sweep counts stale staging directories and removes them only when asked (6.116541ms)
+✖ #293 unit AC1: a missing backup directory has nothing stale (0.518542ms)
+✖ #293 unit AC1: the report gives a count and the age, never a path or directory name (0.074625ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 0
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 286.799292
+
+✖ failing tests:
+
+test at test/legacy-stale-staging-293-e2e.test.js:41:1
+✖ #293 e2e AC1: migrate:legacy-json reports and removes a stale staging directory as a count, with no paths (169.889375ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^legacy-json import: found 1 stale staging directory older than 1h \(removed 0\); delete the backup directory's \.legacy-import-staging-\* entries once no import runs$/m. Input:
+
+  'legacy-json import: would_import patients=2 visits=1 changes=1\n'
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-e2e.test.js:54:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'legacy-json import: would_import patients=2 visits=1 changes=1\n',
+    expected: /^legacy-json import: found 1 stale staging directory older than 1h \(removed 0\); delete the backup directory's \.legacy-import-staging-\* entries once no import runs$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/legacy-stale-staging-293-integration.test.js:53:1
+✖ #293 integration AC1/AC2: an import holding the lock removes only the orphan older than the set age (SQLite) (43.000875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   found: 1,
+  -   minAgeMs: 3600000,
+  -   removed: 1
+  - }
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-integration.test.js:59:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { found: 1, removed: 1, minAgeMs: 3600000 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-stale-staging-293-integration.test.js:70:1
+✖ #293 integration AC1/AC2: a dry run reports the old orphan and removes nothing (with and without a database) (4.623167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   found: 1,
+  -   minAgeMs: 3600000,
+  -   removed: 0
+  - }
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-integration.test.js:77:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { found: 1, removed: 0, minAgeMs: 3600000 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-stale-staging-293-integration.test.js:111:1
+✖ #293 integration AC1/AC2: while another import holds the lock, the import refuses and leaves every orphan (SQLite) (29.859667ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection (LegacyImportRefusal).
+      at async heldLockRefuses (file://<repo>/test/legacy-stale-staging-293-integration.test.js:100:7)
+      at async TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-integration.test.js:112:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { name: 'LegacyImportRefusal', code: 'IMPORT_IN_PROGRESS' },
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/legacy-stale-staging-293-integration.test.js:122:1
+✖ #293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old (107.516167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   found: 1,
+  -   minAgeMs: 3600000,
+  -   removed: 1
+  - }
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-integration.test.js:141:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { found: 1, removed: 1, minAgeMs: 3600000 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-stale-staging-293-unit.test.js:25:1
+✖ #293 unit AC1: the set age is one hour and the prefix is the staging prefix retention uses (0.623292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - 3600000
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-unit.test.js:26:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 3600000,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-stale-staging-293-unit.test.js:30:1
+✖ #293 unit AC1: the age filter keeps only real staging directories at least the set age old (0.087709ms)
+  TypeError: legacy.isStaleStaging is not a function
+      at is (file://<repo>/test/legacy-stale-staging-293-unit.test.js:31:34)
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-unit.test.js:33:16)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/legacy-stale-staging-293-unit.test.js:44:1
+✖ #293 unit AC1: the sweep counts stale staging directories and removes them only when asked (6.116541ms)
+  TypeError: legacy.sweepStaleStaging is not a function
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-unit.test.js:60:33)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/legacy-stale-staging-293-unit.test.js:68:1
+✖ #293 unit AC1: a missing backup directory has nothing stale (0.518542ms)
+  TypeError: legacy.sweepStaleStaging is not a function
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-unit.test.js:70:33)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/legacy-stale-staging-293-unit.test.js:73:1
+✖ #293 unit AC1: the report gives a count and the age, never a path or directory name (0.074625ms)
+  TypeError: legacy.staleStagingReport is not a function
+      at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-unit.test.js:74:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)

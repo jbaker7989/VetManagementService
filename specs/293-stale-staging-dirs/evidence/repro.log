@@ -1,0 +1,15 @@
+## base: 1c6fd50
+## 1. import killed (SIGKILL) while retaining changes.jsonl
+repro.sh: line 7: 43233 Killed: 9               NODE_OPTIONS="--import=$ROOT/test/helpers/killDuringRetention.mjs" VET_TEST_KILL_RETAINING=changes.jsonl node scripts/migrate-legacy-json.js --source $SRC
+exit=137
+## backups after the kill:
+.legacy-import-staging-<stamp>
+## 2. the staging directory is aged 2 hours (as an operator finds it later)
+## 3. the import runs again
+legacy-json import: imported patients=2 visits=1 changes=1
+exit=0
+{"outcome":"already_imported","patientCount":2,"visitCount":1,"changeCount":1,"sources":[{"name":"patients.json","sha256":"9d1a0fe8f2d8e8d233f9925cd79a1b7c3c32261bf7d66af5dc05ad4a9cccb879","size":220},{"name":"visits.json","sha256":"f9e7667bc8d3916a4dd528f7ec3fea903bcadf5a6d1b48d0ee691ab1241a5b4b","size":86},{"name":"changes.jsonl","sha256":"130bfb893dac885ec7f3aeb033941d972ce6ff48846423270ab8ccca449aaad7","size":226}]}
+exit=0
+## backups after the re-run:
+.legacy-import-staging-<stamp>
+legacy-import-<stamp>
