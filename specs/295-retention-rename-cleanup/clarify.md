@@ -1,0 +1,7 @@
+# Clarify for #295
+
+1. **Is the claimed mechanism real?** Yes. On `38a166c`, an EIO injected into the backup directory's fsync after the rename leaves `legacy-import-*`; a second failing run leaves two; a clean rerun imports and keeps all three, and discovery reads three retained change logs (`evidence/repro.log`).
+2. **The fault seam.** `test/helpers/failDirectorySync.mjs` wraps `fs.promises.open` (the same object `legacyImport.js` uses) and makes `sync()` reject with EIO on a directory handle opened `"r"` whose name is `backups` or `.legacy-import-staging-*`. It is test-only: in-process tests call it, and processes load it with `NODE_OPTIONS=--import`, as #250's `killDuringRetention.mjs`. No production code reads its variables.
+3. **End-to-end level.** The seam exists, so the e2e test runs the real `npm run migrate:legacy-json` with it preloaded and checks the exit code, the closed output and the backup directory.
+4. **How is a clean-up failure recorded "separately, with no path"?** As `error.retentionCleanup = { phase, code }` on the original error. The CLI already prints only the original error's closed code, so nothing new reaches the output. Rationale: the caller (or a test) can tell a leftover may exist without a path being carried.
+5. **PostgreSQL.** Not run. The fix is in filesystem code that runs before `authority.write`, and the SQLite integration test exercises the same `store.importLegacyJson` path. No new PostgreSQL fixture pool was added.
