@@ -26,18 +26,25 @@ test("55 unit AC1/2: strict definition validation reports invalid fields and ref
   const f = fixture(t);
   const load = () => loadAgentRegistry({ agentHome: f.home });
   assert.deepEqual(load().ids, ["example"]);
-  for (const [patch, message] of [
-    [{ allowedTools: ["bash"] }, /unknown tool.*bash/i],
-    [{ callees: ["missing"] }, /unknown callee.*missing/i],
-    [{ instructionFiles: ["missing.md"] }, /instruction.*missing.md/i],
-    [{ instructionFiles: ["../outside.md"] }, /instruction.*outside/i],
-    [{ timeoutMs: -1 }, /timeoutMs/], [{ roles: ["invented"] }, /roles/],
-    [{ outputSchema: "unknown" }, /outputSchema/], [{ budget: { maxTokens: -1, maxCostUsd: null } }, /budget/],
-    [{ id: "different" }, /directory.*example/i], [{ extra: true }, /extra/],
-    [{ triggers: ["visit.saved"] }, /triggers/],
+  // #279: each failure names its closed reason and a value-free field path, never the offending value.
+  for (const [patch, reason, at] of [
+    [{ allowedTools: ["bash"] }, "unknown_tool", "allowedTools[0]"],
+    [{ callees: ["missing"] }, "unknown_callee", "callees[0]"],
+    [{ instructionFiles: ["missing.md"] }, "instruction_path", "instructionFiles[0]"],
+    [{ instructionFiles: ["../outside.md"] }, "instruction_path", "instructionFiles[0]"],
+    [{ timeoutMs: -1 }, "schema", "timeoutMs"], [{ roles: ["invented"] }, "schema", "roles[0]"],
+    [{ outputSchema: "unknown" }, "schema", "outputSchema"], [{ budget: { maxTokens: -1, maxCostUsd: null } }, "schema", "budget.maxTokens"],
+    [{ id: "different" }, "id_mismatch", "id"], [{ extra: true }, "schema", undefined],
+    [{ triggers: ["visit.saved"] }, "schema", "triggers[0]"],
   ]) {
     f.save({ ...f.definition, ...patch });
-    assert.throws(load, message);
+    assert.throws(load, (error) => {
+      assert.equal(error.reason, reason, JSON.stringify(patch));
+      assert.equal(error.at, at, JSON.stringify(patch));
+      assert.match(error.message, /^Agent registry: agents\/example\/agent\.json is invalid /);
+      for (const value of Object.values(patch).flat()) if (typeof value === "string") assert.ok(!error.message.includes(value), error.message);
+      return true;
+    });
   }
   f.save();
   const definition = load().get("example");
@@ -105,6 +112,8 @@ test("55 e2e AC2: real server startup rejects an invalid agent definition before
     env: devServerEnv({ ...process.env, VET_DATA_DIR: path.join(directory, "data"), PORT: "0" }) });
   assert.notEqual(result.status, 0);
   assert.equal(result.error, undefined);
-  assert.match(result.stderr, /clinic.*unknown tool.*direct_database_write/i);
+  // #279: the reviewed diagnostic names the file, the closed reason and the field, never the tool name from the file.
+  assert.match(result.stderr, new RegExp(`agents/clinic/agent\\.json is invalid \\(unknown_tool at allowedTools\\[${definition.allowedTools.length - 1}\\]\\)`));
+  assert.doesNotMatch(result.stderr, /direct_database_write/);
   assert.doesNotMatch(result.stdout, /listening/i);
 });

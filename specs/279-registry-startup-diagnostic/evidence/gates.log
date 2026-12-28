@@ -1,0 +1,27 @@
+# #279 targeted gates, branch r23/279-registry-startup-diagnostic, base r23/plan a8b3a3e, v24.20.0, 2026-12-28T06:27Z
+# No PostgreSQL or Docker stack: the tests need neither. VET_EVAL_API_KEY='' throughout; no paid calls.
+
+$ VET_EVAL_API_KEY='' timeout 180 node --test test/registry-startup-diagnostic.test.js test/agent-registry.test.js
+tests 7, pass 7, fail 0   (evidence/green.log)
+
+$ VET_EVAL_API_KEY='' timeout 300 node --test test/registry-startup-diagnostic.test.js test/agent-registry.test.js test/ma-agent-safety.test.js
+tests 35, pass 35, fail 0
+(test/ma-agent-safety.test.js is the other existing test that imports lib/agents/registry.js directly)
+
+$ node scripts/audit-gate.js
+exit 0, accepted advisories: None.
+
+$ node specs/279-registry-startup-diagnostic/evidence/repro.mjs   (evidence/repro-after.log)
+invalid_json: exit=1 stderrLines=1 stackFrames=0 canary=false
+unknown_tool: exit=1 stderrLines=1 stackFrames=0 canary=false
+(before the fix, evidence/repro-before.log: exit=1, 17 and 16 stderr lines, 9 and 8 stack frames, canary=true in both)
+
+# Mutation (local, reverted): loadProcessRegistry rethrowing every error (the raw throw)
+tests 7, pass 5, fail 2: both #279 e2e tests (server.js and MCP server) go red.
+
+# Behaviour digests: lib/agents/registry.js is in neither clinicalBehaviorFiles() nor rxBehaviorFiles();
+# no file in either list changed (git diff --name-only r23/plan: lib/agents/registry.js, docs/devops/production-runbook.md,
+# test/agent-registry.test.js, test/registry-startup-diagnostic.test.js, specs/279-registry-startup-diagnostic/*).
+
+$ git diff --check r23/plan...HEAD
+exit 0, no output (after the fix commit; red.log trailing whitespace stripped in that commit)
