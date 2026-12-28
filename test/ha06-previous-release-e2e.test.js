@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { cp, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+const exec = promisify(execFile);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const gate = path.join(root, "scripts/compat-previous-release.sh");
+const legacyRef = process.env.VET_HA06_LEGACY_REF;
+
+test("HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion", {
+  skip: !process.env.VET_PG_TEST_URL || !legacyRef, timeout: 170_000,
+}, async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "vet-ha06-previous-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const run = (command, args, cwd = directory, extra = {}) => exec(command, args, {
+    cwd, timeout: 125_000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, ...extra },
+  });
+  const repo = (...args) => run("git", args);
+  await repo("init", "--quiet");
+  await repo("fetch", "--quiet", "--depth=1", root, legacyRef);
+  await repo("checkout", "--quiet", "--detach", "FETCH_HEAD");
+  await symlink(path.join(root, "node_modules"), path.join(directory, "node_modules"));
+  const gateEnv = { VET_COMPAT_REUSE_NODE_MODULES: "1" };
+  const legacy = await run("bash", [gate, "HEAD"], directory, gateEnv);
+  assert.match(legacy.stdout, /legacy bootstrap readiness exception exercised/);
+  assert.match(legacy.stdout, /previous PostgreSQL HTTP readiness passed/);
+  for (const item of ["lib", "test", "scripts", "server.js", "package.json", "package-lock.json", ".npmrc"]) {
+    await cp(path.join(root, item), path.join(directory, item), { recursive: true });
+  }
+  await repo("add", "lib", "test", "scripts", "server.js", "package.json", "package-lock.json", ".npmrc");
+  await repo("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid", "commit", "--quiet", "-m", "Synthetic bridge release");
+  const migrationsDir = path.join(directory, "candidate-migrations");
+  await cp(path.join(root, "lib/storage/migrations/pg"), migrationsDir, { recursive: true });
+  const expansion = path.join(migrationsDir, "990-expand.sql");
+  await writeFile(expansion, "-- min-app-version: 1.0.0\nCREATE TABLE synthetic_expand (id text);\n");
+  const bridgeEnv = { ...gateEnv, VET_COMPAT_MIGRATIONS_DIR: migrationsDir };
+  const bridge = await run("bash", [gate, "HEAD"], directory, bridgeEnv);
+  assert.match(bridge.stdout, /previous PostgreSQL HTTP readiness passed/);
+  assert.doesNotMatch(bridge.stdout, /legacy bootstrap readiness exception exercised/);
+  await writeFile(expansion, "-- min-app-version: 1.1.0\nCREATE TABLE synthetic_expand (id text);\n");
+  await assert.rejects(run("bash", [gate, "HEAD"], directory, bridgeEnv),
+    (error) => /SCHEMA_APP_VERSION_UNSUPPORTED/.test(error.stderr) && !/legacy bootstrap readiness exception exercised/.test(error.stdout));
+  await writeFile(expansion, "-- min-app-version: 1.0.0\nTRUNCATE TABLE records;\n");
+  await assert.rejects(run("bash", [gate, "HEAD"], directory, bridgeEnv), /990-expand.sql.*TRUNCATE/);
+});
