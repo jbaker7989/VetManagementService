@@ -101,6 +101,39 @@ test('292 integration (AC3): on win32 runReplay kills the CLI and removes its tm
   assert.match(comment, /worker/i, 'the comment says workers can outlive the CLI');
   assert.match(comment, /TMPDIR/, 'it says TMPDIR does not move the workers\' directories on Windows');
   assert.match(comment, /%TEMP%/, 'it names where they go instead');
+  assert.match(comment, /at most one empty `vetscribe-eval-\*` directory/, 'it bounds the case directories left, as the doc does');
+  assert.match(comment, /spare the CLI\s*(?:\/\/\s*)?was forking/, 'it names the spare being forked');
+});
+
+// A stand-in CLI: forks one real eval worker (a pre-warmed spare, in its own vetscribe-eval-* directory, with the
+// launcher's worker environment) under the sendAfterParentDeath seam, and SIGKILLs itself once the spare is about to
+// send `ready`, after its connected check. Prints the spare's PID first.
+const SPARE_CLI = `const [worker, seam, dir, marker] = process.argv.slice(1);
+const { fork } = await import('node:child_process'); const { existsSync } = await import('node:fs');
+const child = fork(worker, [], { execArgv: ['--import', seam], stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+  env: { ...process.env, VET_MODE: 'development', VET_DATA_DIR: dir, VET_CLINIC_ID: '', OFFICE_CHARGE_RATE: '0.1', BACKUP_INTERVAL_MS: '0',
+    VET_CLINIC_LOCATION: 'Eval Clinic, 1 Example Way, Testville', VET_TEST_SEND_MARKER: marker } });
+process.stdout.write(child.pid + '\\n');
+setInterval(() => { if (existsSync(marker)) process.kill(process.pid, 'SIGKILL'); }, 5);`;
+
+test('292 integration (AC3): a pre-warmed spare whose CLI is killed just as it reports ready still removes its own directory', { timeout: 60000 }, async t => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-292-spare-'));
+  t.after(() => rm(tmp, { recursive: true, force: true }));
+  const dir = await mkdtemp(path.join(tmp, 'vetscribe-eval-'));
+  const { NODE_TEST_CONTEXT, NODE_COMPILE_CACHE, ...outer } = process.env;
+  const cli = spawn(process.execPath, ['--input-type=module', '-e', SPARE_CLI, path.join(ROOT, 'lib/eval/worker.js'),
+    pathToFileURL(path.join(ROOT, 'test/helpers/sendAfterParentDeath.mjs')).href, dir, path.join(tmp, 'sending')],
+  { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'], env: { ...outer, TMPDIR: tmp, VET_EVAL_API_KEY: '' } });
+  let out = '';
+  cli.stdout.on('data', chunk => { out += chunk; });
+  const closed = await new Promise(resolve => cli.on('close', (code, signal) => resolve({ code, signal })));
+  assert.equal(closed.signal, 'SIGKILL', 'the stand-in CLI was killed without any clean-up');
+  const spare = Number(out.trim());
+  t.after(() => { try { process.kill(spare, 'SIGKILL'); } catch { /* gone */ } });
+  assert.ok(Number.isSafeInteger(spare) && spare > 0, 'the spare was forked');
+  assert.ok(await until(() => !alive(spare)), 'the spare exits by itself once the CLI is gone');
+  assert.deepEqual(await readdir(tmp).then(names => names.filter(n => n.startsWith('vetscribe-eval-'))), [],
+    'the spare removed its own directory, although its ready message could not be sent');
 });
 
 test('292 end-to-end (AC3): a CLI-only hard kill of the real eval replay leaves the documented leftovers, and the eval-suite doc says what to do', async t => {
@@ -124,7 +157,12 @@ test('292 end-to-end (AC3): a CLI-only hard kill of the real eval replay leaves 
   assert.ok(await until(() => !groupAlive()), 'every worker exits by itself once the CLI is gone');
   const left = await readdir(tmp);
   assert.equal(left.filter(n => n.startsWith('vetscribe-eval-cache-')).length, 1, `the run's compile cache is left behind: ${left.join(', ')}`);
-  assert.ok(left.filter(n => /^vetscribe-eval-(?!cache-)/.test(n)).length <= 1, `at most the running case's directory is left: ${left.join(', ')}`);
+  // The documented set: every worker removes its own directory (a spare when the CLI is gone, even if it dies as the
+  // spare reports ready; a case worker once its case ends), so at most one case directory is left: the empty one of a
+  // spare the CLI was forking when it was killed (it creates the directory, then forks, one worker at a time).
+  const caseDirs = left.filter(n => /^vetscribe-eval-(?!cache-)/.test(n));
+  assert.ok(caseDirs.length <= 1, `at most one case directory is left: ${left.join(', ')}`);
+  for (const name of caseDirs) assert.deepEqual(await readdir(path.join(tmp, name)), [], `only an empty, never-forked spare directory can be left: ${name}`);
   assert.deepEqual(left.filter(n => !n.startsWith('vetscribe-eval-')), [], 'nothing else is left');
 
   const notes = await platformNotes();
@@ -135,5 +173,9 @@ test('292 end-to-end (AC3): a CLI-only hard kill of the real eval replay leaves 
   assert.match(notes, /%TEMP%/, 'they say where the leftovers are');
   assert.match(notes, /`vetscribe-eval-cache-\*`/, 'they name the compile cache');
   assert.match(notes, /`vetscribe-eval-\*`/, 'they name the case directories');
+  assert.match(notes, /at most one empty `vetscribe-eval-\*` directory/, 'they bound the case directories left');
+  assert.match(notes, /spare the CLI was forking/, 'they name the spare being forked');
+  assert.match(notes, /reports ready/, 'they say a loading spare cleans up even as it reports ready');
+  assert.match(notes, /once its case ends/, 'they say the running case\'s worker removes its directory once the case ends');
   assert.match(notes, /remove/i, 'they say what the operator should remove');
 });
