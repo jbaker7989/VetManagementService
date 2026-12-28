@@ -75,7 +75,13 @@ const BASELINE_RANGES = {
     typebox: "^1.4.10",
     zod: "^4.6.7",
   },
-  devDependencies: { "@types/express": "^5.0.6", "@types/node": "^26.4.0", tsx: "^4.23.12", typescript: "^7.0.2" },
+  devDependencies: {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.4.0",
+    acorn: "8.19.2", // #144 DB-11 source inventory parser, test use only
+    tsx: "^4.23.12",
+    typescript: "^7.0.2",
+  },
 };
 
 export function parseVersion(version) {
