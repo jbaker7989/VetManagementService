@@ -63,17 +63,24 @@ test("#140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in Po
   await admin.query(`CREATE DATABASE ${database}`);
   const url = new URL(process.env.VET_PG_TEST_URL);
   url.pathname = `/${database}`;
-  const pool = new pg.Pool({ connectionString: url.toString(), max: 2 });
+  const migratePool = new pg.Pool({ connectionString: url.toString(), max: 2 });
   const dataDir = await mkdtemp(path.join(os.tmpdir(), "db07-e2e-pg-"));
   t.after(async () => {
-    await pool.end().catch(() => {});
+    await migratePool.end().catch(() => {});
+    // pool.end() resolves before every backend has gone; a forced drop would kill a closing client mid-shutdown.
+    for (let i = 0; i < 100; i++) {
+      const { rows: [{ n }] } = await admin.query("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1", [database]);
+      if (n === 0) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
     await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
     await admin.end();
     await rm(dataDir, { recursive: true, force: true });
   });
-  await pool.query("CREATE SCHEMA vetscribe");
-  const { rows: [{ name }] } = await pool.query("SELECT current_user AS name");
-  await migratePostgres({ pool, schema: "vetscribe", appRole: name });
+  await migratePool.query("CREATE SCHEMA vetscribe");
+  const { rows: [{ name }] } = await migratePool.query("SELECT current_user AS name");
+  await migratePostgres({ pool: migratePool, schema: "vetscribe", appRole: name });
+  await migratePool.end();
   const store = createStore({ patientsPath: path.join(dataDir, "patients.json"), visitsPath: path.join(dataDir, "visits.json"),
     authority: createPostgresAuthority({ connectionString: url.toString(), schema: "vetscribe" }) });
   let first;
@@ -84,16 +91,22 @@ test("#140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in Po
     await store.upsertPatient(patient("p2"));
   } finally { await store.close(); }
 
-  const env = { VET_STORAGE: "postgres", DATABASE_URL: url.toString() };
+  // Limit the CLI pool so parallel tests do not exhaust PostgreSQL connections.
+  const env = { VET_STORAGE: "postgres", DATABASE_URL: url.toString(), VET_PG_POOL_MAX: "2" };
   const listed = await cli(["list-snapshots", "--data-dir", dataDir], env);
   assert.equal(listed.code, 0, listed.stderr);
   assert.match(listed.stdout, new RegExp(`^${first}  \\S+  scheduled  1 patients, 0 visits$`, "m"));
   const restored = await cli(["restore", first, "--data-dir", dataDir], env);
   assert.equal(restored.code, 0, restored.stderr);
   assert.match(restored.stdout, /previous state saved as snapshot \S+/);
-  const { rows } = await pool.query("SELECT data->>'name' AS id FROM vetscribe.records WHERE collection = 'patients' ORDER BY position");
-  assert.deepEqual(rows.map((r) => r.id), ["p1"]);
-  const snapshots = await pool.query("SELECT trigger FROM vetscribe.snapshots ORDER BY id");
-  assert.deepEqual(snapshots.rows.map((r) => r.trigger), ["scheduled", "before-restore"]);
+  const verifyPool = new pg.Pool({ connectionString: url.toString(), max: 1 });
+  try {
+    const { rows } = await verifyPool.query("SELECT data->>'name' AS id FROM vetscribe.records WHERE collection = 'patients' ORDER BY position");
+    assert.deepEqual(rows.map((r) => r.id), ["p1"]);
+    const snapshots = await verifyPool.query("SELECT trigger FROM vetscribe.snapshots ORDER BY id");
+    assert.deepEqual(snapshots.rows.map((r) => r.trigger), ["scheduled", "before-restore"]);
+  } finally {
+    await verifyPool.end();
+  }
   assert.deepEqual(await readdir(dataDir).then((n) => n.filter((x) => x !== "backups")), [], "no clinic files on PostgreSQL");
 });
