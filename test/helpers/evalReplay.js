@@ -39,12 +39,13 @@ function killGroup(child) {
 // Windows limitation (#292 AC3). On win32 there is no process group, so a deadline or abort kills only the CLI, by its
 // PID. Windows has no catchable SIGKILL or SIGTERM, so that kill is a hard kill: the CLI's own SIGINT/SIGTERM clean-up
 // in scripts/eval.js (round 22 validation V1) never runs. Then:
-// - the CLI's forked case workers are not killed and can outlive it: a spare removes its own directory and exits once
-//   its IPC channel closes, and the running case's worker finishes its case first (seconds in a replay; a live case is
-//   no longer bounded by the case timeout, which the CLI enforced);
-// - Node's os.tmpdir() reads TEMP/TMP on Windows, not TMPDIR, so the workers' `vetscribe-eval-*` directories and the
-//   run's `vetscribe-eval-cache-*` compile cache are in %TEMP%, not in `tmpDir`; removing `tmpDir` does not remove them,
-//   and the running case's directory and the compile cache are left there;
+// - the CLI's forked case workers are not killed and can outlive it. Each removes its own directory: a spare once its
+//   IPC channel closes (even when the CLI dies just as the spare reports ready), and the running case's worker once its
+//   case ends (seconds in a replay; a live case is no longer bounded by the case timeout, which the CLI enforced);
+// - what is left is the run's `vetscribe-eval-cache-*` compile cache and at most one empty `vetscribe-eval-*` directory:
+//   that of a spare the CLI was forking when it was killed (it creates the directory, then forks, one worker at a time);
+// - Node's os.tmpdir() reads TEMP/TMP on Windows, not TMPDIR, so those directories are in %TEMP%, not in `tmpDir`;
+//   removing `tmpDir` does not remove them;
 // - the ReplayError message still says "its process group was killed".
 // See "Platform notes" in docs/devops/eval-suite.md for what an operator should do. POSIX has none of these limits.
 export async function runReplay({ label, command = process.execPath, args, env, deadlineMs, reportFile, tmpDir, signal }) {
