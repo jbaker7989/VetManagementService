@@ -1,0 +1,101 @@
+# #277 red run on r23/277-drain-lock (tests only, scripts/rolling-deploy.js unchanged from a8b3a3e), node v24.20.0, 2026-12-28T06:26:57Z
+$ VET_EVAL_API_KEY= node --test --test-reporter=spec --test-timeout=120000 test/drain-lock-unit.test.js test/drain-lock-integration.test.js
+✖ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1096.774875ms)
+✖ #277 AC1 integration: concurrent drain, roll, add and rollback commands are serialised (2035.209083ms)
+✖ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (388.817334ms)
+✖ #277 AC1 unit: every action takes the lock before acting and releases it on success (1.940583ms)
+✖ #277 AC1 unit: a failed action still releases the lock, and a failed release does not hide the failure (1.458041ms)
+✖ #277 AC1 unit: a held lock refuses the command with its holder and start time, and touches nothing (1.248292ms)
+✖ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (0.891125ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3553.280584
+
+✖ failing tests:
+
+test at test/drain-lock-integration.test.js:35:1
+✖ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1096.774875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/. Input:
+  
+  'Acquire rollout lock (check for an active rollout or stale lock) failed'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Acquire rollout lock (check for an active rollout or stale lock) failed',
+    expected: /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/drain-lock-integration.test.js:55:1
+✖ #277 AC1 integration: concurrent drain, roll, add and rollback commands are serialised (2035.209083ms)
+  AssertionError [ERR_ASSERTION]: drain app1
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'Acquire rollout lock (check for an active rollout or stale lock) failed',
+    expected: /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/drain-lock-integration.test.js:70:1
+✖ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (388.817334ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/. Input:
+  
+  'Acquire rollout lock (check for an active rollout or stale lock) failed'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Acquire rollout lock (check for an active rollout or stale lock) failed',
+    expected: /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/drain-lock-unit.test.js:25:1
+✖ #277 AC1 unit: every action takes the lock before acting and releases it on success (1.940583ms)
+  TypeError: rollout.main is not a function
+
+test at test/drain-lock-unit.test.js:45:1
+✖ #277 AC1 unit: a failed action still releases the lock, and a failed release does not hide the failure (1.458041ms)
+  TypeError: rollout.main is not a function
+
+test at test/drain-lock-unit.test.js:63:1
+✖ #277 AC1 unit: a held lock refuses the command with its holder and start time, and touches nothing (1.248292ms)
+  TypeError: rollout.main is not a function
+
+test at test/drain-lock-unit.test.js:88:1
+✖ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (0.891125ms)
+  TypeError: rollout.main is not a function
+
+$ VET_EVAL_API_KEY= node --test --test-reporter=spec --test-timeout=300000 test/docker/277-drain-lock.docker.test.js
+✖ #277 AC1/AC2 e2e: two drains at once on the replica stack, exactly one drains and a ready replica keeps serving (14587.70875ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15173.868041
+
+✖ failing tests:
+
+test at test/docker/277-drain-lock.docker.test.js:31:1
+✖ #277 AC1/AC2 e2e: two drains at once on the replica stack, exactly one drains and a ready replica keeps serving (14587.70875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Another rollout command holds the lock \(drain app[12] on .+, pid \d+, since [\d-]+T[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/. Input:
+  
+  'Acquire rollout lock (check for an active rollout or stale lock) failed'
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Acquire rollout lock (check for an active rollout or stale lock) failed',
+    expected: /^Another rollout command holds the lock \(drain app[12] on .+, pid \d+, since [\d-]+T[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/,
+    operator: 'match',
+    diff: 'simple'
+  }

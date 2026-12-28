@@ -1,0 +1,14 @@
+# base a8b3a3e
+## 1. Two drains at once (drain app1 and drain app2) with the current lock
+drain app1: exit 1 stdout="" stderr="Acquire rollout lock (check for an active rollout or stale lock) failed"
+drain app2: exit 0 stdout="Draining app2" stderr=""
+pool after: app1; running: app1; lock left: false
+
+## 2. Counterfactual: the same race with the mkdir/rmdir lock removed from a scratch copy
+drain app1: exit 1 stderr="nginx did not activate the requested pool"
+drain app2: exit 0 stderr=""
+pool after: "app1"; running: "app1"
+
+## 3. A drain killed with SIGKILL while it holds the lock, then the next command
+lock left after SIGKILL: true; contents: []
+next command (add app1): exit 1 stderr="Acquire rollout lock (check for an active rollout or stale lock) failed"
