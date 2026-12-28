@@ -79,6 +79,7 @@ const BASELINE_RANGES = {
     "@types/express": "^5.0.6",
     "@types/node": "^26.4.0",
     acorn: "8.19.2", // #144 DB-11 source inventory parser, test use only
+    esbuild: "0.28.2", // #297 eval replay worker bundle (lib/eval/workerBundle.js), dev only, MIT; already installed through tsx
     tsx: "^4.23.12",
     typescript: "^7.0.2",
   },
