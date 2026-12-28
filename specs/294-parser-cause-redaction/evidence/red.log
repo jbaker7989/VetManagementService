@@ -26,7 +26,7 @@ test at test/legacy-parser-cause-294-e2e.test.js:60:1
   AssertionError [ERR_ASSERTION]: patients.json: file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12
   const legacyInvalid = (message, cause) => new StorageError(message, { code: "LEGACY_INVALID", status: 503, cause });
                                             ^
-  
+
   StorageError: Invalid patients collection
       at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
       at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
@@ -43,16 +43,16 @@ test at test/legacy-parser-cause-294-e2e.test.js:60:1
         at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
         at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/[eval1]:1:126
   }
-  
+
   Node.js v24.20.0
-  
+
   + actual - expected
-  
+
   + [
   +   'Zq7x'
   + ]
   - []
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-e2e.test.js:68:12)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -138,7 +138,7 @@ test at test/legacy-parser-cause-294-integration.test.js:51:1
 ✖ #294 integration AC1: a positioned parse error names the file, line and column only (1.785833ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + SyntaxError: Expected ',' or '}' after property value in JSON at position 31 (line 2 column 30)
   +     at JSON.parse (<anonymous>)
   +     at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
@@ -148,7 +148,7 @@ test at test/legacy-parser-cause-294-integration.test.js:51:1
   +     at async Test.run (node:internal/test_runner/test:1404:7)
   +     at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
   - undefined
-  
+
       at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:31:10)
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:54:3)
       at async Test.run (node:internal/test_runner/test:1404:7)
