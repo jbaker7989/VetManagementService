@@ -23,9 +23,9 @@
 test at test/metrics-overlap-e2e.test.js:59:1
 ✖ 237 e2e AC1/AC3: two simultaneous authenticated scrapes of a spawned server share held reads and both carry the clinic gauges (3521.721667ms)
   AssertionError [ERR_ASSERTION]: simultaneous scrape 2: approvals up
-  
+
   0 !== 1
-  
+
       at assertHealthy (file://<repo>/test/metrics-overlap-e2e.test.js:52:85)
       at TestContext.<anonymous> (file://<repo>/test/metrics-overlap-e2e.test.js:102:3)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -41,9 +41,9 @@ test at test/metrics-overlap-e2e.test.js:59:1
 test at test/metrics-overlap-integration.test.js:77:3
 ✖ 237 integration AC1: overlapping scrapes on a real clinic authority share a held healthy binding read and both report the clinic gauges (SQLite) (15.916167ms)
   AssertionError [ERR_ASSERTION]: scrape 2: the healthy clinic is reported up
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/metrics-overlap-integration.test.js:102:14)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -58,9 +58,9 @@ test at test/metrics-overlap-integration.test.js:77:3
 test at test/metrics-overlap-unit.test.js:48:1
 ✖ 237 unit AC1/AC3: source state decision table (in flight or not, settles before or after this scrape's timeout, success or failure) (104.693042ms)
   AssertionError [ERR_ASSERTION]: {"inFlight":true,"settles":"before","outcome":"success","expectUp":1}: source_up
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/metrics-overlap-unit.test.js:66:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -75,9 +75,9 @@ test at test/metrics-overlap-unit.test.js:48:1
 test at test/metrics-overlap-unit.test.js:73:1
 ✖ 237 unit AC1: each scrape keeps its own deadline on a shared query (50.236458ms)
   AssertionError [ERR_ASSERTION]: a waiter whose deadline had not passed gets the shared result
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/metrics-overlap-unit.test.js:88:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -92,9 +92,9 @@ test at test/metrics-overlap-unit.test.js:73:1
 test at test/metrics-overlap-unit.test.js:95:1
 ✖ 237 unit AC1: waiters on a shared source all see the same unmodified value (1.690708ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/metrics-overlap-unit.test.js:107:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -110,14 +110,14 @@ test at test/metrics-overlap-unit.test.js:146:1
 ✖ 237 unit AC2: the inflight entry is cleared when the query settles, on success and on failure, and never clears a newer query (0.798541ms)
   AssertionError [ERR_ASSERTION]: the newer pending query is still the source's single flight
   + actual - expected
-  
+
   + undefined
   - Promise {
   -   <pending>,
   -   Symbol(async_id_symbol): 2018,
   -   Symbol(trigger_async_id_symbol): 2017
   - }
-  
+
       at TestContext.<anonymous> (file://<repo>/test/metrics-overlap-unit.test.js:172:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -132,9 +132,9 @@ test at test/metrics-overlap-unit.test.js:146:1
 test at test/metrics-overlap-unit.test.js:179:1
 ✖ 237 unit AC2: a shared binding failure leaves out the clinic gauges for every waiting scrape (0.595709ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   0 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/metrics-overlap-unit.test.js:202:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
