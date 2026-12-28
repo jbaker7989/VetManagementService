@@ -31,7 +31,7 @@ async function platformNotes() {
   const doc = await readFile(DOC, 'utf8');
   const start = doc.search(/^### Platform notes\b/m);
   assert.ok(start >= 0, 'docs/devops/eval-suite.md has a "Platform notes" section');
-  const rest = doc.slice(start + 1);
+  const rest = doc.slice(doc.indexOf('\n', start) + 1); // after the heading line
   const end = rest.search(/^#{2,3} /m);
   return end < 0 ? rest : rest.slice(0, end);
 }

@@ -1,0 +1,27 @@
+# #292 green: red commit 41cb24b + implementation (final text), v24.20.0
+# note: the first green run failed the e2e test on a bug in the test itself (the section parser stopped at its own "### Platform notes" heading); fixed to start after the heading line, no assertion changed.
+$ node --test test/eval-windows-limitation.test.js test/eval-replay-timing.test.js test/eval-interrupt-cleanup.test.js
+✔ 251 unit (validation V1): abortSync disposes the taken slot and every spare at once, and the launcher refuses more work (3.000125ms)
+✔ 251 integration (validation V1): abortSync on a real launcher kills its workers and removes their directories and the compile cache (541.792125ms)
+✔ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (5933.338125ms)
+✔ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (11738.373083ms)
+✔ 265 unit: timing lines keep only the allowlisted stage and numeric fields (0.762334ms)
+✔ 265 unit: the parser reads back only timing lines and labels the last stage (0.141167ms)
+✔ 265 unit: timings are silent unless VET_EVAL_TIMINGS=1 (0.100625ms)
+✔ 265 unit: the child deadline sits below the test timeout minus the clean-up margin (0.125542ms)
+✔ 265 integration: a child past its deadline is killed with its process group, named, and its files removed (1535.307667ms)
+✔ 265 integration: an aborted test kills the replay the same way (142.286666ms)
+✔ 265 integration: a child that exits non-zero is reported as itself, not as a timeout (137.625666ms)
+✔ 265 integration: a passing child resolves with its stdout and stage timings and keeps its report (86.524666ms)
+✔ 265 integration: the real replay CLI reports content-free stage timings only when asked (22613.600834ms)
+✔ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (3.075417ms)
+✔ 292 integration (AC3): on win32 runReplay kills the CLI and removes its tmpDir, but a forked worker survives, as documented (3531.071375ms)
+✔ 292 end-to-end (AC3): a CLI-only hard kill of the real eval replay leaves the documented leftovers, and the eval-suite doc says what to do (14800.024042ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24573.385583

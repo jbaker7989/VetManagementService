@@ -20,6 +20,15 @@ npm run test:eval -- --record
 
 `EVAL_MAX_CASES` is a positive integer and limits the case set (capped runs first select one case per category, prioritizing safety, then intake, billing, treatment, medication and follow-up); unset means all cases. Each live case has a three-minute timeout and each turn has a 30-tool-call limit. No implicit model default is permitted. A model or provider error fails the run. Use at most five cases for a quick paid smoke check.
 
+### Platform notes (#292)
+
+Apart from SIGKILL (above), the clean-up is complete on Linux and macOS. On Windows it has limits, documented beside `runReplay` in `test/helpers/evalReplay.js`:
+- **Ctrl-C in the console still cleans up.** Node delivers it to the CLI as SIGINT, so every case worker is killed and every case directory and the compile cache are removed, as above.
+- **SIGTERM or any kill from another process does not.** Windows has no catchable SIGTERM or SIGKILL: Task Manager, `taskkill /F`, `process.kill(pid)` or a CI job timeout terminates the CLI without running its clean-up. The test runner's `runReplay` is one of these: Windows has no process groups, so its deadline or abort kills only the CLI, by its PID.
+- **What is left then.** The case workers are not killed and can outlive the CLI. A spare removes its own directory and exits once the CLI is gone; the worker running a case finishes that case first: seconds in a replay, but in a live run as long as its model turns take, because the case timeout is enforced by the CLI that is gone. The running case's `vetscribe-eval-*` directory and the run's `vetscribe-eval-cache-*` compile cache are left behind.
+- **Where they are.** On Windows `os.tmpdir()` reads `TEMP` (or `TMP`), not `TMPDIR`, so these directories are in `%TEMP%`, not in the replay's own temporary directory, and `runReplay` removing that directory does not remove them. Reports and recordings are not affected: an interrupted run writes no report.
+- **What to do.** After a Windows run that was killed rather than stopped with Ctrl-C, wait for the leftover `node` workers to exit (or end them in Task Manager), then remove `%TEMP%\vetscribe-eval-*` and `%TEMP%\vetscribe-eval-cache-*`. They hold only synthetic case data and the compile cache. Prefer Ctrl-C to end a run. Neither the CLI nor `runReplay` deletes these by name on a later run.
+
 ### Recording captures (#40)
 
 `--record` never touches the reference recordings by default. Each recording run creates a fresh directory `eval/captures/<timestamp>-<pid>-<random>/` (printed as `Captures: <dir>`) and writes `<case-id>.json` there, so separate and parallel runs never collide. Options:

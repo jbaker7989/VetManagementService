@@ -1,0 +1,54 @@
+# #292 targeted gates, v24.20.0, base r24/plan 1c6fd50
+
+$ node --test test/eval-windows-limitation.test.js test/eval-replay-timing.test.js test/eval-interrupt-cleanup.test.js
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+
+$ node --test test/eval-replay.test.js   # the other runReplay/runReplays user
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (1414.118875ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (11953.339583ms)
+✔ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (1630.278125ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (368.169333ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (1090.037916ms)
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+ℹ skipped 0
+
+$ node --test --test-name-pattern=292 test/eval-windows-limitation.test.js   # repeated 3x for stability
+ℹ pass 3 ℹ fail 0 
+ℹ pass 3 ℹ fail 0 
+ℹ pass 3 ℹ fail 0 
+
+# mutation: win32 killTarget returns -pid (the group) in test/helpers/evalReplay.js
+✖ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (1.837ms)
+ℹ fail 1
+ℹ pass 0
+
+# mutation: win32 detached true (spawn in its own group, the posix path) -> integration sees the worker die
+  AssertionError [ERR_ASSERTION]: win32: the forked worker outlives the CLI (the documented limitation)
+✖ 292 integration (AC3): on win32 runReplay kills the CLI and removes its tmpDir, but a forked worker survives, as documented (3398.658458ms)
+ℹ fail 1
+ℹ pass 0
+
+$ node scripts/audit-gate.js
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+exit=0 (node scripts/audit-gate.js, re-run without the pipe to capture its own status)
+
+$ git diff --check r24/plan...HEAD
+specs/292-eval-windows-docs/evidence/gates.log:20: trailing whitespace.
++ℹ pass 3 ℹ fail 0 
+specs/292-eval-windows-docs/evidence/gates.log:21: trailing whitespace.
++ℹ pass 3 ℹ fail 0 
+specs/292-eval-windows-docs/evidence/gates.log:22: trailing whitespace.
++ℹ pass 3 ℹ fail 0 
+specs/292-eval-windows-docs/evidence/red.log:21: trailing whitespace.
++  
+specs/292-eval-windows-docs/evidence/red.log:24: trailing whitespace.
++  
+exit=2
