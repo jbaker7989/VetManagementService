@@ -262,4 +262,72 @@ The validator integrates `r20/integration` from `r20/plan` with `git merge --no-
 
 ## Results
 
-_To be written after validation._
+Codex developed the items. After the first start hit the Codex usage limit, the round resumed on a plan rebased onto `d668d31`. The independent Claude validator accepted all four items after making its own fixes. It also merged `origin/main` (`a8fac50`, round 23) and resolved round 23's three V8 integration items. The integration head is `f57e280`, with the validated code at `44ada9f`. The full record is in `specs/round-20-validation/converge.md`.
+
+### Decisions made during the round
+- **#182 ships in a single release.** The release that introduces the readiness bridge goes out through #275's cutover as a one-time bootstrap, because no clinic is in production yet. The CI previous-release gate treats only the exact pre-bridge readiness rejection as expected, and only while the previous ref has no `MIGRATION_COMPATIBILITY_PROTOCOL` marker. In both modes it still runs the previous release's contract and PostgreSQL e2e suites.
+- **#193 follows the clinic owner's privacy policy.**
+  - Owner contact details (phone, email, address), staff names and prices never go to the model provider. They are entered locally in structured fields, merged locally, and stripped from the tool results the model reads.
+  - Owner names go only to patient lookup and disambiguation, and to dated reminders.
+  - Free text is sent as written, with contact and price patterns masked on a best-effort basis.
+
+### What shipped
+- **#93:** visit history shows `scheduledAt`, then `checkedInAt`, then `createdAt`, formatted in the browser's locale, and falls back to the ID only when there's no valid date.
+  - **V3:** a date-only `scheduledAt` showed the previous day west of UTC. This is fixed.
+- **#193: model-provider data governance.**
+  - A frozen per-agent inventory of the fields sent to the provider (`lib/modelDataInventory.js` and `docs/security/model-data-inventory.md`).
+  - A canary guard test across chat, intake, Ask Rx and the specialist agents.
+  - Local entry for chat proposals, full-bill edits and intake.
+  - Best-effort free-text redaction (`lib/modelPrivacy.js`).
+  - Production startup requires the operator to confirm the provider's no-training and retention settings.
+  - A draft clinic-facing privacy note.
+- **#182: backward-compatible migrations.**
+  - An expand-and-contract policy, enforced by the static check `scripts/check-migrations.js`.
+  - A recorded `min_app_version`, applied through migration `009-migration-compatibility.sql`.
+  - `ready()` accepts newer compatible migrations.
+  - A previous-release compatibility gate in CI (`scripts/compat-previous-release.sh`). It passes 77 of 77 tests in both modes.
+- **#275: database cutover.** `scripts/db-cutover.js` runs maintenance, stop, restore point, migrate, start, readiness checks and the end of maintenance. It also handles rollback from the restore point. The runbook documents the procedure, and a Docker test covers it.
+  - **V8:** the cutover now uses #277's holder-record lock.
+
+### Verification (validator, at `44ada9f`)
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 1,940 pass, 0 fail, 57 skip |
+| `npm test` with PostgreSQL 16 | 2,098 pass, 0 fail, 3 skip. Under 8 busy loops, 2,097 pass and 3 timing flakes fail; those three passed on rerun (44/44). |
+| `test:storage-guard` | 2,098 pass. The 2 HA-03 timing flakes passed on rerun (4/4). |
+| Clinical replay | 36 of 36, with capture and safety at 100% |
+| Rx replay | 24 of 24 |
+| Browser, Docker, archive | 66 of 66; 33 of 33 (cutover maintenance took 9,254 ms under load); 19 of 19 |
+| Previous-release compatibility | 77 of 77, in legacy mode at `a8fac50` and in bridge mode at HEAD |
+| Audit gate, `git diff --check`, actionlint | Clean |
+
+Every required mutation turned its tests red. No field the owner barred reached the model.
+
+**Validator fixes in this round:**
+- **V1:** four e2e stubs still sent barred fields.
+- **V2:** six settings were missing from `.env.example`.
+- **V3:** the date-only `scheduledAt` shift described above.
+- **V4:** two required #182 and #275 tests were skipped in CI. CI now supplies the legacy ref marker and the container ID.
+- **V8:** the cutover lock, described above.
+
+### Owner actions (release conditions)
+
+1. **Behaviour digests have changed.** Record one live clinical report and one live Rx report (paid) at these values before deploying to a clinic:
+   - clinical: `de58dd64…` → `92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd`;
+   - Rx: `d647f34b…` → `7ad7b2465421fdf43654c8189c135c4c1055829adaf3a68dc5efcca068e54bc0`.
+
+   Until then, production chat and intake are unavailable and Ask Rx stays disabled.
+2. **Fill in the clinic privacy note's four deployment facts:** provider, region, retention and terms.
+3. **The first deploy of this release uses the cutover procedure** (#275), not a rolling deploy.
+4. **#317 (V7, P1):** re-record the two ask-before-writing safety cases under the local-field policy. Do this at the same time as the live reports.
+
+### Findings filed
+
+| Finding | Issue |
+| --- | --- |
+| V5: #56 must number its migration 010 or later | Comment on #56 |
+| V6: flaky lease and TTL timing assertions at load average above 40 | #316 |
+| V7: restore the ask-before-writing safety cases (`mustAsk` was lost in two cases) | #317 (P1) |
+| V9: the migration check accepts a new unique index on an existing table | #318 |
+| V10: widen the free-text contact and price masking | #319 |
