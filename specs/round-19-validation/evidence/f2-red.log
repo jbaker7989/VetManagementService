@@ -1,0 +1,26 @@
+✖ F2 unit: the #206 exception names its issue and covers only the projection under the PostgreSQL data directory (2.1815ms)
+✖ F2 integration: only the #206 projection may remain in a PostgreSQL data directory (1.650375ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40.246625
+
+✖ failing tests:
+
+test at test/storage-guard-exceptions.test.js:14:1
+✖ F2 unit: the #206 exception names its issue and covers only the projection under the PostgreSQL data directory (2.1815ms)
+  TypeError: Cannot read properties of undefined (reading 'length')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-validate/test/storage-guard-exceptions.test.js:16:42)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/storage-guard-exceptions.test.js:48:1
+✖ F2 integration: only the #206 projection may remain in a PostgreSQL data directory (1.650375ms)
+  TypeError: unexpectedPostgresDataFiles is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-validate/test/storage-guard-exceptions.test.js:52:26)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
