@@ -70,7 +70,7 @@ export function reportUnexpectedWrites(unexpected) {
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   try {
-    const [log = process.env.VET_FS_RECORD] = process.argv.slice(2);
+    const [log] = process.argv.slice(2);
     if (!log) throw new Error("Usage: node scripts/check-storage-writes.js <record.ndjson>");
     const records = await readWriteRecords(log);
     const unexpected = findUnexpectedWrites(records);

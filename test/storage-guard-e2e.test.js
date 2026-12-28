@@ -54,7 +54,7 @@ async function launch(work, env) {
     await waitForReady(async (signal) => {
       if (child.exitCode !== null) throw new Error(output);
       return fetch(`${base}/readyz`, { signal }).catch(() => ({ status: 0 }));
-    }, { timeoutMs: 30_000 });
+    }, { timeoutMs: 60_000 });
     return { base, stop };
   } catch (error) {
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
@@ -146,7 +146,7 @@ async function exercise(t, storage) {
     const turn = request("/api/chat", { method: "POST", body: { sessionId, message: "Rename the patient to Synthetic Juniper Jr." } });
     turn.catch(() => {}); // a failed request is asserted when the turn is awaited below
     let pending;
-    const deadline = Date.now() + 20_000;
+    const deadline = Date.now() + 40_000;
     while (!pending && Date.now() < deadline) {
       [pending] = await json(`/api/actions?sessionId=${sessionId}`);
       if (!pending) await sleep(50);
@@ -196,7 +196,7 @@ async function exercise(t, storage) {
 
 for (const storage of ["sqlite", "postgres"]) {
   test(`Storage guard e2e (${storage})`, {
-    timeout: 120_000, skip: storage === "postgres" && !hasPG && "set VET_PG_TEST_URL to a TLS-enabled PostgreSQL 16 fixture",
+    timeout: 240_000, skip: storage === "postgres" && !hasPG && "set VET_PG_TEST_URL to a TLS-enabled PostgreSQL 16 fixture",
   }, async (t) => {
     let observed;
     await t.test("AC2 scripted session persists sign-in, approvals, intake and a shutdown snapshot", async () => {

@@ -10,7 +10,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "test:storage-guard": "node scripts/test-storage-guard.js",
+    "test:storage-guard": "node test/helpers/runStorageGuard.js",
     "test:eval": "node scripts/eval.js",
     "eval:record": "node scripts/eval-record.js",
     "pi": "node -r dotenv/config ./node_modules/.bin/pi",
