@@ -67,8 +67,18 @@ test("#193 unit AC1/AC3: field table and clinic notice agree with the inventory 
   const table = docs.split("<!-- inventory:start -->\n")[1]?.split("\n<!-- inventory:end -->")[0];
   assert.equal(table, renderModelDataInventory());
   const notice = await readFile(new URL("../docs/communication/model-provider-privacy-note.md", import.meta.url), "utf8");
-  for (const fact of ["provider", "region", "retention", "terms"]) assert.ok(notice.includes(`[owner to confirm: ${fact}]`), fact);
+  for (const [label, fact] of Object.entries({
+    "Provider and any upstream or fallback provider": "provider", "Processing region": "region",
+    "Retention period and any exceptions": "retention", "Link to the applicable provider terms": "terms",
+  })) {
+    const row = notice.split("\n").find((line) => line.startsWith(`| ${label} | `));
+    const value = row?.split("|")[2].trim();
+    assert.ok(value, fact);
+    if (value.startsWith("[owner to confirm:")) assert.equal(value, `[owner to confirm: ${fact}]`);
+    else if (fact === "terms") assert.match(value, /https:\/\//);
+  }
   assert.match(notice, /training/i);
+  for (const flag of Object.keys(confirmed)) assert.ok(docs.includes(flag), flag);
 });
 
 test("#193 unit AC2: production requires explicit training and retention confirmation for every model configuration", () => {
