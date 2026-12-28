@@ -1,0 +1,13 @@
+import { collectOperationalGauges, renderExposition } from "../../../lib/metrics.js";
+import { createTempStore } from "../../../test/helpers/app.js";
+const temp = await createTempStore();
+const real = temp.store.authority;
+let release; const gate = new Promise((r) => { release = r; }); let reads = 0;
+const authority = { clockSource: real.clockSource, read: async (work) => { reads += 1; await gate; return real.read(work); } };
+const inflight = new Map();
+const first = collectOperationalGauges({ authority, timeoutMs: 2000, inflight });
+const second = collectOperationalGauges({ authority, timeoutMs: 2000, inflight });
+const b = renderExposition(await second); release(); const a = renderExposition(await first);
+const pick = (t) => t.split("\n").filter((l) => /^vet_metrics_source_up/.test(l));
+console.log("authority reads:", reads); console.log("B:", pick(b)); console.log("A:", pick(a));
+await temp.close();
