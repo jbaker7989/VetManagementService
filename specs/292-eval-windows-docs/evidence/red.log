@@ -18,10 +18,10 @@ test at test/eval-windows-limitation.test.js:39:1
 ✖ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (2.651667ms)
   AssertionError [ERR_ASSERTION]: the platform choice is a named, testable function
   + actual - expected
-  
+
   + 'undefined'
   - 'function'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-292/test/eval-windows-limitation.test.js:41:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {

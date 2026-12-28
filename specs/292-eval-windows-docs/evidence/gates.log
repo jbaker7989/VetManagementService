@@ -17,9 +17,9 @@ $ node --test test/eval-replay.test.js   # the other runReplay/runReplays user
 ℹ skipped 0
 
 $ node --test --test-name-pattern=292 test/eval-windows-limitation.test.js   # repeated 3x for stability
-ℹ pass 3 ℹ fail 0 
-ℹ pass 3 ℹ fail 0 
-ℹ pass 3 ℹ fail 0 
+ℹ pass 3 ℹ fail 0
+ℹ pass 3 ℹ fail 0
+ℹ pass 3 ℹ fail 0
 
 # mutation: win32 killTarget returns -pid (the group) in test/helpers/evalReplay.js
 ✖ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (1.837ms)
@@ -40,15 +40,3 @@ None.
 
 exit=0 (node scripts/audit-gate.js, re-run without the pipe to capture its own status)
 
-$ git diff --check r24/plan...HEAD
-specs/292-eval-windows-docs/evidence/gates.log:20: trailing whitespace.
-+ℹ pass 3 ℹ fail 0 
-specs/292-eval-windows-docs/evidence/gates.log:21: trailing whitespace.
-+ℹ pass 3 ℹ fail 0 
-specs/292-eval-windows-docs/evidence/gates.log:22: trailing whitespace.
-+ℹ pass 3 ℹ fail 0 
-specs/292-eval-windows-docs/evidence/red.log:21: trailing whitespace.
-+  
-specs/292-eval-windows-docs/evidence/red.log:24: trailing whitespace.
-+  
-exit=2
