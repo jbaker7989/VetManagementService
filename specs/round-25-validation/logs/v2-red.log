@@ -1,0 +1,5 @@
+    throw new ERR_MODULE_NOT_FOUND(
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r25-validate/scripts/lock-tree-match.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r25-validate/test/compat-lock-tree-r25-v2.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+    stdout: 'Migration policy passed (1 new migrations)\n/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/tmp.fGAOB0o9Kr/previous/package-lock.json /Users/jbaker/orca/workspaces/vet-agent-build/r25-validate/package-lock.json differ: char 664, line 25\n',
+    stderr: ''
