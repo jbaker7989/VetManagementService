@@ -1,0 +1,29 @@
+✔ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1181.698417ms)
+✔ #277 AC1 integration: concurrent drain, roll, add and rollback commands are serialised (548.008541ms)
+✔ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (825.874208ms)
+✔ #277 AC1 unit: every action takes the lock before acting and releases it on success (93.62525ms)
+✔ #277 AC1 unit: a failed action still releases the lock, and a failed release does not hide the failure (23.659625ms)
+✔ #277 AC1 unit: a held lock refuses the command with its holder and start time, and touches nothing (35.589625ms)
+✔ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (12.975333ms)
+✔ #277 AC1 unit: a malformed or hostile holder record is reported as unreadable, not echoed (0.142708ms)
+✔ #277 AC1 unit: the runbook documents the refusal and the stale-lock steps (0.503625ms)
+﹣ HA-05 AC1–AC3: a draining PostgreSQL replica finishes accepted work while its sibling serves (0.284792ms) # SKIP
+2026-12-28T14:40:23.345Z shutdown: received SIGTERM, draining server
+2026-12-28T14:40:23.347Z shutdown: complete
+2026-12-28T14:40:23.347Z shutdown: received SIGTERM, draining server
+2026-12-28T14:40:23.347Z shutdown: complete
+✔ HA-05 AC1/AC2: SIGTERM flips readiness, refuses new work, and waits for the active stream (1.733333ms)
+✔ HA-05 AC2: the drain deadline closes an unfinished response and gives cleanup its own deadline (0.26075ms)
+✔ HA-05 AC2/AC3: a failed replacement stays detached and the next replica is untouched (3.534833ms)
+✔ HA-05 AC3: the runbook lists the commands exercised by the rollout rehearsal (0.859166ms)
+✔ HA-06a AC1/AC3: write the restore point before migrating and reopen only after readiness (4.882916ms)
+✔ HA-06a AC1/AC2: backup, migration and readiness errors leave maintenance active (0.377875ms)
+✔ HA-06a AC2: restore only while stopped and distinguish the two recovery paths (0.224958ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 2594.05925

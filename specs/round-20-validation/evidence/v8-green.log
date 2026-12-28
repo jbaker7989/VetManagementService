@@ -1,0 +1,33 @@
+✔ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1264.504541ms)
+✔ #277 AC1 integration: concurrent drain, roll, add and rollback commands are serialised (413.426417ms)
+✔ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (718.335042ms)
+✔ #277 AC1 unit: every action takes the lock before acting and releases it on success (110.479458ms)
+✔ #277 AC1 unit: a failed action still releases the lock, and a failed release does not hide the failure (24.577458ms)
+✔ #277 AC1 unit: a held lock refuses the command with its holder and start time, and touches nothing (34.679208ms)
+✔ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (13.724125ms)
+✔ #277 AC1 unit: a malformed or hostile holder record is reported as unreadable, not echoed (0.129834ms)
+✔ #277 AC1 unit: the runbook documents the refusal and the stale-lock steps (0.741292ms)
+﹣ HA-05 AC1–AC3: a draining PostgreSQL replica finishes accepted work while its sibling serves (0.327875ms) # SKIP
+2026-12-28T14:41:26.023Z shutdown: received SIGTERM, draining server
+2026-12-28T14:41:26.024Z shutdown: complete
+2026-12-28T14:41:26.025Z shutdown: received SIGTERM, draining server
+2026-12-28T14:41:26.025Z shutdown: complete
+✔ HA-05 AC1/AC2: SIGTERM flips readiness, refuses new work, and waits for the active stream (2.1145ms)
+✔ HA-05 AC2: the drain deadline closes an unfinished response and gives cleanup its own deadline (0.313708ms)
+✔ HA-05 AC2/AC3: a failed replacement stays detached and the next replica is untouched (3.7735ms)
+✔ HA-05 AC3: the runbook lists the commands exercised by the rollout rehearsal (0.546459ms)
+✔ V8 unit: a cutover refused by a rollout lock names its holder and the stale-lock steps (22.110375ms)
+✔ V8 unit: a cutover records itself as the holder, so a refused rollout names it, and releases its own lock (33.90325ms)
+✔ V8 unit: a cutover whose lock was taken over leaves the lock in place and says so (13.786959ms)
+✔ V8 unit: the cutover runbook points to the rollout stale-lock steps (0.299792ms)
+✔ HA-06a AC1/AC3: write the restore point before migrating and reopen only after readiness (17.542875ms)
+✔ HA-06a AC1/AC2: backup, migration and readiness errors leave maintenance active (0.52075ms)
+✔ HA-06a AC2: restore only while stopped and distinguish the two recovery paths (0.235958ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 2441.642541

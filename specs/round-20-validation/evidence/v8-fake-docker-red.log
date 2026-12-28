@@ -1,0 +1,41 @@
+✔ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1155.699833ms)
+✔ #277 AC1 integration: concurrent drain, roll, add and rollback commands are serialised (845.517ms)
+✔ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (696.251ms)
+✖ #277 AC1 unit: every action takes the lock before acting and releases it on success (67.959584ms)
+✔ #277 AC1 unit: a failed action still releases the lock, and a failed release does not hide the failure (26.98675ms)
+✔ #277 AC1 unit: a held lock refuses the command with its holder and start time, and touches nothing (38.939417ms)
+✔ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (14.964ms)
+✔ #277 AC1 unit: a malformed or hostile holder record is reported as unreadable, not echoed (0.136167ms)
+✔ #277 AC1 unit: the runbook documents the refusal and the stale-lock steps (0.792708ms)
+﹣ HA-05 AC1–AC3: a draining PostgreSQL replica finishes accepted work while its sibling serves (0.2775ms) # SKIP
+2026-12-28T14:40:05.533Z shutdown: received SIGTERM, draining server
+2026-12-28T14:40:05.535Z shutdown: complete
+2026-12-28T14:40:05.535Z shutdown: received SIGTERM, draining server
+2026-12-28T14:40:05.535Z shutdown: complete
+✔ HA-05 AC1/AC2: SIGTERM flips readiness, refuses new work, and waits for the active stream (2.12725ms)
+✔ HA-05 AC2: the drain deadline closes an unfinished response and gives cleanup its own deadline (0.316208ms)
+✔ HA-05 AC2/AC3: a failed replacement stays detached and the next replica is untouched (4.287583ms)
+✔ HA-05 AC3: the runbook lists the commands exercised by the rollout rehearsal (0.784333ms)
+✔ HA-06a AC1/AC3: write the restore point before migrating and reopen only after readiness (3.210209ms)
+✔ HA-06a AC1/AC2: backup, migration and readiness errors leave maintenance active (1.154833ms)
+✔ HA-06a AC2: restore only while stopped and distinguish the two recovery paths (0.586292ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 2744.512542
+
+✖ failing tests:
+
+test at test/drain-lock-unit.test.js:26:1
+✖ #277 AC1 unit: every action takes the lock before acting and releases it on success (67.959584ms)
+  Error: Check release schema compatibility failed. Use the database cutover procedure in docs/devops/production-runbook.md.
+      at checkReleaseSchema (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/scripts/rolling-deploy.js:55:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Module.main (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/scripts/rolling-deploy.js:210:7)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/test/drain-lock-unit.test.js:35:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

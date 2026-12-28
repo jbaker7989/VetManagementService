@@ -10,14 +10,14 @@ const exec = promisify(execFile);
 const REPLICAS = ["app1", "app2", "app3"];
 const ROUTING = "/etc/nginx/vet/replicas-routing.sh";
 const CONTROL = "http://127.0.0.1:8080";
-const LOCK = "/var/lib/vet-routing/roll.lock";
+export const LOCK = "/var/lib/vet-routing/roll.lock";
 // mkdir is the atomic test-and-set. The holder record lets a refused command name the command
 // that holds the lock, and lets release remove only this command's own lock (#277).
-const ACQUIRE = 'if mkdir "$1" 2>/dev/null; then printf "%s\\n" "$2" > "$1/holder" || true; echo acquired; ' +
+export const ACQUIRE = 'if mkdir "$1" 2>/dev/null; then printf "%s\\n" "$2" > "$1/holder" || true; echo acquired; ' +
   'elif [ -d "$1" ]; then echo held; cat "$1/holder" 2>/dev/null || true; else exit 1; fi';
-const RELEASE = 'if [ "$(cat "$1/holder" 2>/dev/null)" = "$2" ]; then rm -f "$1/holder" && rmdir "$1" && echo released; ' +
+export const RELEASE = 'if [ "$(cat "$1/holder" 2>/dev/null)" = "$2" ]; then rm -f "$1/holder" && rmdir "$1" && echo released; ' +
   'else echo foreign; fi';
-const STALE_STEPS = `follow the runbook's stale-lock steps for ${LOCK}`;
+export const STALE_STEPS = `follow the runbook's stale-lock steps for ${LOCK}`;
 const composeFile = fileURLToPath(new URL("../docker-compose.replicas.yml", import.meta.url));
 const schemaCheck = `
   import { existsSync } from "node:fs";
@@ -64,7 +64,7 @@ export function describeHolder(text) {
     return text.trim() ? "holder record unreadable" : "holder not recorded";
   }
   const { command, host, pid, since } = holder ?? {};
-  if (typeof command !== "string" || !/^(roll|rollback|add|drain) [A-Za-z0-9_.-]{1,128}$/.test(command) ||
+  if (typeof command !== "string" || !/^(roll|rollback|add|drain|cutover|restore|fix-forward) [A-Za-z0-9_.-]{1,128}$/.test(command) ||
     typeof host !== "string" || !/^[A-Za-z0-9_.-]{1,253}$/.test(host) || !Number.isSafeInteger(pid) || pid <= 0 ||
     typeof since !== "string" || Number.isNaN(Date.parse(since)) || !/^[\dTZ:.+-]{1,40}$/.test(since)) {
     return "holder record unreadable";

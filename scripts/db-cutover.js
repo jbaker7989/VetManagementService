@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 import { execFile, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import { open, rm, stat } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import { ACQUIRE, LOCK, RELEASE, STALE_STEPS, describeHolder } from "./rolling-deploy.js";
 
 const exec = promisify(execFile);
 const REPLICAS = ["app1", "app2", "app3"];
@@ -123,7 +126,7 @@ export async function runCutover({ action, operations, log = console.log }) {
   }
 }
 
-async function main(argv) {
+export async function main(argv, { run = exec } = {}) {
   const separator = argv.indexOf("--");
   const [action, tag, target, ...extra] = separator === -1 ? argv : argv.slice(0, separator);
   const composeOptions = separator === -1 ? [] : argv.slice(separator + 1);
@@ -145,7 +148,7 @@ async function main(argv) {
   const env = { ...process.env, IMAGE_TAG: tag };
   const dockerOptions = { env, timeout: 120_000 };
   async function docker(args, message) {
-    try { return (await exec("docker", args, dockerOptions)).stdout.trim(); }
+    try { return (await run("docker", args, dockerOptions)).stdout.trim(); }
     catch { throw new Error(message); }
   }
   const compose = (args, message) => docker([...composeArgs, ...args], message);
@@ -153,7 +156,6 @@ async function main(argv) {
   if (!proxyId) throw new Error("Start nginx with the cutover configuration before enabling maintenance");
   const proxy = (args, message = "nginx control failed") => docker(["exec", proxyId, ...args], message);
   const probe = (route) => proxy(["wget", "-T", "3", "-qO-", CONTROL + route]);
-  const lock = `${ROUTING_STATE}/roll.lock`;
   const marker = `${ROUTING_STATE}/maintenance`;
   const backup = {
     ...DEFAULT_DATABASE,
@@ -165,7 +167,16 @@ async function main(argv) {
     SELECT version, checksum, to_jsonb(schema_migrations)->>'contract_release' AS contract
     FROM vetscribe.schema_migrations) AS m`;
 
-  await proxy(["mkdir", lock], "The rollout lock is held. Check for an active command or follow the runbook for a stale lock");
+  // Share #277's holder-record lock with rolling-deploy.js, so either command names the other.
+  const record = JSON.stringify({
+    command: `${action} ${tag}`, host: os.hostname(), pid: process.pid, since: new Date().toISOString(), token: randomUUID(),
+  });
+  const [lockState, ...holder] = (await proxy(["sh", "-c", ACQUIRE, "rollout-lock", LOCK, record],
+    "Could not acquire the rollout lock")).split("\n");
+  if (lockState !== "acquired") {
+    throw new Error(`Another rollout command holds the lock (${describeHolder(holder.join("\n"))}); wait for it to finish, or ${STALE_STEPS}`);
+  }
+  let failure;
   try {
     const pool = (await probe("/cutover-pool")).split(" ");
     if (!pool.length || new Set(pool).size !== pool.length || pool.some((replica) => !REPLICAS.includes(replica))) {
@@ -213,8 +224,17 @@ async function main(argv) {
       disableMaintenance: () => proxy(["rm", "-f", marker]),
     };
     await runCutover({ action, operations });
+  } catch (error) {
+    failure = error;
+    throw error;
   } finally {
-    await proxy(["rmdir", lock], "Could not release the rollout lock. Follow the stale lock procedure");
+    const released = await proxy(["sh", "-c", RELEASE, "rollout-lock", LOCK, record], "release failed").catch(() => "");
+    if (released !== "released") {
+      const message = `The rollout lock now belongs to another command, lost this command's record, or could not be released, so it was left in place; ${STALE_STEPS}`;
+      // Report a release problem without hiding the failure that ended the cutover.
+      if (!failure) throw new Error(message);
+      console.error(message);
+    }
   }
 }
 

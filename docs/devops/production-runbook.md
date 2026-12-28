@@ -707,7 +707,7 @@ The command records the maintenance interval and the timestamped `pg_dump` file.
 
 #### Recover or roll back
 
-The command stops at the failed step and leaves the proxy in maintenance after an interrupted cutover. The marker persists across proxy restarts. Check maintenance status and the intended pool from the operator host. If the lock remains after a crash, confirm the command and its Docker children have exited before removing the empty lock directory.
+The command stops at the failed step and leaves the proxy in maintenance after an interrupted cutover. The marker persists across proxy restarts. Check maintenance status and the intended pool from the operator host. The cutover, restore and fix-forward commands take the same rollout lock as the rolling commands, and record themselves as its holder (for example `cutover next-tag on ops-host, pid 4242, since …`). If the lock remains after a crash, follow the [rollout lock and stale-lock steps](#rollout-lock-and-stale-lock-steps-277) above.
 
 ```sh
 docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/maintenance

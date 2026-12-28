@@ -1,0 +1,118 @@
+✖ V8 unit: a cutover refused by a rollout lock names its holder and the stale-lock steps (1.692333ms)
+✖ V8 unit: a cutover records itself as the holder, so a refused rollout names it, and releases its own lock (1.188041ms)
+✖ V8 unit: a cutover whose lock was taken over leaves the lock in place and says so (1.132292ms)
+✖ V8 unit: the cutover runbook points to the rollout stale-lock steps (1.314458ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.043667
+
+✖ failing tests:
+
+test at test/ha06a-cutover-lock-unit.test.js:28:1
+✖ V8 unit: a cutover refused by a rollout lock names its holder and the stale-lock steps (1.692333ms)
+  TypeError: cutover.main is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/test/ha06a-cutover-lock-unit.test.js:33:32)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/ha06a-cutover-lock-unit.test.js:43:1
+✖ V8 unit: a cutover records itself as the holder, so a refused rollout names it, and releases its own lock (1.188041ms)
+  TypeError: cutover.main is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/test/ha06a-cutover-lock-unit.test.js:54:32)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/ha06a-cutover-lock-unit.test.js:59:1
+✖ V8 unit: a cutover whose lock was taken over leaves the lock in place and says so (1.132292ms)
+  TypeError: cutover.main is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/test/ha06a-cutover-lock-unit.test.js:67:32)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/ha06a-cutover-lock-unit.test.js:72:1
+✖ V8 unit: the cutover runbook points to the rollout stale-lock steps (1.314458ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /empty lock directory/. Input:
+
+  '### Database cutover for an incompatible schema\n' +
+    '\n' +
+    "Use this procedure on the managed replica Compose stack when the rolling preflight directs you here. **The first release with the compatibility ledger requires a one-time cutover.** Older app images require an exact ledger and fail `/readyz` as soon as the new migration is recorded, even though it only adds columns. Retain the previous immutable image tag and use the new checkout's deployment scripts.\n" +
+    '\n' +
+    '1. Schedule a maintenance window for the clinic. Pause other jobs or clients that write directly to PostgreSQL. Assign `CUTOVER_BACKUP_DIR` to a protected, durable host directory with space for a full archive of the `vetscribe` schema. Pre-pull the target image. Install the cutover-aware nginx configuration before the window, keeping the existing routing volume.\n' +
+    '\n' +
+    '   ```sh\n' +
+    '   install -d -m 700 "$CUTOVER_BACKUP_DIR"\n' +
+    '   IMAGE_TAG="$NEXT_TAG" docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml pull app1 migrate\n' +
+    '   docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml up -d --no-deps --force-recreate proxy\n' +
+    '   curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n' +
+    '   ```\n' +
+    '\n' +
+    "2. Enable maintenance, drain and stop every app replica, write the restore point, run the candidate migrator, and start the target image in the existing nginx pool. The command checks each replica's own `/readyz` and the routed probe before lifting maintenance. Staff see **VetScribe is updating**. API clients receive HTTP 503 with `Retry-After: 30`.\n" +
+    '\n' +
+    '   ```sh\n' +
+    '   node scripts/db-cutover.js cutover "$NEXT_TAG" "$CUTOVER_BACKUP_DIR" -- --env-file "$COMPOSE_VARS"\n' +
+    '   ```\n' +
+    '\n' +
+    '3. Verify public readiness. Set `IMAGE_TAG` in the Compose variables file to the newly deployed tag. Confirm a signed-in staff session can open the patient list. In a synthetic rehearsal, use the same staff cookie and prescription correction fixture as the rolling smoke test above. Start that smoke test after maintenance ends and stop it with SIGTERM after observing successful readiness, reads, and a write.\n' +
+    '\n' +
+    '   ```sh\n' +
+    '   curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n' +
+    '   node scripts/deploy-smoke.js "$VET_ORIGIN" "$TLS_CA" "$COOKIE_FILE" "$SYNTHETIC_WRITE_JSON"\n' +
+    '   ```\n' +
+    '\n' +
+    'The command records the maintenance interval and the timestamped `pg_dump` file. The 2026-12-28 Docker rehearsal measured **3.915 seconds** of maintenance for two replicas on a small synthetic PostgreSQL 16 database. Plan clinic downtime for graceful drain, backup, migration, startup and readiness. Rehearse with the expected database size and release-specific SQL before settling the clinic window. Each replica readiness wait defaults to 60 seconds and can be set with `VET_CUTOVER_READY_MS`. Keep the restore point protected through the rollback window.\n' +
+    '\n' +
+    '#### Recover or roll back\n' +
+    '\n' +
+    'The command stops at the failed step and leaves the proxy in maintenance after an interrupted cutover. The marker persists across proxy restarts. Check maintenance status and the intended pool from the operator host. If the lock remains after a crash, confirm the command and its Docker children have exited before removing the empty lock directory.\n' +
+    '\n' +
+    '```sh\n' +
+    'docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/maintenance\n' +
+    'docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/cutover-pool\n' +
+    '```\n' +
+    '\n' +
+    '- **Restore and start the previous release.** Use the exact archive printed by the cutover command and the image that was running when it was taken. This replaces the entire managed PostgreSQL schema in one transaction, so writes made after the restore point are lost. If staff resumed work, establish the records affected before choosing this path. The script leaves maintenance active until the old replicas are ready.\n' +
+    '\n' +
+    '  ```sh\n' +
+    '  node scripts/db-cutover.js restore "$PREVIOUS_TAG" "$RESTORE_FILE" -- --env-file "$COMPOSE_VARS"\n' +
+    '  curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n' +
+    '  ```\n' +
+    '\n' +
+    '- **Fix forward.** Use a corrected image that supports the current ledger. The script keeps maintenance on, captures a fresh restore point, applies any remaining compatible migration history, checks readiness, and reopens service. Keep the original restore point. When the ledger is unchanged, the previous image can serve again once its readiness check passes.\n' +
+    '\n' +
+    '  ```sh\n' +
+    '  node scripts/db-cutover.js fix-forward "$FIXED_TAG" "$CUTOVER_BACKUP_DIR" -- --env-file "$COMPOSE_VARS"\n' +
+    '  curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n' +
+    '  ```\n' +
+    '\n' +
+    'If a contract committed or the ledger changed, the command directs you to restore or fix forward. It prints the same choices when the transaction outcome is unknown. Finish either path by setting `IMAGE_TAG` to the now-serving tag and repeating the readiness and staff smoke checks.\n' +
+    '\n'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/test/ha06a-cutover-lock-unit.test.js:75:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '### Database cutover for an incompatible schema\n\nUse this procedure on the managed replica Compose stack when the rolling preflight directs you here. **The first release with the compatibility ledger requires a one-time cutover.** Older app images require an exact ledger and fail `/readyz` as soon as the new migration is recorded, even though it only adds columns. Retain the previous immutable image tag and use the new checkout\'s deployment scripts.\n\n1. Schedule a maintenance window for the clinic. Pause other jobs or clients that write directly to PostgreSQL. Assign `CUTOVER_BACKUP_DIR` to a protected, durable host directory with space for a full archive of the `vetscribe` schema. Pre-pull the target image. Install the cutover-aware nginx configuration before the window, keeping the existing routing volume.\n\n   ```sh\n   install -d -m 700 "$CUTOVER_BACKUP_DIR"\n   IMAGE_TAG="$NEXT_TAG" docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml pull app1 migrate\n   docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml up -d --no-deps --force-recreate proxy\n   curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n   ```\n\n2. Enable maintenance, drain and stop every app replica, write the restore point, run the candidate migrator, and start the target image in the existing nginx pool. The command checks each replica\'s own `/readyz` and the routed probe before lifting maintenance. Staff see **VetScribe is updating**. API clients receive HTTP 503 with `Retry-After: 30`.\n\n   ```sh\n   node scripts/db-cutover.js cutover "$NEXT_TAG" "$CUTOVER_BACKUP_DIR" -- --env-file "$COMPOSE_VARS"\n   ```\n\n3. Verify public readiness. Set `IMAGE_TAG` in the Compose variables file to the newly deployed tag. Confirm a signed-in staff session can open the patient list. In a synthetic rehearsal, use the same staff cookie and prescription correction fixture as the rolling smoke test above. Start that smoke test after maintenance ends and stop it with SIGTERM after observing successful readiness, reads, and a write.\n\n   ```sh\n   curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n   node scripts/deploy-smoke.js "$VET_ORIGIN" "$TLS_CA" "$COOKIE_FILE" "$SYNTHETIC_WRITE_JSON"\n   ```\n\nThe command records the maintenance interval and the timestamped `pg_dump` file. The 2026-12-28 Docker rehearsal measured **3.915 seconds** of maintenance for two replicas on a small synthetic PostgreSQL 16 database. Plan clinic downtime for graceful drain, backup, migration, startup and readiness. Rehearse with the expected database size and release-specific SQL before settling the clinic window. Each replica readiness wait defaults to 60 seconds and can be set with `VET_CUTOVER_READY_MS`. Keep the restore point protected through the rollback window.\n\n#### Recover or roll back\n\nThe command stops at the failed step and leaves the proxy in maintenance after an interrupted cutover. The marker persists across proxy restarts. Check maintenance status and the intended pool from the operator host. If the lock remains after a crash, confirm the command and its Docker children have exited before removing the empty lock directory.\n\n```sh\ndocker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/maintenance\ndocker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/cutover-pool\n```\n\n- **Restore and start the previous release.** Use the exact archive printed by the cutover command and the image that was running when it was taken. This replaces the entire managed PostgreSQL schema in one transaction, so writes made after the restore point are lost. If staff resumed work, establish the records affected before choosing this path. The script leaves maintenance active until the old replicas are ready.\n\n  ```sh\n  node scripts/db-cutover.js restore "$PREVIOUS_TAG" "$RESTORE_FILE" -- --env-file "$COMPOSE_VARS"\n  curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n  ```\n\n- **Fix forward.** Use a corrected image that supports the current ledger. The script keeps maintenance on, captures a fresh restore point, applies any remaining compatible migration history, checks readiness, and reopens service. Keep the original restore point. When the ledger is unchanged, the previous image can serve again once its readiness check passes.\n\n  ```sh\n  node scripts/db-cutover.js fix-forward "$FIXED_TAG" "$CUTOVER_BACKUP_DIR" -- --env-file "$COMPOSE_VARS"\n  curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"\n  ```\n\nIf a contract committed or the ledger changed, the command directs you to restore or fix forward. It prints the same choices when the transaction outcome is unknown. Finish either path by setting `IMAGE_TAG` to the now-serving tag and repeating the readiness and staff smoke checks.\n\n',
+    expected: /empty lock directory/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
