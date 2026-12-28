@@ -32,3 +32,6 @@ PASS: no unallowlisted high or critical advisories.
 None.
 
 exit=0
+## 4. whitespace
+# command: git diff --check r22/plan...HEAD (HEAD 278cf84)
+exit=0
