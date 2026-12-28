@@ -1,0 +1,40 @@
+# #297 red: new tests on r25/plan (38a166c) plus the spec, before any implementation. 2026-12-28T17:35:22Z
+$ node --test test/eval-worker-bundle.test.js test/eval-worker-bundle-e2e.test.js
+# median workerBootMs: bundled 803 ms, source 818 ms
+✖ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (9232.766833ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r25-297/lib/eval/workerBundle.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r25-297/test/eval-worker-bundle.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r25-297/lib/eval/workerBundle.js'
+}
+
+Node.js v24.20.0
+✖ test/eval-worker-bundle.test.js (29.4435ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9329.198291
+
+✖ failing tests:
+
+test at test/eval-worker-bundle-e2e.test.js:39:1
+✖ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (9232.766833ms)
+  AssertionError [ERR_ASSERTION]: bundled median workerBootMs 803 must be at most half the source median 818
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/eval-worker-bundle.test.js:1:1
+✖ test/eval-worker-bundle.test.js (29.4435ms)
+  'test failed'
