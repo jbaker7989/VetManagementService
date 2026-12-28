@@ -1,0 +1,7 @@
+ℹ fail 2
+✖ failing tests:
+ℹ pass 9
+✖ round 25 V3 integration: a source spare forked before the bundle is ready is used as it is, and later forks use the bundle (2491.38575ms)
+✖ round 25 V3 integration: forks never wait for a running build; source workers, spares included, are used until the bundle is ready (60005.408833ms)
+✖ round 25 V3 unit: script() never waits for the build; a timed-out or memory-refused build leaves the run on source (201.835583ms)
+ℹ tests 12

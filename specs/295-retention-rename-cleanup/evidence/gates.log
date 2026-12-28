@@ -1,0 +1,50 @@
+# #295 targeted gates (branch r25/295-retention-rename-cleanup; Node v24.20.0; no PostgreSQL container: the #295 tests do not need one)
+
+## 1. New tests (evidence/green.log)
+$ node --test $(cat specs/295-retention-rename-cleanup/tests.txt)
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+
+## 2. New tests plus the existing tests of the touched module (lib/storage/legacyImport.js) and its command
+$ grep -lE "storage/legacyImport|migrate-legacy-json|migrate:legacy-json|failDirectorySync" test/*.test.js | sort > specs/295-retention-rename-cleanup/gate-files.txt
+$ node --test $(cat specs/295-retention-rename-cleanup/gate-files.txt)
+  test/bug25-clinic-binding.test.js
+  test/cycle1-review.test.js
+  test/duplicate-identifiers.test.js
+  test/export-authority-integration.test.js
+  test/export-authority-unit.test.js
+  test/legacy-history-e2e.test.js
+  test/legacy-history-integration.test.js
+  test/legacy-json-import-e2e.test.js
+  test/legacy-json-import-integration.test.js
+  test/legacy-json-import-unit.test.js
+  test/legacy-parser-cause-294-e2e.test.js
+  test/legacy-parser-cause-294-integration.test.js
+  test/legacy-parser-cause-294-unit.test.js
+  test/legacy-retention-provenance-250-e2e.test.js
+  test/legacy-retention-provenance-250-integration.test.js
+  test/legacy-retention-provenance-250-unit.test.js
+  test/legacy-retention-rename-cleanup-295-e2e.test.js
+  test/legacy-retention-rename-cleanup-295-integration.test.js
+  test/legacy-retention-rename-cleanup-295-unit.test.js
+  test/legacy-stale-staging-293-e2e.test.js
+  test/legacy-stale-staging-293-integration.test.js
+  test/legacy-stale-staging-293-unit.test.js
+  test/no-json-copies.test.js
+  test/storage-authority.test.js
+ℹ tests 131
+ℹ pass 127
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 4
+  skipped (VET_PG_TEST_URL unset): #238 integration (PostgreSQL); #209 integration AC1 (PostgreSQL); #250 integration AC1/AC2 (PostgreSQL); #293 integration AC1/AC2 (PostgreSQL)
+
+## 3. Audit gate
+$ node scripts/audit-gate.js
+exit 0 (no open advisories)
+
+## 4. Whitespace
+$ git diff --check r25/plan...HEAD
+clean (exit 0)

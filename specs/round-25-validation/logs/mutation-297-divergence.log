@@ -1,0 +1,10 @@
+== M3c bundle-only divergence (weightKg scored false in the bundled scorer only; reverted)
+bundled CLI replay (CI eval job): PASS: capture 99.87%, safety 100.00%; 36 cases
+source CLI replay: PASS: capture 100.00%, safety 100.00%; 36 cases
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (14114.439208ms)
+✖ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (18570.582875ms)
+ℹ fail 2
+✖ failing tests:
+ℹ pass 4
+ℹ tests 6
+== M3c v1 (case folding removed from the bundled scorer): bundled replay PASS 100%, E1 pass -> no fixture depends on case folding; not a behaviour divergence

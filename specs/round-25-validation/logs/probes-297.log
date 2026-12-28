@@ -1,0 +1,38 @@
+# Round 25 validation: #297 edge-case probes on cc522c3 (macOS, 10 CPUs, Node v24.20.0). Scripts in the validator's scratchpad.
+
+## Staleness on real inputs (createWorkerBundle, one run)
+first true 1                                   # bundled, 1 build
+again true 1 true                              # fresh bundle reused
+after touching /node_modules/typebox/package.json true builds 1   # package.json is not a metafile input: NOT detected (V5)
+after touching /lib/eval/scorer.js true builds 2                  # first-party edit detected, rebuilt
+after restoring mtimes true builds 3                              # mtime moved again: rebuilt (MAX_BUILDS reached)
+fourth true 3
+
+## Ctrl-C (SIGINT to the process group) during the bundle build, full replay, own TMPDIR each
+delay 150 ms: cases done 0, exit SIGINT, left in TMPDIR: []
+delay 400 ms: cases done 0, exit SIGINT, left in TMPDIR: []
+delay 800 ms: cases done 0, exit 130, left in TMPDIR: []
+delay 1500 ms: cases done 0, exit 130, left in TMPDIR: []
+
+## Read-only TMPDIR (chmod 555), EVAL_MAX_CASES=2
+VET_EVAL_BUNDLE=1: exit 1, FAIL capture 0.00% (cases cannot get their temp directories)
+VET_EVAL_BUNDLE=0: exit 1, FAIL capture 0.00% (same: not a #297 regression)
+NODE_COMPILE_CACHE set elsewhere, bundled: exit 1, same; nothing written to the read-only directory
+
+## Concurrent builds by two replays
+Each run builds into its own mkdtemp directory (bundle-* inside its vetscribe-eval-cache-*); E1 runs a bundled and a
+source replay at once, and the measure-memory runs ran two bundled replays at once: both PASS, nothing left behind.
+
+## Storage guard while bundling
+npm run test:storage-guard (PostgreSQL) includes E1 and case 29 (bundled): "Storage write check passed (83140 records)";
+vetscribe-eval-* count in the system temp directory 30 before and 30 after (all from 27-28 December).
+
+## defineTool and the SDK's import-time side effects
+node_modules/@earendil-works/pi-coding-agent/dist/core/extensions/types.js has no imports; defineTool is `return tool`.
+Importing the SDK index in a fresh process adds SIGINT and SIGTERM listeners and sets undici's global dispatcher
+(EnvHttpProxyAgent, core/http-dispatcher.js). A bundled worker has neither (V6). Replays make no network request and
+the scored report hash is identical (E1), so no scored behaviour depends on them today.
+
+## Bundle contents
+2929 inputs (1138 under pi-coding-agent, 70 first-party), 1.5 MB, no require() call; the only import() calls left are
+the three live-only externals (lib/agentSession.js, lib/agents/failoverSession.js, lib/eval/synthetic.js).

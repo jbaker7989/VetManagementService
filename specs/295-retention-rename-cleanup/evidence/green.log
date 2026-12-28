@@ -1,0 +1,18 @@
+# #295 green run on the fix (branch r25/295-retention-rename-cleanup), Node v24.20.0
+$ node --test $(cat specs/295-retention-rename-cleanup/tests.txt)
+✔ #295 e2e AC1: migrate:legacy-json with an EIO after the rename exits 1, leaves no legacy-import-* directory, and a clean rerun keeps exactly one (1064.948166ms)
+✔ #295 integration AC1: an EIO on the backup directory sync after the rename commits nothing and leaves nothing to discover; a retry retains exactly one (190.694583ms)
+✔ #295 integration: an EIO on the staging directory sync (before the rename) still commits nothing and leaves nothing (44.351417ms)
+✔ #295 unit AC1/AC2 (proven defect): an EIO on the backup directory sync after the rename leaves no legacy-import-* or staging directory (29.48025ms)
+✔ #295 unit AC1: a retry after the failed sync succeeds with exactly one legacy-import-* directory (31.171334ms)
+✔ #295 unit: an EIO on the staging directory sync (before the rename) behaves as before: staging removed, error propagates (17.093875ms)
+✔ #295 unit: a failing rename removes the staging directory and propagates the rename error (55.68725ms)
+✔ #295 unit AC1: a clean-up that fails after the rename does not hide the original error, and is recorded without a path (23.708834ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1130.0365

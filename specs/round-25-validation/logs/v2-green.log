@@ -1,0 +1,7 @@
+✔ round 25 V2 unit: only a root manifest change keeps the installed tree the same; any installed difference refuses reuse (0.577125ms)
+✔ round 25 V2 integration: the CLI exits 0 for the same installed tree and 1, naming the package, otherwise (61.284583ms)
+✔ HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion (6269.669291ms)
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+ℹ skipped 0

@@ -1,0 +1,12 @@
+# PR #330 CI red (f2d413c code, new tests)
+    actual: [],
+✖ 265 integration: the real replay CLI reports content-free stage timings only when asked (2945.246166ms)
+✖ 297 end-to-end (PR #330): a replay that ends before its bundle build records exactly one outcome, cancelled (1776.068333ms)
+✖ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (7616.581084ms)
+ℹ fail 4
+✖ failing tests:
+ℹ pass 8
+✖ test/eval-worker-bundle.test.js (85.770541ms)
+ℹ tests 12
+SyntaxError: The requested module '../lib/eval/workerBundle.js' does not provide an export named 'bundleWaits'
+  + actual - expected

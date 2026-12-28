@@ -27,7 +27,8 @@ migrations="${VET_COMPAT_MIGRATIONS_DIR:-$root/lib/storage/migrations/pg}"
 previous_version="$(node -p 'require(process.argv[1]).version' "$previous/package.json")"
 node "$root/scripts/check-migrations.js" "$migrations" "$previous/lib/storage/migrations/pg" "$previous_version"
 if [[ "${VET_COMPAT_REUSE_NODE_MODULES:-}" == 1 ]]; then
-  cmp "$previous/package-lock.json" "$root/package-lock.json"
+  # Round 25 V2: the same installed package tree, not a byte-identical lockfile (the root manifest entry may differ).
+  node "$root/scripts/lock-tree-match.js" "$previous/package-lock.json" "$root/package-lock.json"
   ln -s "$root/node_modules" "$previous/node_modules"
 else
   npm ci --prefix "$previous" --no-audit --no-fund

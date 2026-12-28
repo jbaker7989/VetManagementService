@@ -1,0 +1,9 @@
+✖ #295 e2e AC1: migrate:legacy-json with an EIO after the rename exits 1, leaves no legacy-import-* directory, and a clean rerun keeps exactly one (264.368875ms)
+✖ #295 integration AC1: an EIO on the backup directory sync after the rename commits nothing and leaves nothing to discover; a retry retains exactly one (37.533959ms)
+✖ #295 unit AC1: a clean-up that fails after the rename does not hide the original error, and is recorded without a path (12.450416ms)
+✖ #295 unit AC1: a retry after the failed sync succeeds with exactly one legacy-import-* directory (29.976458ms)
+✖ #295 unit AC1/AC2 (proven defect): an EIO on the backup directory sync after the rename leaves no legacy-import-* or staging directory (18.188625ms)
+ℹ fail 5
+✖ failing tests:
+ℹ pass 3
+ℹ tests 8

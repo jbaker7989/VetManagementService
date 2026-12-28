@@ -168,7 +168,9 @@ test('265 integration: the real replay CLI reports content-free stage timings on
   const { stderr } = await run({ VET_EVAL_TIMINGS: '1' });
   const timed = JSON.parse(await readFile(path.join(directory, 'r.json'), 'utf8'));
   const entries = parseTimings(stderr);
-  assert.deepEqual(entries.map(e => e.stage), ['modules-loaded', 'cases-loaded', 'case', 'case', 'scored', 'report-written', 'done']);
+  // Round 25 V3 (PR #330 CI): the run records exactly one bundle outcome, when it ends, before scoring.
+  assert.deepEqual(entries.map(e => e.stage), ['modules-loaded', 'cases-loaded', 'case', 'case', 'bundle', 'scored', 'report-written', 'done']);
+  assert.ok(['ready', 'cancelled'].includes(entries.find(e => e.stage === 'bundle').outcome));
   assert.deepEqual(entries.filter(e => e.stage === 'case').map(e => [e.index, e.of]), [[1, 2], [2, 2]]);
   for (const entry of entries.filter(e => e.stage === 'case')) {
     for (const key of ['ms', 'seedMs', 'workerMs', 'workerLoadMs']) assert.equal(typeof entry[key], 'number', key);
