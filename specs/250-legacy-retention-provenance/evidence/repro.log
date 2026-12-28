@@ -1,0 +1,10 @@
+# #250 reproduction on r21/plan (6f03e56), 2026-12-28T02:49:14Z, node v24.20.0
+## 1. The issue's sequence: [] read and hashed, then '  []' saved at the same path, then retainLegacySources
+step1 issue sequence: ledger size 2 retained size 2 sha equal true
+## 2. Retention killed (SIGKILL) as it writes changes.jsonl, source has changes.1.jsonl and changes.jsonl
+child signal: SIGKILL
+left in backups: [ 'legacy-import-2026-12-27T00-00-02.000Z-758266401' ]
+  legacy-import-2026-12-27T00-00-02.000Z-758266401 contains [ 'changes.1.jsonl', 'patients.json' ]
+discovered by #21 history import: [
+  'backups/legacy-import-2026-12-27T00-00-02.000Z-758266401/changes.1.jsonl'
+]

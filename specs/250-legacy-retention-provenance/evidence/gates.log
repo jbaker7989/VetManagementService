@@ -1,0 +1,24 @@
+# #250 targeted gates, 2026-12-28T02:53:21Z, node v24.20.0, macOS, on r21/250-legacy-retention-provenance (red commit ff08af1 + implementation)
+
+## 1. New and changed tests, plus the existing tests of the touched module (lib/storage/legacyImport.js)
+# A throwaway postgres:16 container (docker run --rm, published on 127.0.0.1, password from `openssl rand -hex 16`,
+# never written to the repository), then:
+# VET_EVAL_API_KEY='' VET_PG_TEST_URL=postgres://postgres:<redacted>@127.0.0.1:<port>/postgres timeout 400 node --test \
+#   test/legacy-retention-provenance-250-unit.test.js test/legacy-retention-provenance-250-integration.test.js \
+#   test/legacy-retention-provenance-250-e2e.test.js test/legacy-json-import-unit.test.js \
+#   test/legacy-json-import-integration.test.js test/legacy-json-import-e2e.test.js test/legacy-history-unit.test.js \
+#   test/legacy-history-integration.test.js test/legacy-history-e2e.test.js test/bug25-clinic-binding.test.js \
+#   test/no-json-copies.test.js
+exit 0: tests 65, pass 65, fail 0, cancelled 0, skipped 0 (both PostgreSQL tests ran: #209 integration AC1 (PostgreSQL), #250 integration AC1/AC2 (PostgreSQL))
+password occurrences in the captured output: 0
+# docker rm -f vet-r21-250-pg; docker ps -a --filter name=vet-r21-250-pg -> 0 containers
+
+## 2. Dependency audit
+# timeout 300 node scripts/audit-gate.js
+exit 0 (no unaccepted advisories; accepted-advisory table: None.)
+
+## 3. Whitespace
+# git diff --check r21/plan...HEAD   (run after the final commit)
+exit 0
+
+## Not run, by the plan: the full suite, the replays, the browser suite and the Docker suite (the validator runs them).
