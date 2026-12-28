@@ -1,0 +1,466 @@
+# #294 red: new tests on r24/plan code plus 941f9d0 (parsers exported unchanged), v24.20.0
+$ VET_EVAL_API_KEY= node --test --test-reporter=spec test/legacy-parser-cause-294-unit.test.js test/legacy-parser-cause-294-integration.test.js test/legacy-parser-cause-294-e2e.test.js
+✔ #294 e2e AC1/AC2: the migrate command refuses bad JSON with a closed code and no source text (1280.853167ms)
+✖ #294 e2e AC2: an uncaught legacy refusal printed by Node holds no source text (28.630584ms)
+✖ #294 integration AC1/AC2: each bad legacy source reaches the caller with no source text (4.985459ms)
+✖ #294 integration AC1: a positioned parse error names the file, line and column only (1.785833ms)
+✖ #294 integration AC2: an invalid clinic marker and the in-process import command stay value-free (2.61925ms)
+✖ #294 unit AC1/AC2: parseCollection drops a parser message that quotes the source (1.146625ms)
+✖ #294 unit AC1: parseCollection keeps the parser's position as numbers only (0.198584ms)
+✖ #294 unit AC1: position text inside a quoted snippet is never taken as the position (0.10975ms)
+✖ #294 unit AC1/AC2: truncated input and validator refusals hold no fixture value (0.133292ms)
+✖ #294 unit AC1/AC2: parseChanges keeps only the file and line number of a bad entry (0.154917ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 1
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1346.921291
+
+✖ failing tests:
+
+test at test/legacy-parser-cause-294-e2e.test.js:60:1
+✖ #294 e2e AC2: an uncaught legacy refusal printed by Node holds no source text (28.630584ms)
+  AssertionError [ERR_ASSERTION]: patients.json: file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12
+  const legacyInvalid = (message, cause) => new StorageError(message, { code: "LEGACY_INVALID", status: 503, cause });
+                                            ^
+  
+  StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+      at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/[eval1]:1:126 {
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true,
+    [cause]: SyntaxError: Unexpected token 'Z', ..."1","name":Zq7x}]" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+        at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
+        at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/[eval1]:1:126
+  }
+  
+  Node.js v24.20.0
+  
+  + actual - expected
+  
+  + [
+  +   'Zq7x'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-e2e.test.js:68:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Zq7x' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-integration.test.js:41:1
+✖ #294 integration AC1/AC2: each bad legacy source reaches the caller with no source text (4.985459ms)
+  AssertionError [ERR_ASSERTION]: no "Zq7x" in what a caller could log:
+  StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+      ... 2 lines matching cause stack trace ...
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid patients collection',
+    [cause]: SyntaxError: Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:44:19)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+      [stack]: [Getter/Setter],
+      [message]: `Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON`
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+  {"name":"StorageError","code":"LEGACY_INVALID","status":503,"expose":true}
+  StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:44:19)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+      ... 2 lines matching cause stack trace ...
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid patients collection',
+    [cause]: SyntaxError: Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:44:19)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+      [stack]: [Getter/Setter],
+      [message]: `Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON`
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:29:61)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:46:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-integration.test.js:51:1
+✖ #294 integration AC1: a positioned parse error names the file, line and column only (1.785833ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + SyntaxError: Expected ',' or '}' after property value in JSON at position 31 (line 2 column 30)
+  +     at JSON.parse (<anonymous>)
+  +     at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+  +     at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:68:18)
+  +     at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
+  +     at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:53:17)
+  +     at async Test.run (node:internal/test_runner/test:1404:7)
+  +     at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  - undefined
+  
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:31:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:54:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: SyntaxError: Expected ',' or '}' after property value in JSON at position 31 (line 2 column 30)
+        at JSON.parse (<anonymous>)
+        at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:68:18)
+        at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:53:17)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7),
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-integration.test.js:58:1
+✖ #294 integration AC2: an invalid clinic marker and the in-process import command stay value-free (2.61925ms)
+  AssertionError [ERR_ASSERTION]: no "Zq7x" in what a caller could log:
+  StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+      ... 4 lines matching cause stack trace ...
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid patients collection',
+    [cause]: SyntaxError: Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+        at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
+        at async migrateLegacyJson (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/scripts/migrate-legacy-json.js:66:18)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:68:17)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+      [stack]: [Getter/Setter],
+      [message]: `Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON`
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+  {"name":"StorageError","code":"LEGACY_INVALID","status":503,"expose":true}
+  StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+      at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
+      at async migrateLegacyJson (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/scripts/migrate-legacy-json.js:66:18)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:68:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+      ... 4 lines matching cause stack trace ...
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid patients collection',
+    [cause]: SyntaxError: Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at readLegacyStorage (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:67:20)
+        at async readLegacySource (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:100:18)
+        at async migrateLegacyJson (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/scripts/migrate-legacy-json.js:66:18)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:68:17)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+      [stack]: [Getter/Setter],
+      [message]: `Unexpected token 'Z', ..."":{"name":Zq7x}}]" is not valid JSON`
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:29:61)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-integration.test.js:70:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-unit.test.js:35:1
+✖ #294 unit AC1/AC2: parseCollection drops a parser message that quotes the source (1.146625ms)
+  AssertionError [ERR_ASSERTION]: no "Zq7x" in StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:37:40
+      ... 5 lines matching cause stack trace ...
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid patients collection',
+    [cause]: SyntaxError: Unexpected token 'Z', ..."1","name":Zq7x}]" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:37:40
+        at refusal (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:14:9)
+        at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:37:19)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.start (node:internal/test_runner/test:1257:17)
+        at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+      [stack]: [Getter/Setter],
+      [message]: `Unexpected token 'Z', ..."1","name":Zq7x}]" is not valid JSON`
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:24:64)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:40:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-unit.test.js:46:1
+✖ #294 unit AC1: parseCollection keeps the parser's position as numbers only (0.198584ms)
+  AssertionError [ERR_ASSERTION]: no parser text in StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:47:38
+      ... 6 lines matching cause stack trace ...
+      at Test.run (node:internal/test_runner/test:1462:12) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid patients collection',
+    [cause]: SyntaxError: Expected ',' or '}' after property value in JSON at position 30 (line 2 column 29)
+        at JSON.parse (<anonymous>)
+        at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:47:38
+        at refusal (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:14:9)
+        at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:47:17)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19)
+        at Test.run (node:internal/test_runner/test:1462:12) {
+      [stack]: [Getter/Setter],
+      [message]: "Expected ',' or '}' after property value in JSON at position 30 (line 2 column 29)"
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:25:36)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:49:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-unit.test.js:54:1
+✖ #294 unit AC1: position text inside a quoted snippet is never taken as the position (0.10975ms)
+  AssertionError [ERR_ASSERTION]: no "Zq7x" in StorageError: Invalid visits collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:55:38
+      ... 6 lines matching cause stack trace ...
+      at Test.run (node:internal/test_runner/test:1462:12) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid visits collection',
+    [cause]: SyntaxError: Unexpected token 'Z', ..."lumn 9)", Zq7x]" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:55:38
+        at refusal (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:14:9)
+        at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:55:17)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19)
+        at Test.run (node:internal/test_runner/test:1462:12) {
+      [stack]: [Getter/Setter],
+      [message]: `Unexpected token 'Z', ..."lumn 9)", Zq7x]" is not valid JSON`
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:24:64)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:56:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-unit.test.js:61:1
+✖ #294 unit AC1/AC2: truncated input and validator refusals hold no fixture value (0.133292ms)
+  AssertionError [ERR_ASSERTION]: no parser text in StorageError: Invalid patients collection
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:31:11)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:62:40
+      ... 6 lines matching cause stack trace ...
+      at Test.run (node:internal/test_runner/test:1462:12) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid patients collection',
+    [cause]: SyntaxError: Expected ',' or '}' after property value in JSON at position 26 (line 1 column 27)
+        at JSON.parse (<anonymous>)
+        at Module.parseCollection (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:29:20)
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:62:40
+        at refusal (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:14:9)
+        at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:62:19)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19)
+        at Test.run (node:internal/test_runner/test:1462:12) {
+      [stack]: [Getter/Setter],
+      [message]: "Expected ',' or '}' after property value in JSON at position 26 (line 1 column 27)"
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:25:36)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:62:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/legacy-parser-cause-294-unit.test.js:71:1
+✖ #294 unit AC1/AC2: parseChanges keeps only the file and line number of a bad entry (0.154917ms)
+  AssertionError [ERR_ASSERTION]: no "Zq7x" in StorageError: Invalid legacy change log
+      at legacyInvalid (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:12:43)
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:50:13
+      at Array.map (<anonymous>)
+      ... 6 lines matching cause stack trace ...
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18) {
+    [stack]: [Getter/Setter],
+    [message]: 'Invalid legacy change log',
+    [cause]: SyntaxError: Unexpected token 'Z', ..."2","note":Zq7x}" is not valid JSON
+        at JSON.parse (<anonymous>)
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:48:20
+        at Array.map (<anonymous>)
+        at Module.parseChanges (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/lib/storage/legacyImport.js:45:75)
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:73:38
+        at refusal (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:14:9)
+        at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:73:17)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18) {
+      [stack]: [Getter/Setter],
+      [message]: `Unexpected token 'Z', ..."2","note":Zq7x}" is not valid JSON`
+    },
+    name: 'StorageError',
+    code: 'LEGACY_INVALID',
+    status: 503,
+    expose: true
+  }
+      at assertValueFree (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:24:64)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-294/test/legacy-parser-cause-294-unit.test.js:76:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

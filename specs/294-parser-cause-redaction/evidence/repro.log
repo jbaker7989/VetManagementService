@@ -1,0 +1,11 @@
+# #294 reproduction on r24/plan (1c6fd50), v24.20.0. Synthetic canary "Zq7x" is an unquoted value, so the parser quotes it.
+$ node repro294.mjs <worktree>
+patients.json (unquoted value): code=LEGACY_INVALID message="Invalid patients collection"
+  cause.message="Unexpected token 'Z', ...\"1\",\"name\":Zq7x}]\" is not valid JSON"
+  canary in cause.message: true; canary in util.inspect(err): true
+visits.json (unquoted value): code=LEGACY_INVALID message="Invalid visits collection"
+  cause.message="Unexpected token 'Z', ...\"\",\"notes\":Zq7x}]\" is not valid JSON"
+  canary in cause.message: true; canary in util.inspect(err): true
+backups/changes.jsonl (unquoted value): code=LEGACY_INVALID message="Invalid legacy change log"
+  cause.message="Unexpected token 'Z', ...\"2\",\"name\":Zq7x}\" is not valid JSON"
+  canary in cause.message: true; canary in util.inspect(err): true
