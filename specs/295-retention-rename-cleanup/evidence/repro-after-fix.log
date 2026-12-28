@@ -1,0 +1,17 @@
+## base: f8f6bd1
+## 1. import with EIO on the backup directory's fsync after the rename
+legacy-json import: failed (EIO)
+exit=1
+## backups after the failed import:
+0 retained change log(s) discovered
+## 2. the same fault again (a retry on the same host)
+legacy-json import: failed (EIO)
+exit=1
+## backups after the retry:
+0 retained change log(s) discovered
+## 3. a retry without the fault
+legacy-json import: imported patients=2 visits=1 changes=1
+exit=0
+## backups after the clean retry:
+legacy-import-<stamp>
+1 retained change log(s) discovered
