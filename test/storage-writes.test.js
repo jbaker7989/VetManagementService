@@ -130,7 +130,8 @@ test("AC1 integration: checker reports a repository write from a child with a sc
     import assert from "node:assert/strict";
     import { spawn, spawnSync } from "node:child_process";
     import { once } from "node:events";
-    import { symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+    import { cpSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+    import { cp } from "node:fs/promises";
     import path from "node:path";
     const [dir, target] = process.argv.slice(1);
     writeFileSync(path.join(dir, "parent"), "synthetic");
@@ -142,6 +143,16 @@ test("AC1 integration: checker reports a repository write from a child with a sc
     const alias = path.join(dir, "checkout-link");
     symlinkSync(path.dirname(target), alias);
     writeFileSync(path.join(alias, path.basename(target)), "synthetic");
+    const sourceTree = path.join(dir, "source-tree");
+    mkdirSync(path.join(sourceTree, "nested"), { recursive: true });
+    writeFileSync(path.join(sourceTree, "nested", path.basename(target)), "copied synthetic fixture");
+    for (const [name, copy] of [["async", cp], ["sync", cpSync]]) {
+      const destination = path.join(dir, name);
+      mkdirSync(destination);
+      symlinkSync(path.dirname(target), path.join(destination, "nested"));
+      await copy(sourceTree, destination, { recursive: true, dereference: true });
+      assert.equal(readFileSync(target, "utf8"), "copied synthetic fixture");
+    }
     unlinkSync(target);
   `, target);
   const { readWriteRecords } = await import("../scripts/check-storage-writes.js");
@@ -149,6 +160,11 @@ test("AC1 integration: checker reports a repository write from a child with a sc
   assert.ok(records.some((row) => row.path === path.join(dir, "child")));
   const throughAlias = path.join(dir, "checkout-link", path.basename(target));
   assert.ok(records.some((row) => row.path === throughAlias && row.realPath === target));
+  for (const [name, operation] of [["async", "cp"], ["sync", "cpSync"]]) {
+    const throughCopy = path.join(dir, name, "nested", path.basename(target));
+    assert.ok(records.some((row) => row.operation === operation && row.path === throughCopy && row.realPath === target),
+      `${operation} recorded a destination reached through a nested symlink`);
+  }
   const checked = spawnSync(process.execPath, [CHECKER, log], { encoding: "utf8" });
   assert.equal(checked.status, 1, checked.stderr);
   assert.ok(checked.stderr.includes(target), checked.stderr);

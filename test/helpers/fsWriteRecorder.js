@@ -50,7 +50,7 @@ function install(log) {
     truncate: [[0, true]], ftruncate: [[0, true]], chmod: [[0, true]], fchmod: [[0, true]], lchmod: [[0, false]],
     chown: [[0, true]], fchown: [[0, true]], lchown: [[0, false]], utimes: [[0, true]], futimes: [[0, true]], lutimes: [[0, false]],
     mkdir: [[0, false]], rmdir: [[0, false]], rm: [[0, false]], unlink: [[0, false]],
-    copyFile: [[1, true]], cp: [[1, true]],
+    copyFile: [[1, true]],
     link: [[1, false]], symlink: [[1, false]],
   };
   for (const [name, destinations] of Object.entries(mutations)) {
@@ -60,6 +60,28 @@ function install(log) {
         return Reflect.apply(original, receiver, args);
       });
     }
+  }
+
+  // Recursive cp can descend through a symlink below its destination. Observe
+  // each destination selected by Node's filter while preserving that filter's result.
+  for (const [api, name] of [[fs, "cp"], [fs, "cpSync"], [promises, "cp"]]) {
+    wrap(api, name, (original, receiver, args) => {
+      if (api === fs && name === "cp" && typeof args[2] === "function") args.splice(2, 0, undefined);
+      const options = args[2];
+      if (options !== undefined && (!options || typeof options !== "object" ||
+        (options.filter !== undefined && typeof options.filter !== "function"))) {
+        return Reflect.apply(original, receiver, args);
+      }
+      function recordIfSelected(selected, target) {
+        if (selected) emit(name, location(target));
+        return selected;
+      }
+      const filter = options?.filter;
+      args[2] = { ...options, filter: name === "cpSync"
+        ? function (source, target) { return recordIfSelected(filter ? filter.call(this, source, target) : true, target); }
+        : async function (source, target) { return recordIfSelected(filter ? await filter.call(this, source, target) : true, target); } };
+      return Reflect.apply(original, receiver, args);
+    });
   }
 
   function observeOpen(args, operation) {
