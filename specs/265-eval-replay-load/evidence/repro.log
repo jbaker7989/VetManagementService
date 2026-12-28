@@ -1,0 +1,64 @@
+# #265 reproduction on r21/plan 6f03e56, 10 cores, v24.20.0
+# load: node specs/265-eval-replay-load/evidence/load-profile.mjs 160 240 (16 x cores busy loops)
+load-profile: 160 busy loops for 240s (pid 72641)
+21:48  up 1 day, 10:26, 29 users, load averages: 28.13 10.82 8.08
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170376.443667ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 170794.395625
+
+✖ failing tests:
+
+test at test/eval-replay.test.js:22:1
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170376.443667ms)
+  Error: Command failed: ~/.nvm/versions/node/v24.20.0/bin/node scripts/eval.js --replay --report $TMPDIR/vet-eval-cli-RZXCRh/0.json
+
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:417:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1141:16)
+      at ChildProcess._handle.onexit (node:internal/child_process:306:5) {
+    code: null,
+    killed: true,
+    signal: 'SIGTERM',
+    cmd: '~/.nvm/versions/node/v24.20.0/bin/node scripts/eval.js --replay --report $TMPDIR/vet-eval-cli-RZXCRh/0.json',
+    stdout: '',
+    stderr: ''
+  }
+exit=1 wall=171s
+21:50  up 1 day, 10:29, 29 users, load averages: 267.02 128.18 57.51
+leftover eval children:
+74061 ~/.nvm/versions/node/v24.20.0/bin/node <repo>/lib/eval/worker.js
+
+# after the run: temp directories left by this run
+Dec 27 21:50 $TMPDIR/vetscribe-eval-5Sh2hA/
+# the orphaned lib/eval/worker.js above (pid 74061) was a grandchild: SIGTERM to scripts/eval.js does not reach it, and runCase's finally never ran, so its per-case vetscribe-eval-* directory stayed.
+# the vet-eval-cli-RZXCRh test directory was removed by t.after (ls: ls: $TMPDIR/vet-eval-cli-RZXCRh: No such file or directory)
+
+# --- second profile: node specs/265-eval-replay-load/evidence/load-profile.mjs 80 220 (8 x cores busy loops)
+load-profile: 80 busy loops for 220s (pid 79462)
+21:55  up 1 day, 10:33, 29 users, load averages: 40.05 92.67 62.95
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (180013.636958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 0
+ℹ cancelled 1
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 223452.539375
+
+✖ failing tests:
+
+test at test/eval-replay.test.js:22:1
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (180013.636958ms)
+  'test timed out after 180000ms'
+exit=1 wall=223s
+21:58  up 1 day, 10:37, 29 users, load averages: 157.20 134.91 88.66
+leftover eval processes right after the test process exited:

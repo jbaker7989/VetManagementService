@@ -1,0 +1,55 @@
+# red run on 6f03e56 + uncommitted red tests: node --test test/eval-replay-timing.test.js test/eval-replay.test.js
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/lib/eval/timings.js' imported from <repo>/test/eval-replay-timing.test.js
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file://<repo>/lib/eval/timings.js'
+}
+
+Node.js v24.20.0
+✖ test/eval-replay-timing.test.js (31.438291ms)
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (738.4495ms)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (0.66925ms)
+✖ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (26.834666ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (351.047125ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (728.249708ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 3
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1931.833042
+
+✖ failing tests:
+
+test at test/eval-replay-timing.test.js:1:1
+✖ test/eval-replay-timing.test.js (31.438291ms)
+  'test failed'
+
+test at test/eval-replay.test.js:26:1
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (0.66925ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<repo>/test/helpers/evalReplay.js' imported from <repo>/test/eval-replay.test.js
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file://<repo>/test/helpers/evalReplay.js'
+  }
+
+test at test/eval-replay.test.js:48:1
+✖ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (26.834666ms)
+  AssertionError [ERR_ASSERTION]:
+  (node:81043) Warning: node:test run() is being called recursively within a test file. skipping running files.
+  (Use `node --trace-warnings ...` to show where the warning was created)
+
+
+  0 !== 1
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

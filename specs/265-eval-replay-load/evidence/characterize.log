@@ -1,0 +1,12 @@
+# #265 stage timings of one 'node scripts/eval.js --replay' with VET_EVAL_TIMINGS=1 (summarised by summarize-timings.mjs)
+# no load (load averages: 84.56 88.30 79.03)
+{"cases":36,"modulesLoadedAtMs":668,"casesLoadedAtMs":677,"caseTotalMs":13446,"seedMs":188,"workerMs":13196,"workerLoadMs":11872,"workerLoadShare":0.88,"slowestCaseMs":455,"scoredAtMs":14124,"reportWrittenAtMs":14125,"doneAtMs":14125}
+# 80 busy loops (load averages: 71.66 85.21 78.09)
+{"cases":36,"modulesLoadedAtMs":3959,"casesLoadedAtMs":3974,"caseTotalMs":142515,"seedMs":602,"workerMs":141779,"workerLoadMs":136252,"workerLoadShare":0.96,"slowestCaseMs":4826,"scoredAtMs":146494,"reportWrittenAtMs":146494,"doneAtMs":146495}
+# module import cost in a fresh node process (what each per-case worker pays): ms
+./lib/eval/worker.js 310
+./lib/tools.js 293
+@earendil-works/pi-coding-agent 233
+typebox 33
+zod 16
+./lib/store.js 38

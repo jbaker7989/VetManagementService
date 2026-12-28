@@ -1,0 +1,23 @@
+# green run (implementation on 312c90a): node --test test/eval-replay-timing.test.js test/eval-replay.test.js; load averages: 48.16 81.88 79.27
+✔ 265 unit: timing lines keep only the allowlisted stage and numeric fields (0.730583ms)
+✔ 265 unit: the parser reads back only timing lines and labels the last stage (0.139958ms)
+✔ 265 unit: timings are silent unless VET_EVAL_TIMINGS=1 (0.096791ms)
+✔ 265 unit: the child deadline sits below the test timeout minus the clean-up margin (0.121083ms)
+✔ 265 integration: a child past its deadline is killed with its process group, named, and its files removed (1506.860125ms)
+✔ 265 integration: an aborted test kills the replay the same way (44.377625ms)
+✔ 265 integration: a child that exits non-zero is reported as itself, not as a timeout (45.525916ms)
+✔ 265 integration: a passing child resolves with its stdout and stage timings and keeps its report (25.843666ms)
+✔ 265 integration: the real replay CLI reports content-free stage timings only when asked (2406.874208ms)
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (389.608ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (15099.192625ms)
+✔ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (1648.790875ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (357.065666ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (700.724959ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18258.8615
