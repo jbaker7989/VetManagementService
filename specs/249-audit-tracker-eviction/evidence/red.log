@@ -1,0 +1,343 @@
+# #249 red run on 8aeeea2 + new tests only (no production change)
+# node v24.20.0
+# command: node --test test/audit-tracker-eviction-unit.test.js test/audit-tracker-eviction-integration.test.js test/audit-tracker-eviction-e2e.test.js
+✖ #249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded through session turnover and still alerts (14435.159875ms)
+2026-12-28T04:26:03.342Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ #249 integration AC1/AC2: session turnover through real tool calls keeps the tracker bounded, and a heavy session still alerts (1189.537167ms)
+✖ #249 unit AC1: the issue's 1,000-session turnover leaves at most one key, and a sweep leaves none (5.704375ms)
+✖ #249 unit AC1: per-call work is bounded by sweepBatch, and an expired backlog drains over later calls (0.263ms)
+✖ #249 unit AC2: a stamp exactly windowMs old is outside the window, for counting and for eviction (0.200625ms)
+✖ #249 unit AC2: after a long quiet period the tracker empties and the first call starts a fresh window (0.52475ms)
+✖ #249 unit AC1: the hard cap evicts the oldest-touched key first and counts it (0.2445ms)
+✖ #249 unit AC2: thresholds, kinds and sessions are unchanged, and each window holds at most threshold + 1 stamps (1.182875ms)
+✖ #249 unit: a clock that goes backwards keeps the window and never throws (0.229833ms)
+✖ #249 unit: tracker settings from the environment are strict, and the metrics families carry no session value (0.288667ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 0
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17386.8445
+
+✖ failing tests:
+
+test at test/audit-tracker-eviction-e2e.test.js:41:1
+✖ #249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded through session turnover and still alerts (14435.159875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^# TYPE vet_audit_tracker_keys gauge$/m. Input:
+
+  '# HELP vet_http_requests_total HTTP requests by method, registered route template and status code.\n' +
+    '# TYPE vet_http_requests_total counter\n' +
+    'vet_http_requests_total{method="GET",route="/health|/readyz",status="200"} 1\n' +
+    'vet_http_requests_total{method="POST",route="/api/session",status="200"} 12\n' +
+    'vet_http_requests_total{method="POST",route="/api/chat",status="200"} 12\n' +
+    '# HELP vet_http_request_duration_seconds HTTP request latency by method and registered route template.\n' +
+    '# TYPE vet_http_request_duration_seconds histogram\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.005"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.01"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.025"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.05"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.1"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.25"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.3"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.5"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="1"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="2.5"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="5"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="10"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="+Inf"} 1\n' +
+    'vet_http_request_duration_seconds_sum{method="GET",route="/health|/readyz"} 0.004371583000000101\n' +
+    'vet_http_request_duration_seconds_count{method="GET",route="/health|/readyz"} 1\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.005"} 11\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.01"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.025"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.05"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.1"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.25"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.3"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.5"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="1"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="2.5"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="5"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="10"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="+Inf"} 12\n' +
+    'vet_http_request_duration_seconds_sum{method="POST",route="/api/session"} 0.01851324999999997\n' +
+    'vet_http_request_duration_seconds_count{method="POST",route="/api/session"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.005"} 0\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.01"} 3\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.025"} 9\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.05"} 9\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.1"} 9\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.25"} 9\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.3"} 9\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.5"} 11\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="1"} 11\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="2.5"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="5"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="10"} 12\n' +
+    'vet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="+Inf"} 12\n' +
+    'vet_http_request_duration_seconds_sum{method="POST",route="/api/chat"} 2.319264583000002\n' +
+    'vet_http_request_duration_seconds_count{method="POST",route="/api/chat"} 12\n' +
+    '# HELP vet_provider_attempts_total Model provider attempts by agent, provider and outcome.\n' +
+    '# TYPE vet_provider_attempts_total counter\n' +
+    'vet_provider_attempts_total{agent="clinic",provider="openai",outcome="success"} 12\n' +
+    '# HELP vet_provider_attempt_duration_seconds Model provider attempt latency by agent and provider.\n' +
+    '# TYPE vet_provider_attempt_duration_seconds histogram\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="0.25"} 10\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="0.5"} 11\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="1"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="2.5"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="5"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="10"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="30"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="60"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="120"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="300"} 12\n' +
+    'vet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="+Inf"} 12\n' +
+    'vet_provider_attempt_duration_seconds_sum{agent="clinic",provider="openai"} 1.147311291\n' +
+    'vet_provider_attempt_duration_seconds_count{agent="clinic",provider="openai"} 12\n' +
+    '# HELP vet_provider_tokens_total Tokens the provider reported, by agent and provider.\n' +
+    '# TYPE vet_provider_tokens_total counter\n' +
+    'vet_provider_tokens_total{agent="clinic",provider="openai"} 360\n' +
+    '# HELP vet_provider_cost_usd_total Cost in USD the provider reported, by agent and provider (measured reports only).\n' +
+    '# TYPE vet_provider_cost_usd_total counter\n' +
+    'vet_provider_cost_usd_total{agent="clinic",provider="openai"} 0\n' +
+    '# HELP vet_provider_usage_reports_total Attempts with a usage report, by whether the provider measured a cost.\n' +
+    '# TYPE vet_provider_usage_reports_total counter\n' +
+    'vet_provider_usage_reports_total{agent="clinic",provider="openai",cost="measured"} 12\n' +
+    '# HELP vet_agent_turns_total Streamed agent turns by source and outcome (a failed turn still answers HTTP 200).\n' +
+    '# TYPE vet_agent_turns_total counter\n' +
+    'vet_agent_turns_total{source="chat",outcome="success"} 12\n' +
+    'vet_agent_turns_total{source="chat",outcome="provider_unavailable"} 0\n' +
+    'vet_agent_turns_total{source="chat",outcome="tool_limit"} 0\n' +
+    'vet_agent_turns_total{source="chat",outcome="agent_error"} 0\n' +
+    'vet_agent_turns_total{source="intake",outcome="success"} 0\n' +
+    'vet_agent_turns_total{source="intake",outcome="provider_unavailable"} 0\n' +
+    'vet_agent_turns_total{source="intake",outcome="tool_limit"} 0\n' +
+    'vet_agent_turns_total{source="intake",outcome="agent_error"} 0\n' +
+    '# HELP vet_db_pool_connections PostgreSQL pool connections by state (PostgreSQL only).\n' +
+    '# TYPE vet_db_pool_connections gauge\n' +
+    '# HELP vet_db_transaction_retries_total PostgreSQL transaction retries after a serialization failure or deadlock (PostgreSQL only).\n' +
+    '# TYPE vet_db_transaction_retries_total counter\n' +
+    '# HELP vet_approval_queue_depth Proposals awaiting a staff decision.\n' +
+    '# TYPE vet_approval_queue_depth gauge\n' +
+    'vet_approval_queue_depth 0\n' +
+    '# HELP vet_approval_queue_oldest_age_seconds Age of the oldest proposal awaiting a decision (proposals that record when they were made).\n' +
+    '# TYPE vet_approval_queue_oldest_age_seconds gauge\n' +
+    '# HELP vet_agent_jobs Agent draft jobs by state.\n' +
+    '# TYPE vet_agent_jobs gauge\n' +
+    'vet_agent_jobs{state="queued"} 0\n' +
+    'vet_agent_jobs{state="running"} 0\n' +
+    'vet_agent_jobs{state="deferred"} 0\n' +
+    'vet_agent_jobs{state="drafted"} 0\n' +
+    'vet_agent_jobs{state="failed"} 0\n' +
+    'vet_agent_jobs{state="skipped"} 0\n' +
+    'vet_agent_jobs{state="other"} 0\n' +
+    '# HELP vet_archive_backlog_events Committed audit events not yet acknowledged by the archive.\n' +
+    '# TYPE vet_archive_backlog_events gauge\n' +
+    '# HELP vet_archive_backlog_oldest_age_seconds Age of the oldest audit event not yet archived.\n' +
+    '# TYPE vet_archive_backlog_oldest_age_seconds gauge\n' +
+    "# HELP vet_rx_catalog_age_days Age in days of the active FDA drug catalog's eCFR source.\n" +
+    '# TYPE vet_rx_catalog_age_days gauge\n' +
+    'vet_rx_catalog_age_days 11\n' +
+    '# HELP vet_snapshot_age_seconds Seconds since the newest clinic snapshot.\n' +
+    '# TYPE vet_snapshot_age_seconds gauge\n' +
+    '# HELP vet_model_available Whether this process has a model provider it may call now (1) or every provider is down (0).\n' +
+    '# TYPE vet_model_available gauge\n' +
+    'vet_model_available 1\n' +
+    '# HELP vet_metrics_source_up Whether a metrics source answered this scrape (0: its gauges are missing, not zero).\n' +
+    '# TYPE vet_metrics_source_up gauge\n' +
+    'vet_metrics_source_up{source="clinic_binding"} 1\n' +
+    'vet_metrics_source_up{source="approvals"} 1\n' +
+    'vet_metrics_source_up{source="jobs"} 1\n' +
+    'vet_metrics_source_up{source="snapshots"} 1\n' +
+    'vet_metrics_source_up{source="catalog"} 1\n' +
+    'vet_metrics_source_up{source="models"} 1\n' +
+    '# HELP vet_credential_expiry_seconds Seconds until a configured credential or certificate expires.\n' +
+    '# TYPE vet_credential_expiry_seconds gauge\n'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-e2e.test.js:105:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `# HELP vet_http_requests_total HTTP requests by method, registered route template and status code.\n# TYPE vet_http_requests_total counter\nvet_http_requests_total{method="GET",route="/health|/readyz",status="200"} 1\nvet_http_requests_total{method="POST",route="/api/session",status="200"} 12\nvet_http_requests_total{method="POST",route="/api/chat",status="200"} 12\n# HELP vet_http_request_duration_seconds HTTP request latency by method and registered route template.\n# TYPE vet_http_request_duration_seconds histogram\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.005"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.01"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.025"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.05"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.1"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.25"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.3"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="0.5"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="1"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="2.5"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="5"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="10"} 1\nvet_http_request_duration_seconds_bucket{method="GET",route="/health|/readyz",le="+Inf"} 1\nvet_http_request_duration_seconds_sum{method="GET",route="/health|/readyz"} 0.004371583000000101\nvet_http_request_duration_seconds_count{method="GET",route="/health|/readyz"} 1\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.005"} 11\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.01"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.025"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.05"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.1"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.25"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.3"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="0.5"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="1"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="2.5"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="5"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="10"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/session",le="+Inf"} 12\nvet_http_request_duration_seconds_sum{method="POST",route="/api/session"} 0.01851324999999997\nvet_http_request_duration_seconds_count{method="POST",route="/api/session"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.005"} 0\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.01"} 3\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.025"} 9\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.05"} 9\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.1"} 9\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.25"} 9\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.3"} 9\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="0.5"} 11\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="1"} 11\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="2.5"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="5"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="10"} 12\nvet_http_request_duration_seconds_bucket{method="POST",route="/api/chat",le="+Inf"} 12\nvet_http_request_duration_seconds_sum{method="POST",route="/api/chat"} 2.319264583000002\nvet_http_request_duration_seconds_count{method="POST",route="/api/chat"} 12\n# HELP vet_provider_attempts_total Model provider attempts by agent, provider and outcome.\n# TYPE vet_provider_attempts_total counter\nvet_provider_attempts_total{agent="clinic",provider="openai",outcome="success"} 12\n# HELP vet_provider_attempt_duration_seconds Model provider attempt latency by agent and provider.\n# TYPE vet_provider_attempt_duration_seconds histogram\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="0.25"} 10\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="0.5"} 11\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="1"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="2.5"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="5"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="10"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="30"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="60"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="120"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="300"} 12\nvet_provider_attempt_duration_seconds_bucket{agent="clinic",provider="openai",le="+Inf"} 12\nvet_provider_attempt_duration_seconds_sum{agent="clinic",provider="openai"} 1.147311291\nvet_provider_attempt_duration_seconds_count{agent="clinic",provider="openai"} 12\n# HELP vet_provider_tokens_total Tokens the provider reported, by agent and provider.\n# TYPE vet_provider_tokens_total counter\nvet_provider_tokens_total{agent="clinic",provider="openai"} 360\n# HELP vet_provider_cost_usd_total Cost in USD the provider reported, by agent and provider (measured reports only).\n# TYPE vet_provider_cost_usd_total counter\nvet_provider_cost_usd_total{agent="clinic",provider="openai"} 0\n# HELP vet_provider_usage_reports_total Attempts with a usage report, by whether the provider measured a cost.\n# TYPE vet_provider_usage_reports_total counter\nvet_provider_usage_reports_total{agent="clinic",provider="openai",cost="measured"} 12\n# HELP vet_agent_turns_total Streamed agent turns by source and outcome (a failed turn still answers HTTP 200).\n# TYPE vet_agent_turns_total counter\nvet_agent_turns_total{source="chat",outcome="success"} 12\nvet_agent_turns_total{source="chat",outcome="provider_unavailable"} 0\nvet_agent_turns_total{source="chat",outcome="tool_limit"} 0\nvet_agent_turns_total{source="chat",outcome="agent_error"} 0\nvet_agent_turns_total{source="intake",outcome="success"} 0\nvet_agent_turns_total{source="intake",outcome="provider_unavailable"} 0\nvet_agent_turns_total{source="intake",outcome="tool_limit"} 0\nvet_agent_turns_total{source="intake",outcome="agent_error"} 0\n# HELP vet_db_pool_connections PostgreSQL pool connections by state (PostgreSQL only).\n# TYPE vet_db_pool_connections gauge\n# HELP vet_db_transaction_retries_total PostgreSQL transaction retries after a serialization failure or deadlock (PostgreSQL only).\n# TYPE vet_db_transaction_retries_total counter\n# HELP vet_approval_queue_depth Proposals awaiting a staff decision.\n# TYPE vet_approval_queue_depth gauge\nvet_approval_queue_depth 0\n# HELP vet_approval_queue_oldest_age_seconds Age of the oldest proposal awaiting a decision (proposals that record when they were made).\n# TYPE vet_approval_queue_oldest_age_seconds gauge\n# HELP vet_agent_jobs Agent draft jobs by state.\n# TYPE vet_agent_jobs gauge\nvet_agent_jobs{state="queued"} 0\nvet_agent_jobs{state="running"} 0\nvet_agent_jobs{state="deferred"} 0\nvet_agent_jobs{state="drafted"} 0\nvet_agent_jobs{state="failed"} 0\nvet_agent_jobs{state="skipped"} 0\nvet_agent_jobs{state="other"} 0\n# HELP vet_archive_backlog_events Committed audit events not yet acknowledged by the archive.\n# TYPE vet_archive_backlog_events gauge\n# HELP vet_archive_backlog_oldest_age_seconds Age of the oldest audit event not yet archived.\n# TYPE vet_archive_backlog_oldest_age_seconds gauge\n# HELP vet_rx_catalog_age_days Age in days of the active FDA drug catalog's eCFR source.\n# TYPE vet_rx_catalog_age_days gauge\nvet_rx_catalog_age_days 11\n# HELP vet_snapshot_age_seconds Seconds since the newest clinic snapshot.\n# TYPE vet_snapshot_age_seconds gauge\n# HELP vet_model_available Whether this process has a model provider it may call now (1) or every provider is down (0).\n# TYPE vet_model_available gauge\nvet_model_available 1\n# HELP vet_metrics_source_up Whether a metrics source answered this scrape (0: its gauges are missing, not zero).\n# TYPE vet_metrics_source_up gauge\nvet_metrics_source_up{source="clinic_binding"} 1\nvet_metrics_source_up{source="approvals"} 1\nvet_metrics_source_up{source="jobs"} 1\nvet_metrics_source_up{source="snapshots"} 1\nvet_metrics_source_up{source="catalog"} 1\nvet_metrics_source_up{source="models"} 1\n# HELP vet_credential_expiry_seconds Seconds until a configured credential or certificate expires.\n# TYPE vet_credential_expiry_seconds gauge\n`,
+    expected: /^# TYPE vet_audit_tracker_keys gauge$/m,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-integration.test.js:39:1
+✖ #249 integration AC1/AC2: session turnover through real tool calls keeps the tracker bounded, and a heavy session still alerts (1189.537167ms)
+  AssertionError [ERR_ASSERTION]: turnover leaves at most the last session's window (undefined)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-integration.test.js:75:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-unit.test.js:42:1
+✖ #249 unit AC1: the issue's 1,000-session turnover leaves at most one key, and a sweep leaves none (5.704375ms)
+  AssertionError [ERR_ASSERTION]: the real map holds only the last session's (now expired) window before a sweep
+
+  1000 !== 1
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:53:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1000,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-unit.test.js:64:1
+✖ #249 unit AC1: per-call work is bounded by sweepBatch, and an expired backlog drains over later calls (0.263ms)
+  AssertionError [ERR_ASSERTION]: live windows are kept
+
+  undefined !== 100
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:67:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 100,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-unit.test.js:78:1
+✖ #249 unit AC2: a stamp exactly windowMs old is outside the window, for counting and for eviction (0.200625ms)
+  TypeError: s.audit.sweepTracker is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:93:11)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-tracker-eviction-unit.test.js:100:1
+✖ #249 unit AC2: after a long quiet period the tracker empties and the first call starts a fresh window (0.52475ms)
+  TypeError: h.audit.sweepTracker is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:106:11)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/audit-tracker-eviction-unit.test.js:115:1
+✖ #249 unit AC1: the hard cap evicts the oldest-touched key first and counts it (0.2445ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  undefined !== 3
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:122:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-unit.test.js:136:1
+✖ #249 unit AC2: thresholds, kinds and sessions are unchanged, and each window holds at most threshold + 1 stamps (1.182875ms)
+  AssertionError [ERR_ASSERTION]: read and mutation windows are separate keys
+
+  undefined !== 3
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:149:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-unit.test.js:154:1
+✖ #249 unit: a clock that goes backwards keeps the window and never throws (0.229833ms)
+  AssertionError [ERR_ASSERTION]: Got unwanted exception.
+  Actual message: "h.audit.sweepTracker is not a function"
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:160:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: h.audit.sweepTracker is not a function
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:160:37
+        at getActual (node:assert:611:5)
+        at strict.doesNotThrow (node:assert:779:32)
+        at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:160:10)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19)
+        at Test.run (node:internal/test_runner/test:1462:12)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7),
+    expected: undefined,
+    operator: 'doesNotThrow',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-unit.test.js:164:1
+✖ #249 unit: tracker settings from the environment are strict, and the metrics families carry no session value (0.288667ms)
+  AssertionError [ERR_ASSERTION]: auditTrackerSettings is exported
+  + actual - expected
+
+  + 'undefined'
+  - 'function'
+
+      at auditTrackerSettings (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:14:48)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:165:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit=1
