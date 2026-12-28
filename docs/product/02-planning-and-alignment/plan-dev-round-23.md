@@ -164,4 +164,61 @@ The validator integrates `r23/integration` from `r23/plan` (`--no-ff`, in the or
 
 ## Results
 
-_To be written after validation._
+The independent Claude validator accepted all three bugs. The integration head is `9ca84db`: three merges with no conflicts (the runbook auto-merged with both changes kept), plus the validator's fix V1 in `2a55058`. The full record is `specs/round-23-validation/converge.md`.
+
+### What was fixed
+
+- **#286: the replica proxy's retry policy is its own include.**
+  - `deploy/replicas-retry.conf` holds HA-04's policy (`error timeout`, 2 tries).
+  - `deploy/replicas-retry-managed.conf` holds the managed policy (`error timeout http_503`, 3 tries), and Compose mounts it.
+  - The start script no longer edits retry text. It tolerates indentation, CRLF line endings and comments.
+  - It stops before nginx starts, with a clear message, on any unsupported file layout or a `non_idempotent`.
+  - The reported defect was proven, and the pool rewrite had the same weakness.
+- **#277: the rollout lock names its holder.** The reported race was already prevented by #181's `mkdir` lock. The proven defects were:
+  - the losing command got only a generic message;
+  - a holder killed with SIGKILL left an anonymous lock;
+  - a failed release could hide the command's own error, and release could remove a lock it no longer owned.
+
+  The lock now records its holder (command, host, process ID, start time and a token, with no secrets). A refused command says who holds the lock and points to the runbook's new stale-lock steps, and release removes only its own lock.
+- **#279: one start-up diagnostic for a malformed registry.** A broken `agent.json` now stops start-up with one line, for example `Agent registry: agents/clinic/agent.json is invalid (unknown_tool at allowedTools[5]); fix the file and restart`, and exit code 1. The reason comes from a closed list, and the line includes no stack trace, no `cause` and no file contents.
+  - The fix covers `server.js`, the MCP server, the eval CLI and the other CLIs.
+  - `lib/agents/registry.js` is not a behaviour-digest input.
+  - Two #55 assertions that matched file contents now assert the reason and that the value is absent. The validator accepted this.
+  - **V1 (important, fixed here):** the storage-completeness inventory flagged #279's module-level `SCHEMA_FIELDS` Set. It is now a reviewed inventory entry.
+
+### Verification (validator, at `2a55058`)
+
+| Check | Result |
+| --- | --- |
+| `npm ci` | 0 vulnerabilities |
+| `npm test` with PostgreSQL 16 | 2,063 pass, 0 fail, 1 opt-in skip, both quiet and under 8 busy loops |
+| `test:storage-guard` | 2,063 pass, 85,737 writes checked |
+| Clinical and Rx replays | 36 of 36, 24 of 24 |
+| Browser, Docker, archive | 64 of 64, 31 of 31 (including `ha05-rolling-deploy` and the #277 e2e), 19 of 19 |
+| Audit gate, `git diff --check`, actionlint | Clean |
+| Behaviour digests | Unchanged from `main` `d668d31` |
+
+`npm test` without PostgreSQL ran before the V1 fix: 1,905 passed, 1 failed (V1, now fixed) and 54 were skipped.
+
+Every mutation turned its tests red:
+- #286: the old awk rewrite, 4 of 6;
+- #277: no holder record, 5 of 9; no ownership check on release, 1 of 9;
+- #279: the raw rethrow, 4 of 7.
+
+### Findings filed
+
+| Finding | Issue |
+| --- | --- |
+| V2 and V3: the render reads `#` inside quoted strings as a comment, and the check accepts `off` and unlimited retry tries | #304 |
+| V4: the retry include is required only once, not in every proxying location | #305 |
+| V5: the agent registry follows symlinked definitions outside agent-home (pre-existing) | #306 |
+| V6: the registry diagnostic reports only the first failure | #307 |
+| V7: a #277 holder-record nit | Not filed |
+| V8: notes for round 20's integration | See below |
+
+V8 is a trial merge with round 20's `r20/182-migration-compat` (`9988ead`). It found:
+- one runbook conflict;
+- #277's fake Docker must print the schema-probe JSON, or its roll and rollback tests fail;
+- `scripts/db-cutover.js` should use the holder-record lock.
+
+Round 20's validator handles these.
