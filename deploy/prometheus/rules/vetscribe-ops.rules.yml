@@ -211,7 +211,7 @@ groups:
         annotations:
           summary: "An app credential expires within 14 days"
           description: "Check the machine token slot or certificate identified by kind and id."
-          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/security/credential-rotation.md#expiry-alerts"
+          runbook_url: "https://github.com/jbaker7989/VetManagementService/blob/main/docs/devops/on-call-runbook.md#credential-expiry"
       - alert: VetScribeCredentialExpiring
         expr: vetscribe:credential_expiry_seconds:min < 1209600 and vetscribe:credential_expiry_seconds:min >= 259200
         for: 5m
