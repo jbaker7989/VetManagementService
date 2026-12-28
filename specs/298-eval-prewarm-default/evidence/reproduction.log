@@ -1,0 +1,38 @@
+# #298 reproduction on r25/plan 38a166c, 2026-12-28T17:28:17Z, Node v24.20.0, host: 10 CPUs, 16 GiB (macOS)
+
+$ node -e "import(\"./lib/eval/workerPool.js\").then(m => console.log(m.DEFAULT_PREWARM, m.prewarmDepth({ env: {} })))"
+4 4
+
+# 1. The default is a constant: prewarmDepth() reads no host property (no availableParallelism, totalmem or constrainedMemory).
+$ grep -nE "availableParallelism|totalmem|constrainedMemory|cpus\(" lib/eval/workerPool.js || echo "(no match)"
+(no match)
+
+# 2. docs/devops/eval-suite.md states no memory figure for workers or a replay.
+$ grep -niE "[0-9] ?(MB|GB|MiB|GiB)|memory|RSS" docs/devops/eval-suite.md || echo "(no match)"
+14:For live evaluation, inject `VET_EVAL_API_KEY` and explicitly pin `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL`. Alternatively, `VET_EVAL_MODEL=provider/model-id` overrides both (the first slash separates the provider). An existing environment `OPENROUTER_API_KEY` can be used only with provider `openrouter`. The harness never falls back to a key saved in local auth files. It selects the requested model through the session runtime and records the selected provider/model in every report. The API key is applied only in memory. The live worker imports `lib/agentSession.js` after setting its temporary `VET_DATA_DIR`, drives `getOrCreateSession(id, "chat", actor, run)` for every turn, and reviews proposals through the same approval gate as staff.
+
+# 3. VET_EVAL_TIMINGS=1 does not report the depth a run chose (cases-loaded line):
+{"evalTiming":1,"stage":"cases-loaded","of":1,"elapsedMs":616}
+
+# 4. Measured memory (evidence/measure-memory.mjs: ps RSS sampling every 50 ms of each replay CLI and its direct workers).
+#    loops = busy-loop processes on the 10-CPU host (6 leaves about 4 CPUs free; macOS cannot set a docker --cpus quota natively).
+#    (The only "memory" match in step 2 is "The API key is applied only in memory", unrelated.)
+#    One JSON line per run: node specs/298-eval-prewarm-default/evidence/measure-memory.mjs <prewarm> <concurrent replays> <busy loops>
+{"prewarm":"0","concurrent":1,"loops":0,"seconds":17,"exit":[0],"pass":[true],"workers":36,"workerMedianMB":184,"workerMaxMB":199,"parentMaxMB":190,"peakWorkersAlivePerRun":1,"peakPerReplayMB":[371],"peakTotalMB":371}
+{"prewarm":"2","concurrent":1,"loops":0,"seconds":7,"exit":[0],"pass":[true],"workers":36,"workerMedianMB":186,"workerMaxMB":210,"parentMaxMB":175,"peakWorkersAlivePerRun":3,"peakPerReplayMB":[715],"peakTotalMB":715}
+{"prewarm":"4","concurrent":1,"loops":0,"seconds":7,"exit":[0],"pass":[true],"workers":36,"workerMedianMB":190,"workerMaxMB":210,"parentMaxMB":193,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[1021],"peakTotalMB":1021}
+{"prewarm":"8","concurrent":1,"loops":0,"seconds":8,"exit":[0],"pass":[true],"workers":36,"workerMedianMB":177,"workerMaxMB":197,"parentMaxMB":194,"peakWorkersAlivePerRun":9,"peakPerReplayMB":[1596],"peakTotalMB":1596}
+{"prewarm":"0","concurrent":2,"loops":0,"seconds":17,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":184,"workerMaxMB":210,"parentMaxMB":173,"peakWorkersAlivePerRun":1,"peakPerReplayMB":[361,356],"peakTotalMB":717}
+{"prewarm":"2","concurrent":2,"loops":0,"seconds":11,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":179,"workerMaxMB":203,"parentMaxMB":193,"peakWorkersAlivePerRun":3,"peakPerReplayMB":[620,622],"peakTotalMB":1231}
+{"prewarm":"4","concurrent":2,"loops":0,"seconds":12,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":177,"workerMaxMB":201,"parentMaxMB":177,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[942,940],"peakTotalMB":1871}
+{"prewarm":"8","concurrent":2,"loops":0,"seconds":13,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":174,"workerMaxMB":200,"parentMaxMB":196,"peakWorkersAlivePerRun":9,"peakPerReplayMB":[1386,1392],"peakTotalMB":2710}
+{"prewarm":"0","concurrent":2,"loops":6,"seconds":24,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":192,"workerMaxMB":220,"parentMaxMB":196,"peakWorkersAlivePerRun":1,"peakPerReplayMB":[377,391],"peakTotalMB":768}
+{"prewarm":"2","concurrent":2,"loops":6,"seconds":16,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":181,"workerMaxMB":202,"parentMaxMB":186,"peakWorkersAlivePerRun":3,"peakPerReplayMB":[618,630],"peakTotalMB":1246}
+{"prewarm":"4","concurrent":2,"loops":6,"seconds":20,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":184,"workerMaxMB":211,"parentMaxMB":200,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[982,940],"peakTotalMB":1865}
+{"prewarm":"8","concurrent":2,"loops":6,"seconds":18,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":169,"workerMaxMB":196,"parentMaxMB":177,"peakWorkersAlivePerRun":9,"peakPerReplayMB":[1389,1478],"peakTotalMB":2797}
+
+# Summary: a worker is 169-192 MB median RSS (max 220 MB); the replay CLI itself is up to 200 MB. Peak per replay is about
+# 200 MB + (depth + 1) x 185 MB: 0.37 GB at 0, 0.6-0.7 GB at 2, 0.94-1.02 GB at the default 4, 1.4-1.6 GB at 8. Case 29's
+# two concurrent replays peak at 1.9 GB (default 4) and 2.7-2.8 GB (8). The claim in #298 (185 MB, 0.87 GB, 1.5 GB) reproduces.
+# Proven defects: the default is a constant 4 for every host (step 1), the guide states no memory (step 2), and a run
+# cannot show which depth it used (step 3).

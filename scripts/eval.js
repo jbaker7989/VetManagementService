@@ -75,7 +75,7 @@ export async function main(args = process.argv.slice(2)) {
   const limit = process.env.EVAL_MAX_CASES === undefined || process.env.EVAL_MAX_CASES === '' ? Infinity : Number(process.env.EVAL_MAX_CASES);
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error('EVAL_MAX_CASES must be a positive integer');
   const suite = selectCases(await loadSuite(options.cases), limit);
-  timings.mark('cases-loaded', { of: suite.length });
+  timings.mark('cases-loaded', { of: suite.length, prewarm: depth }); // #298: the depth this run chose
   const thresholds = JSON.parse(await readFile(options.thresholds ?? path.join(ROOT, 'eval/thresholds.json'), 'utf8'));
   summarize([], thresholds); // Validate before starting any model requests.
   // Refuse unsafe capture destinations before any (paid) model request.

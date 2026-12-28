@@ -18,10 +18,11 @@ const suite = await loadSuite();
 const byId = id => structuredClone(suite.find(c => c.id === id));
 const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
 
-test('251 unit: prewarm depth defaults to 4, accepts 0 to 8 and refuses anything else', () => {
+test('251 unit: prewarm depth defaults to the host rule (4 on a 10-CPU, 16 GiB host; #298), accepts 0 to 8 and refuses anything else', () => {
   assert.equal(PREWARM_FLAG, 'VET_EVAL_PREWARM');
-  assert.equal(prewarmDepth({ env: {} }), 4);
-  assert.equal(prewarmDepth({ env: { VET_EVAL_PREWARM: '' } }), 4);
+  const resources = () => ({ cpus: 10, memory: 16 * 1024 ** 3 });
+  assert.equal(prewarmDepth({ env: {}, resources }), 4);
+  assert.equal(prewarmDepth({ env: { VET_EVAL_PREWARM: '' }, resources }), 4);
   assert.equal(prewarmDepth({ env: { VET_EVAL_PREWARM: '0' } }), 0);
   assert.equal(prewarmDepth({ env: { VET_EVAL_PREWARM: '8' } }), 8);
   for (const value of ['9', '-1', '1.5', 'abc', ' 2', '0x2']) assert.throws(() => prewarmDepth({ env: { VET_EVAL_PREWARM: value } }), /VET_EVAL_PREWARM/);
