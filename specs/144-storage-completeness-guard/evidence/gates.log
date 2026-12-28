@@ -1,0 +1,40 @@
+# Round 19 DB-11 gates
+# Node v24.20.0. PostgreSQL 16 ran in Docker with TLS on a random loopback port.
+# Counts use the Node test reporter. Failed subtests can also fail their parent test.
+
+Earlier runs during concurrent workspace activity
+$ npm test
+Pass 1767 | Fail 33 | Skip 49 | Cancelled 2
+$ VET_PG_TEST_URL=<disposable PostgreSQL 16> npm test
+Pass 1918 | Fail 29 | Skip 0 | Cancelled 5
+$ VET_PG_TEST_URL=<disposable PostgreSQL 16> npm run test:storage-guard
+Pass 1889 | Fail 44 | Skip 2 | Cancelled 12
+This run exposed npm logs from subprocess fixtures that scrub their environment.
+The guard now propagates its temporary npm cache to those subprocesses.
+Expired test processes were reaped after the terminal interruption.
+
+Handoff checks
+$ npm test
+Pass 1798 | Fail 3 | Skip 49 | Cancelled 1
+The SQLite storage write check failed for the Pi settings lock. The existing MA end-to-end test saw ECONNRESET. The existing two-run CLI replay test exceeded 180 seconds.
+$ VET_PG_TEST_URL=<disposable PostgreSQL 16> npm test
+Stopped before the reporter emitted totals under the coordinator's targeted-gates instruction.
+The existing 600 ms delivery-lease fixture failed during the partial run. Its isolated check during the same host load also failed with 0 passes, 1 failure and 0 skips.
+The coordinator deferred the final recorded full-suite run to integration validation. The earlier recorded run is above.
+$ VET_PG_TEST_URL=<disposable PostgreSQL 16> timeout 60s node --test test/storage-writes.test.js test/storage-completeness.test.js test/storage-guard-e2e.test.js test/dependency-security.test.js test/envExample.test.js
+Pass 14 | Fail 4 | Skip 0 | Cancelled 0
+The two AC1 write-policy assertions and their parent tests failed. The two AC2 end-to-end scenarios and all unit and integration tests passed.
+The disposable PostgreSQL container and its anonymous volumes were removed.
+
+Evaluation and static checks
+$ VET_EVAL_API_KEY='' npm run test:eval -- --replay
+Initial: Pass 34 | Fail 2 | Skip 0 | Both failed cases timed out.
+Retry: Pass 36 | Fail 0 | Skip 0 | Capture and safety both 100%.
+$ VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay
+Pass 24 | Fail 0 | Skip 0
+$ node scripts/audit-gate.js
+Pass 1 | Fail 0 | Skip 0 | No unallowlisted high or critical advisories.
+$ actionlint .github/workflows/ci.yml
+Pass 1 | Fail 0 | Skip 0
+$ git diff --check r19/plan...HEAD
+Pass 1 | Fail 0 | Skip 0

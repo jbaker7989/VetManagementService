@@ -24,10 +24,11 @@ const limits = () => envConfig.ENV_LIMITS ?? {};
 
 const BAD = ["-1", "0", "abc", "1e999"];
 const MORE_BAD = ["1.5", " 5", "5 ", "+5", "05", "0x10", "1e3", "5\n", "٥", "99999999999999999999"];
-// Every setting #86 names, with the default the server used before (unchanged).
+// All strict timing and retention settings and their defaults.
 const DEFAULTS = {
   BACKUP_INTERVAL_MS: 3600000,
   SHUTDOWN_TIMEOUT_MS: 10000,
+  VET_DRAIN_MS: 10000,
   VET_RECOVERY_INTERVAL_MS: 60000,
   APPROVAL_TIMEOUT_MS: 300000,
   BACKUP_MAX_CHANGES: 5000,
@@ -37,7 +38,7 @@ const DEFAULTS = {
 };
 const BACKUP_SETTINGS = ["BACKUP_RETENTION_DAYS", "BACKUP_MAX_SAFETY_SNAPSHOTS", "BACKUP_MAX_SNAPSHOTS"];
 // Settings read by `node server.js` before it listens (start() defaults, agentSession, createStore).
-const SERVER_SETTINGS = ["BACKUP_INTERVAL_MS", "SHUTDOWN_TIMEOUT_MS", "VET_RECOVERY_INTERVAL_MS", "APPROVAL_TIMEOUT_MS", "BACKUP_MAX_CHANGES"];
+const SERVER_SETTINGS = ["BACKUP_INTERVAL_MS", "VET_DRAIN_MS", "SHUTDOWN_TIMEOUT_MS", "VET_RECOVERY_INTERVAL_MS", "APPROVAL_TIMEOUT_MS", "BACKUP_MAX_CHANGES"];
 const rangeMessage = (name) => {
   const { min, max } = limits()[name];
   return new RegExp(`^${name} must be an integer from ${min} to ${max}$`);
@@ -65,7 +66,7 @@ test("#86 unit: positiveIntEnv throws '<name> must be an integer from <min> to <
 });
 
 test("#86 unit: every timing and retention setting rejects -1, 0, abc and 1e999 and accepts unset, blank and its default", () => {
-  assert.deepEqual(Object.keys(limits()).sort(), Object.keys(DEFAULTS).sort(), "ENV_LIMITS covers exactly the #86 settings");
+  assert.deepEqual(Object.keys(limits()).sort(), Object.keys(DEFAULTS).sort(), "ENV_LIMITS covers all timing and retention settings");
   for (const [name, fallback] of Object.entries(DEFAULTS)) {
     const { min, max } = limits()[name];
     assert.equal(limits()[name].fallback, fallback, `${name} keeps its default`);
@@ -83,7 +84,7 @@ test("#86 unit: every timing and retention setting rejects -1, 0, abc and 1e999 
 
 test("#86 unit: the timer settings never exceed the largest setTimeout/setInterval delay", () => {
   // Above 2^31-1 ms Node replaces the delay with 1 ms: the same tight loop as a negative value.
-  for (const name of ["BACKUP_INTERVAL_MS", "SHUTDOWN_TIMEOUT_MS", "VET_RECOVERY_INTERVAL_MS", "APPROVAL_TIMEOUT_MS"]) {
+  for (const name of ["BACKUP_INTERVAL_MS", "VET_DRAIN_MS", "SHUTDOWN_TIMEOUT_MS", "VET_RECOVERY_INTERVAL_MS", "APPROVAL_TIMEOUT_MS"]) {
     assert.ok(limits()[name].max <= 2 ** 31 - 1, name);
     assert.ok(limits()[name].min >= 100, `${name} has no sub-100 ms loop`);
   }

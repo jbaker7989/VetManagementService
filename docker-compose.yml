@@ -37,8 +37,8 @@ services:
       start_period: 10s
       retries: 3
     restart: unless-stopped
-    # Above the app's 10s SHUTDOWN_TIMEOUT_MS so it can finish before SIGKILL.
-    stop_grace_period: 15s
+    # Allow both the default 10s HTTP drain and the default 10s cleanup.
+    stop_grace_period: ${VET_STOP_GRACE_PERIOD:-25s}
 
   # #136 PostgreSQL (profile `postgres`). The default stack stays on SQLite and starts neither service.
   postgres:

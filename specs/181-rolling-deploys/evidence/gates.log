@@ -1,0 +1,30 @@
+# Gate results
+
+Counts are pass / fail / skip / cancelled. Audit and diff checks each count as a single gate.
+The PostgreSQL commands used a temporary postgres:16 container on a randomly assigned loopback port.
+Each run supplied a unique password generated with openssl rand -hex 16 via VET_PG_TEST_URL.
+
+| Command | Pass | Fail | Skip | Cancelled |
+| --- | ---: | ---: | ---: | ---: |
+| npm test (initial SQLite run) | 1748 | 32 | 48 | 2 |
+| VET_PG_TEST_URL=<temporary PostgreSQL 16 URL> npm test (initial) | 1900 | 37 | 0 | 7 |
+| npm test -- --test-concurrency=4 (SQLite retry) | 1793 | 3 | 48 | 1 |
+| VET_PG_TEST_URL=<temporary PostgreSQL 16 URL> npm test -- --test-concurrency=4 (stopped at coordinator direction) | 1574 | 5 | 0 | 53 |
+| VET_EVAL_API_KEY='' npm run test:eval -- --replay (initial) | 32 | 4 | 0 | 0 |
+| VET_EVAL_API_KEY='' npm run test:eval -- --replay (retry) | 36 | 0 | 0 | 0 |
+| VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay | 24 | 0 | 0 | 0 |
+| node scripts/audit-gate.js | 1 | 0 | 0 | 0 |
+| npm run test:docker (initial) | 29 | 1 | 0 | 0 |
+| npm run test:docker (completed before the switch to targeted gates) | 30 | 0 | 0 | 0 |
+| VET_PG_TEST_URL=<temporary PostgreSQL 16 URL> node --test --test-concurrency=2 --test-timeout=420000 test/ha05-rolling-deploy-unit.test.js test/ha05-rolling-deploy-integration.test.js test/docker/ha05-rolling-deploy.docker.test.js test/shutdown.test.js test/network-boundary.test.js test/strict-env.test.js test/envExample.test.js test/docs-ha-adr.test.js | 43 | 0 | 0 | 0 |
+| node --test --test-timeout=60000 --test-name-pattern='deploy Compose requires image inputs' test/docker/pipeline.docker.test.js | 1 | 0 | 0 | 0 |
+| node scripts/audit-gate.js (final targeted pass) | 1 | 0 | 0 | 0 |
+| git diff --check r19/plan...HEAD | 1 | 0 | 0 | 0 |
+
+The initial Node runs were made on a heavily loaded shared host and had widespread startup and request timeouts. Abandoned test children were stopped to let the runners report totals. The initial clinical replay timed out in four cases and passed all 36 on retry. Rx replay passed all 24 cases. The dependency audit found zero unallowlisted high or critical advisories.
+
+The SQLite retry caught two documentation regressions in the runbook and the sample environment. Both were fixed and passed the focused documentation tests. The retry also hit the existing CLI replay timeout and the tool-schema size-test time budget, outside the rollout code. The standalone clinical replay passed all cases.
+
+The initial Docker gate reached a stable new pair under TLS load, then failed its lifecycle assertion. The test was using Docker's bounded event history after the rollout. With a live subscription, the focused rehearsal recorded both original container exits in order, 723 verified TLS requests, and zero request failures.
+
+The repeat Docker suite passed before the gate scope changed. It recorded 762 verified TLS requests with zero failures. The repeat PostgreSQL aggregate stopped at the coordinator's direction. Its counts are partial, and its HA-05 unit and PostgreSQL integration cases passed. The final targeted matrix passed all 43 tests, with 306 verified TLS requests and zero failures in the final rehearsal. The standalone PostgreSQL containers were removed.

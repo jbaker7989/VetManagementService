@@ -1,17 +1,18 @@
 import { createServer } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { once } from "node:events";
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 
-export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {} } = {}) {
+export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {}, tls, clientSecret } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key", use: "sig", alg: "RS256" };
   const pendingCodes = new Map();
   let issuer;
-  const server = createServer(async (req, res) => {
+  const handle = async (req, res) => {
     const url = new URL(req.url, issuer);
     if (req.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
       res.setHeader("content-type", "application/json");
-      return res.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}authorize`, token_endpoint: `${issuer}token`, jwks_uri: `${issuer}jwks`, response_types_supported: ["code"], subject_types_supported: ["public"], id_token_signing_alg_values_supported: ["RS256"], token_endpoint_auth_methods_supported: ["none"] }));
+      return res.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}authorize`, token_endpoint: `${issuer}token`, jwks_uri: `${issuer}jwks`, response_types_supported: ["code"], subject_types_supported: ["public"], id_token_signing_alg_values_supported: ["RS256"], token_endpoint_auth_methods_supported: [clientSecret ? "client_secret_post" : "none"] }));
     }
     if (req.method === "GET" && url.pathname === "/jwks") {
       res.setHeader("content-type", "application/json");
@@ -30,6 +31,10 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = new URLSearchParams(Buffer.concat(chunks).toString());
+      if (clientSecret && body.get("client_secret") !== clientSecret()) {
+        res.writeHead(401, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ error: "invalid_client" }));
+      }
       const params = pendingCodes.get(body.get("code"));
       pendingCodes.delete(body.get("code"));
       const challenge = createHash("sha256").update(body.get("code_verifier") ?? "").digest("base64url");
@@ -49,10 +54,11 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
       return res.end(JSON.stringify({ access_token: "fixture-access-token", token_type: "Bearer", expires_in: 300, id_token: `${payload}.${signature.toString("base64url")}` }));
     }
     res.writeHead(404); res.end();
-  });
+  };
+  const server = tls ? createHttpsServer(tls, handle) : createServer(handle);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  issuer = `http://127.0.0.1:${server.address().port}/`;
+  issuer = `${tls ? "https" : "http"}://127.0.0.1:${server.address().port}/`;
   return {
     issuer,
     async startLogin(redirectUri, clientId = "vet-test-client") {

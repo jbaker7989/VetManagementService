@@ -1,0 +1,104 @@
+Green runs on implementation 55d1ed6. PostgreSQL URL injected from a private temporary file.
+
+VET_PG_TEST_URL=<redacted> node --test test/credential-lifecycle-*.test.js
+
+✔ #192 E1 AC1/AC3: machine credentials overlap across restarts and the normal HTTP scrape shows expiry (7083.802125ms)
+{"ts":"2026-12-28T01:23:58.608Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+{"ts":"2026-12-28T01:23:58.680Z","level":"alert","event":"api_activity","action":"oidc_callback","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"oidc"}
+{"ts":"2026-12-28T01:23:58.706Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk","clinicId":"north","role":"staff"},"source":"oidc"}
+✔ #192 E2a AC1: confidential staff sign-in works after rotating at the IdP and restarting the app (221.878833ms)
+✔ #192 E2b AC1: restart loads a rotated model credential accepted by the loopback provider (6839.192334ms)
+✔ #192 E3 AC1: app readiness recovers after a real PostgreSQL app password change and restart (16447.676208ms)
+{"ts":"2026-12-28T01:23:52.231Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ #192 I1 AC1/AC3: SQLite records expired machine auth and the metrics scrape reads a PEM certificate (488.12475ms)
+✔ #192 I2 AC1: PostgreSQL rotates owner, app and archive-reader passwords without changing their grants (3975.824625ms)
+✔ #192 U1 AC1/AC3: overlap preserves each token's permissions and the deadline is exclusive (3.381125ms)
+✔ #192 U2 AC1/AC2: key IDs select a single trusted key and missing or unsafe IDs fail closed (7.624334ms)
+✔ #192 U3 AC3: credential expiry changes with the clock and exposes only configuration slots (66.876542ms)
+✔ #192 U4 AC3: OBS-03 credential and certificate alert thresholds (2403.939375ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33093.646542
+
+node --test test/obs01-metrics-e2e.test.js test/obs03-slo-alerts-integration.test.js test/pg-configured-metrics-e2e.test.js
+
+✔ OBS-01 end-to-end AC1/AC2: a spawned server exposes operational metrics to the scrape credential only, without identifiers (4376.855417ms)
+2026-12-28T01:24:35.176Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T01:24:35.179Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.184Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.187Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.191Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.196Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.198Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+2026-12-28T01:24:35.208Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T01:24:35.208Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.214Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.220Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.222Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.226Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:35.232Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:42.989Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:42.996Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:42.998Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:43.004Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:43.013Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:43.014Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:43.015Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:43.016Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:43.017Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T01:24:43.019Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+✔ OBS-03 integration AC1/AC2: actual rules load and evaluate on production families, gauges are not doubled, links reach three-check runbook sections (15331.844208ms)
+✔ #236 e2e AC1/AC2: production server.js on configured PostgreSQL exports pool samples, retry counters and the database source without credentials or identifiers (20435.772833ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22726.940667
+
+VET_PG_TEST_URL=<redacted> npm run test:archive
+
+npm notice run vet-agent-build@1.0.0 test:archive
+npm notice run node scripts/test-archive.js
+[archive-fixture] docker server 29.10.2; node v24.20.0
+[archive-fixture] Version  : v1.12.0 at http://127.0.0.1:50788 (container vetscribe-archive-fixture-5ff630f8)
+[archive-fixture] identities created: root(admin, fixture/attacker only), writer, verifier, hold, disposer
+✔ archive-cli: operator archives, verifies and restores into isolated storage after the source is removed (4873.278083ms)
+✔ archive-cli: draft and test-in-production policies are refused before any object is written (1858.1695ms)
+✔ archive-cli: an unreachable target exits with backlog status and writes an operator alert without secrets (1886.308167ms)
+✔ archive-cli: a clinic migrated before binding with #21 imported history archives, reconciles, verifies and restores with explicit unbound-legacy provenance (7918.521375ms)
+✔ archive-provider: writer and verifier identities are denied every mutation outside their role and compliance locks deny root deletes (1061.531083ms)
+✔ archive-provider: an existing key halts the PutObject-only writer for operator reconciliation, which acknowledges identical evidence and quarantines a conflicting object (5421.529833ms)
+✔ archive-provider: a crash after provider ACK and before checkpoint needs operator reconciliation and creates no duplicate versions (2603.875042ms)
+✔ archive-provider: a persisted batch intent is replayed verbatim after SIGKILL even when new same-class source events arrive (2964.691417ms)
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+@smithy/node-http-handler - [WARN] a request has exceeded the configured 2000 ms requestTimeout. Init client requestHandler with throwOnRequestTimeout=true to turn this into an error.
+✔ archive-provider: an outage keeps source authority, reports backlog age and delivers an alert, then catches up (7446.503458ms)
+ℹ outage recovery path: uncertain outcome -> operator reconcile
+✔ archive-provider: a store bound to another clinic or a copied foreign-clinic event is refused generically (445.44075ms)
+✔ archive-provider: version-aware verification flags new versions and delete markers and still reads the original (1226.808792ms)
+✔ archive-provider: legal holds and disposition follow approved synthetic cases and provider locks (4343.644292ms)
+✔ db09-archive: run and verify export the retained tables read through the archive-reader identity (8643.668416ms)
+▶ #192 A1 AC1/AC2: PostgreSQL archive rotation preserves audit and retained manifests through verify, reconcile and restore
+  ✔ #192 A2 AC1/AC2: the archive verifier reads both actual signing IDs from immutable versions (214.102375ms)
+✔ #192 A1 AC1/AC2: PostgreSQL archive rotation preserves audit and retained manifests through verify, reconcile and restore (11140.315417ms)
+✔ C3R archive-cli: a hold case cannot place or release a legal hold on another clinic's archived evidence in a shared bucket (1913.266667ms)
+✔ C3R archive-provider: an oversized object planted at the next batch key is reported from inventory size without being read, and reconcile quarantines (2153.05075ms)
+✔ retention-archive: agent messages and controlled-substance rows archive, verify and restore through the CLI (6362.358667ms)
+✔ retention-archive: run refuses when a retained table has rows but the policy has no five-year class for it (940.133708ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78925.384834
+[archive-fixture] cleanup: container vetscribe-archive-fixture-5ff630f8 removed (with anonymous volumes)

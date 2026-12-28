@@ -11,6 +11,13 @@ Commands assume the app's host or container (`docker compose -f docker-compose.d
 clinic's environment (`VET_DATA_DIR`, `VET_STORAGE`, `VET_CLINIC_ID`). `<metrics token>` is the scrape credential
 with the `metrics-read` scope; never paste it into a ticket.
 
+## Hidden workflow errors
+
+Service diagnostics identify the operation, the reason category, the error class and a reviewed error code when
+available. Use the logged `correlationId` to find any related request, workflow run or proposal in authorized
+audit history. Rx failures outside a workflow can be traced by conversation ID in the protected agent-message
+history. For storage or provider failures, check the named dependency using its operational metrics.
+
 ## Service level alerts
 
 ### Availability SLO burn
@@ -207,6 +214,9 @@ Alerts: `VetScribeTlsCertificateExpiring` (ticket, under 14 days), `VetScribeTls
 
 Alerts: `VetScribeCredentialExpiring` (ticket, under 14 days), `VetScribeCredentialExpiringCritical` (page, under 3 days),
 `VetScribeCredentialExpired` (page), `VetScribeProbeInventoryInvalid` (ticket).
+
+For `VetScribeAppCredentialExpiring`, match the `kind` and `id` labels to the machine token slot or certificate
+on the serving replicas. See the [credential rotation runbook](../security/credential-rotation.md#expiry-alerts).
 
 The credential inventory says a credential (OIDC client secret, archive identity, model provider key, machine client
 token) expires soon or has expired, or the inventory cannot be read.

@@ -40,7 +40,7 @@ back and nothing is acknowledged.
 Crash consistency: if the process dies before `COMMIT`, there is no change. If it dies after `COMMIT` but before
 revision projection, the change and its event are durable; only `backups/changes.jsonl` may lag, and the next
 write or start repairs that revision export. Collection JSON is never repaired. A retry with the same `requestId` replays rather than duplicating.
-Projection failures after commit are logged as `storage: compatibility projection deferred (<code>)` and never
+Projection failures after commit use the `storage: compatibility projection deferred` operation label and never
 reported as a failed mutation.
 
 Without `--out`, the export goes to a new `backups/exports/<time>/` folder in the data directory. The source defaults

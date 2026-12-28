@@ -1,0 +1,8 @@
+# npm run test:storage-guard with PostgreSQL 16 at 27f20b6 (before the dep02 fix)
+ℹ tests 1978
+ℹ pass 1978
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+  "<repo>/agent-home/settings.json.lock"
+Unexpected filesystem writes:

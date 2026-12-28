@@ -12,12 +12,16 @@ import { once } from "node:events";
 
 const sse = (res, chunk) => res.write(`data: ${JSON.stringify(chunk)}\n\n`);
 
-export async function startStubProvider({ name = "stub", mode = { type: "text", text: "Stub reply." }, port: listenPort = 0 } = {}) {
+export async function startStubProvider({ name = "stub", mode = { type: "text", text: "Stub reply." }, port: listenPort = 0, authorize } = {}) {
   const sockets = new Set();
   const state = { mode, requests: 0, models: [], queue: [] };
   const server = http.createServer(async (req, res) => {
     let body = "";
     for await (const chunk of req) body += chunk;
+    if (authorize && !authorize(req.headers.authorization)) {
+      res.writeHead(401, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ error: { message: "Invalid synthetic credential" } }));
+    }
     state.requests++;
     let parsed = {};
     try { parsed = JSON.parse(body); } catch { /* counted anyway */ }

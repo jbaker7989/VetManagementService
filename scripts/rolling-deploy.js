@@ -1,0 +1,163 @@
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import { promisify } from "node:util";
+
+const exec = promisify(execFile);
+const REPLICAS = ["app1", "app2", "app3"];
+const ROUTING = "/etc/nginx/vet/replicas-routing.sh";
+const CONTROL = "http://127.0.0.1:8080";
+const LOCK = "/var/lib/vet-routing/roll.lock";
+const composeFile = fileURLToPath(new URL("../docker-compose.replicas.yml", import.meta.url));
+const schemaCheck = `
+  import { configuredAuthority } from "./lib/storage/select.js";
+  const authority = configuredAuthority();
+  try { await authority.ready(); } finally { await authority.close(); }
+`;
+
+export async function rollReplicas(replicas, { ensureSurvivor, detach, stop, start, admit }) {
+  for (const replica of replicas) {
+    await ensureSurvivor(replica);
+    await detach(replica);
+    await stop(replica);
+    await start(replica);
+    await admit(replica);
+  }
+}
+
+async function main(argv) {
+  const separator = argv.indexOf("--");
+  const [action, value, ...extra] = separator === -1 ? argv : argv.slice(0, separator);
+  const composeOptions = separator === -1 ? [] : argv.slice(separator + 1);
+  const replacing = action === "roll" || action === "rollback";
+  if (extra.length || (replacing ? !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(value ?? "") :
+    !["add", "drain"].includes(action) || !REPLICAS.includes(value))) {
+    throw new Error("Usage: node scripts/rolling-deploy.js roll TAG | rollback TAG | add REPLICA | drain REPLICA [-- COMPOSE_OPTIONS]");
+  }
+  const readyMs = Number(process.env.VET_ROLL_READY_MS ?? 60_000);
+  if (!Number.isSafeInteger(readyMs) || readyMs < 100 || readyMs > 600_000) {
+    throw new Error("VET_ROLL_READY_MS must be an integer between 100 and 600000");
+  }
+  const env = replacing ? { ...process.env, IMAGE_TAG: value } : process.env;
+  const args = ["compose", "-f", composeFile, "--profile", "third", ...composeOptions];
+
+  async function docker(argv, label) {
+    try {
+      return await exec("docker", argv, { env, maxBuffer: 1024 * 1024, timeout: 120_000 });
+    } catch {
+      throw new Error(`${label} failed`);
+    }
+  }
+  const compose = (command, label) => docker([...args, ...command], label);
+  const { stdout: proxyId } = await compose(["ps", "-q", "proxy"], "Find nginx");
+  if (!proxyId.trim()) throw new Error("The nginx service must be running");
+  const proxy = (command, label) => docker(["exec", proxyId.trim(), ...command], label);
+  const pool = async () => {
+    const { stdout } = await proxy(["wget", "-qO-", `${CONTROL}/pool`], "Read nginx pool");
+    const members = stdout.trim().split(" ");
+    if (!members.length || members.some((replica) => !REPLICAS.includes(replica))) {
+      throw new Error("nginx returned an invalid replica pool");
+    }
+    return members;
+  };
+  const until = async (check, timeout, message) => {
+    const deadline = Date.now() + timeout;
+    do {
+      const result = await check();
+      if (result) return result;
+      await delay(150);
+    } while (Date.now() < deadline);
+    throw new Error(message);
+  };
+  const setPool = async (members) => {
+    await proxy(["sh", ROUTING, "reload", ...members], "Reload nginx pool");
+    await until(async () => (await pool()).join(" ") === members.join(" "), 5000, "nginx did not activate the requested pool");
+  };
+  const upstream = async (route) => {
+    const result = await proxy([
+      "wget", "-T", "3", "-qSO", "/dev/null", "--header", `X-Vet-Session: ${randomUUID()}`, CONTROL + route,
+    ], "Check readiness through nginx").catch(() => null);
+    return result?.stderr.match(/X-Vet-Upstream:\s*([^\r\n]+)/i)?.[1].trim().split(/,\s*/).at(-1);
+  };
+  const ready = (replica) => upstream(`/probe/${replica}/readyz`);
+  const ensureSurvivor = async (replica) => {
+    for (const peer of await pool()) {
+      if (peer !== replica && await ready(peer)) return;
+    }
+    throw new Error(`Cannot drain ${replica} without a ready peer in the nginx pool`);
+  };
+  const detach = async (replica) => {
+    const active = await pool();
+    if (active.includes(replica)) await setPool(active.filter((peer) => peer !== replica));
+  };
+  const stop = async (replica) => {
+    const { stdout } = await compose(["ps", "-q", replica], `Find running ${replica}`);
+    if (!stdout.trim()) return;
+    console.log(`Draining ${replica}`);
+    await compose(["stop", replica], `Stop ${replica}`);
+    const result = await docker(["inspect", "--format", "{{.State.ExitCode}}", stdout.trim()], `Inspect stopped ${replica}`);
+    if (result.stdout.trim() !== "0") throw new Error(`${replica} did not shut down cleanly`);
+  };
+  const start = async (replica) => {
+    console.log(`Starting ${replica}`);
+    await compose(["up", "-d", "--no-deps", "--force-recreate", replica], `Start ${replica}`);
+  };
+  const admit = async (replica) => {
+    try {
+      const { stdout: id } = await compose(["ps", "-aq", replica], `Find replacement ${replica}`);
+      const { stdout: addresses } = await docker([
+        "inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", id.trim(),
+      ], `Find network address for ${replica}`);
+      const endpoints = addresses.trim().split(/\s+/).map((address) => `${address}:3000`);
+      const address = await until(async () => {
+        const endpoint = await ready(replica);
+        return endpoints.includes(endpoint) ? endpoint : null;
+      }, readyMs, `${replica} did not become ready through nginx`);
+      const active = await pool();
+      if (!active.includes(replica)) await setPool(REPLICAS.filter((peer) => peer === replica || active.includes(peer)));
+      await until(async () => (await upstream("/routed/readyz")) === address, readyMs,
+        `${replica} did not serve readiness from the nginx pool`);
+      console.log(`${replica} is ready and serving`);
+    } catch (error) {
+      await detach(replica);
+      await compose(["stop", replica], `Stop unready ${replica}`);
+      throw error;
+    }
+  };
+
+  await proxy(["mkdir", LOCK], "Acquire rollout lock (check for an active rollout or stale lock)");
+  try {
+    if (replacing) {
+      const active = await pool();
+      const targets = active.includes("app3") ? REPLICAS : REPLICAS.slice(0, 2);
+      // Restore an unavailable or previously detached replica before disturbing a healthy peer.
+      const readiness = await Promise.all(targets.map(async (replica) => ({
+        replica, serving: active.includes(replica) && Boolean(await ready(replica)),
+      })));
+      const ordered = readiness.toSorted((a, b) => Number(a.serving) - Number(b.serving)).map(({ replica }) => replica);
+      await ensureSurvivor(ordered[0]);
+      // Both images must accept the current migration ledger while they overlap.
+      await compose(["run", "--rm", "--no-deps", "app1", "node", "--input-type=module", "-e", schemaCheck],
+        "Check release schema compatibility");
+      if (action === "roll") await compose(["run", "--rm", "--no-deps", "migrate"], "Run release migrations");
+      await rollReplicas(ordered, { ensureSurvivor, detach, stop, start, admit });
+    } else if (action === "drain") {
+      await ensureSurvivor(value);
+      await detach(value);
+      await stop(value);
+    } else if (!(await pool()).includes(value)) {
+      await start(value);
+      await admit(value);
+    }
+  } finally {
+    await proxy(["rmdir", LOCK], "Release rollout lock");
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main(process.argv.slice(2)).catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

@@ -110,6 +110,7 @@ for one minute (MTTD ≤ 1 minute), including when none is configured. `VetScrib
 | Other checks | `vet_probe_check_success{check!="audit_chain"}` (probe) | 0 for 15 min | – |
 | TLS certificates | `vet_tls_certificate_expiry_timestamp_seconds` (probe) | < 14 d; unreadable for 30 min | < 3 d; expired |
 | Credentials | `vet_credential_expiry_timestamp_seconds` (probe) | < 14 d; inventory invalid for 15 min | < 3 d; expired |
+| App machine tokens and mounted certificates | `vet_credential_expiry_seconds` (app) | < 14 d for 5 min | – |
 
 If you raise `APPROVAL_TIMEOUT_MS` above 30 minutes, raise the approval threshold to match. The catalog warning comes
 10 days before staff see the 190-day warning (`RX_CATALOG_WARN_DAYS`); adjust both together.
@@ -185,7 +186,7 @@ a small JSON file, on a schedule (for example a nightly job):
 | OIDC client secret (`VET_OIDC_CLIENT_SECRET`) | The IdP's client secret expiry (for example Entra ID app registration, Okta client credential). |
 | Archive identities (`identities.*` in the archive config) | Cloud IAM access key or role-session policy; the rotation date your policy sets for static keys. |
 | Model provider keys (`OPENROUTER_API_KEY`, `OPENAI_API_KEY`) | The provider console's key expiry, or your rotation date for keys without one. |
-| Machine clients (`VET_API_CLIENTS`) | The rotation date recorded when the token was issued; tokens themselves do not expire. |
+| Machine clients (`VET_API_CLIENTS`) | The configured Unix expiry (`exp`). The app also publishes it by configuration slot on the [credential expiry gauge](../security/credential-rotation.md#expiry-alerts). |
 | Deploy SSH key and registry access | Your rotation policy ([production runbook, Secret rotation](production-runbook.md#secret-rotation)). |
 
 Only `credential` and `expiresAt` (ISO 8601 with a time zone) are allowed. Any other key, such as `secret`, `value`

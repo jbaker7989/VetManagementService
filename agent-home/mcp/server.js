@@ -21,7 +21,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 import { createAudit } from "../../lib/audit.js";
 import { logError } from "../../lib/log.js";
-import { publicMessage } from "../../lib/publicError.js";
+import { logHiddenError, publicMessage } from "../../lib/publicError.js";
 import { createStore } from "../../lib/store.js";
 import { configuredAuthority } from "../../lib/storage/select.js";
 import { commitIntake, parseUpload, planIntake, sanitizeFilename } from "../../lib/intake.js";
@@ -61,7 +61,8 @@ if (identity.clinicId && permissions.has("propose") && (process.env.VET_MCP_API_
     await verifyMcpIdentity({ url: process.env.VET_MCP_API_URL, token: process.env.VET_MCP_API_TOKEN,
       integrationId: process.env.VET_MCP_INTEGRATION_ID, clinicId: identity.clinicId });
   } catch (error) {
-    console.error(`vet-clinic-mcp: refusing to start: ${error.message}`);
+    if (error?.expose === true) console.error(`vet-clinic-mcp: refusing to start: ${error.message}`);
+    else logHiddenError(error, { context: "vet-clinic-mcp: identity verification failed", log: logError });
     process.exit(1);
   }
 }
@@ -92,9 +93,11 @@ function textResult(value) {
   return { content: [{ type: "text", text: toDataBlock(value) }] };
 }
 
-// #87 (K3): only exposed or allowlisted errors reach the MCP client; the detail goes to stderr with a reason code.
-function errorResult(err) {
-  const message = publicMessage(err, "The request could not be completed. Nothing was saved.", { context: "mcp tool", log: logError });
+// #87 (K3): only exposed or allowlisted errors reach the MCP client; stderr gets reviewed metadata.
+function errorResult(err, tool) {
+  const message = publicMessage(err, "The request could not be completed. Nothing was saved.", {
+    context: `mcp tool ${tool}`, correlationId: mcpRun?.runId, log: logError,
+  });
   return { content: [{ type: "text", text: `Error: ${message}` }], isError: true };
 }
 
@@ -185,7 +188,7 @@ async function run(tool, args, fn) {
   try {
     return textResult(await fn());
   } catch (err) {
-    return errorResult(err);
+    return errorResult(err, tool);
   }
 }
 

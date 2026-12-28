@@ -1,0 +1,109 @@
+$ VET_PG_TEST_URL=<disposable PostgreSQL 16> node --test test/storage-writes.test.js test/storage-completeness.test.js
+✔ AC2 unit: the inventory identifies unreviewed Map and Set allocations in persistent scopes (82.098833ms)
+✔ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (3982.634083ms)
+✔ AC2 integration (SQLite): inventory survives reopening the authority, with a database-owned archive lock (1349.983791ms)
+✔ AC2 integration (PostgreSQL): inventory survives reopening the authority, with a database-owned archive lock (14851.191792ms)
+✔ AC1 unit: preload records writes across Node filesystem APIs without changing their results (1505.56325ms)
+✔ AC1 unit: allowlist respects path boundaries, symlink targets and the PostgreSQL override (186.515292ms)
+✔ AC1 integration: checker reports a repository write from a child with a scrubbed environment (4609.516ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23365.007958
+
+$ VET_PG_TEST_URL=<disposable PostgreSQL 16> timeout 60s node --test test/storage-writes.test.js test/storage-completeness.test.js test/storage-guard-e2e.test.js test/dependency-security.test.js test/envExample.test.js
+✔ 67 unit: advisory range matching is exact at boundaries, prereleases and nested copies (1.058666ms)
+✔ 67 unit AC1/AC2: the locked production graph resolves no version affected by a compatibly fixable advisory (2.656166ms)
+✔ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.882375ms)
+✔ Story 7: .env.example documents every runtime env variable used by app, libraries, and scripts (52.899292ms)
+✔ Story 7: .env.example contains placeholders rather than secret values (1.020709ms)
+✔ AC2 unit: the inventory identifies unreviewed Map and Set allocations in persistent scopes (6.408584ms)
+✔ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (91.245334ms)
+✔ AC2 integration (SQLite): inventory survives reopening the authority, with a database-owned archive lock (13.743042ms)
+✔ AC2 integration (PostgreSQL): inventory survives reopening the authority, with a database-owned archive lock (281.263042ms)
+▶ Storage guard e2e (sqlite)
+  ✔ AC2 scripted session persists sign-in, approvals, intake and a shutdown snapshot (1405.401125ms)
+  ✖ AC1 recorded writes stay inside the storage policy (2.491167ms)
+✖ Storage guard e2e (sqlite) (1410.211709ms)
+▶ Storage guard e2e (postgres)
+  ✔ AC2 scripted session persists sign-in, approvals, intake and a shutdown snapshot (2067.418709ms)
+  ✖ AC1 recorded writes stay inside the storage policy (1.280458ms)
+✖ Storage guard e2e (postgres) (2377.838458ms)
+✔ AC1 unit: preload records writes across Node filesystem APIs without changing their results (48.929167ms)
+✔ AC1 unit: allowlist respects path boundaries, symlink targets and the PostgreSQL override (3.022083ms)
+✔ AC1 integration: checker reports a repository write from a child with a scrubbed environment (138.126959ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 14
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4589.740667
+
+✖ failing tests:
+
+test at test/storage-guard-e2e.test.js:206:15
+✖ AC1 recorded writes stay inside the storage policy (2.491167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   offending: [
+  +     'agent-home/settings.json.lock'
+  +   ],
+  -   offending: [],
+      remaining: []
+    }
+
+      at TestContext.<anonymous> (file://test/storage-guard-e2e.test.js:213:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (file://test/storage-guard-e2e.test.js:206:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { offending: [ 'agent-home/settings.json.lock' ], remaining: [] },
+    expected: { offending: [], remaining: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-guard-e2e.test.js:206:15
+✖ AC1 recorded writes stay inside the storage policy (1.280458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   offending: [
+  +     '<OS temp>/vet-storage-http-JRfAYy/clinic/backups',
+  +     '<OS temp>/vet-storage-http-JRfAYy/clinic/backups/changes.jsonl',
+  +     'agent-home/settings.json.lock'
+  +   ],
+  +   remaining: [
+  +     'backups'
+  +   ]
+  -   offending: [],
+  -   remaining: []
+    }
+
+      at TestContext.<anonymous> (file://test/storage-guard-e2e.test.js:213:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async TestContext.<anonymous> (file://test/storage-guard-e2e.test.js:206:7)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { offending: [ '<OS temp>/vet-storage-http-JRfAYy/clinic/backups', '<OS temp>/vet-storage-http-JRfAYy/clinic/backups/changes.jsonl', 'agent-home/settings.json.lock' ], remaining: [ 'backups' ] },
+    expected: { offending: [], remaining: [] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+Recursive copy regression after the fix
+$ node --test test/storage-writes.test.js
+Pass 3 | Fail 0 | Skip 0

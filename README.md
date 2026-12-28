@@ -508,7 +508,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `ALLOWED_ORIGINS` | Local HTTP origins | Comma-separated browser origins required for a non-loopback bind |
 | `ALLOWED_HOSTS` | — | Legacy comma-separated HTTPS authorities |
 | `HEALTH_HOSTS` | — | Additional authorities allowed for health probes only |
-| `VET_API_CLIENTS` | — | Machine client IDs, token digests, and endpoint permissions |
+| `VET_API_CLIENTS` | — | Machine client IDs, token digests, endpoint permissions, and token expiry in production |
 | `VET_CLINIC_ID` | — | Enables clinic-scoped mode; each instance is bound to one clinic and requires OIDC on the web app |
 | `VET_DATA_DIR` | app memory volume | Absolute clinic database, backup and legacy-import directory |
 | `VET_OIDC_ISSUER` | — | Trusted OIDC issuer URL (HTTPS outside test fixtures) |
@@ -531,7 +531,8 @@ All routes validate the Host header. API calls require same-origin browser check
 | `BACKUP_MAX_SAFETY_SNAPSHOTS` | `20` | Newest safety snapshots kept (taken before a restore or revert, and on shutdown); positive integer from 1 to 10000, an invalid value stops startup |
 | `BACKUP_MAX_SNAPSHOTS` | `1000` | Overall hard cap on snapshot files. Prunes the oldest safety snapshots first and never a scheduled snapshot inside its retention period; positive integer from 1 to 100000, an invalid value stops startup |
 | `BACKUP_MAX_CHANGES` | `5000` | Maximum entries in change log before rotation; integer from 1 to 1000000, an invalid value stops startup |
-| `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Grace period for in-flight requests after SIGTERM/SIGINT before forcing exit; integer from 100 to 600000, an invalid value stops startup |
+| `VET_DRAIN_MS` | `10000` (10 s) | Time for admitted requests and streams to finish after SIGTERM/SIGINT. The app accepts integers from 100 to 600000 |
+| `SHUTDOWN_TIMEOUT_MS` | `10000` (10 s) | Time for cleanup after HTTP draining. The app accepts integers from 100 to 600000 |
 | `VET_RECOVERY_INTERVAL_MS` | `60000` (1 min) | How often the server sweeps expired MCP runs and delivery claims; integer from 100 to 2147483647, an invalid value stops startup |
 | `VET_STORAGE` | `sqlite` | Clinic storage: `sqlite` (one file on the memory volume) or `postgres`; any other value stops startup. With `VET_MODE=production` only `postgres` starts: SQLite, set or by default, stops startup with a pointer to `npm run migrate:sqlite-to-pg` (#211). SQLite stays the default for development, tests and evaluation runs |
 | `DATABASE_URL` | — | PostgreSQL URL (`postgres://` or `postgresql://`), required for `postgres`; a secret, never logged |
@@ -596,11 +597,14 @@ Scripts and integrations keep the same API URLs and response formats and send
 and encode the token as base64url. Store the token in the calling client's secret
 store. Configure the app's `VET_API_CLIENTS` in runtime configuration using this
 JSON shape, replacing the placeholder with the lowercase SHA-256 hex digest of
-the encoded token:
+the encoded token and setting `exp` to its UTC expiry in Unix seconds:
 
 ```json
-[{"id":"reporting","sha256":"<64 lowercase hex characters>","permissions":["read"]}]
+[{"id":"reporting","sha256":"<64 lowercase hex characters>","permissions":["read"],"exp":1800000000}]
 ```
+
+Production requires `exp` for each record. To roll out a replacement with the
+same client ID, follow the [machine token rotation procedure](docs/security/credential-rotation.md#machine-api-tokens).
 
 Supported permissions are `read` (patient and visit summaries and veterinarian
 roster), `contact`, `chat`, `upload`, `assignment`, and the tenant audit-history

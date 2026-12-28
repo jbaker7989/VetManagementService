@@ -10,6 +10,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
+    "test:storage-guard": "node test/helpers/runStorageGuard.js",
     "test:eval": "node scripts/eval.js",
     "eval:record": "node scripts/eval-record.js",
     "pi": "node -r dotenv/config ./node_modules/.bin/pi",
@@ -41,6 +42,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.4.0",
+    "acorn": "8.19.2",
     "tsx": "^4.23.12",
     "typescript": "^7.0.2"
   },

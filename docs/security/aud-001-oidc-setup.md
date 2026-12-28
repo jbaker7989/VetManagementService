@@ -16,11 +16,13 @@ The HTTP service retains one clinic per instance and store volume. Do not mount 
 
 For a clinic-scoped stdio MCP process, configure a stable, host-controlled `VET_MCP_INTEGRATION_ID` and the same clinic ID and data directory. MCP audit lines are written to stderr to preserve protocol stdout. The MCP process binds the same durable clinic marker before serving tools. Request bodies and MCP tool arguments do not set actor or clinic identity.
 
-For scoped HTTP proposals, set `VET_MCP_API_URL` to the running web API origin (for example `https://clinic.example.test`, without a path, query or embedded credentials) and `VET_MCP_API_TOKEN` to a dedicated machine bearer credential held in the secret store. On the web service, add its SHA-256 digest to `VET_API_CLIENTS` with explicit `propose` permission:
+For scoped HTTP proposals, set `VET_MCP_API_URL` to the running web API origin (for example `https://clinic.example.test`, without a path, query or embedded credentials) and `VET_MCP_API_TOKEN` to a dedicated machine bearer credential held in the secret store. On the web service, add its SHA-256 digest to `VET_API_CLIENTS` with explicit `propose` permission and the UTC expiry as whole Unix seconds:
 
 ```json
-[{"id":"mcp-clinic","sha256":"<64 lowercase hex characters for the token digest>","permissions":["propose"]}]
+[{"id":"mcp-clinic","sha256":"<64 lowercase hex characters for the token digest>","permissions":["propose"],"exp":1800000000}]
 ```
+
+Production requires expiry on each machine record. To stage the next token under the same integration ID, follow the [rotation runbook](credential-rotation.md#machine-api-tokens).
 
 Set the MCP host's `VET_MCP_INTEGRATION_ID=mcp-clinic` to that same client ID. The MCP process uses authenticated `GET /api/me` to verify the bearer-backed ID and clinic before starting its workflow when HTTP settings are supplied and MCP has `propose` permission. A mismatch, missing credential, rejected credential, unavailable API or older API without identity metadata refuses startup with a value-free diagnostic. Start the web service first, then MCP; restart MCP after changing the credential or either configured ID. The MCP host does not need a copy of `VET_API_CLIENTS`. Propose-scoped clients receive only their own stable integration/clinic IDs on `/api/me`, with no staff capability granted.
 

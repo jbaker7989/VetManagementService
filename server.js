@@ -35,13 +35,14 @@ import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { securityHeadersMiddleware } from "./lib/securityHeaders.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
+import { collectCredentialExpiry } from "./lib/credentialExpiry.js";
 import { log, logError } from "./lib/log.js";
-import { publicMessage } from "./lib/publicError.js";
+import { logHiddenError, publicMessage } from "./lib/publicError.js";
 import { isProviderUnavailable, PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE } from "./lib/agents/providerOutage.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
-import { installShutdown } from "./lib/shutdown.js";
+import { createRequestDrain, installShutdown } from "./lib/shutdown.js";
 import { catalogRefreshJob, createScheduler, isFenced } from "./lib/scheduledWork.js";
-import { intSetting } from "./lib/envConfig.js";
+import { intSetting, InvalidIntegerSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
 import { DEVELOPMENT_WARNING, assertOperatingMode, assertPrescriberLinks, assertSafeAgentSettings, embeddedMode, resolveListenHost, resolveListenPort } from "./lib/startupChecks.js";
 import { ROSTER_ADMIN_ACTION, createDatabaseRoster } from "./lib/rosterStore.js";
@@ -98,6 +99,7 @@ export function createApp({
   now = () => Date.now(),
   env = process.env,
   isDraining = () => false,
+  trackRequest = () => {},
   // #139: durable session and workflow state in the store's own authority (memory only for authority-less doubles).
   state = dataStore?.authority ? createDurableState({ authority: dataStore.authority }) : createMemoryState({ now }),
   pendingIntakes = createPendingStore({ state }),
@@ -187,8 +189,8 @@ export function createApp({
   // Durable audit: every append first verifies this volume belongs to the configured clinic.
   const httpAudit = createHttpAudit({ dataStore, diagnostics: audit, beforeAppend: ensureClinicBinding, logError });
   const { record, recordDenial } = httpAudit;
-  const { checkHost, checkApi, allowMachine } = createRequestGuard({
-    env, audit, recordDenial, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
+  const { checkHost, checkApi, allowMachine, credentialClients } = createRequestGuard({
+    env, audit, recordDenial, now, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
   });
   const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests, state });
   if ((identity.clinicId || mode === "production") && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
@@ -324,16 +326,18 @@ export function createApp({
     }
   }
 
-  // MA-28: provider and runtime errors can carry URLs and internals; staff see fixed text, operators see the log.
-  // #87 (K3): exposed and allowlisted errors keep their text; the rest is logged with a closed reason code.
-  const turnErrorMessage = (err) =>
-    publicMessage(err, "The assistant could not finish this request. Try again.", { context: "agent turn failed", log: logError });
   // #185 HA-09 (K3): when no provider can serve, staff see the pool's message with its code, and the outage is audited
-  // value-free (source and reason only). Every other failure keeps the generic text above.
+  // value-free (source and reason only). Other turn failures use the shared formatter.
   const recordOutage = (res, source, target = { type: "agent_session" }) => recordFailure(res, {
     action: "agent.provider_unavailable", target, metadata: { source, reason: "provider_unavailable" } }).catch(() => null);
   const turnError = async (err, res, source) => {
-    if (!isProviderUnavailable(err)) return { type: "error", message: turnErrorMessage(err) };
+    if (!isProviderUnavailable(err)) {
+      const message = publicMessage(err, "The assistant could not finish this request. Try again.", {
+        context: source === "intake" ? "intake turn failed" : "agent turn failed",
+        correlationId: res.locals.requestId, log: logError,
+      });
+      return { type: "error", message };
+    }
     await recordOutage(res, source);
     return { type: "error", message: PROVIDER_UNAVAILABLE_MESSAGE, code: PROVIDER_UNAVAILABLE };
   };
@@ -369,6 +373,8 @@ export function createApp({
   const pruneHosted = () => { const cutoff = Date.now() - IDLE_TTL_MS; for (const [key, entry] of hosted) if (entry.at <= cutoff) hosted.delete(key); };
   setInterval(pruneHosted, Math.min(IDLE_TTL_MS, 10 * 60 * 1000)).unref();
   const sessionRefused = (res) => rejectRequest(res, 403, { code: "SESSION_UNAVAILABLE", error: "Unknown or expired session; request one from POST /api/session" }, "session");
+  const localTurns = new Set();
+  let closingTurns = false;
   // Takes the session's turn lease (busy: 409). The handle's onLost aborts the running model turn.
   async function takeTurn(res, context, sessionId) {
     const turn = { handle: null, session: null, ownerKey: owner(res), key: `${context}:${sessionId}` };
@@ -384,6 +390,10 @@ export function createApp({
       return null;
     }
     if (!turn.handle) { await busy(res); return null; }
+    let releasing;
+    turn.release = () => (releasing ??= turn.handle.release().finally(() => localTurns.delete(turn)));
+    if (closingTurns) { await turn.release(); return null; }
+    localTurns.add(turn);
     return turn;
   }
   // When this process does not hold the newest turns of the conversation, the handover note for them. The read is
@@ -476,6 +486,18 @@ export function createApp({
     });
     next();
   });
+  app.use((req, res, next) => {
+    if (isDraining()) {
+      const probe = (req.method === "GET" || req.method === "HEAD") && ["/health", "/readyz", "/livez"].includes(req.path);
+      res.set("Connection", "close");
+      if (probe) return next();
+      return res.set("Cache-Control", "no-store").status(503).json({
+        code: "REPLICA_DRAINING", error: "This server is restarting. Try again.",
+      });
+    }
+    trackRequest(res);
+    return next();
+  });
   app.use(checkHost);
   app.get("/livez", (_req, res) => res.set("Cache-Control", "no-store").json({ status: "ok" }));
 
@@ -554,18 +576,24 @@ export function createApp({
   const metricsInflight = new Map(); // single flight per durable source across scrapes (lib/metrics.js)
   const scrapeMetrics = async (_req, res) => {
     let durable;
+    let expiry;
     try {
-      durable = await collectOperationalGauges({ authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
-        catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight,
-        // #188 OBS-03: whether this process's provider pool could serve now (vet_model_available); no pool, no sample.
-        models: providerPool ? async () => modelAvailability(await providerPool.status()) : null,
-        // Durable clinic gauges only once this volume is verified for the configured clinic (bounded, coalesced).
-        binding: ensureClinicBinding });
+      [durable, expiry] = await Promise.all([
+        collectOperationalGauges({
+          authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
+          catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight,
+          // #188 OBS-03: whether this process's provider pool could serve now (vet_model_available); no pool, no sample.
+          models: providerPool ? async () => modelAvailability(await providerPool.status()) : null,
+          // Durable clinic gauges only once this volume is verified for the configured clinic (bounded, coalesced).
+          binding: ensureClinicBinding,
+        }),
+        collectCredentialExpiry({ clients: credentialClients, env, now }),
+      ]);
     } catch {
       return res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" });
     }
     res.set({ "Cache-Control": "no-store", "Content-Type": EXPOSITION_CONTENT_TYPE, "X-Content-Type-Options": "nosniff" });
-    return res.send(renderExposition([...metrics.families(), ...durable]));
+    return res.send(renderExposition([...metrics.families(), ...durable, expiry]));
   };
   if (metricsOn) {
     app.get("/api/metrics", checkApi, (req, res, next) => (res.locals.machineClient?.permissions?.has(METRICS_SCOPE) ? scrapeMetrics(req, res) : next()));
@@ -654,7 +682,10 @@ export function createApp({
   });
   get("/fee-schedule", [], async (_req, res) => {
     try { return res.set("Cache-Control", "no-store").json(await readFeeSchedule()); }
-    catch (error) { logError(`fee schedule: ${error.message}`); return res.status(500).json({ error: "The fee schedule could not be read" }); }
+    catch (error) {
+      logHiddenError(error, { context: "fee schedule read", correlationId: res.locals.requestId, log: logError });
+      return res.status(500).json({ error: "The fee schedule could not be read" });
+    }
   });
 
   // The only source of session ids. Passing a still-valid id resumes it.
@@ -742,7 +773,9 @@ export function createApp({
 
   // Only errors flagged `expose` show their message to the client; everything else is logged and sent generically.
   const failVeterinarianRequest = (res, err) => {
-    if (err.cause || !err.expose) console.error(`veterinarians: ${err.message}${err.cause ? ` (${err.cause.message})` : ""}`);
+    if (err.cause || !err.expose) {
+      logHiddenError(err, { context: "veterinarians", correlationId: res.locals.requestId, log: logError });
+    }
     res.status(err.status ?? 500).json({ error: err.expose ? err.message : "Internal server error" });
   };
 
@@ -1161,10 +1194,10 @@ export function createApp({
       send(await turnError(err, res, "chat"));
     } finally {
       await endTranscript(turn, "chat", sessionId, { outcome, tools: stats.tools });
-      await turn.handle.release();
+      await turn.release();
       res.end();
     }
-    } finally { await turn.handle.release(); }
+    } finally { await turn.release(); }
   });
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
@@ -1334,7 +1367,7 @@ export function createApp({
     }
     let intakeRun;
     // #180 HA-04: a text intake is an agent turn and takes the session's intake turn lease; a structured preview is not.
-    const turn = plan ? { handle: { release: async () => false } } : await takeTurn(res, "intake", sessionId);
+    const turn = plan ? { release: async () => {} } : await takeTurn(res, "intake", sessionId);
     if (!turn) return;
     const stats = { toolCalls: 0, tools: new Set() };
     let outcome = "done";
@@ -1379,10 +1412,10 @@ export function createApp({
       send(await turnError(err, res, "intake"));
     } finally {
       if (!plan) await endTranscript(turn, "intake", sessionId, { outcome, tools: stats.tools });
-      await turn.handle.release();
+      await turn.release();
       res.end();
     }
-    } finally { await turn.handle.release(); }
+    } finally { await turn.release(); }
   });
 
   const CONFIRM_FAILED = "The upload could not be saved. Nothing more was changed; check the patient list and try again.";
@@ -1405,7 +1438,9 @@ export function createApp({
       send({ type: "summary", ...(await commitIntake(dataStore, plan, { source: "upload-confirm", sessionId, actor: res.locals.actor, requestId: res.locals.requestId }, { checkedRows })) });
       send({ type: "done" });
     } catch (err) {
-      send({ type: "error", message: publicMessage(err, CONFIRM_FAILED, { context: "upload confirm", log: logError }) });
+      send({ type: "error", message: publicMessage(err, CONFIRM_FAILED, {
+        context: "upload confirm", correlationId: res.locals.requestId, log: logError,
+      }) });
     } finally {
       res.end();
     }
@@ -1477,8 +1512,12 @@ export function createApp({
   // Unknown API routes are refused (and recorded) rather than falling through to static files.
   api.use((_req, res) => rejectRequest(res, 404, { error: "Not found" }, "not_found"));
 
-  app.use(async (err, req, res, next) => {
-    if (res.headersSent) return next(err);
+  app.use(async (err, req, res, _next) => {
+    if (res.headersSent) {
+      // Express's default handler writes the exception stack to stderr before closing an open response.
+      logHiddenError(err, { context: "response stream failed", correlationId: res.locals.requestId, log: logError });
+      return res.destroy();
+    }
     const status = err.status ?? 500;
     const body = { error: err.expose ? err.message : "Internal server error" };
     // Body parsing refusals (malformed JSON, oversized bodies) on the API are recorded denials.
@@ -1491,6 +1530,13 @@ export function createApp({
   // #17 background hooks (start()) verify the clinic binding through the same guard before writing evidence.
   app.locals.ensureClinicBinding = ensureClinicBinding;
   app.locals.ensureCatalogFlags = ensureCatalogFlags;
+  app.locals.releaseLocalTurns = async () => {
+    closingTurns = true;
+    await Promise.all([...localTurns].map(async (turn) => {
+      try { turn.session?.abort?.(); } catch { /* already finished */ }
+      await turn.release();
+    }));
+  };
   // Startup recovery must never close this app's own in-progress turn runs or pending proposals: the
   // listener accepts requests while recovery is still running.
   app.locals.isWorkflowLive = ({ runId, proposalId } = {}) =>
@@ -1521,6 +1567,7 @@ export function start({
   // #86: strict, range-checked (lib/envConfig.js); an invalid value stops startup before anything listens.
   snapshotIntervalMs = intSetting(process.env, "BACKUP_INTERVAL_MS"),
   shutdownTimeoutMs = intSetting(process.env, "SHUTDOWN_TIMEOUT_MS"),
+  drainMs = intSetting(process.env, "VET_DRAIN_MS"),
   recoveryIntervalMs = intSetting(process.env, "VET_RECOVERY_INTERVAL_MS"),
 } = {}) {
   // #190 K1: an explicit, fully configured mode before anything else; development says so loudly.
@@ -1528,7 +1575,7 @@ export function start({
   const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();
-  let draining = false;
+  const drain = createRequestDrain();
   const audit = createAudit();
   const identity = createClinicIdentity(process.env);
   const systemActor = identity.system("backup");
@@ -1547,8 +1594,9 @@ export function start({
     app.locals.ensureCatalogFlags().catch(() => logError("catalog flags: startup processing unavailable"));
     return reference;
   })().catch((error) => { preparing = undefined; throw error; }));
-  app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining, referenceData: ensureReferenceData });
-  ensureReferenceData().catch((error) => logError(`reference data: not ready (${error?.code && /^[A-Za-z0-9_]{1,40}$/.test(error.code) ? error.code : reasonFor(error)}${error?.artifact ? ` ${error.artifact}` : ""}): ${error?.expose || error?.name === "CatalogArtifactError" ? error.message : "see the runbook"}`));
+  app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit,
+    isDraining: drain.isDraining, trackRequest: drain.track, referenceData: ensureReferenceData });
+  ensureReferenceData().catch((error) => logHiddenError(error, { context: "reference data: not ready", log: logError }));
   // #17: background work is durable evidence under configured system principals (never stdout-only).
   const recordSystem = async (input) => {
     try {
@@ -1641,18 +1689,23 @@ export function start({
     const hostname = address.family === "IPv6" ? `[${address.address}]` : address.address;
     log(`Vet clinic agent front end running at http://${hostname}:${address.port}`);
     scheduler.every("scheduled-snapshot", snapshotIntervalMs, (claim) => snapshot("scheduled", claim),
-      { onError: (err) => logError(`backup: scheduled snapshot failed: ${err.message}`) });
+      { onError: (error) => logHiddenError(error, { context: "backup: scheduled snapshot failed", log: logError }) });
   });
   server.once("error", (err) => {
-    logError(`Could not listen on configured HOST and PORT ${port}: ${err.code ?? "listener error"}`);
+    logHiddenError(err, { context: "Could not listen on configured HOST and PORT", log: logError });
     process.exitCode = 1;
   });
+  let stopAgentWorker;
+  let releaseApprovals;
   installShutdown(server, {
     // #139: pending proposals are NOT cancelled: they stay in the clinic authority for staff on any replica or after
     // the restart. Only this process's waiting agent turns are answered, so in-flight requests can finish.
     // #136: the store (and with PostgreSQL its pool) closes after in-flight requests and the final snapshot.
     snapshot: async () => {
       try {
+        await app.locals.releaseLocalTurns();
+        await releaseApprovals;
+        await stopAgentWorker;
         await recovered;
         await scheduler.stop(); // #179: no scheduled tick runs (or is still running) once the shutdown snapshot starts
         return await snapshot("shutdown");
@@ -1664,11 +1717,12 @@ export function start({
       }
     },
     timeoutMs: shutdownTimeoutMs,
+    drain,
+    drainMs,
     onDrain: () => {
-      draining = true;
       scheduler.stop().catch(() => {});
-      agentWorker?.stop();
-      approvalGate.releaseLocal().catch(() => logError("shutdown: waiting agent turns not released"));
+      stopAgentWorker = agentWorker?.stop();
+      releaseApprovals = approvalGate.releaseLocal().catch(() => logError("shutdown: waiting agent turns not released"));
     },
   });
   return server;
@@ -1676,7 +1730,8 @@ export function start({
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { start(); } catch (err) {
-    logError(err.message);
+    if (err?.expose === true || err instanceof InvalidIntegerSetting) logError(err.message);
+    else logHiddenError(err, { context: "server: startup failed", log: logError });
     process.exitCode = 1;
   }
 }

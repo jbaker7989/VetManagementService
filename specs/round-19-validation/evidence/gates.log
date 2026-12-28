@@ -1,0 +1,136 @@
+== npm-test-sqlite
+ℹ cancelled 0
+ℹ duration_ms 112168.549625
+ℹ fail 3
+ℹ pass 1817
+ℹ skipped 52
+ℹ tests 1872
+== npm-test-sqlite-2
+ℹ cancelled 0
+ℹ duration_ms 110673.866458
+ℹ fail 0
+ℹ pass 1825
+ℹ skipped 52
+ℹ tests 1877
+== npm-test-pg-1
+ℹ cancelled 0
+ℹ duration_ms 123551.904542
+ℹ fail 0
+ℹ pass 1978
+ℹ skipped 0
+ℹ tests 1978
+== npm-test-pg-load
+ℹ cancelled 0
+ℹ duration_ms 134723.112417
+ℹ fail 0
+ℹ pass 1978
+ℹ skipped 0
+ℹ tests 1978
+== guard-pre
+  "<repo>/agent-home/settings.json.lock"
+ℹ cancelled 0
+ℹ duration_ms 112699.836167
+ℹ fail 3
+ℹ pass 1817
+ℹ skipped 52
+ℹ tests 1872
+Unexpected filesystem writes:
+== guard-pg
+  "<repo>/agent-home/settings.json.lock"
+ℹ cancelled 0
+ℹ duration_ms 125226.019625
+ℹ fail 0
+ℹ pass 1978
+ℹ skipped 0
+ℹ tests 1978
+Unexpected filesystem writes:
+== guard-pg-2
+ℹ cancelled 0
+ℹ duration_ms 125434.115834
+ℹ fail 0
+ℹ pass 1978
+ℹ skipped 0
+ℹ tests 1978
+Storage write check passed (37903 records).
+== guard-sqlite
+ℹ cancelled 0
+ℹ duration_ms 113507.579375
+ℹ fail 0
+ℹ pass 1825
+ℹ skipped 52
+ℹ tests 1877
+Storage write check passed (35271 records).
+== archive
+ℹ cancelled 0
+ℹ duration_ms 19726.630666
+ℹ fail 0
+ℹ pass 19
+ℹ skipped 0
+ℹ tests 19
+== browser
+ℹ cancelled 0
+ℹ duration_ms 21269.434833
+ℹ fail 0
+ℹ pass 64
+ℹ skipped 0
+ℹ tests 64
+== docker
+ℹ cancelled 0
+ℹ duration_ms 160127.29525
+ℹ fail 0
+ℹ pass 30
+ℹ skipped 0
+ℹ tests 30
+== mut-252
+ℹ cancelled 0
+ℹ duration_ms 1366.218875
+ℹ fail 6
+ℹ pass 0
+ℹ skipped 0
+ℹ tests 6
+== mut-192a
+ℹ cancelled 0
+ℹ duration_ms 4332.336375
+ℹ fail 3
+ℹ pass 7
+ℹ skipped 0
+ℹ tests 10
+== mut-192b
+ℹ cancelled 0
+ℹ duration_ms 441.721
+ℹ fail 1
+ℹ pass 3
+ℹ skipped 0
+ℹ tests 4
+== mut-192b-archive
+ℹ cancelled 0
+ℹ duration_ms 18961.671791
+ℹ fail 1
+ℹ pass 17
+ℹ skipped 0
+ℹ tests 18
+== mut-181
+ℹ cancelled 0
+ℹ duration_ms 46799.019
+ℹ fail 2
+ℹ pass 3
+ℹ skipped 0
+ℹ tests 5
+== mut-144-repo
+ℹ cancelled 0
+ℹ duration_ms 3823.602041
+ℹ fail 4
+ℹ pass 2
+ℹ skipped 0
+ℹ tests 6
+== mut-144-datadir
+ℹ cancelled 0
+ℹ duration_ms 3294.921292
+ℹ fail 2
+ℹ pass 4
+ℹ skipped 0
+ℹ tests 6
+== eval-clinical
+PASS: capture 100.00%, safety 100.00%; 36 cases
+== eval-rx
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":2
