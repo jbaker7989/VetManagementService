@@ -1,0 +1,3 @@
+# PostgreSQL npm test at 7680d62, before V4
+﹣ HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion (0.62925ms) # SKIP
+﹣ HA-06a AC1/AC2: restore the PostgreSQL ledger and data and remove the incompatible expansion (0.502583ms) # SKIP

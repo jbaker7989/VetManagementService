@@ -120,6 +120,9 @@ jobs:
             -c "ALTER SYSTEM SET ssl_key_file = '/etc/ssl/private/ssl-cert-snakeoil.key'" \
             -c "ALTER SYSTEM SET ssl = 'on'" -c "SELECT pg_reload_conf()"
       - name: Run full suite with storage completeness guard
+        env:
+          # #275's restore-point integration test runs pg_dump and psql in the service container.
+          VET_PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: npm run test:storage-guard
       - name: Check previous release against the candidate schema
         run: timeout 240 bash scripts/compat-previous-release.sh

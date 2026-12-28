@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { cp, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -10,7 +10,17 @@ import { promisify } from "node:util";
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const gate = path.join(root, "scripts/compat-previous-release.sh");
-const legacyRef = process.env.VET_HA06_LEGACY_REF;
+// Without an explicit ref, walk HEAD's first-parent history to the newest commit whose PostgreSQL adapter lacks the
+// bridge's code marker: the release before the bridge. A checkout without that history skips (round 20 validation V4).
+function preBridgeRef() {
+  const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const commits = git("rev-list", "--first-parent", "--max-count=500", "HEAD");
+  if (commits.status !== 0) return undefined;
+  return commits.stdout.split("\n").filter(Boolean).find((commit) =>
+    git("grep", "-q", "MIGRATION_COMPATIBILITY_PROTOCOL", commit, "--", "lib/storage/postgresAuthority.js").status === 1 &&
+    git("cat-file", "-e", `${commit}:lib/storage/postgresAuthority.js`).status === 0);
+}
+const legacyRef = process.env.VET_HA06_LEGACY_REF || preBridgeRef();
 
 test("HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion", {
   skip: !process.env.VET_PG_TEST_URL || !legacyRef, timeout: 170_000,

@@ -1,0 +1,7 @@
+# After V4, without VET_HA06_LEGACY_REF; VET_PG_TEST_CONTAINER set as CI now sets it
+✔ HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion (6635.727333ms)
+✔ HA-06a AC1/AC2: restore the PostgreSQL ledger and data and remove the incompatible expansion (848.842166ms)
+ℹ tests 2
+ℹ pass 2
+ℹ fail 0
+ℹ skipped 0
