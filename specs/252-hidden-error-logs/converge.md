@@ -10,6 +10,7 @@
 
 - [Red run](evidence/red.log), 57 passed, 12 failed, 0 skipped. The HTTP test reached its output assertion after verifying the responses and durable records. Its captured `agent turn failed: hidden from client (io_error)` line contained the synthetic name and URLs.
 - [Green run](evidence/green.log), 69 passed, 0 failed, 0 skipped.
+- [Gate log](evidence/gates.log). The final targeted suite passed 240 tests, with one PostgreSQL-only case skipped. The full SQLite gate passed 1,799 tests with 47 skipped. Clinical and Rx replays passed 36 and 24 cases, respectively. The dependency audit and diff check passed. The coordinator stopped the final PostgreSQL rerun and assigned full-suite verification to the integration validator.
 
 ## Formatter and service audit
 
@@ -30,4 +31,5 @@ The neighboring files touched during the logging sweep were `lib/agents/jobs.js`
 
 | Severity | Finding |
 | --- | --- |
+| Important | A clean full PostgreSQL run remains unverified. Earlier attempts recorded timeouts, readiness and scheduling failures, plus a corrected temporary launcher error. The final full attempt was stopped at the coordinator's direction. |
 | Nit | A malformed operator-managed agent definition can make the registry throw during Node module loading, before the service installs its normal handlers. Node may report that configuration error as an uncaught stack. Registry documents and runtime workflow input enter through distinct paths. |

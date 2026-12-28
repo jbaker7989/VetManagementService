@@ -1,0 +1,68 @@
+Node v24.20.0 on macOS. PostgreSQL 16.15 in Docker on a Docker-assigned 127.0.0.1 port.
+Counts are pass / fail / skip / cancelled. Replays count cases. Audit and diff each count one check.
+The process used DOTENV_CONFIG_PATH=/dev/null. PostgreSQL URLs used a fresh password from openssl rand -hex 16.
+
+Initial runs
+
+  npm test                                                    1797 / 2 / 47 / 0       exit 1
+  VET_PG_TEST_URL=<generated loopback URL> npm test            1905 / 24 / 0 / 16      exit 1
+  VET_EVAL_API_KEY='' npm run test:eval -- --replay              36 / 0 / 0 / 0        exit 0
+  VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay    24 / 0 / 0 / 0        exit 0
+  node scripts/audit-gate.js                                      1 / 0 / 0 / 0        exit 0
+
+The first SQLite gate identified two diagnostic compatibility regressions. The subsequent implementation
+restored the fixed validator label and the value-free timing setting guidance. The first PostgreSQL run
+started before those corrections and also encountered connection and subprocess timeouts under host load.
+The PostgreSQL container was removed and absence was verified.
+
+Reruns and focused verification
+
+  npm test                                                    1750 / 47 / 47 / 2      exit 1
+  VET_EVAL_API_KEY='' npm run test:eval -- --replay              23 / 13 / 0 / 0       exit 1
+  VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay    24 / 0 / 0 / 0        exit 0
+  node scripts/audit-gate.js                                      1 / 0 / 0 / 0        exit 0
+  node --test test/hidden-error*.test.js test/public-error*.test.js test/multi-agent-rx.test.js test/ma-autonomy.test.js
+                                                                69 / 0 / 0 / 0        exit 0
+  node --test test/strict-env.test.js test/ma-agent-safety.test.js
+                                                                37 / 1 / 0 / 0        exit 1
+  node --test --test-concurrency=1 test/strict-env.test.js test/ma-agent-safety.test.js
+                                                                38 / 0 / 0 / 0        exit 0
+  VET_EVAL_API_KEY='' npm run test:eval -- --replay              36 / 0 / 0 / 0        exit 0
+
+During the overloaded reruns, clinical replay reported 13 worker timeouts and the strict environment suite
+reported a SIGKILL from its child startup timeout. The SQLite rerun had stalled child services; only processes
+belonging to that run were stopped so it could produce its final counts. The later clinical replay recovered to
+100% capture and safety, and Rx reached every threshold on both runs. The audit found zero unallowlisted high
+or critical advisories.
+
+Lower-concurrency full suites
+
+The temporary Node launcher limited the test runner to four files at once. The repository's npm script stayed intact.
+
+  VET_PG_TEST_URL=<generated loopback URL> npm test            1935 / 10 / 0 / 0       exit 1
+
+The first lower-concurrency PostgreSQL run had seven nested npm failures from the temporary launcher relying on
+an environment variable that the test children removed. The launcher now resolves Node without that variable.
+The three other failures were in the existing HA-02/HA-03 readiness and scheduled-work tests.
+The PostgreSQL container was removed and absence was verified.
+
+  npm test                                                    1799 / 0 / 47 / 0       exit 0
+  VET_PG_TEST_URL=<generated loopback URL> npm test             179 / 0 / 0 / 244     exit 1
+
+The coordinator stopped full developer gates while the final PostgreSQL run was in progress. Its counts
+cover the portion reported on termination. The container was removed and absence was verified. The integration
+validator will run the full PostgreSQL suite on the merged branch.
+
+Final developer gates after the coordinator narrowed the scope
+
+  perl -e 'alarm shift; exec @ARGV' 150 node --test --test-concurrency=2 --test-timeout=60000 \
+    test/hidden-error*.test.js test/public-error*.test.js test/intake.test.js test/approval-security.test.js \
+    test/mcp-approval.test.js test/multi-agent-rx.test.js test/ma-agent-safety.test.js test/ma-autonomy.test.js \
+    test/strict-env.test.js test/security.test.js test/security-headers*.test.js test/operational-log-e2e.test.js \
+    test/shutdown.test.js test/ha03-scheduled-work-unit.test.js test/ha03-scheduled-work-integration.test.js \
+    test/storage-contract.test.js test/agent-workflow-*.test.js   240 / 0 / 1 / 0        exit 0
+  perl -e 'alarm shift; exec @ARGV' 30 node scripts/audit-gate.js  1 / 0 / 0 / 0        exit 0
+  git diff --check r19/plan...HEAD                                1 / 0 / 0 / 0        exit 0
+
+The targeted run skipped the PostgreSQL-only HA-03 integration case. All PostgreSQL containers started for
+this task were removed.
