@@ -1,0 +1,22 @@
+# #293 green run: new tests, with a throwaway PostgreSQL 16 (VET_PG_TEST_URL set; password generated, not recorded)
+$ node --test test/legacy-stale-staging-293-unit.test.js test/legacy-stale-staging-293-integration.test.js test/legacy-stale-staging-293-e2e.test.js
+✔ #293 e2e AC1: migrate:legacy-json reports and removes a stale staging directory as a count, with no paths (675.737459ms)
+✔ #293 integration AC1/AC2: an import holding the lock removes only the orphan older than the set age (SQLite) (46.393667ms)
+✔ #293 integration AC1/AC2: a dry run reports the old orphan and removes nothing (with and without a database) (11.465959ms)
+✔ #293 integration AC1/AC2: while another import holds the lock, the import refuses and leaves every orphan (SQLite) (335.469959ms)
+✔ #293 integration AC1: a run that finds the lock held waits, then proceeds once the holder releases it (SQLite) (341.763ms)
+✔ #293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan (955.233959ms)
+✔ #293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old (5296.652083ms)
+✔ #293 unit AC1: the set age is one hour and the prefix is the staging prefix retention uses (0.328583ms)
+✔ #293 unit AC1: the age filter keeps only real staging directories at least the set age old (0.115084ms)
+✔ #293 unit AC1: the sweep counts stale staging directories and removes them only when asked (6.803625ms)
+✔ #293 unit AC1: a missing backup directory has nothing stale (0.646917ms)
+✔ #293 unit AC1: the report gives a count and the age, never a path or directory name (0.221541ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7114.068417

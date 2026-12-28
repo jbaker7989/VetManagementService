@@ -1,0 +1,44 @@
+PROBE sqlite concurrent 0 300ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE sqlite concurrent 0 383ms {"outcome":"already_imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE sqlite concurrent 0 355ms {"outcome":"already_imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE sqlite concurrent 0 364ms {"outcome":"already_imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE sqlite backups after 0 staging 1 retained
+✔ concurrent: 4 CLI imports at once (sqlite) (430.372917ms)
+PROBE sqlite rerun+1000 0 4144ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ rerun 1000 ms after SIGKILL (sqlite) (5386.488792ms)
+PROBE sqlite rerun+5000 0 175ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ rerun 5000 ms after SIGKILL (sqlite) (5411.877583ms)
+PROBE sqlite rerun+7000 0 192ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ rerun 7000 ms after SIGKILL (sqlite) (7449.303166ms)
+PROBE sqlite long-retention second 2 6177ms {"outcome":"refused","code":"IMPORT_IN_PROGRESS"} backups during: 1
+PROBE sqlite long-retention first 0 12160ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ long retention (>6 s) overlapping a second run (sqlite) (12169.265708ms)
+PROBE postgres concurrent 0 351ms {"outcome":"already_imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE postgres concurrent 0 248ms {"outcome":"already_imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE postgres concurrent 0 457ms {"outcome":"already_imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE postgres concurrent 0 170ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+PROBE postgres backups after 0 staging 1 retained
+✔ concurrent: 4 CLI imports at once (postgres) (837.249041ms)
+PROBE postgres rerun+1000 0 146ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ rerun 1000 ms after SIGKILL (postgres) (1711.724291ms)
+PROBE postgres rerun+5000 0 153ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ rerun 5000 ms after SIGKILL (postgres) (5691.453125ms)
+PROBE postgres rerun+7000 0 205ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ rerun 7000 ms after SIGKILL (postgres) (7532.99875ms)
+PROBE postgres long-retention second 2 6171ms {"outcome":"refused","code":"IMPORT_IN_PROGRESS"} backups during: 1
+PROBE postgres long-retention first 0 12196ms {"outcome":"imported","patientCount":2,"visitCount":1,"changeCount":1}
+✔ long retention (>6 s) overlapping a second run (postgres) (12699.031584ms)
+PROBE sqlite long-tx second 1 5493ms {"outcome":"failed","code":"STORAGE_BUSY"}
+PROBE sqlite long-tx first {"outcome":"imported"}
+PROBE sqlite long-tx backups ["retained"]
+PROBE sqlite long-tx patients 2
+✔ long write transaction (9 s, in-process first import) overlapping a CLI run (sqlite) (9065.4415ms)
+PROBE fs-edges 0 "legacy-json import: imported patients=2 visits=1 changes=1\nlegacy-json import: found 1 stale staging directory older than 1h (removed 0); delete the backup directory's .legacy-import-staging-* entries once no import runs"
+PROBE fs-edges remaining [".legacy-import-staging-denied",".legacy-import-staging-file",".legacy-import-staging-symlink",".legacy-import-staging-young","legacy-import-2026-12-28T15-33-36.619Z-055880613","sub"] outside kept: ["keep.json"]
+✔ fs edges: young, symlink, file, permission-denied, nested (131.069042ms)
+PROBE unreadable-backups dry 1 "legacy-json import: failed (EACCES)"
+PROBE unreadable-backups import 1 "legacy-json import: failed (EACCES)"
+✔ unreadable backups directory: dry run and import (sqlite) (332.846375ms)
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0

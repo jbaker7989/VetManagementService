@@ -1,0 +1,21 @@
+# #292 reproduction on r24/plan (1c6fd50), v24.20.0, Darwin
+$ node specs/292-eval-windows-docs/evidence/reproduce-kill-path.mjs posix|win32
+platform=darwin kind=timeout grandchildAlive=false message="Eval replay "repro" exceeded its 1500 ms deadline after 1510 ms; last stage: process start or module load (no stage reported); its process group was killed and its temporary files removed"
+platform=win32 kind=timeout grandchildAlive=true message="Eval replay "repro" exceeded its 1500 ms deadline after 1518 ms; last stage: process start or module load (no stage reported); its process group was killed and its temporary files removed"
+
+$ node specs/292-eval-windows-docs/evidence/reproduce-hard-kill.mjs   # x3: SIGKILL to the eval CLI only, as runReplay does on win32
+before 5 vetscribe-eval-*,vetscribe-eval-*,vetscribe-eval-cache-*,vetscribe-eval-*,vetscribe-eval-*
+groupEmptyAfterMs 1151 stillAlive false
+left vetscribe-eval-cache-*
+before 6 vetscribe-eval-*,vetscribe-eval-*,vetscribe-eval-*,vetscribe-eval-*,vetscribe-eval-cache-*,vetscribe-eval-*
+groupEmptyAfterMs 1446 stillAlive false
+left vetscribe-eval-*,vetscribe-eval-cache-*
+before 5 vetscribe-eval-*,vetscribe-eval-*,vetscribe-eval-*,vetscribe-eval-cache-*,vetscribe-eval-*
+groupEmptyAfterMs 1361 stillAlive false
+left vetscribe-eval-cache-*
+
+$ grep -ci "windows|win32" (documentation and comments)
+lib/eval/workerPool.js:0
+scripts/eval.js:0
+test/helpers/evalReplay.js:0
+docs/devops/eval-suite.md:0

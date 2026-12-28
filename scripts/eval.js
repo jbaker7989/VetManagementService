@@ -87,6 +87,8 @@ export async function main(args = process.argv.slice(2)) {
   const launcher = createEvalLauncher({ depth, total: suite.length, synthetic: Boolean(synthetic), compileCache: true });
   // Round 22 validation V1: Ctrl-C (SIGINT to the process group) or SIGTERM kills every case worker and removes every case
   // directory and the compile cache before exiting 130 or 143; an interrupted run writes no report.
+  // #292: this runs only for a signal Node delivers. On Windows that is a console Ctrl-C (SIGINT); SIGTERM from another
+  // process, or any kill (runReplay's on Windows included), terminates the CLI without it. See docs/devops/eval-suite.md.
   const interrupted = signal => { launcher.abortSync(); process.exit(signal === 'SIGINT' ? 130 : 143); };
   process.once('SIGINT', interrupted);
   process.once('SIGTERM', interrupted);

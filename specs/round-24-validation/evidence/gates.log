@@ -1,0 +1,152 @@
+== test-nopg
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (39137.964833ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (64242.170083ms)
+ℹ tests 1985
+ℹ pass 1930
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 55
+ℹ duration_ms 194467.60825
+== test-pg1
+✖ 265 integration: an aborted test kills the replay the same way (1102.15025ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (48839.777833ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (91641.361708ms)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (28569.998042ms)
+✖ HA-03 integration (PostgreSQL): competing stores on one schema have one owner per slot for each named job (5235.459541ms)
+ℹ tests 2089
+ℹ pass 2085
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 238575.86375
+✖ failing tests:
+== rerun-pg1
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 16709.104208
+== test-pg2
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (70159.760708ms)
+✖ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (170321.259375ms)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (57326.496667ms)
+ℹ tests 2089
+ℹ pass 2086
+ℹ fail 1
+ℹ cancelled 1
+ℹ skipped 1
+ℹ duration_ms 388657.822834
+✖ failing tests:
+== rerun-pg2
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (37801.308084ms)
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 51454.424541
+== guard
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (90355.943833ms)
+✖ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (172287.275125ms)
+✖ HA-02 e2e (PostgreSQL): a host 5 minutes fast reports database time and its skew, warns once and stays ready (25746.114958ms)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (33851.782375ms)
+✖ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (114913.740458ms)
+✖ HA-04 integration (PostgreSQL): two authority clients on one schema contend for, fence and recover a turn lease and its transcript (4459.42975ms)
+✖ #209 e2e AC1: `node server.js` on an existing authority ignores legacy JSON files and a conflicting marker (20328.414875ms)
+✖ integration: medication proposal stays pending until expire, isolated by creator (432.78025ms)
+ℹ tests 2089
+ℹ pass 2081
+ℹ fail 6
+ℹ cancelled 1
+ℹ skipped 1
+ℹ duration_ms 416168.572042
+✖ failing tests:
+Storage write check passed (88080 records).
+== rerun-guard
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (38227.118792ms)
+✖ HA-02 e2e (PostgreSQL): a host 5 minutes fast reports database time and its skew, warns once and stays ready (11116.680917ms)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (15067.261541ms)
+ℹ tests 61
+ℹ pass 59
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 57349.360459
+✖ failing tests:
+== guard2
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (67122.900041ms)
+✖ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (172357.7775ms)
+✖ HA-02 e2e (PostgreSQL): a host 5 minutes fast reports database time and its skew, warns once and stays ready (35038.36775ms)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (35690.100959ms)
+✖ HA-03 integration (PostgreSQL): competing stores on one schema have one owner per slot for each named job (5286.9335ms)
+✖ PostgreSQL contract: meta clinic_id is write-once (6126.176417ms)
+✖ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (6544.541417ms)
+✖ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (6074.295541ms)
+✖ PostgreSQL contract: agent jobs hold a deferred state through claim, transition and reopen (15466.500709ms)
+✖ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (11202.833541ms)
+✖ e2e AC6: development mode starts with one loud warning and the browser config says development (20605.501959ms)
+ℹ tests 2089
+ℹ pass 2078
+ℹ fail 4
+ℹ cancelled 6
+ℹ skipped 1
+ℹ duration_ms 608766.367458
+✖ failing tests:
+Storage write check passed (88498 records).
+== guard3
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (33537.285583ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (51978.86475ms)
+✖ HA-03 integration (PostgreSQL): competing stores on one schema have one owner per slot for each named job (4592.228375ms)
+ℹ tests 2089
+ℹ pass 2087
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 178017.533
+✖ failing tests:
+Storage write check passed (88743 records).
+== archive
+ℹ tests 19
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 22689.138416
+== browser
+ℹ tests 64
+ℹ pass 64
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 23801.356916
+== docker
+ℹ tests 31
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 186268.461583
+== control-main
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 16872.910583
+== control-int
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 17460.658875
+== replay
+VET_EVAL_API_KEY='' npm run test:eval -- --replay  16.73s user 9.20s system 394% cpu 6.578 total
+== replay rx
+VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay
+== audit
+PASS: no unallowlisted high or critical advisories.
+== npm ci
+added 245 packages, and audited 246 packages in 3s
+found 0 vulnerabilities

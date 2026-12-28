@@ -1,0 +1,56 @@
+# #294 targeted gates (v24.20.0), on the fix over c811509
+
+## 1. New tests
+$ VET_EVAL_API_KEY= node --test test/legacy-parser-cause-294-unit.test.js test/legacy-parser-cause-294-integration.test.js test/legacy-parser-cause-294-e2e.test.js
+ℹ tests 10
+ℹ pass 10
+ℹ fail 0
+ℹ skipped 0
+
+## 2. Existing tests of the touched modules (every test importing lib/storage/legacyImport.js, scripts/migrate-legacy-json.js or test/helpers/legacyJson.js), 18 files
+#   test/audit-identity.test.js
+#   test/bug25-clinic-binding.test.js
+#   test/cycle1-review.test.js
+#   test/cycle3-claude-review.test.js
+#   test/dependency-compatibility.test.js
+#   test/duplicate-identifiers.test.js
+#   test/health.test.js
+#   test/legacy-history-integration.test.js
+#   test/legacy-json-import-unit.test.js
+#   test/legacy-retention-provenance-250-e2e.test.js
+#   test/legacy-retention-provenance-250-integration.test.js
+#   test/legacy-json-import-e2e.test.js
+#   test/legacy-history-e2e.test.js
+#   test/legacy-retention-provenance-250-unit.test.js
+#   test/legacy-json-import-integration.test.js
+#   test/no-json-copies.test.js
+#   test/snapshots-archive-db-e2e.test.js
+#   test/storage-authority.test.js
+$ VET_EVAL_API_KEY= node --test $(cat files.txt)
+ℹ tests 137
+ℹ pass 134
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+Skipped (no VET_PG_TEST_URL; the parsers run before any authority is chosen, so no PostgreSQL container was started):
+  ﹣ #209 integration AC1 (PostgreSQL): the import writes the configured authority, never a SQLite file # set VET_PG_TEST_URL to run against PostgreSQL 16
+  ﹣ #250 integration AC1/AC2 (PostgreSQL): a failed retention commits nothing; the retry succeeds # set VET_PG_TEST_URL to run against PostgreSQL 16
+  ﹣ #140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL # set VET_PG_TEST_URL to run against PostgreSQL 16
+
+## 3. Audit gate
+$ node scripts/audit-gate.js
+exit 0
+  # Dependency audit
+
+  PASS: no unallowlisted high or critical advisories.
+
+
+  ## Allowlisted advisories
+
+  | Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+  | --- | --- | --- | --- | --- | --- | --- |
+  None.
+
+## 4. Whitespace
+$ git diff --check r24/plan...HEAD
+(no output, exit 0), run on the final commit of the branch

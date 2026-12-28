@@ -1,0 +1,16 @@
+no-position (token form) LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json"} cause=none canary=false parserText=false 0ms
+empty file LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json"} cause=none canary=false parserText=false 1ms
+only whitespace LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json"} cause=none canary=false parserText=false 0ms
+unterminated string LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json","offset":25,"line":1,"column":26} cause=none canary=false parserText=false 0ms
+10MB line, positioned error near end LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json","offset":10485787,"line":1,"column":10485788} cause=none canary=false parserText=false 35ms
+10MB line, token error near end LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json"} cause=none canary=false parserText=false 26ms
+10MB changes line bad LEGACY_INVALID "Invalid legacy change log" pos={"file":"changes.jsonl","line":1} cause=none canary=false parserText=false 25ms
+10MB changes line ok PARSED len=1
+latin1 byte inside string PARSED len=1
+  decoded name: "Ren�e Zq7x" has U+FFFD: true
+invalid bytes outside string LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json"} cause=none canary=false parserText=false 0ms
+BOM prefixed LEGACY_INVALID "Invalid patients collection" pos={"file":"patients.json"} cause=none canary=false parserText=false 0ms
+valid JSON, wrong shape (validator) LEGACY_INVALID "Invalid patient record" pos=undefined cause=none canary=false parserText=false 1ms
+valid JSON, object not array LEGACY_INVALID "Invalid visits collection" pos=undefined cause=none canary=false parserText=false 0ms
+duplicate ids LEGACY_INVALID "Invalid visits collection: duplicate record identifier" pos=undefined cause=none canary=false parserText=false 0ms
+changes CRLF PARSED len=2

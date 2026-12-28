@@ -1,0 +1,49 @@
+# #293 targeted gates (branch r24/293-stale-staging-dirs; Node v24.20.0; throwaway PostgreSQL 16 container, password from openssl rand -hex 16, removed afterwards)
+
+## 1. New tests (evidence/green.log)
+$ VET_PG_TEST_URL=<throwaway> node --test test/legacy-stale-staging-293-unit.test.js test/legacy-stale-staging-293-integration.test.js test/legacy-stale-staging-293-e2e.test.js
+ℹ tests 12
+ℹ pass 12
+ℹ fail 0
+ℹ skipped 0
+
+## 2. New tests plus the existing tests of the touched modules (lib/storage/legacyImport.js, lib/legacyJsonImport.js, scripts/migrate-legacy-json.js)
+$ grep -lE "migrate-legacy-json|legacyJsonImport|storage/legacyImport|migrate:legacy-json" test/*.test.js | sort > files.txt
+$ VET_PG_TEST_URL=<throwaway> node --test $(cat files.txt)
+  test/bug25-clinic-binding.test.js
+  test/cycle1-review.test.js
+  test/duplicate-identifiers.test.js
+  test/export-authority-integration.test.js
+  test/export-authority-unit.test.js
+  test/legacy-history-e2e.test.js
+  test/legacy-history-integration.test.js
+  test/legacy-json-import-e2e.test.js
+  test/legacy-json-import-integration.test.js
+  test/legacy-json-import-unit.test.js
+  test/legacy-retention-provenance-250-e2e.test.js
+  test/legacy-retention-provenance-250-integration.test.js
+  test/legacy-retention-provenance-250-unit.test.js
+  test/legacy-stale-staging-293-e2e.test.js
+  test/legacy-stale-staging-293-integration.test.js
+  test/legacy-stale-staging-293-unit.test.js
+  test/no-json-copies.test.js
+  test/storage-authority.test.js
+ℹ tests 118
+ℹ pass 118
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+## 3. Audit gate
+$ node scripts/audit-gate.js
+exit 0
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+
+## 4. Whitespace
+$ git diff --check r24/plan...HEAD  (run on the final commit)
+exit 0, no output
+
+Not run (per the plan): the full suite, the browser suites and the Docker suites.
