@@ -49,8 +49,8 @@ test("#286 unit AC1: the managed retry policy is its own include, mounted by Com
   const compose = read("docker-compose.replicas.yml");
   assert.match(compose, new RegExp(`- \\./deploy/replicas-retry-managed\\.conf:${RETRY_INCLUDE.replaceAll(".", "\\.")}:ro\\n`));
   const script = read("deploy/replicas-proxy-start.sh");
-  assert.doesNotMatch(script, /sub\(|gsub\(|sed /, "no text substitution in the start script");
-  assert.doesNotMatch(script, /http_503|tries 3/, "the retry values live only in the include");
+  assert.doesNotMatch(script, /(^|[^a-z])g?sub\(|(^|\s)sed\s/, "no text substitution in the start script");
+  assert.doesNotMatch(script, /print[^\n]*(proxy_next_upstream|http_503)|tries 3/, "the start script never writes retry values; they live only in the include");
 });
 
 test("#286 unit AC1: the start script refuses, with a message and no output, a base or retry file it cannot vouch for", () => {

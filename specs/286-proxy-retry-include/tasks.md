@@ -2,13 +2,13 @@
 
 - [x] T1 Reproduce on `r23/plan` (`evidence/reproduction.log`).
 - [x] T2 Spec, clarify, plan.
-- [ ] T3 Red: unit, integration and e2e tests plus `test/helpers/replicaProxyRender.js`; `evidence/red.log`; commit `test: red tests for #286`.
-- [ ] T4 `deploy/replicas-retry.conf`, `deploy/replicas-retry-managed.conf`; the include in `replicas-proxy.conf` and `replicas-control.conf`; the Compose mount.
-- [ ] T5 `deploy/replicas-proxy-start.sh` render mode with validation and messages.
-- [ ] T6 `test/helpers/nginxHostRoute.js` mounts the HA-04 retry file.
-- [ ] T7 Documentation sentences.
-- [ ] T8 Green: `evidence/green.log`. Gates: `evidence/gates.log`.
-- [ ] T9 `converge.md`.
+- [x] T3 Red: unit, integration and e2e tests plus `test/helpers/replicaProxyRender.js`; `evidence/red.log`; commit `test: red tests for #286`.
+- [x] T4 `deploy/replicas-retry.conf`, `deploy/replicas-retry-managed.conf`; the include in `replicas-proxy.conf` and `replicas-control.conf`; the Compose mount.
+- [x] T5 `deploy/replicas-proxy-start.sh` render mode with validation and messages.
+- [x] T6 `test/helpers/nginxHostRoute.js` mounts the HA-04 retry file.
+- [x] T7 Documentation sentences.
+- [x] T8 Green: `evidence/green.log`. Gates: `evidence/gates.log`.
+- [x] T9 `converge.md`.
 
 | AC | Unit | Integration | E2E |
 | --- | --- | --- | --- |

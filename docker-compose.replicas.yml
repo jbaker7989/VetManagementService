@@ -78,6 +78,7 @@ services:
       - "${VET_PROXY_BIND:-127.0.0.1}:${VET_PROXY_PORT:-3443}:8443"
     volumes:
       - ./deploy/replicas-proxy.conf:/etc/nginx/vet/replicas-proxy.conf:ro
+      - ./deploy/replicas-retry-managed.conf:/etc/nginx/vet/replicas-retry.conf:ro
       - ./deploy/replicas-proxy-start.sh:/etc/nginx/vet/replicas-proxy-start.sh:ro
       - ./deploy/replicas-routing.sh:/etc/nginx/vet/replicas-routing.sh:ro
       - ./deploy/replicas-control.conf:/etc/nginx/conf.d/replicas-control.conf:ro

@@ -59,12 +59,12 @@ test at test/ha05-proxy-retry-include-e2e.test.js:105:3
 ✖ #286 e2e AC3: a tab- and CRLF-reformatted base still runs with the managed retry policy (742.873375ms)
   AssertionError [ERR_ASSERTION]: tabs-crlf base
   + actual - expected
-  
+
     [
   +   'error timeout'
   -   'error timeout http_503'
     ]
-  
+
       at assertManaged (file://<repo>/test/ha05-proxy-retry-include-e2e.test.js:88:10)
       at TestContext.<anonymous> (file://<repo>/test/ha05-proxy-retry-include-e2e.test.js:108:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -88,18 +88,18 @@ test at test/ha05-proxy-retry-include-e2e.test.js:111:3
   /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
   /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
   /docker-entrypoint.sh: Configuration complete; ready for start up
-  
-   Volume vet-286-65ad001984_vet-routing Creating 
-   Network vet-286-65ad001984_default Creating 
-   Volume vet-286-65ad001984_vet-postgres Creating 
-   Volume vet-286-65ad001984_vet-routing Created 
-   Volume vet-286-65ad001984_vet-postgres Created 
-   Network vet-286-65ad001984_default Created 
-   Container vet-286-65ad001984-proxy-run-048fec69c81a Creating 
-   Container vet-286-65ad001984-proxy-run-048fec69c81a Created 
+
+   Volume vet-286-65ad001984_vet-routing Creating
+   Network vet-286-65ad001984_default Creating
+   Volume vet-286-65ad001984_vet-postgres Creating
+   Volume vet-286-65ad001984_vet-routing Created
+   Volume vet-286-65ad001984_vet-postgres Created
+   Network vet-286-65ad001984_default Created
+   Container vet-286-65ad001984-proxy-run-048fec69c81a Creating
+   Container vet-286-65ad001984-proxy-run-048fec69c81a Created
   2026/12/28 06:28:37 [notice] 1#1: using the "epoll" event method
   2026/12/28 06:28:37 [notice] 1#1: nginx/1.30.9
-  2026/12/28 06:28:37 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0) 
+  2026/12/28 06:28:37 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0)
   2026/12/28 06:28:37 [notice] 1#1: OS: Linux 7.0.14-linuxkit
   2026/12/28 06:28:37 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1048576:1048576
   2026/12/28 06:28:37 [notice] 1#1: start worker processes
@@ -197,10 +197,10 @@ test at test/ha05-proxy-retry-include-e2e.test.js:111:3
   2026/12/28 06:29:35 [error] 34#34: *25 no live upstreams while connecting to upstream, client: 127.0.0.1, server: , request: "GET /routed/readyz HTTP/1.1", upstream: "http://vet_replicas/readyz", host: "127.0.0.1:8080"
   2026/12/28 06:29:35 [error] 34#34: app1 could not be resolved (3: Host not found)
   2026/12/28 06:29:35 [error] 34#34: app2 could not be resolved (3: Host not found)
-  
-  
+
+
   130 !== 1
-  
+
       at TestContext.<anonymous> (file://<repo>/test/ha05-proxy-retry-include-e2e.test.js:116:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
