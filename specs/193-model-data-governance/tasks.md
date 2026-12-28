@@ -9,4 +9,4 @@
 - [x] Close structured field leaks and document the pending AC1 owner decision.
 - [ ] Apply the owner’s AC1 decisions and verify the data paths they affect.
 - [ ] Confirm the clinic-specific AC3 values.
-- [ ] Record red, green and targeted regression evidence, the audit gate, and the diff check. Record digest inputs separately.
+- [x] Record red, green and targeted regression evidence, the audit gate, and the diff check. Record digest inputs separately.

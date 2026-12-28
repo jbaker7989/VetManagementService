@@ -52,6 +52,7 @@ Exit 0. No unallowlisted high or critical advisories and no allowlisted advisori
 
 Diff
 git diff --check r20/plan...HEAD
+Exit 0. No whitespace errors.
 
 Behaviour digests against the round base
 clinical de58dd649d457324f2c3511ccf1bc6ce6011b39e68b41039ff68ef3ff9183309 -> f92c159d597a8aaae9996a3fc473424921c57b95430dcfdb38b2ee6eaa4815e2
