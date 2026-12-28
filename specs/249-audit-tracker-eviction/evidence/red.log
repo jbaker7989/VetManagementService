@@ -26,7 +26,7 @@
 test at test/audit-tracker-eviction-e2e.test.js:41:1
 ✖ #249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded through session turnover and still alerts (14435.159875ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^# TYPE vet_audit_tracker_keys gauge$/m. Input:
-  
+
   '# HELP vet_http_requests_total HTTP requests by method, registered route template and status code.\n' +
     '# TYPE vet_http_requests_total counter\n' +
     'vet_http_requests_total{method="GET",route="/health|/readyz",status="200"} 1\n' +
@@ -156,7 +156,7 @@ test at test/audit-tracker-eviction-e2e.test.js:41:1
     'vet_metrics_source_up{source="models"} 1\n' +
     '# HELP vet_credential_expiry_seconds Seconds until a configured credential or certificate expires.\n' +
     '# TYPE vet_credential_expiry_seconds gauge\n'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-e2e.test.js:105:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -187,9 +187,9 @@ test at test/audit-tracker-eviction-integration.test.js:39:1
 test at test/audit-tracker-eviction-unit.test.js:42:1
 ✖ #249 unit AC1: the issue's 1,000-session turnover leaves at most one key, and a sweep leaves none (5.704375ms)
   AssertionError [ERR_ASSERTION]: the real map holds only the last session's (now expired) window before a sweep
-  
+
   1000 !== 1
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:53:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -206,9 +206,9 @@ test at test/audit-tracker-eviction-unit.test.js:42:1
 test at test/audit-tracker-eviction-unit.test.js:64:1
 ✖ #249 unit AC1: per-call work is bounded by sweepBatch, and an expired backlog drains over later calls (0.263ms)
   AssertionError [ERR_ASSERTION]: live windows are kept
-  
+
   undefined !== 100
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:67:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -249,9 +249,9 @@ test at test/audit-tracker-eviction-unit.test.js:100:1
 test at test/audit-tracker-eviction-unit.test.js:115:1
 ✖ #249 unit AC1: the hard cap evicts the oldest-touched key first and counts it (0.2445ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
-  
+
   undefined !== 3
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:122:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -270,9 +270,9 @@ test at test/audit-tracker-eviction-unit.test.js:115:1
 test at test/audit-tracker-eviction-unit.test.js:136:1
 ✖ #249 unit AC2: thresholds, kinds and sessions are unchanged, and each window holds at most threshold + 1 stamps (1.182875ms)
   AssertionError [ERR_ASSERTION]: read and mutation windows are separate keys
-  
+
   undefined !== 3
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:149:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)
@@ -321,10 +321,10 @@ test at test/audit-tracker-eviction-unit.test.js:164:1
 ✖ #249 unit: tracker settings from the environment are strict, and the metrics families carry no session value (0.288667ms)
   AssertionError [ERR_ASSERTION]: auditTrackerSettings is exported
   + actual - expected
-  
+
   + 'undefined'
   - 'function'
-  
+
       at auditTrackerSettings (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:14:48)
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-249/test/audit-tracker-eviction-unit.test.js:165:20)
       at Test.runInAsyncScope (node:async_hooks:227:14)
