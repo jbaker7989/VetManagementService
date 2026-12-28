@@ -620,7 +620,7 @@ docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml up -d -
 curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
 ```
 
-For a deploy, retain the previous image tag and make the new image available from the registry. The rolling command verifies the applied checksums and checks whether every serving replica can use the schema after any pending expand migrations. Incompatible migrations and the first compatibility-ledger release require a database cutover. After the rolling command succeeds, set `IMAGE_TAG` in the Compose variables file to the new tag for future operations. The command detaches, stops, and replaces each replica in sequence. It first checks a replacement's own `/readyz` through nginx, admits it to the pool, and then verifies that nginx actually selects it for `/readyz` from the pool before moving on.
+For a deploy, retain the previous image tag and make the new image available from the registry. The rolling command verifies the applied checksums and checks whether every serving replica can use the schema after any pending expand migrations. Incompatible migrations and the first compatibility-ledger release require a [database cutover](#database-cutover-for-an-incompatible-schema). After the rolling command succeeds, set `IMAGE_TAG` in the Compose variables file to the new tag for future operations. The command detaches, stops, and replaces each replica in sequence. It first checks a replacement's own `/readyz` through nginx, admits it to the pool, and then verifies that nginx actually selects it for `/readyz` from the pool before moving on.
 
 ```sh
 node scripts/rolling-deploy.js roll "$NEXT_TAG" -- --env-file "$COMPOSE_VARS"
@@ -654,6 +654,59 @@ In a synthetic rehearsal, run the smoke driver against the HTTPS origin before s
 ```sh
 node scripts/deploy-smoke.js "$VET_ORIGIN" "$TLS_CA" "$COOKIE_FILE" "$SYNTHETIC_WRITE_JSON"
 ```
+
+### Database cutover for an incompatible schema
+
+Use this procedure on the managed replica Compose stack when the rolling preflight directs you here. **The first release with the compatibility ledger requires a one-time cutover.** Older app images require an exact ledger and fail `/readyz` as soon as the new migration is recorded, even though it only adds columns. Retain the previous immutable image tag and use the new checkout's deployment scripts.
+
+1. Schedule a maintenance window for the clinic. Pause other jobs or clients that write directly to PostgreSQL. Assign `CUTOVER_BACKUP_DIR` to a protected, durable host directory with space for a full archive of the `vetscribe` schema. Pre-pull the target image. Install the cutover-aware nginx configuration before the window, keeping the existing routing volume.
+
+   ```sh
+   install -d -m 700 "$CUTOVER_BACKUP_DIR"
+   IMAGE_TAG="$NEXT_TAG" docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml pull app1 migrate
+   docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml up -d --no-deps --force-recreate proxy
+   curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
+   ```
+
+2. Enable maintenance, drain and stop every app replica, write the restore point, run the candidate migrator, and start the target image in the existing nginx pool. The command checks each replica's own `/readyz` and the routed probe before lifting maintenance. Staff see **VetScribe is updating**. API clients receive HTTP 503 with `Retry-After: 30`.
+
+   ```sh
+   node scripts/db-cutover.js cutover "$NEXT_TAG" "$CUTOVER_BACKUP_DIR" -- --env-file "$COMPOSE_VARS"
+   ```
+
+3. Verify public readiness. Set `IMAGE_TAG` in the Compose variables file to the newly deployed tag. Confirm a signed-in staff session can open the patient list. In a synthetic rehearsal, use the same staff cookie and prescription correction fixture as the rolling smoke test above. Start that smoke test after maintenance ends and stop it with SIGTERM after observing successful readiness, reads, and a write.
+
+   ```sh
+   curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
+   node scripts/deploy-smoke.js "$VET_ORIGIN" "$TLS_CA" "$COOKIE_FILE" "$SYNTHETIC_WRITE_JSON"
+   ```
+
+The command records the maintenance interval and the timestamped `pg_dump` file. The 2026-12-28 Docker rehearsal measured **3.915 seconds** of maintenance for two replicas on a small synthetic PostgreSQL 16 database. Plan clinic downtime for graceful drain, backup, migration, startup and readiness. Rehearse with the expected database size and release-specific SQL before settling the clinic window. Each replica readiness wait defaults to 60 seconds and can be set with `VET_CUTOVER_READY_MS`. Keep the restore point protected through the rollback window.
+
+#### Recover or roll back
+
+The command stops at the failed step and leaves the proxy in maintenance after an interrupted cutover. The marker persists across proxy restarts. Check maintenance status and the intended pool from the operator host. If the lock remains after a crash, confirm the command and its Docker children have exited before removing the empty lock directory.
+
+```sh
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/maintenance
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/cutover-pool
+```
+
+- **Restore and start the previous release.** Use the exact archive printed by the cutover command and the image that was running when it was taken. This replaces the entire managed PostgreSQL schema in one transaction, so writes made after the restore point are lost. If staff resumed work, establish the records affected before choosing this path. The script leaves maintenance active until the old replicas are ready.
+
+  ```sh
+  node scripts/db-cutover.js restore "$PREVIOUS_TAG" "$RESTORE_FILE" -- --env-file "$COMPOSE_VARS"
+  curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
+  ```
+
+- **Fix forward.** Use a corrected image that supports the current ledger. The script keeps maintenance on, captures a fresh restore point, applies any remaining compatible migration history, checks readiness, and reopens service. Keep the original restore point. When the ledger is unchanged, the previous image can serve again once its readiness check passes.
+
+  ```sh
+  node scripts/db-cutover.js fix-forward "$FIXED_TAG" "$CUTOVER_BACKUP_DIR" -- --env-file "$COMPOSE_VARS"
+  curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
+  ```
+
+If a contract committed or the ledger changed, the command directs you to restore or fix forward. It prints the same choices when the transaction outcome is unknown. Finish either path by setting `IMAGE_TAG` to the now-serving tag and repeating the readiness and staff smoke checks.
 
 ## Shutdown behaviour
 
