@@ -190,4 +190,49 @@ Integrate `r22/integration` from `r22/plan`, merging each branch with `--no-ff` 
 
 ## Results
 
-_To be written after validation._
+The independent Claude validator accepted all three bugs. The integration head is `47fef54`: the merges went in with no conflicts, and the validator added fix V1 (red `1880629`, fix `ca69577`). The full record is in `specs/round-22-validation/converge.md`.
+
+### What was fixed
+
+- **#267: lock records with a non-positive process ID.** A lock record's holder now counts as dead only when its process ID is a positive safe integer and `kill(pid, 0)` reports ESRCH. The developer found a second way to reach the same defect: a process ID beyond `pid_t`, such as 2^31, made `process.kill` throw, and the old rule also treated that as dead. The #266 guard and release are unchanged.
+- **#249: the tool anomaly tracker grew without bound.** It's now bounded three ways:
+  - each touch sweeps at most 32 keys;
+  - a hard key cap (`VET_AUDIT_TRACKER_MAX_KEYS`) evicts the oldest-touched key first;
+  - each window holds at most the threshold plus one stamps.
+
+  Thresholds, kinds, sessions and the window boundary are unchanged. The new gauge `vet_audit_tracker_keys` and counter `vet_audit_tracker_evictions_total` show the tracker's size and evictions.
+- **#251: the golden replay was too slow under load.** Eval case workers are now single-use but pre-warmed: up to `VET_EVAL_PREWARM` workers (4 by default) start while earlier cases run, sharing a compile cache in the system temp directory. Each case still gets a new process and a new temp directory.
+  - One replay takes 6.6 s with no load, down from 15.3 s, and 88 s at 16 busy loops per core, down from 242 s.
+  - Case 29 now passes at 16 loops per core.
+  - **V1 (important, fixed here):** Ctrl-C or SIGTERM leaked the spare workers' directories and the compile cache. Now the CLI kills every worker, cleans up and exits with 130 or 143.
+
+**#251's AC4 is ticked with a caveat.** The median `workerLoadMs`, the start-up time a case waits for, falls from 391 ms to 15 ms. The real per-worker start-up cost, `workerBootMs`, isn't halved. The criterion is met in spirit: replay wall time falls 2.4 to 2.6 times, and AC5 passes. Cutting the real cost is tracked in #297.
+
+### Verification (validator)
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 1,884 pass, 0 fail, 54 skip (after V1) |
+| `npm test` with PostgreSQL 16 | 2,037 of 2,038 pass, quiet and under 8 busy loops (case 29 in 42.9 s); 1 opt-in skip |
+| `test:storage-guard` | 2,041 pass, 0 fail, 1 skip (after V1; one rerun for the HA-04 flake, filed as #301) |
+| Clinical and Rx replays | 36 of 36; 24 of 24 |
+| Browser, Docker, archive | 64 of 64; 30 of 30; 19 of 19 |
+| Audit gate, `git diff --check`, actionlint | Clean |
+| Behaviour digests | Unchanged from `main`, and the scored replay output hash is identical |
+
+Every mutation turned its tests red:
+- **#267:** 4 of 12 with `pid > 0` dropped, and 3 of 12 with the old liveness rule.
+- **#249:** 7 of 10 without the sweep, and 3 of 10 without the cap.
+- **#251:** 2 of 13 with the pre-warm default set to 0.
+
+### Findings filed
+
+| Finding | Issue |
+| --- | --- |
+| V2: pre-warming hides the start-up cost but doesn't reduce it; case 29 misses its budget under a CPU quota | #297 |
+| V3: pre-warm memory is about 185 MB per worker; the default for small runners | #298 |
+| V4: a small key cap can silence an active session's alerts | #299 |
+| V6: sessionless tool calls share one window (pre-existing) | #300 |
+| V9: flaky test, HA-04 replica e2e (fails about 1 run in 64) | #301 |
+| #249 developer finding: the MCP server ignores the `VET_AUDIT_*` settings | #302 |
+| V5, V7 and V8 | Not filed. Each fails safe or is correct: the cap bounds the map, a lock is kept when liveness is uncertain, and no process can hold a PID above the OS maximum. |
