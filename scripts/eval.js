@@ -85,6 +85,11 @@ export async function main(args = process.argv.slice(2)) {
   const captures = capture ? { kind: capture.kind, written: [], refused: [] } : undefined;
   // #251: single-use case workers, up to `depth` of them forked ahead of their case; one compile cache for the run.
   const launcher = createEvalLauncher({ depth, total: suite.length, synthetic: Boolean(synthetic), compileCache: true });
+  // Round 22 validation V1: Ctrl-C (SIGINT to the process group) or SIGTERM kills every case worker and removes every case
+  // directory and the compile cache before exiting 130 or 143; an interrupted run writes no report.
+  const interrupted = signal => { launcher.abortSync(); process.exit(signal === 'SIGINT' ? 130 : 143); };
+  process.once('SIGINT', interrupted);
+  process.once('SIGTERM', interrupted);
   try {
     for (const [index, golden] of suite.entries()) {
       const caseStart = performance.now();
@@ -103,7 +108,11 @@ export async function main(args = process.argv.slice(2)) {
       }
       timings.mark('case', { ...caseTiming, index: index + 1, of: suite.length, ms: performance.now() - caseStart });
     }
-  } finally { await launcher.close(); }
+  } finally {
+    process.off('SIGINT', interrupted);
+    process.off('SIGTERM', interrupted);
+    await launcher.close();
+  }
   const report = { version: 1, date: new Date().toISOString(), mode: options.replay ? 'replay' : synthetic ? 'synthetic' : 'live', model, thresholds,
     cases, totals: summarize(cases, thresholds) };
   let baseline;
