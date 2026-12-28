@@ -21,9 +21,9 @@ $ VET_EVAL_API_KEY= node --test --test-reporter=spec --test-timeout=120000 test/
 test at test/drain-lock-integration.test.js:35:1
 ✖ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1096.774875ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/. Input:
-  
+
   'Acquire rollout lock (check for an active rollout or stale lock) failed'
-  
+
     generatedMessage: true,
     code: 'ERR_ASSERTION',
     actual: 'Acquire rollout lock (check for an active rollout or stale lock) failed',
@@ -46,9 +46,9 @@ test at test/drain-lock-integration.test.js:55:1
 test at test/drain-lock-integration.test.js:70:1
 ✖ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (388.817334ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/. Input:
-  
+
   'Acquire rollout lock (check for an active rollout or stale lock) failed'
-  
+
     generatedMessage: true,
     code: 'ERR_ASSERTION',
     actual: 'Acquire rollout lock (check for an active rollout or stale lock) failed',
@@ -89,9 +89,9 @@ $ VET_EVAL_API_KEY= node --test --test-reporter=spec --test-timeout=300000 test/
 test at test/docker/277-drain-lock.docker.test.js:31:1
 ✖ #277 AC1/AC2 e2e: two drains at once on the replica stack, exactly one drains and a ready replica keeps serving (14587.70875ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^Another rollout command holds the lock \(drain app[12] on .+, pid \d+, since [\d-]+T[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/. Input:
-  
+
   'Acquire rollout lock (check for an active rollout or stale lock) failed'
-  
+
     generatedMessage: true,
     code: 'ERR_ASSERTION',
     actual: 'Acquire rollout lock (check for an active rollout or stale lock) failed',

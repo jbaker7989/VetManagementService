@@ -2,6 +2,7 @@
 // and a command that finds it held is refused with a clear message.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -105,4 +106,30 @@ test("#277 AC1 unit: the lock records the command without secrets, and release l
   assert.ok(Math.abs(Date.parse(record.since) - Date.now()) < 60_000);
   assert.doesNotMatch(seen, /password|secret|DATABASE_URL|postgres:\/\//i);
   assert.equal(readFileSync(path.join(h.lockDir, "holder"), "utf8"), '{"command":"roll next","token":"other"}\n');
+});
+
+test("#277 AC1 unit: a malformed or hostile holder record is reported as unreadable, not echoed", () => {
+  assert.equal(rollout.describeHolder(""), "holder not recorded");
+  assert.equal(rollout.describeHolder("not json"), "holder record unreadable");
+  assert.equal(rollout.describeHolder("null"), "holder record unreadable");
+  assert.equal(rollout.describeHolder(JSON.stringify({ command: "drain app1", host: "ops\u001b[2Jhost", pid: 1, since: "2026-12-28T10:00:00.000Z" })),
+    "holder record unreadable");
+  assert.equal(rollout.describeHolder(JSON.stringify({ command: "rm -rf /", host: "ops", pid: 1, since: "2026-12-28T10:00:00.000Z" })),
+    "holder record unreadable");
+  assert.equal(rollout.describeHolder(JSON.stringify({ command: "drain app1", host: "ops", pid: -1, since: "2026-12-28T10:00:00.000Z" })),
+    "holder record unreadable");
+  assert.equal(rollout.describeHolder(JSON.stringify({ command: "roll v2.1", host: "ops", pid: 7, since: "2026-12-28T10:00:00.000Z", token: "t" })),
+    "roll v2.1 on ops, pid 7, since 2026-12-28T10:00:00.000Z");
+});
+
+test("#277 AC1 unit: the runbook documents the refusal and the stale-lock steps", async () => {
+  const runbook = await readFile(new URL("../docs/devops/production-runbook.md", import.meta.url), "utf8");
+  const section = runbook.match(/^### Rollout lock and stale-lock steps \(#277\)[^]*?(?=^## |$(?![^]))/m)?.[0] ?? "";
+  assert.ok(section.includes("Another rollout command holds the lock (drain app1 on ops-host, pid 4242, since 2026-12-28T10:00:00.000Z); " +
+    "wait for it to finish, or follow the runbook's stale-lock steps for /var/lib/vet-routing/roll.lock"));
+  for (const step of ["cat /var/lib/vet-routing/roll.lock/holder", 'ps -p "$HOLDER_PID"', "http://127.0.0.1:8080/pool",
+    "rm -f /var/lib/vet-routing/roll.lock/holder && rmdir /var/lib/vet-routing/roll.lock", "holder not recorded"]) {
+    assert.ok(section.includes(step), step);
+  }
+  assert.ok(runbook.indexOf("## Rolling deploys for replicas (#181)") < runbook.indexOf("### Rollout lock and stale-lock steps (#277)"));
 });
