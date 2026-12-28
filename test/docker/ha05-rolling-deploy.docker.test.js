@@ -50,7 +50,7 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
       await smokeExit;
     }
     await dockerAsync([...composeArgs, "--profile", "third", "down", "-v", "--remove-orphans"]).catch(() => {});
-    await dockerAsync(["image", "rm", `${project}:previous`, `${project}:next`, `${project}:unready`]).catch(() => {});
+    await dockerAsync(["image", "rm", `${project}:previous`, `${project}:next`, `${project}:unready`, `${project}:schema-drift`]).catch(() => {});
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -94,6 +94,10 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   });
   docker(["build", "-t", `${project}:unready`, "-"], {
     input: `FROM ${project}:previous\nCMD ["node","-e","setInterval(() => {}, 1000)"]\n`,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  docker(["build", "-t", `${project}:schema-drift`, "-"], {
+    input: `FROM ${project}:previous\nRUN printf 'SELECT 1;\\n' > ./lib/storage/migrations/pg/999-deploy-test.sql\n`,
     stdio: ["pipe", "pipe", "pipe"],
   });
   await dockerAsync([...composeArgs, "up", "-d", "--wait", "--wait-timeout", "60"]);
@@ -156,6 +160,9 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
     if (Action === "start" && Actor.Attributes["com.docker.compose.service"] === "migrate") migrationsStarted++;
     lifecycle.push({ action: Action, id: Actor.ID, exitCode: Actor.Attributes.exitCode });
   });
+  await assert.rejects(deploy(["roll", "schema-drift"]), /check release schema compatibility/i);
+  assert.deepEqual(ids(), oldIds, "a changed migration manifest leaves both originals serving");
+  assert.equal(migrationsStarted, 0, "schema preflight does not apply the new migration");
   const startIndex = events.length;
   await deploy(["roll", "next"]);
   const newIds = ids();

@@ -10,6 +10,11 @@ const ROUTING = "/etc/nginx/vet/replicas-routing.sh";
 const CONTROL = "http://127.0.0.1:8080";
 const LOCK = "/var/lib/vet-routing/roll.lock";
 const composeFile = fileURLToPath(new URL("../docker-compose.replicas.yml", import.meta.url));
+const schemaCheck = `
+  import { configuredAuthority } from "./lib/storage/select.js";
+  const authority = configuredAuthority();
+  try { await authority.ready(); } finally { await authority.close(); }
+`;
 
 export async function rollReplicas(replicas, { ensureSurvivor, detach, stop, start, admit }) {
   for (const replica of replicas) {
@@ -132,6 +137,9 @@ async function main(argv) {
       })));
       const ordered = readiness.toSorted((a, b) => Number(a.serving) - Number(b.serving)).map(({ replica }) => replica);
       await ensureSurvivor(ordered[0]);
+      // Both images must accept the current migration ledger while they overlap.
+      await compose(["run", "--rm", "--no-deps", "app1", "node", "--input-type=module", "-e", schemaCheck],
+        "Check release schema compatibility");
       if (action === "roll") await compose(["run", "--rm", "--no-deps", "migrate"], "Run release migrations");
       await rollReplicas(ordered, { ensureSurvivor, detach, stop, start, admit });
     } else if (action === "drain") {

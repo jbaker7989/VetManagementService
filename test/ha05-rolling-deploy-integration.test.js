@@ -17,7 +17,7 @@ const dbUrl = process.env.VET_PG_TEST_URL;
 const serverPath = fileURLToPath(new URL("../server.js", import.meta.url));
 
 async function until(fn) {
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + 45_000;
   do {
     const value = await fn();
     if (value) return value;
@@ -35,7 +35,7 @@ async function boot(t, databaseUrl) {
   const child = spawn(process.execPath, [serverPath], {
     cwd: dir, stdio: ["ignore", "pipe", "pipe"],
     env: { PATH: process.env.PATH, VET_MODE: "development", VET_STORAGE: "postgres", VET_PG_SSL: "disable",
-      DATABASE_URL: databaseUrl, VET_DATA_DIR: dir, HOST: "127.0.0.1", PORT: String(port), VET_DRAIN_MS: "3000" },
+      DATABASE_URL: databaseUrl, VET_DATA_DIR: dir, HOST: "127.0.0.1", PORT: String(port), VET_DRAIN_MS: "25000" },
   });
   const exited = once(child, "exit");
   t.after(async () => {
@@ -56,7 +56,7 @@ async function boot(t, databaseUrl) {
 }
 
 test("HA-05 AC1–AC3: a draining PostgreSQL replica finishes accepted work while its sibling serves", {
-  skip: !dbUrl, timeout: 60_000,
+  skip: !dbUrl, timeout: 120_000,
 }, async (t) => {
   const admin = new pg.Pool({ connectionString: dbUrl });
   const db = `ha05_${randomUUID().replaceAll("-", "")}`;

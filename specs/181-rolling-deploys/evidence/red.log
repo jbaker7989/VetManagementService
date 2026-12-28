@@ -13,6 +13,11 @@
 ℹ todo 0
 ℹ duration_ms 22471.45475
 
+Supplemental rollback contract before implementing the rollback command:
+$ node --test test/ha05-rolling-deploy-unit.test.js
+PASS 3, FAIL 1, SKIP 0
+AC3 expected rolling-deploy.js rollback "$PREVIOUS_TAG" in the runbook.
+
 ✖ failing tests:
 
 test at test/docker/ha05-rolling-deploy.docker.test.js:17:1
