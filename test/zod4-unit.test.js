@@ -16,6 +16,7 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { toJsonSchemaCompat } from "@modelcontextprotocol/sdk/server/zod-json-schema-compat.js";
 import { createVetTools } from "../lib/tools.js";
+import { mergeLocalProposalFields } from "../lib/localProposalFields.js";
 import { patientFields, visitFields } from "../lib/schema.js";
 import { canonicalSchema, lineDiff, matchToolSchemaSnapshot, UPDATE_INSTRUCTION } from "./helpers/toolSchemaSnapshot.js";
 
@@ -65,7 +66,7 @@ test("69 unit AC3: the converted schema keeps the limits and the office-charge i
   assert.equal(visit.properties.treatmentLog.maxItems, 50);
 });
 
-test("69 unit AC3: the pi upsert_visit tool enforces the cents and charge rules before any proposal exists", async () => {
+test("69 unit AC3: local bill validation enforces cents and charge rules and Pi refuses all submitted bills", async () => {
   const proposals = [];
   const tools = piTools(async (tool, params) => { proposals.push({ tool, params }); return { approved: false, reason: "not approved" }; });
   const refused = [
@@ -75,8 +76,10 @@ test("69 unit AC3: the pi upsert_visit tool enforces the cents and charge rules 
     [Array.from({ length: 51 }, (_, i) => ({ item: `L${i}`, amount: 1, type: "other" })), /at most 50 cost lines/],
   ];
   for (const [costs, message] of refused) {
-    const result = await tools.upsert_visit.execute("call-69", { patientId: "p-1", costs: Array.isArray(costs) ? costs : [costs] });
-    assert.match(text(result), message);
+    const lines = Array.isArray(costs) ? costs : [costs];
+    assert.throws(() => mergeLocalProposalFields("upsert_visit", { patientId: "p-1" }, { costs: lines }), message);
+    const result = await tools.upsert_visit.execute("call-69", { patientId: "p-1", costs: lines });
+    assert.match(text(result), /local proposal card/);
   }
   assert.deepEqual(proposals, [], "no refused bill reaches staff review");
 });
@@ -99,7 +102,7 @@ const CASES = {
   "visit.treatmentLog": { code: "too_big", maximum: 50 },
   "medication.extraLabelDeparture": { code: "too_big", maximum: 4 },
   "integration.upsert_visit.costs": { code: "too_big", maximum: 51 },
-  "pi.upsert_visit.costs": { code: "pi_validation", message: /costs: expected at most 51 items/ },
+  "pi.upsert_visit.treatmentLog": { code: "pi_validation", message: /treatmentLog: expected at most 50 items/ },
   "upload.rows": { code: "upload_limit", message: /^Uploads are limited to 500 rows$/ },
 };
 for (const [name, expected] of Object.entries(CASES)) {

@@ -1,0 +1,28 @@
+✖ #193 integration AC1: a specialist refuses nested record data in a scalar field in a legacy record (0.557208ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 643.365
+
+✖ failing tests:
+
+test at test/model-data-governance.test.js:148:1
+✖ #193 integration AC1: a specialist refuses nested record data in a scalar field in a legacy record (0.557208ms)
+  AssertionError [ERR_ASSERTION]: outbound input contains staffId
+      at noCanaries (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-193/test/helpers/model-data-governance.js:31:12)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-193/test/model-data-governance.test.js:153:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

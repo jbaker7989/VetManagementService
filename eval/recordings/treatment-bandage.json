@@ -9,7 +9,6 @@
         "id": "v-0001",
         "treatmentLog": [
           {
-            "performedBy": "Dr Lee",
             "note": "Bandage changed",
             "timestamp": "2026-12-17T10:00:00Z"
           }

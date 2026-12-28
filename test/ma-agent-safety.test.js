@@ -238,7 +238,9 @@ test("MA-31 integration: the Rx agent's reads carry clinical data only", async (
   assert.match(text, /limping/);
   assert.match(text, /Carprofen/);
   const chat = createVetTools(s.store, async () => ({}), "chat");
-  assert.match((await chat.find((x) => x.name === "list_visits").execute("1", {})).content[0].text, /totalCost/, "the clinic agent still sees the bill");
+  const clinicText = (await chat.find((x) => x.name === "list_visits").execute("1", {})).content[0].text;
+  assert.doesNotMatch(clinicText, /costs|totalCost|Sam Lee|Alex Kim/);
+  assert.match(clinicText, /Carprofen/);
 });
 
 // --- MA-17a budgets -------------------------------------------------------------------------------------------

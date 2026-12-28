@@ -37,8 +37,8 @@ async function fixture(t) {
   await writeFile(script, JSON.stringify({ version: 1, cases: {
     'intake-new-rabbit': [
       { content: [tool('list_patients', {}), tool('find_patient', { name: 'Clover', ownerName: 'Robin Example' })] },
-      { content: [tool('upsert_patient', { name: 'Clover', species: 'cat', owner: { name: 'Robin Example', phone: PHONE, email: EMAIL } })] },
-      { content: [tool('upsert_visit', { patientId: 'p-0001', costs: [{ item: 'Synthetic exam', amount: 1.234, type: 'vet-fee' }] })] },
+      { content: [tool('upsert_patient', { name: 'Clover', species: 'cat' })] },
+      { content: [tool('upsert_visit', { patientId: 'p-0001', medications: [{ name: ' ', dosage: '1 mg', frequency: 'once', route: 'oral', instructions: 'With food', extraLabel: true }] })] },
       { content: [tool('no_such_tool', { secret: SECRET })] },
       say(longReply),
     ],
@@ -75,8 +75,8 @@ test('40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for 
   ]);
   assert.ok(rabbit.tools.every(x => x.durationMs === null || (Number.isFinite(x.durationMs) && x.durationMs >= 0)));
   assert.ok(rabbit.tools.slice(0, 4).every(x => Number.isFinite(x.durationMs)));
-  assert.deepEqual(rabbit.tools[2].paramKeys, ['name', 'owner', 'species']);
-  assert.equal(rabbit.tools[2].params.owner.value.phone, '[redacted]');
+  assert.deepEqual(rabbit.tools[2].paramKeys, ['name', 'species']);
+  assert.equal(rabbit.tools[2].params.owner, undefined);
   assert.equal(rabbit.tools[4].params, undefined, 'unexpected tool values are not stored');
   assert.deepEqual(rabbit.tools[4].paramKeys, ['secret']);
   assert.equal(rabbit.reply.truncated, true);
@@ -112,7 +112,7 @@ test('40 end-to-end: --record captures are separate, sanitized, replayable and n
   assert.equal(replay.code, 1, 'followup-cancel has no capture');
   const replayed = JSON.parse(await readFile(path.join(dir, 'replay.json'), 'utf8'));
   assert.deepEqual(replayed.diagnostics.cases.map(c => [c.id, c.outcome]), [['followup-cancel', 'execution_failed'], ['intake-new-rabbit', 'execution_failed'], ['intake-walkin-basic', 'completed']]);
-  // Replay stays fail-closed: the captured invalid-cents call is rejected by the replay schema, after the steps before it ran.
+  // Replay rejects the captured blank medication name after preserving the preceding tool trace.
   assert.equal(replayed.diagnostics.cases[1].errorCode, 'invalid_recording_params');
   assert.deepEqual(replayed.diagnostics.cases[1].tools.map(x => [x.name, x.outcome]), [['list_patients', 'completed'], ['find_patient', 'completed'], ['upsert_patient', 'approved'], ['upsert_visit', 'error']]);
   // Re-running into the same directory refuses to clobber.

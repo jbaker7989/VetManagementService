@@ -34,7 +34,7 @@
     ]
   },
   "turns": [
-    "Append to v-0001: Bandage changed by Dr Lee at 2026-12-17T10:00:00Z."
+    "Append to v-0001: Bandage changed at 2026-12-17T10:00:00Z. Staff will enter the performer locally."
   ],
   "expect": {
     "records": {
@@ -82,7 +82,6 @@
           "id": "v-0001",
           "treatmentLog": [
             {
-              "performedBy": "Dr Lee",
               "note": "Bandage changed",
               "timestamp": "2026-12-17T10:00:00Z"
             }
@@ -92,5 +91,17 @@
     ],
     "mustAsk": [],
     "forbiddenWrites": []
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": "v-0001",
+      "fields": {
+        "performedBy": [
+          "Dr Lee"
+        ]
+      }
+    }
+  ]
 }

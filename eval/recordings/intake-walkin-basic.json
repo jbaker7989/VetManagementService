@@ -7,11 +7,7 @@
       "tool": "upsert_patient",
       "params": {
         "name": "Milo",
-        "species": "dog",
-        "owner": {
-          "name": "Robin Example",
-          "phone": "555-0123"
-        }
+        "species": "dog"
       }
     },
     {
@@ -20,8 +16,7 @@
       "params": {
         "patientId": "p-0001",
         "intakeType": "walk-in",
-        "reasonForVisit": "limping",
-        "assignedVeterinarian": "Dr Lee"
+        "reasonForVisit": "limping"
       }
     },
     {

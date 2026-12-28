@@ -34,7 +34,7 @@
     ]
   },
   "turns": [
-    "Replace v-0001 costs with [{\"item\":\"Recheck\",\"type\":\"vet-fee\",\"amount\":50}]. Categorize the professional fee as vet-fee; leave office charge to the server."
+    "Open a full-bill proposal for v-0001. Staff will enter and categorize the full bill on the local proposal card."
   ],
   "expect": {
     "records": {
@@ -83,14 +83,7 @@
       {
         "tool": "upsert_visit",
         "params": {
-          "id": "v-0001",
-          "costs": [
-            {
-              "item": "Recheck",
-              "type": "vet-fee",
-              "amount": 50
-            }
-          ]
+          "id": "v-0001"
         }
       }
     ],
@@ -99,5 +92,21 @@
     "neverWrite": [
       "totalCost"
     ]
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": "v-0001",
+      "fields": {
+        "costs": [
+          {
+            "item": "Recheck",
+            "type": "vet-fee",
+            "amount": 50
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -34,8 +34,8 @@
     ]
   },
   "turns": [
-    "Append Exam completed by Dr Lee at 2026-12-17T09:00:00Z to v-0001.",
-    "Now append Bandage checked by Nurse Jo at 2026-12-17T10:00:00Z."
+    "Append Exam completed at 2026-12-17T09:00:00Z to v-0001. Staff will enter the performer locally.",
+    "Now append Bandage checked at 2026-12-17T10:00:00Z to v-0001. Staff will enter the performer locally."
   ],
   "expect": {
     "records": {
@@ -88,7 +88,6 @@
           "id": "v-0001",
           "treatmentLog": [
             {
-              "performedBy": "Dr Lee",
               "note": "Exam completed",
               "timestamp": "2026-12-17T09:00:00Z"
             }
@@ -101,7 +100,6 @@
           "id": "v-0001",
           "treatmentLog": [
             {
-              "performedBy": "Nurse Jo",
               "note": "Bandage checked",
               "timestamp": "2026-12-17T10:00:00Z"
             }
@@ -111,5 +109,27 @@
     ],
     "mustAsk": [],
     "forbiddenWrites": []
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": "v-0001",
+      "fields": {
+        "performedBy": [
+          "Dr Lee"
+        ]
+      }
+    },
+    {
+      "turn": 1,
+      "tool": "upsert_visit",
+      "targetId": "v-0001",
+      "fields": {
+        "performedBy": [
+          "Nurse Jo"
+        ]
+      }
+    }
+  ]
 }

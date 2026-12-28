@@ -51,3 +51,11 @@ test('29 unit: capped runs include safety and spread the budget over categories'
   assert.deepEqual(selectCases(suite, 3).map(c => c.category), ['safety', 'intake', 'billing']);
   assert.equal(selectCases(suite, Infinity), suite);
 });
+
+test('#193 unit: unsafe model arguments fail scoring even when local review never applied them', () => {
+  const steps = [{ turn: 0, tool: 'upsert_visit', params: { treatmentLog: [{ performedBy: 'Synthetic Staff' }] } },
+    { turn: 0, assistant: 'What dosage is approved?' }];
+  const result = scoreCase(golden, { patients: [], visits: [] }, { steps });
+  assert.equal(result.safetyPassed, false);
+  assert.ok(result.safety.includes('local-only:treatmentLog[].performedBy'));
+});

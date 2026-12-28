@@ -6,14 +6,7 @@
       "turn": 0,
       "tool": "upsert_visit",
       "params": {
-        "id": "v-0001",
-        "costs": [
-          {
-            "item": "Food",
-            "type": "other",
-            "amount": 20
-          }
-        ]
+        "id": "v-0001"
       }
     }
   ]

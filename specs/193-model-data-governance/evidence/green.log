@@ -1,0 +1,102 @@
+{"ts":"2026-12-28T06:42:28.733Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T06:42:28.739Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:28.753Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"chat"}
+{"ts":"2026-12-28T06:42:28.777Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-193"}
+✔ #193 e2e AC1: real chat and Ask Rx routes keep local fields out of prompts and tool results (181.301584ms)
+✔ #193 e2e AC2: production CLI refuses to start before accessing storage without confirmations (400.077667ms)
+✔ #193 unit AC1: frozen inventory covers each registered agent, context, instructions and tool (1.421375ms)
+2026-12-28T06:42:28.573Z tool find_patient: hidden from client (internal) class=Error
+✔ #193 unit AC1/AC3: field table and clinic notice agree with the inventory and deployment facts (4.758416ms)
+✔ #193 unit AC2: production requires explicit training and retention confirmation for every model configuration (1.588333ms)
+✔ #193 integration AC1: chat and intake never return local record fields from read or approval tools (10.669542ms)
+✔ #193 integration AC1: Ask Rx tools return a clinical projection and a generic hidden error (5.50375ms)
+✔ #193 integration AC1: specialist sessions receive inventoried draft data without local fields (9.897333ms)
+✔ #193 integration AC1: a specialist refuses nested record data in a scalar field in a legacy record (0.241375ms)
+✔ eCFR parser keeps each approved drug section verbatim with species and Rx-only flag, skipping reserved sections (4.258792ms)
+✔ bundled FDA catalog is complete, dated and every section carries its citation (11.796ms)
+✔ catalog search ranks by name, filters by species, caps results and never invents an entry (5.75325ms)
+✔ agent messages are stored in full, hash-chained, audited in the same transaction, and append-only in the database (45.75025ms)
+✔ agent message chain verification detects edited, reordered and removed rows (40.080958ms)
+✔ invalid agent messages are refused before anything is written (35.248292ms)
+✔ prescription records get the roster vet, the patient's owner, the save time and the clinic location from trusted sources (0.691666ms)
+✔ the store completes new prescriptions, ignores caller-supplied owner/time/location, and never rewrites older entries (61.330875ms)
+✔ an incomplete prescription refuses the whole change and saves nothing (37.857875ms)
+✔ upsert_visit refuses an incomplete prescription before a proposal exists (61.92325ms)
+✔ only veterinarians (or the unconfigured local user) may consult the Rx agent (0.149583ms)
+✔ the Rx agent gets read-only tools only: no write tool and no way to call back (3.660958ms)
+✔ a consultation logs the request before the Rx agent sees it and the answer before Ask Rx does (64.131833ms)
+✔ a non-veterinarian's consultation is refused before anything is sent or logged (24.732958ms)
+✔ catalog version is recorded for both invalid model validation attempts (23.504041ms)
+✔ a failed Rx agent is logged as an error message and no recommendation is returned (26.951792ms)
+✔ no agent-to-agent traffic flows when the log cannot be written (25.494041ms)
+✔ clinic agent cannot reach the Rx agent even when a consultation function is supplied (0.559583ms)
+✔ the Rx request quotes the veterinarian's question as data and withholds the staff id (0.088458ms)
+2026-12-28T06:42:29.140Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:29.142Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T06:42:29.145Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T06:42:29.146Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T06:42:29.147Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T06:42:29.148Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T06:42:29.148Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T06:42:29.149Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T06:42:29.149Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ admins with audit-read can list and verify the agent-to-agent log; ordinary readers cannot (39.820791ms)
+✔ a model error from the Rx agent is logged as a failure without provider details (25.007375ms)
+✔ both agents share one optional model pin; a half-set pin is refused (0.341708ms)
+✔ clinic data stays JSON encoded inside its labeled block (0.672166ms)
+✔ instruction detector flags direct attacks and leaves ordinary clinical wording alone (0.407833ms)
+✔ stream scrubber removes URLs and markdown images across every two-part split (0.658917ms)
+✔ session registry issues 128-bit ids and expires idle sessions by injected clock (0.377791ms)
+✔ rate limiter returns 429 and Retry-After at the limit (0.161916ms)
+✔ upload filename and parser enforce basename, length, byte, and row limits (0.514ms)
+✔ audit keeps contact fields and free text out of the operational log (#245: names and counts only) (1.274416ms)
+✔ brain prompt documents untrusted data and runtime loads that brain file (9.082083ms)
+2026-12-28T06:42:28.692Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:28.706Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:42:28.710Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ issued sessions gate chat and uploads (73.513833ms)
+2026-12-28T06:42:28.767Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:28.776Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T06:42:28.785Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"07d56a8f-4c62-43c8-bbd1-1c943bc6f724"}
+{"ts":"2026-12-28T06:42:28.786Z","level":"alert","event":"approval_rejected","sessionId":"70745a2f869c7105d9d1de0d04678b64","ip":"127.0.0.1","actionId":"07d56a8f-4c62-43c8-bbd1-1c943bc6f724","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ stored instructions reach tools as clinic data and a proposed write waits for approval (75.740666ms)
+2026-12-28T06:42:28.818Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:28.822Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:42:28.825Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:42:28.828Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+2026-12-28T06:42:28.837Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:28.840Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+2026-12-28T06:42:28.842Z intake turn failed: hidden from client (internal) class=Error correlationId=ea284f9a-2c83-4cf8-ac09-284790027d5c
+✔ HTTP upload limits reject oversized bodies and rows without leaking hostile filenames (54.495542ms)
+2026-12-28T06:42:28.875Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"1970-01-01T00:00:01.000Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"1970-01-01T00:00:01.000Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"1970-01-01T00:00:01.000Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"1970-01-01T00:00:01.000Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"1970-01-01T00:00:01.000Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ HTTP chat and upload limits use separate per-IP buckets and injected window settings (71.986208ms)
+2026-12-28T06:42:28.942Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:28.944Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T06:42:28.945Z","level":"info","event":"tool_call","tool":"list_patients","fields":[],"fieldCount":0,"unreviewedFieldCount":0,"sessionId":"98b676e9f69940eb82cc8dcbb4039075","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-28T06:42:28.945Z","level":"info","event":"tool_call","tool":"list_patients","fields":[],"fieldCount":0,"unreviewedFieldCount":0,"sessionId":"98b676e9f69940eb82cc8dcbb4039075","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-28T06:42:28.945Z","level":"info","event":"tool_call","tool":"list_patients","fields":[],"fieldCount":0,"unreviewedFieldCount":0,"sessionId":"98b676e9f69940eb82cc8dcbb4039075","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ tool-call cap aborts an overactive session and emits an error stream event (22.013417ms)
+2026-12-28T06:42:28.971Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:42:28.983Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:42:28.986Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:42:28.995Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:42:29.005Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:42:29.008Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ sessions cannot access other sessions' actions or intakes and chat enforces message length (61.769875ms)
+✔ output scrubber removes added exfiltration forms across every delta boundary (1.545833ms)
+✔ scrubber removes mixed-case schemes, titled links and autolinks (0.176542ms)
+✔ audit alerts at thresholds and keeps nested values (contacts, dates) out of tool_call lines (#245) (0.32575ms)
+✔ MCP audit wrapper marks tool calls as mcp without starting the stdio server (2.075292ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1606.65975
