@@ -168,11 +168,9 @@ test('265 integration: the real replay CLI reports content-free stage timings on
   const { stderr } = await run({ VET_EVAL_TIMINGS: '1' });
   const timed = JSON.parse(await readFile(path.join(directory, 'r.json'), 'utf8'));
   const entries = parseTimings(stderr);
-  // Round 25 V3: the background bundle build settles whenever it does (or not at all when the run ends first), so its
-  // `bundle` line has no fixed place; it carries only a closed outcome and numbers.
-  const bundleLines = entries.filter(e => e.stage === 'bundle');
-  assert.ok(bundleLines.length <= 1 && bundleLines.every(e => ['ready', 'failed', 'timeout', 'memory', 'stale'].includes(e.outcome)));
-  assert.deepEqual(entries.filter(e => e.stage !== 'bundle').map(e => e.stage), ['modules-loaded', 'cases-loaded', 'case', 'case', 'scored', 'report-written', 'done']);
+  // Round 25 V3 (PR #330 CI): the run records exactly one bundle outcome, when it ends, before scoring.
+  assert.deepEqual(entries.map(e => e.stage), ['modules-loaded', 'cases-loaded', 'case', 'case', 'bundle', 'scored', 'report-written', 'done']);
+  assert.ok(['ready', 'cancelled'].includes(entries.find(e => e.stage === 'bundle').outcome));
   assert.deepEqual(entries.filter(e => e.stage === 'case').map(e => [e.index, e.of]), [[1, 2], [2, 2]]);
   for (const entry of entries.filter(e => e.stage === 'case')) {
     for (const key of ['ms', 'seedMs', 'workerMs', 'workerLoadMs']) assert.equal(typeof entry[key], 'number', key);

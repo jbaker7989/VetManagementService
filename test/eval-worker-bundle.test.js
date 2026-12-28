@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { access, appendFile, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { BUILD_RSS_MB, BUNDLE_FLAG, BUNDLE_OUTCOMES, MAX_BUILDS, WORKER_SOURCE, buildFits, bundleState, bundleWanted, buildWorkerBundle, createWorkerBundle, unsupportedInputs, withOwnLocation } from '../lib/eval/workerBundle.js';
+import { BUILD_RSS_MB, BUNDLE_FLAG, BUNDLE_OUTCOMES, MAX_BUILDS, WORKER_SOURCE, buildFits, bundleState, bundleWaits, bundleWanted, buildWorkerBundle, createWorkerBundle, unsupportedInputs, withOwnLocation } from '../lib/eval/workerBundle.js';
 import { createEvalLauncher, loadSuite, runCase } from '../lib/eval/runner.js';
 import { REPLAY_BASE_RSS_MB } from '../lib/eval/workerPool.js';
 import { formatTiming, parseTimings } from '../lib/eval/timings.js';
@@ -23,6 +23,10 @@ test('297 unit: the bundle is used for replay runs only, by default, and VET_EVA
   assert.equal(bundleWanted({ replay: true, env: { [BUNDLE_FLAG]: '' } }), true);
   assert.equal(bundleWanted({ replay: true, env: { [BUNDLE_FLAG]: '1' } }), true);
   assert.equal(bundleWanted({ replay: true, env: { [BUNDLE_FLAG]: '0' } }), false);
+  // PR #330 CI: `wait` is the test seam that makes a replay wait for its bundle before its first fork (E1).
+  assert.equal(bundleWanted({ replay: true, env: { [BUNDLE_FLAG]: 'wait' } }), true);
+  assert.equal(bundleWaits({ env: { [BUNDLE_FLAG]: 'wait' } }), true);
+  for (const value of [undefined, '', '0', '1']) assert.equal(bundleWaits({ env: { [BUNDLE_FLAG]: value } }), false);
   assert.equal(bundleWanted({ replay: false, env: { [BUNDLE_FLAG]: '1' } }), false, 'never for a live or synthetic run');
   for (const bad of ['2', 'yes', ' 1', 'true']) assert.throws(() => bundleWanted({ replay: true, env: { [BUNDLE_FLAG]: bad } }), /VET_EVAL_BUNDLE must be 0 or 1/);
   assert.throws(() => createEvalLauncher({ depth: 0, synthetic: true, bundle: true }), /replay runs only/);
@@ -124,9 +128,11 @@ test('round 25 V3 unit: script() never waits for the build; a timed-out or memor
   finish();
   await held.ready();
   assert.equal((await held.script()).bundled, true, 'forks after the bundle is ready use it');
-  assert.deepEqual(settled.map(s => s.outcome), ['ready']);
-  assert.ok(settled.every(s => Object.keys(s).sort().join() === 'ms,outcome' && typeof s.ms === 'number'), 'a closed outcome and a duration only');
+  assert.deepEqual(settled, [], 'the outcome is reported once, when the run ends');
   await held.release();
+  held.releaseSync();
+  assert.deepEqual(settled.map(s => s.outcome), ['ready'], 'exactly once');
+  assert.ok(settled.every(s => Object.keys(s).sort().join() === 'ms,outcome' && typeof s.ms === 'number'), 'a closed outcome and a duration only');
 
   let aborted = false;
   const slowSettled = [];
@@ -135,10 +141,10 @@ test('round 25 V3 unit: script() never waits for the build; a timed-out or memor
   slow.start();
   await slow.ready();
   assert.equal(aborted, true, 'a timed-out build is stopped');
-  assert.deepEqual(slowSettled, ['timeout']);
   assert.deepEqual(await slow.script(), { script: WORKER_SOURCE, bundled: false });
   assert.equal(slow.builds, 1, 'and never retried');
   await slow.release();
+  assert.deepEqual(slowSettled, ['timeout']);
 
   const GiB = 1024 ** 3;
   assert.equal(buildFits({ memory: 4 * GiB }), false, 'a 4 GiB host: two replays plus their builds exceed a quarter of memory');
@@ -162,10 +168,38 @@ test('round 25 V3 unit: script() never waits for the build; a timed-out or memor
   small.start();
   assert.deepEqual(await small.script(), { script: WORKER_SOURCE, bundled: false });
   assert.equal(called, 0, 'never built');
-  assert.deepEqual(memorySettled, ['memory']);
+  assert.equal(small.outcome, 'memory');
   assert.equal(small.directory, null, 'nothing created');
   await small.release();
-  assert.deepEqual([...BUNDLE_OUTCOMES], ['ready', 'failed', 'timeout', 'memory', 'stale']);
+  assert.deepEqual(memorySettled, ['memory'], 'a refused build is still recorded, once');
+  assert.deepEqual([...BUNDLE_OUTCOMES], ['ready', 'failed', 'timeout', 'memory', 'stale', 'cancelled']);
+});
+
+// Round 25 V3, PR #330 CI: on the loaded GitHub runner the replay ended before the niced background build, and
+// release() stopped the build without reporting, so the run recorded no bundle outcome at all.
+test('round 25 V3 unit: a run that ends before its build records exactly one outcome, cancelled, and so does an interrupted one', { timeout: 30000 }, async () => {
+  for (const end of ['release', 'releaseSync']) {
+    const settled = [];
+    let aborted = false;
+    const bundler = createWorkerBundle({ build: ({ signal }) => new Promise(resolve => { signal.addEventListener('abort', () => { aborted = true; resolve(null); }); }),
+      onSettle: s => settled.push(s.outcome) });
+    bundler.start();
+    assert.deepEqual(await bundler.script(), { script: WORKER_SOURCE, bundled: false });
+    if (end === 'release') await bundler.release(); else bundler.releaseSync();
+    await bundler.release();
+    assert.equal(aborted, true, `${end}: the running build is stopped`);
+    assert.deepEqual(settled, ['cancelled'], `${end}: exactly one outcome`);
+  }
+  const states = ['stale'];
+  const rebuilt = [];
+  const changing = createWorkerBundle({ build: ({ directory, file }) => Promise.resolve({ script: path.join(directory, file) }), state: () => states.shift() ?? 'fresh',
+    onSettle: s => rebuilt.push(s.outcome) });
+  changing.start();
+  await changing.ready();
+  await changing.ready();
+  assert.equal((await changing.script()).bundled, true);
+  await changing.release();
+  assert.deepEqual(rebuilt, ['ready'], 'a rebuild does not add a second outcome');
 });
 
 test('297 unit: modules keep their own location, and a module-relative lookup the bundle cannot keep refuses it', async () => {

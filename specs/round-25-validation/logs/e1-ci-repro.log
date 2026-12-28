@@ -1,0 +1,12 @@
+# E1 CI failure repro on f2d413c: a short replay ends before the background build; then the run records no bundle line
+EVAL_MAX_CASES=1 bundle lines: 1 "stage":"bundle","ms":1476,"elapsedMs":2041,"outcome":"ready" 
+EVAL_MAX_CASES=2 bundle lines: 1 "stage":"bundle","ms":1440,"elapsedMs":1760,"outcome":"ready" 
+EVAL_MAX_CASES=36 bundle lines: 1 "stage":"bundle","ms":1681,"elapsedMs":1998,"outcome":"ready" 
+# with 24 busy loops (10-core host, build at niceness 10)
+EVAL_MAX_CASES=1 bundle lines: 1 last elapsedMs elapsedMs":4356
+EVAL_MAX_CASES=1 bundle lines: 1 last elapsedMs elapsedMs":4647
+EVAL_MAX_CASES=2 bundle lines: 1 last elapsedMs elapsedMs":5898
+EVAL_MAX_CASES=2 bundle lines: 1 last elapsedMs elapsedMs":5882
+# deterministic: build child SIGSTOPped right after it forks (f2d413c)
+EVAL_MAX_CASES=3 build child stopped: yes exit 0 bundle lines: 0 stages: modules-loaded cases-loaded case scored report-written done 
+EVAL_MAX_CASES=36 build child stopped: yes exit 0 bundle lines: 0 stages: modules-loaded cases-loaded case scored report-written done 
