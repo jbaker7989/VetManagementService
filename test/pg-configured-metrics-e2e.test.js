@@ -88,12 +88,13 @@ test("#236 e2e AC1/AC2: production server.js on configured PostgreSQL exports po
     await writeFile(path.join(memory, "patients.json"), "[]");
     await writeFile(path.join(memory, "visits.json"), "[]");
     const port = await freePort();
+    const exp = Math.floor(Date.now() / 1000) + 86400;
     const child = spawn(process.execPath, [path.join(ROOT, "server.js")], { cwd: directory, stdio: ["ignore", "pipe", "pipe"],
       env: { ...cleanEnv(), ...IDENTITY, HOST: "127.0.0.1", PORT: String(port), SHUTDOWN_TIMEOUT_MS: "5000", VET_DATA_DIR: memory,
         VET_STORAGE: "postgres", DATABASE_URL: url, VET_PG_SSL: "require", VET_PG_POOL_MAX: "3", VET_METRICS_ENABLED: "true",
         VET_API_CLIENTS: JSON.stringify([
-          { id: "syn-reader", sha256: sha256(READ_TOKEN), permissions: ["read"] },
-          { id: "syn-scraper", sha256: sha256(METRICS_TOKEN), permissions: ["metrics-read"] },
+          { id: "syn-reader", sha256: sha256(READ_TOKEN), permissions: ["read"], exp },
+          { id: "syn-scraper", sha256: sha256(METRICS_TOKEN), permissions: ["metrics-read"], exp },
         ]) } });
     let output = "";
     child.stdout.on("data", (chunk) => { output += chunk; });

@@ -52,10 +52,11 @@ Configure the same `VET_CLINIC_ID` and absolute `VET_DATA_DIR` as the web app, p
 the stable `VET_MCP_INTEGRATION_ID`. Set `VET_MCP_API_URL` to the app's HTTP(S)
 origin (for example `http://127.0.0.1:3000`) and `VET_MCP_API_TOKEN` to its existing
 machine bearer credential. Register that token's SHA-256 digest in the web app's
-`VET_API_CLIENTS` with the matching integration ID and explicit `propose` scope:
+`VET_API_CLIENTS` with the matching integration ID, explicit `propose` scope and
+an expiry in Unix seconds (`exp`, required on every production record):
 
 ```json
-[{"id":"clinic-mcp","sha256":"<64 lowercase hex characters>","permissions":["propose"]}]
+[{"id":"clinic-mcp","sha256":"<64 lowercase hex characters>","permissions":["propose"],"exp":1800000000}]
 ```
 
 The web credential's `propose` scope is opt-in; `upload` and `read` do not imply it.

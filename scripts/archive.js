@@ -23,7 +23,7 @@ import { AUTHORITY_FILE } from "../lib/storage/sqliteAuthority.js";
 import { validatePolicy, assertActivatable } from "../lib/archive/policy.js";
 import { ArchiveError, archiveError } from "../lib/archive/errors.js";
 import { createWriterTransport, createOperatorTransport, createHoldTransport, createDispositionTransport } from "../lib/archive/s3Transport.js";
-import { createSigner } from "../lib/archive/signing.js";
+import { createSigner, readVerificationKey, SIGNING_KEY_ID } from "../lib/archive/signing.js";
 import { buildAlert, createAlertSink } from "../lib/archive/alerts.js";
 import { runArchiveCycle, archiveHealth } from "../lib/archive/delivery.js";
 import { verifyArchive } from "../lib/archive/verify.js";
@@ -53,7 +53,13 @@ const CONFIG = z.object({
   dataDir: z.string().min(1),
   checkpointDir: z.string().min(1).optional(), // #140: ignored; the checkpoint lives in the clinic database
   policyFile: z.string().min(1),
-  signing: z.object({ keyId: z.string().min(1).max(64), privateKeyFile: z.string().min(1).optional(), publicKeyFile: z.string().min(1) }).strict(),
+  signing: z.object({
+    keyId: z.string().regex(SIGNING_KEY_ID),
+    privateKeyFile: z.string().min(1).optional(),
+    publicKeyFile: z.string().min(1).optional(),
+    verifyKeyFiles: z.record(z.string().regex(SIGNING_KEY_ID), z.string().min(1)).optional(),
+  }).strict().refine(({ publicKeyFile, verifyKeyFiles }) => Boolean(publicKeyFile) !== Boolean(verifyKeyFiles) &&
+    (verifyKeyFiles === undefined || Object.keys(verifyKeyFiles).length > 0)),
   identities: z.object({ writer: identity.optional(), operator: identity.optional(), hold: identity.optional(), disposer: identity.optional() }).strict(),
   requestTimeoutMs: z.number().int().min(100).max(60000),
   alerts: z.object({ file: z.string().min(1).optional(), webhookUrl: z.string().url().optional() }).strict(),
@@ -74,7 +80,12 @@ async function loadConfig(file) {
   try { parsed = CONFIG.parse(JSON.parse(await readFile(file, "utf8"))); } catch { throw archiveError("ARCHIVE_CONFIG_INVALID"); }
   const resolve = (p) => path.resolve(base, p);
   const config = { ...parsed, dataDir: resolve(parsed.dataDir), ...(parsed.checkpointDir ? { checkpointDir: resolve(parsed.checkpointDir) } : {}), policyFile: resolve(parsed.policyFile),
-    signing: { ...parsed.signing, publicKeyFile: resolve(parsed.signing.publicKeyFile), ...(parsed.signing.privateKeyFile ? { privateKeyFile: resolve(parsed.signing.privateKeyFile) } : {}) },
+    signing: {
+      keyId: parsed.signing.keyId,
+      verifyKeyFiles: Object.entries(parsed.signing.verifyKeyFiles ?? { [parsed.signing.keyId]: parsed.signing.publicKeyFile })
+        .map(([id, file]) => [id, resolve(file)]),
+      ...(parsed.signing.privateKeyFile ? { privateKeyFile: resolve(parsed.signing.privateKeyFile) } : {}),
+    },
     alerts: { ...parsed.alerts, ...(parsed.alerts.file ? { file: resolve(parsed.alerts.file) } : {}) } };
   if (config.alerts.webhookUrl) {
     const url = new URL(config.alerts.webhookUrl);
@@ -84,6 +95,27 @@ async function loadConfig(file) {
   let policyInput;
   try { policyInput = JSON.parse(await readFile(config.policyFile, "utf8")); } catch { throw archiveError("POLICY_INVALID"); }
   return { config, policy: validatePolicy(policyInput) };
+}
+
+async function loadVerificationKeyring(signing) {
+  try {
+    const entries = await Promise.all(signing.verifyKeyFiles.map(async ([id, file]) =>
+      [id, readVerificationKey(await readFile(file, "utf8"))]));
+    return new Map(entries);
+  } catch {
+    throw archiveError("ARCHIVE_SIGNING_CONFIG_INVALID");
+  }
+}
+
+async function loadSigner(signing) {
+  const keyring = await loadVerificationKeyring(signing);
+  const expectedPublicKey = keyring.get(signing.keyId);
+  if (!expectedPublicKey || !signing.privateKeyFile) throw archiveError("ARCHIVE_SIGNING_CONFIG_INVALID");
+  try {
+    return createSigner({ privateKeyPem: await readFile(signing.privateKeyFile, "utf8"), keyId: signing.keyId, expectedPublicKey });
+  } catch {
+    throw archiveError("ARCHIVE_SIGNING_CONFIG_INVALID");
+  }
 }
 
 function credentialsFor(config, role) {
@@ -145,7 +177,6 @@ async function main() {
     return fail(code, code.startsWith("POLICY_") ? EXIT.refused : EXIT.usage);
   }
   const { config, policy } = loaded;
-  const publicKeyPem = await readFile(config.signing.publicKeyFile, "utf8");
 
   if (command === "policy-check") {
     assertActivatable(policy, { nodeEnv });
@@ -159,8 +190,7 @@ async function main() {
       await emitAlert(config, buildAlert("archive_policy_refused", config.clinicId, { code: error.code }));
       return fail(error.code, EXIT.refused);
     }
-    if (!config.signing.privateKeyFile) throw archiveError("ARCHIVE_CONFIG_INVALID");
-    const signer = createSigner({ privateKeyPem: await readFile(config.signing.privateKeyFile, "utf8"), keyId: config.signing.keyId });
+    const signer = await loadSigner(config.signing);
     const writer = createWriterTransport({ policy, credentials: credentialsFor(config, "writer"), requestTimeoutMs: config.requestTimeoutMs });
     const store = openSource(config);
     const checkpointDir = checkpointsOf(store);
@@ -212,6 +242,7 @@ async function main() {
   }
 
   if (command === "reconcile") {
+    const keyring = await loadVerificationKeyring(config.signing);
     const operator = createOperatorTransport({ policy, credentials: credentialsFor(config, "operator"), requestTimeoutMs: config.requestTimeoutMs });
     try {
       const store = openSource(config);
@@ -219,11 +250,11 @@ async function main() {
       const alerts = alertsOf(config, store);
       let retainedSource = null;
       try {
-        const result = await reconcileArchive({ operator, store, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
+        const result = await reconcileArchive({ operator, store, policy, keyring, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
         let retained = { status: "ok", classes: {} };
         if (result.status !== "refused") {
           retainedSource = await openRetained(config);
-          retained = await reconcileRetained({ operator, store, source: retainedSource, policy, publicKeyPem, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
+          retained = await reconcileRetained({ operator, store, source: retainedSource, policy, keyring, clinicId: config.clinicId, checkpointDir, alerts, nodeEnv });
         }
         out({ ...result, retained: retained.classes });
         if (result.status === "refused") return fail(result.code, EXIT.refused);
@@ -242,10 +273,11 @@ async function main() {
 
   if (command === "verify" || command === "restore") {
     assertActivatable(policy, { nodeEnv });
+    const keyring = await loadVerificationKeyring(config.signing);
     const operator = createOperatorTransport({ policy, credentials: credentialsFor(config, "operator"), requestTimeoutMs: config.requestTimeoutMs });
     try {
       if (command === "verify") {
-        const report = await verifyArchive({ operator, policy, publicKeyPem, clinicId: config.clinicId });
+        const report = await verifyArchive({ operator, policy, keyring, clinicId: config.clinicId });
         out({ ok: report.ok, eventCount: report.eventCount, firstSequence: report.firstSequence, lastSequence: report.lastSequence, batchCount: report.batches.length, gaps: report.gaps, problems: report.problems,
           retained: retainedSummary(report) });
         if (!report.ok) {
@@ -256,7 +288,7 @@ async function main() {
       }
       if (!values.to) throw archiveError("ARCHIVE_CONFIG_INVALID");
       try {
-        const result = await restoreArchive({ operator, policy, publicKeyPem, clinicId: config.clinicId, destination: path.resolve(values.to), forbiddenPaths: [config.dataDir, config.checkpointDir].filter(Boolean) });
+        const result = await restoreArchive({ operator, policy, keyring, clinicId: config.clinicId, destination: path.resolve(values.to), forbiddenPaths: [config.dataDir, config.checkpointDir].filter(Boolean) });
         const { eventIds, ...summary } = result;
         return out({ ...summary, eventIdCount: eventIds.length });
       } catch (error) {
@@ -296,7 +328,7 @@ try {
   await main();
 } catch (error) {
   if (error instanceof ArchiveError) {
-    const refused = /^(POLICY_|HOLD|HOLDS_|DISPOSITION|RESTORE_DESTINATION|ARCHIVE_CLINIC|ARCHIVE_READER_)/.test(error.code);
+    const refused = /^(POLICY_|HOLD|HOLDS_|DISPOSITION|RESTORE_DESTINATION|ARCHIVE_CLINIC|ARCHIVE_READER_|ARCHIVE_SIGNING_)/.test(error.code);
     const unavailable = ["ARCHIVE_UNAVAILABLE", "ARCHIVE_SOURCE_UNAVAILABLE", "ARCHIVE_LOCKED"].includes(error.code);
     fail(error.code, refused ? EXIT.refused : unavailable ? EXIT.unavailable : EXIT.usage);
   } else {

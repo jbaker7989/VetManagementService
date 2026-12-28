@@ -602,7 +602,7 @@ value means.
 
 ## Secret rotation
 
-- **`OPENROUTER_API_KEY`**: edit `~/vet-agent/.env` on the VM, then `docker compose -f docker-compose.deploy.yml up -d --force-recreate` (with `IMAGE_REPO` and `IMAGE_TAG` set; `.env` is only read at container creation). Revoke the old key at the provider. No GitHub change is needed.
+- **App credentials**: follow the [credential rotation runbook](../security/credential-rotation.md) for machine tokens, staff OIDC, PostgreSQL role passwords, archive signing keys and model provider keys.
 - **SSH deploy key**: generate a new pair, append the new public key to `authorized_keys`, update the `DEPLOY_SSH_KEY` environment secret, run a staging deploy to confirm, then remove the old public key.
 - **`DEPLOY_KNOWN_HOSTS`**: update the environment secret after any VM rebuild or host-key change, re-verifying the fingerprint out of band. Deploys refuse unknown or changed host keys by design.
 - **Registry credentials**: none stored; the job token expires with each run.

@@ -35,6 +35,7 @@ import { resolveTrustProxy } from "./lib/trustProxy.js";
 import { securityHeadersMiddleware } from "./lib/securityHeaders.js";
 import { createRateLimiter } from "./lib/rateLimiter.js";
 import { createRequestGuard } from "./lib/requestGuard.js";
+import { collectCredentialExpiry } from "./lib/credentialExpiry.js";
 import { log, logError } from "./lib/log.js";
 import { logHiddenError, publicMessage } from "./lib/publicError.js";
 import { isProviderUnavailable, PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE } from "./lib/agents/providerOutage.js";
@@ -187,8 +188,8 @@ export function createApp({
   // Durable audit: every append first verifies this volume belongs to the configured clinic.
   const httpAudit = createHttpAudit({ dataStore, diagnostics: audit, beforeAppend: ensureClinicBinding, logError });
   const { record, recordDenial } = httpAudit;
-  const { checkHost, checkApi, allowMachine } = createRequestGuard({
-    env, audit, recordDenial, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
+  const { checkHost, checkApi, allowMachine, credentialClients } = createRequestGuard({
+    env, audit, recordDenial, now, anonymousActor: () => identity.anonymous(), machineActor: (client) => identity.machine(client),
   });
   const staffOidc = createStaffOidc({ env, identity, audit, record, recordDenial, allowLoopbackOIDCForTests, state });
   if ((identity.clinicId || mode === "production") && !staffOidc) throw new Error("Clinic-scoped web deployments require verified staff OIDC authentication");
@@ -556,18 +557,24 @@ export function createApp({
   const metricsInflight = new Map(); // single flight per durable source across scrapes (lib/metrics.js)
   const scrapeMetrics = async (_req, res) => {
     let durable;
+    let expiry;
     try {
-      durable = await collectOperationalGauges({ authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
-        catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight,
-        // #188 OBS-03: whether this process's provider pool could serve now (vet_model_available); no pool, no sample.
-        models: providerPool ? async () => modelAvailability(await providerPool.status()) : null,
-        // Durable clinic gauges only once this volume is verified for the configured clinic (bounded, coalesced).
-        binding: ensureClinicBinding });
+      [durable, expiry] = await Promise.all([
+        collectOperationalGauges({
+          authority: dataStore?.authority, store: dataStore, clinicId: identity.clinicId,
+          catalog: () => currentCatalogAge(), timeoutMs: metricsTimeoutMs, now, inflight: metricsInflight,
+          // #188 OBS-03: whether this process's provider pool could serve now (vet_model_available); no pool, no sample.
+          models: providerPool ? async () => modelAvailability(await providerPool.status()) : null,
+          // Durable clinic gauges only once this volume is verified for the configured clinic (bounded, coalesced).
+          binding: ensureClinicBinding,
+        }),
+        collectCredentialExpiry({ clients: credentialClients, env, now }),
+      ]);
     } catch {
       return res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" });
     }
     res.set({ "Cache-Control": "no-store", "Content-Type": EXPOSITION_CONTENT_TYPE, "X-Content-Type-Options": "nosniff" });
-    return res.send(renderExposition([...metrics.families(), ...durable]));
+    return res.send(renderExposition([...metrics.families(), ...durable, expiry]));
   };
   if (metricsOn) {
     app.get("/api/metrics", checkApi, (req, res, next) => (res.locals.machineClient?.permissions?.has(METRICS_SCOPE) ? scrapeMetrics(req, res) : next()));

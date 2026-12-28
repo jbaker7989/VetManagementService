@@ -508,7 +508,7 @@ All routes validate the Host header. API calls require same-origin browser check
 | `ALLOWED_ORIGINS` | Local HTTP origins | Comma-separated browser origins required for a non-loopback bind |
 | `ALLOWED_HOSTS` | — | Legacy comma-separated HTTPS authorities |
 | `HEALTH_HOSTS` | — | Additional authorities allowed for health probes only |
-| `VET_API_CLIENTS` | — | Machine client IDs, token digests, and endpoint permissions |
+| `VET_API_CLIENTS` | — | Machine client IDs, token digests, endpoint permissions, and token expiry in production |
 | `VET_CLINIC_ID` | — | Enables clinic-scoped mode; each instance is bound to one clinic and requires OIDC on the web app |
 | `VET_DATA_DIR` | app memory volume | Absolute clinic database, backup and legacy-import directory |
 | `VET_OIDC_ISSUER` | — | Trusted OIDC issuer URL (HTTPS outside test fixtures) |
@@ -596,11 +596,14 @@ Scripts and integrations keep the same API URLs and response formats and send
 and encode the token as base64url. Store the token in the calling client's secret
 store. Configure the app's `VET_API_CLIENTS` in runtime configuration using this
 JSON shape, replacing the placeholder with the lowercase SHA-256 hex digest of
-the encoded token:
+the encoded token and setting `exp` to its UTC expiry in Unix seconds:
 
 ```json
-[{"id":"reporting","sha256":"<64 lowercase hex characters>","permissions":["read"]}]
+[{"id":"reporting","sha256":"<64 lowercase hex characters>","permissions":["read"],"exp":1800000000}]
 ```
+
+Production requires `exp` for each record. To roll out a replacement with the
+same client ID, follow the [machine token rotation procedure](docs/security/credential-rotation.md#machine-api-tokens).
 
 Supported permissions are `read` (patient and visit summaries and veterinarian
 roster), `contact`, `chat`, `upload`, `assignment`, and the tenant audit-history
