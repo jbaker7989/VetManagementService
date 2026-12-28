@@ -1,0 +1,19 @@
+# green run: ff08af1 + staged retention in lib/storage/legacyImport.js, 2026-12-28T02:52:22Z, node v24.20.0
+# VET_EVAL_API_KEY='' timeout 300 node --test test/legacy-retention-provenance-250-{unit,integration,e2e}.test.js
+✔ #250 e2e AC1/AC2/AC3: an import killed during retention, then rerun, leaves ledger and retained copies agreeing (676.264459ms)
+✔ #250 integration AC1/AC3: a source replaced between the read and the retention is retained as the validated bytes (38.90675ms)
+✔ #250 integration AC1/AC2: a failed retention commits no records, binding or success audit event (SQLite); the retry succeeds (43.123125ms)
+﹣ #250 integration AC1/AC2 (PostgreSQL): a failed retention commits nothing; the retry succeeds (0.094916ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+✔ #250 integration AC1/AC2 (proven defect): a retention killed mid-copy leaves nothing discoverable; the retry's ledger matches its only copy (88.905875ms)
+✔ #250 unit AC1/AC3: the retained copy is the validated two-byte [] even after a four-byte file replaces it (19.019708ms)
+✔ #250 unit AC1: a copy that does not match its ledger entry fails and leaves no retained or staged directory (11.391125ms)
+✔ #250 unit AC1/AC2 (proven defect): no legacy-import-* directory is visible until every copy is written and verified (19.922083ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 712.479208
+# exit 0

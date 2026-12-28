@@ -23,13 +23,13 @@ test at test/legacy-retention-provenance-250-e2e.test.js:36:1
 ✖ #250 e2e AC1/AC2/AC3: an import killed during retention, then rerun, leaves ledger and retained copies agreeing (204.347041ms)
   AssertionError [ERR_ASSERTION]: no partial legacy-import-* directory
   + actual - expected
-  
+
   + [
   +   'legacy-import-2026-12-28T02-52-02.884Z-360948043'
   + ]
   - []
-  
-      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r21-250/test/legacy-retention-provenance-250-e2e.test.js:48:10)
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-retention-provenance-250-e2e.test.js:48:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
     generatedMessage: false,
@@ -44,13 +44,13 @@ test at test/legacy-retention-provenance-250-integration.test.js:130:1
 ✖ #250 integration AC1/AC2 (proven defect): a retention killed mid-copy leaves nothing discoverable; the retry's ledger matches its only copy (33.981458ms)
   AssertionError [ERR_ASSERTION]: no partial legacy-import-* directory
   + actual - expected
-  
+
   + [
   +   'legacy-import-2026-12-27T00-00-00.000Z-469701709'
   + ]
   - []
-  
-      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r21-250/test/legacy-retention-provenance-250-integration.test.js:140:10)
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-retention-provenance-250-integration.test.js:140:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: false,
@@ -65,13 +65,13 @@ test at test/legacy-retention-provenance-250-unit.test.js:47:1
 ✖ #250 unit AC1/AC2 (proven defect): no legacy-import-* directory is visible until every copy is written and verified (5.361791ms)
   AssertionError [ERR_ASSERTION]: no discoverable directory mid-retention
   + actual - expected
-  
+
   + [
   +   'legacy-import-2026-12-27T00-00-00.000Z-909658339'
   + ]
   - []
-  
-      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r21-250/test/legacy-retention-provenance-250-unit.test.js:66:10)
+
+      at TestContext.<anonymous> (file://<repo>/test/legacy-retention-provenance-250-unit.test.js:66:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
     generatedMessage: false,
