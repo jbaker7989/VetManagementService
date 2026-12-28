@@ -1,0 +1,36 @@
+✖ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (82.671583ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 178.703958
+
+✖ failing tests:
+
+test at test/storage-completeness.test.js:29:1
+✖ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (82.671583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   {
+  +     key: 'lib/agents/registry.js:module:SCHEMA_FIELDS:Set',
+  +     line: 75,
+  +     name: 'SCHEMA_FIELDS'
+  +   }
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-validate/test/storage-completeness.test.js:31:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { key: 'lib/agents/registry.js:module:SCHEMA_FIELDS:Set', name: 'SCHEMA_FIELDS', line: 75 } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
