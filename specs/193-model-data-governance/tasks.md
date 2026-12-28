@@ -6,7 +6,8 @@
 - [x] AC1 end-to-end. Exercise HTTP chat and Ask Rx through real routes, record prompts and tool results, and assert that local-only canaries never reach the session.
 - [x] AC2 unit and end-to-end. Check production pins, failover, and false or missing confirmations. Verify refusal through `node server.js` before binding or accessing the datastore.
 - [x] AC3 documentation. Check the note has every required deployment field and the inventory names both operating-mode controls.
-- [x] Close structured field leaks and document the pending AC1 owner decision.
-- [ ] Apply the owner’s AC1 decisions and verify the data paths they affect.
-- [ ] Confirm the clinic-specific AC3 values.
+- [x] Close structured field leaks and record the owner’s AC1 decisions.
+- [x] Apply those decisions to chat, billing, text intake, Ask Rx and specialist requests. Exercise the shared approval editor through HTTP and in Chrome.
+- [x] Move synthetic clinical evaluation fixtures to the local review path without changing expected saved records.
+- [ ] Clinic owner supplies the AC3 deployment values.
 - [x] Record red, green and targeted regression evidence, the audit gate, and the diff check. Record digest inputs separately.

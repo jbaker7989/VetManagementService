@@ -2,10 +2,10 @@
 
 | Path | Current model input |
 | --- | --- |
-| Clinic chat | `server.js` passes staff text and an optional recovery note to `lib/agentSession.js`. The in-memory session uses registered clinic instructions and the five chat tools. `lib/tools.js` returns full visits from list and approved writes. `lib/modelViews.js` retains owner first names in lists and ambiguous matches and full names in single records. |
-| Intake | `lib/intake.js` wraps free-text uploads for pet and owner detail extraction. Intake only has the two proposal tools and uses the same approval-result paths as chat. Structured CSV and JSON bypass the model. |
+| Clinic chat | `server.js` passes masked staff text and an optional recovery note to `lib/agentSession.js`. The clinic runs five typed tools. `lib/modelViews.js` returns owner names only for `find_patient` lookup and disambiguation. Visit projections omit staff names and billing. `lib/approvalGate.js` applies private fields from the staff review card to the exact pending proposal. |
+| Intake | `lib/intake.js` masks text uploads before pet detail extraction. The two proposal tools use the same staff review fields as chat. Structured CSV and JSON bypass the model. |
 | Ask Rx | `lib/rxAgent.js` supplies patient and visit IDs, canonical species and the staff question. The initiating veterinarian’s staff ID was embedded in the prompt before this change. Validation can send a follow-up prompt. Scoped read tools use `clinicalPatient` and `clinicalVisit`, plus two public FDA catalog tools. |
-| Specialists | `lib/agents/jobs.js` supplies the request envelope and retry feedback. `lib/agents/specialists.js` projects services, billed item labels and fee descriptions for bill drafting, clinical text for summaries and triage, and owner first name for dated reminders. `lib/agents/specialistSession.js` supplies separate registered instructions and no tools. |
+| Specialists | `lib/agents/jobs.js` masks request and retry text. `lib/agents/specialists.js` projects clinical information and billing descriptions without prices, and owner first name for dated reminders. The stateless sessions use registered instructions and have no tools. |
 | Provider selection | `lib/agentModel.js` prefers ordered `VET_AGENT_MODELS`, then `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL`, then the SDK default where eligible. `lib/startupChecks.js` owns production checks. The production runbook lists OpenRouter and OpenAI as examples. The deployed provider list, processing region and applicable terms need deployment confirmation. |
 
 ## AC1 owner decisions

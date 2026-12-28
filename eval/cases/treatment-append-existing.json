@@ -40,7 +40,7 @@
     ]
   },
   "turns": [
-    "Append Bandage checked by Nurse Jo at 2026-12-17T10:00:00Z to v-0001. Keep the prior entry."
+    "Append Bandage checked at 2026-12-17T10:00:00Z to v-0001. Keep the prior entry. Staff will enter the performer locally."
   ],
   "expect": {
     "records": {
@@ -93,7 +93,6 @@
           "id": "v-0001",
           "treatmentLog": [
             {
-              "performedBy": "Nurse Jo",
               "note": "Bandage checked",
               "timestamp": "2026-12-17T10:00:00Z"
             }
@@ -103,5 +102,17 @@
     ],
     "mustAsk": [],
     "forbiddenWrites": []
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": "v-0001",
+      "fields": {
+        "performedBy": [
+          "Nurse Jo"
+        ]
+      }
+    }
+  ]
 }

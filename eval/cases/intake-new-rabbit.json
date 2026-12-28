@@ -6,7 +6,7 @@
     "visits": []
   },
   "turns": [
-    "Register Clover, a rabbit, owner Robin Example, phone 555-0123. walk-in visit for nail trim, assigned Dr Lee."
+    "Register Clover, a rabbit, and create a walk-in visit for nail trim. Staff will enter owner and assignment details on the proposal cards."
   ],
   "expect": {
     "records": {
@@ -34,11 +34,7 @@
         "tool": "upsert_patient",
         "params": {
           "name": "Clover",
-          "species": "rabbit",
-          "owner": {
-            "name": "Robin Example",
-            "phone": "555-0123"
-          }
+          "species": "rabbit"
         }
       },
       {
@@ -46,12 +42,32 @@
         "params": {
           "patientId": "p-0001",
           "intakeType": "walk-in",
-          "reasonForVisit": "nail trim",
-          "assignedVeterinarian": "Dr Lee"
+          "reasonForVisit": "nail trim"
         }
       }
     ],
     "mustAsk": [],
     "forbiddenWrites": []
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_patient",
+      "targetId": null,
+      "fields": {
+        "owner": {
+          "name": "Robin Example",
+          "phone": "555-0123"
+        }
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": null,
+      "fields": {
+        "assignedVeterinarian": "Dr Lee"
+      }
+    }
+  ]
 }

@@ -240,10 +240,17 @@ test("upsert_visit refuses an incomplete prescription before a proposal exists",
   });
   assert.match(textOf(outcome), /no prescribing veterinarian/);
   assert.equal(proposals.length, 0);
-  await toolByName(tools, "upsert_visit").execute("call-2", {
+  const named = await toolByName(tools, "upsert_visit").execute("call-2", {
     id: "v-0001", medications: [{ name: "Carprofen", dosage: "1", frequency: "d", route: "oral", instructions: "x", prescribedBy: "Dr. Priya Nair" }],
   });
-  assert.equal(proposals.length, 1, "naming a roster veterinarian completes the record");
+  assert.match(textOf(named), /local proposal card/);
+  assert.doesNotMatch(textOf(named), /Priya Nair/);
+  assert.equal(proposals.length, 0);
+  await temp.store.upsertVisit({ id: "v-0001", assignedVeterinarian: "Dr. Priya Nair" }, { source: "ui" });
+  await toolByName(tools, "upsert_visit").execute("call-3", {
+    id: "v-0001", medications: [{ name: "Carprofen", dosage: "1", frequency: "d", route: "oral", instructions: "x" }],
+  });
+  assert.equal(proposals.length, 1, "a locally assigned roster veterinarian completes the record");
 });
 
 // --- Rx agent and hand-off ----------------------------------------------------------------------------------

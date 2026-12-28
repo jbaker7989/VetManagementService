@@ -15,6 +15,7 @@ const harness = `
     {id:'bill-proposal',tool:'upsert_visit',summary:'Update visit',changes:[],localEntry:{kind:'visit',costs:[{item:'Exam',amount:193.42,type:'vet-fee'}]}}
   ];
   const requests = [];
+  let uploadStarted = false;
   const json = body => new Response(JSON.stringify(body), {headers:{'Content-Type':'application/json'}});
   window.fetch = async (url, options = {}) => {
     if (url === '/api/session') return json({sessionId:'review-session'});
@@ -22,7 +23,8 @@ const harness = `
     if (url.startsWith('/api/actions?')) return json(queue);
     if (url.startsWith('/api/actions/') || url === '/api/upload') {
       requests.push({url, body: JSON.parse(options.body)});
-      if (url === '/api/upload') return new Response(JSON.stringify({type:'done'})+'\\n');
+      document.body.dataset.testRequests = requests.map(request => request.url).join(' ');
+      if (url === '/api/upload') return new Response(JSON.stringify({type:'done'})+String.fromCharCode(10));
       const index = queue.findIndex(action => url.includes(action.id));
       if (index !== -1) queue.splice(index,1);
       return json({status:'approved'});
@@ -49,7 +51,8 @@ const harness = `
       bill.querySelector('[data-decision=approve]').click();
       return;
     }
-    if (requests.length === 2 && !bill) {
+    if (requests.length === 2 && !bill && !uploadStarted) {
+      uploadStarted = true;
       const files = new DataTransfer(); files.items.add(new File(['Spotted dog'], 'intake.txt'));
       const input = document.querySelector('#fileInput'); input.files = files.files;
       input.dispatchEvent(new Event('change'));
@@ -85,5 +88,5 @@ test("#193 browser AC1: approval cards send private entries locally and text int
   const { stdout } = await run(process.env.QA_CHROME,
     ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`,
       "--virtual-time-budget=8000", "--dump-dom", `http://127.0.0.1:${server.address().port}/`], { timeout: 22000 });
-  assert.ok(stdout.includes('data-local-proposal="passed"'), "local review and text intake must reach their normal HTTP routes");
+  assert.ok(stdout.includes('data-local-proposal="passed"'), stdout.match(/<body[^>]*>/)?.[0] ?? "No review outcome rendered");
 });

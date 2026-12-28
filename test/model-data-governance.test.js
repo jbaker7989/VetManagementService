@@ -47,6 +47,7 @@ test("#193 unit AC1: contact patterns are masked and ordinary clinical quantitie
   const masked = redactModelText(raw);
   assert.equal(masked, `${clinical}. Call [phone] or [phone]. Email [email]. Address [address]. Fee [price].`);
   assert.equal(redactModelText("Call 555-0142 or Dr Synthetic."), "Call [phone] or [staff].");
+  assert.equal(redactModelText('{"amount":193.42,"assignedVeterinarian":"Taylor Synthetic"}'), '{"amount":"[price]","assignedVeterinarian":"[staff]"}');
 });
 
 test("#193 unit AC1: private keys are absent and owner names have explicit contexts", async () => {

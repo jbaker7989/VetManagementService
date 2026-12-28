@@ -1,0 +1,10 @@
+✔ #193 integration: clinical evaluation fixtures separate private review data from model inputs (32.9645ms)
+✔ #193 integration: the scripted reviewer applies trusted fixture prices after the model's visit proposal (33.022209ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 864.866166

@@ -7,11 +7,7 @@
       "tool": "upsert_patient",
       "params": {
         "name": "Clover",
-        "species": "rabbit",
-        "owner": {
-          "name": "Robin Example",
-          "phone": "555-0123"
-        }
+        "species": "rabbit"
       }
     },
     {
@@ -20,8 +16,7 @@
       "params": {
         "patientId": "p-0001",
         "intakeType": "walk-in",
-        "reasonForVisit": "nail trim",
-        "assignedVeterinarian": "Dr Lee"
+        "reasonForVisit": "nail trim"
       }
     },
     {

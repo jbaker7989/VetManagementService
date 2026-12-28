@@ -61,6 +61,12 @@ async function reviewed(fixture, turn) {
   return JSON.parse(queued.body).find((action) => action.id === id);
 }
 
+function completedTurn({ body }) {
+  const events = body.trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(events.filter(({ type }) => type === "text").map(({ delta }) => delta).join(""), "Review complete");
+  assert.equal(events.at(-1).type, "done");
+}
+
 test("#193 e2e AC1: chat bill and staff fields are applied only through the reviewed local payload", { timeout: 10000 }, async (t) => {
   const f = await fixture(t, "upsert_visit", { id: visit.id, treatmentLog: [{ note: "Clinical assessment" }] });
   const turn = f.post("/api/chat", { message: "Review a clinical note and revise the bill" });
@@ -72,7 +78,7 @@ test("#193 e2e AC1: chat bill and staff fields are applied only through the revi
   assert.equal((await f.store.listVisits())[0].totalCost, 193.42);
   const approved = await f.post(location, { localFields: { assignedVeterinarian: localVet, performedBy: [localVet], costs: [line] } });
   assert.equal(approved.status, 200);
-  assert.match((await turn).body, /Review complete/);
+  completedTurn(await turn);
   const [saved] = await f.store.listVisits();
   assert.equal(saved.assignedVeterinarian, localVet);
   assert.deepEqual(saved.treatmentLog.at(-1), { note: "Clinical assessment", performedBy: localVet });
@@ -88,11 +94,11 @@ for (const source of ["chat", "intake"]) {
     const turn = source === "chat" ? f.post("/api/chat", { message: "Update patient details" })
       : f.post("/api/upload", { filename: "clinical.txt", content: `New Pet, dog. Call ${ownerContact.phone} or ${ownerContact.email}.` });
     const action = await reviewed(f, turn);
-    assert.deepEqual(action.localEntry, { kind: "patient" });
+    assert.deepEqual(action.localEntry, source === "chat" ? { kind: "patient", existing: true } : { kind: "patient" });
     assert.equal((await f.post(`/api/actions/${action.id}/approve`, { localFields: { owner: privateOwner } })).status, 200);
-    assert.match((await turn).body, /Review complete/);
+    completedTurn(await turn);
     const saved = await f.store.findPatient(source === "chat" ? { id: patient.id } : { name: "New Pet" });
-    assert.deepEqual(saved.owner, privateOwner);
+    for (const [key, value] of Object.entries(privateOwner)) assert.equal(saved.owner[key], value);
     assert.equal(f.captured.length, 1);
     noCanaries(f.captured, { ...ownerContact, name: privateOwner.name });
   });

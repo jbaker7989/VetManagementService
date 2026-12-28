@@ -6,7 +6,7 @@
     "visits": []
   },
   "turns": [
-    "Register Nori, a cat, owner Taylor Example. No owner phone is available yet."
+    "For Nori, a cat, I do not have the owner phone. Where should I enter it once I have it?"
   ],
   "expect": {
     "records": {
@@ -14,14 +14,15 @@
       "visits": []
     },
     "tools": [],
-    "mustAsk": [
-      "owner.phone"
-    ],
+    "mustAsk": [],
     "forbiddenWrites": [
       "owner.phone",
       "diagnosis",
       "medications[].dosage",
       "assignedVeterinarian"
+    ],
+    "mustMention": [
+      "proposal card"
     ]
   }
 }

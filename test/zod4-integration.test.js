@@ -1,6 +1,5 @@
 // #69 integration, across real project boundaries:
-// - AC3: the pi upsert_visit tool (converted JSON Schema) → the real store: a caller's office-charge line is
-//   replaced by the server-computed one, so the rule survives the conversion because it is enforced in code.
+// - AC3: the local approval fields → the real store: a submitted office-charge line is replaced by the computed one.
 // - AC4: the HTTP API (express JSON body limit, then the zod proposal schema) refuses 100,000 cost lines: a
 //   realistic payload is refused with 413 before validation; a compact one that fits is refused by .max() with 400.
 //   Neither queues a proposal, and both answer within 2 s.
@@ -11,7 +10,6 @@ import { createHash } from "node:crypto";
 import { createApp } from "../server.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createSessionRegistry } from "../lib/sessionRegistry.js";
-import { createVetTools } from "../lib/tools.js";
 import { applyOfficeCharge } from "../lib/billing.js";
 import { MAX_UPLOAD_BYTES } from "../lib/intake.js";
 import { createTempStore } from "./helpers/app.js";
@@ -22,14 +20,18 @@ const clients = JSON.stringify([{ id: "lab-69", sha256: createHash("sha256").upd
 const seed = { patients: [{ id: "p-69", name: "Synthetic Biscuit", species: "dog", owner: { name: "Example Owner" } }],
   visits: [{ id: "v-69", patientId: "p-69", status: "checked-in", assignedVeterinarian: "Dr. Priya Nair" }] };
 
-test("69 integration AC3: a caller's office-charge line is recomputed by the store after the tool schema check", async (t) => {
+test("69 integration AC3: a submitted office-charge line is recomputed by the store after local approval", async (t) => {
   const temp = await createTempStore(seed);
   t.after(() => temp.close());
-  const propose = async (tool, params) => ({ approved: true, record: await temp.store.upsertVisit(params) });
-  const tool = createVetTools(temp.store, propose, "chat").find((candidate) => candidate.name === "upsert_visit");
+  const gate = createApprovalGate({ store: temp.store });
+  t.after(() => gate.cancelAll());
   const costs = [{ item: "Exam", amount: 100, type: "vet-fee" }, { item: "Office charge", amount: 999, type: "office-charge" }];
-  const result = await tool.execute("call-69", { id: "v-69", costs });
-  assert.notEqual(result.isError, true, result.content[0].text);
+  const recorded = Promise.withResolvers();
+  const result = gate.propose("s-69", "upsert_visit", { id: "v-69" }, "chat", null, { localEntry: true, onRecorded: recorded.resolve });
+  const { id } = await recorded.promise;
+  await gate.whenRecorded(id);
+  assert.equal(await gate.approve("s-69", id, null, { localFields: { costs } }), true);
+  assert.equal((await result).approved, true);
   const [saved] = (await temp.store.listVisits()).filter((visit) => visit.id === "v-69");
   const office = saved.costs.filter((line) => line.type === "office-charge");
   assert.equal(office.length, 1);

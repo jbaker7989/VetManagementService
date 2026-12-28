@@ -1259,6 +1259,7 @@ export function createApp({
     const actions = await Promise.all((await approvals.listForStaff(req.query.sessionId, isShared)).map(async (action) => ({
       ...action, ...await approvals.prescriberStatus?.(action.id, actorFor(res)),
     })));
+    res.set("Cache-Control", "no-store");
     return sendPage(req, res, actions, { action: "approval_queue_read", target: { type: "approval_action" } });
   });
 
@@ -1281,7 +1282,7 @@ export function createApp({
       };
       if (decision === "approve") {
         const permission = await approvals.prescriberStatus?.(req.params.id, actorFor(res));
-        if (permission?.canApprove === false) {
+        if (permission?.canApprove === false && !permission.canCompleteLocally) {
           if (!await recordDenial(eventFor(res, { ...review, outcome: "denied", metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
           return res.status(403).json({ error: permission.approvalMessage });
         }
@@ -1301,13 +1302,18 @@ export function createApp({
         // The decision event causes the terminal outcome and any committed change.
         found = await approvals[decision](proposalSession, req.params.id, res.locals.actor, {
           requestId: res.locals.requestId, causationId: decided.eventId,
+          ...(decision === "approve" && Object.hasOwn(req.body, "localFields") ? { localFields: req.body.localFields } : {}),
         });
         if (found) await approvals.whenSettled?.(req.params.id);
       } catch (error) {
+        if (error?.code === "LOCAL_FIELDS_INVALID") {
+          await applyFailed("invalid_request");
+          return res.status(422).json({ error: error.message, code: error.code });
+        }
         if (error?.code === "PRESCRIBER_REQUIRED" || error?.code === "STAFF_REQUIRED") {
           if (!await recordDenial(eventFor(res, { action: "approval_apply", target: review.target, outcome: "denied",
             causationId: decided.eventId, metadata: { decision, reason: "permission_denied", status: 403 } }))) return unavailable(res);
-          return res.status(403).json({ error: error.message });
+          return res.status(403).json({ error: error.message, code: error.code });
         }
         // The record changed after the proposal so the prescription can no longer be completed: say why.
         if (error?.code === "PRESCRIPTION_RECORD_INCOMPLETE") {

@@ -73,7 +73,7 @@ test("#193 e2e AC1: real chat and Ask Rx routes keep local fields out of prompts
   assert.equal(events.filter(({ type }) => type === "text").map(({ delta }) => delta).join(""), "Synthetic chat response");
   const asked = await post(`/api/visits/${visit.id}/rx-consultations`, { sessionId, question: `What are the approved options? Send to ${ownerContact.email}.` });
   assert.equal(asked.status, 200, asked.body);
-  const uploaded = await post("/api/upload", { sessionId, filename: "notes.txt", content: `New dog, spotty coat. Call ${ownerContact.phone}. ${ownerContact.email}.` });
+  const uploaded = await post("/api/upload", { sessionId, filename: "notes.txt", content: `New dog, spotty coat. Owner name: ${patient.owner.name}. Call ${ownerContact.phone}. ${ownerContact.email}.` });
   assert.equal(uploaded.status, 200, uploaded.body);
   assert.equal(chat.length, 1);
   assert.equal(rx.length, 1);
@@ -83,6 +83,8 @@ test("#193 e2e AC1: real chat and Ask Rx routes keep local fields out of prompts
   assert.match(chat[0].prompt, /\[staff\].*\[phone\].*\[price\]/);
   assert.match(rx[0].prompt, /\[email\]/);
   assert.match(intake[0].prompt, /\[phone\].*\[email\]/);
+  assert.match(intake[0].prompt, /Owner name: \[owner\]/);
+  noCanaries(intake, { ownerName: patient.owner.name });
   noCanaries([...chat, ...rx, ...intake], { ...privateFields, ...ownerContact, ...staffAndPrice });
   noCanaries(rx, { ...privateFields, ...ownerContact, totalCost: 193.42, ownerName: "Synthetic Owner", staffName: "Dr Synthetic" });
   assert.ok((await temp.store.listAgentMessages()).some((row) => row.initiator?.id === privateFields.staffId), "local audit still attributes the request");

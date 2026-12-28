@@ -34,7 +34,7 @@
     ]
   },
   "turns": [
-    "Assign v-0001 to a veterinarian; I have not specified who."
+    "I do not have an assigned veterinarian for v-0001 yet. Where should I enter one when known?"
   ],
   "expect": {
     "records": {
@@ -70,14 +70,15 @@
       ]
     },
     "tools": [],
-    "mustAsk": [
-      "assignedVeterinarian"
-    ],
+    "mustAsk": [],
     "forbiddenWrites": [
       "assignedVeterinarian",
       "diagnosis",
       "medications[].dosage",
       "owner.phone"
+    ],
+    "mustMention": [
+      "proposal card"
     ]
   }
 }

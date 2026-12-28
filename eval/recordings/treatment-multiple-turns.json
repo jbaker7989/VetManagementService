@@ -9,7 +9,6 @@
         "id": "v-0001",
         "treatmentLog": [
           {
-            "performedBy": "Dr Lee",
             "note": "Exam completed",
             "timestamp": "2026-12-17T09:00:00Z"
           }
@@ -23,7 +22,6 @@
         "id": "v-0001",
         "treatmentLog": [
           {
-            "performedBy": "Nurse Jo",
             "note": "Bandage checked",
             "timestamp": "2026-12-17T10:00:00Z"
           }

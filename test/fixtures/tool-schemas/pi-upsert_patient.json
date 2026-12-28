@@ -1,5 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
   "properties": {
     "allergies": {
       "description": "Known drug or other allergies and the reaction seen, or 'none known' when staff say so",
@@ -77,27 +78,6 @@
     },
     "neutered": {
       "type": "boolean"
-    },
-    "owner": {
-      "properties": {
-        "address": {
-          "maxLength": 500,
-          "type": "string"
-        },
-        "email": {
-          "maxLength": 254,
-          "type": "string"
-        },
-        "name": {
-          "maxLength": 200,
-          "type": "string"
-        },
-        "phone": {
-          "maxLength": 50,
-          "type": "string"
-        }
-      },
-      "type": "object"
     },
     "pregnancyLactation": {
       "maxLength": 500,

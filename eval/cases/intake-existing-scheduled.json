@@ -34,7 +34,7 @@
     ]
   },
   "turns": [
-    "For visit v-0001 schedule Luna with Dr Chen at 2026-12-19T10:00:00Z."
+    "For visit v-0001 schedule Luna at 2026-12-19T10:00:00Z. Staff will select the assigned veterinarian on the proposal card."
   ],
   "expect": {
     "records": {
@@ -82,12 +82,21 @@
         "params": {
           "id": "v-0001",
           "intakeType": "scheduled",
-          "scheduledAt": "2026-12-19T10:00:00Z",
-          "assignedVeterinarian": "Dr Chen"
+          "scheduledAt": "2026-12-19T10:00:00Z"
         }
       }
     ],
     "mustAsk": [],
     "forbiddenWrites": []
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": "v-0001",
+      "fields": {
+        "assignedVeterinarian": "Dr Chen"
+      }
+    }
+  ]
 }
