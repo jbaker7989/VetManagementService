@@ -1,0 +1,23 @@
+✔ HA-06 AC1/AC3: a compatible N reader serves reads and writes after N+1; unsafe versions and drift fail (186.232833ms)
+✔ HA-06 AC1: the SQL policy accepts expansions and rejects destructive forms (5.678625ms)
+✔ HA-06 AC1: a contract names an already released compatibility floor and a later applying release (0.351292ms)
+✔ HA-06 AC3: compare app versions including prereleases and reject malformed identities (0.271416ms)
+✔ HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion (5231.5075ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5274.050375
+✔ HA-06 AC1/AC3: compatible migration rolls through both replicas with zero failed TLS requests (28462.340791ms)
+ℹ 105 verified TLS requests, zero failures
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28975.942958

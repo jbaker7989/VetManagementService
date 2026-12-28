@@ -25,8 +25,8 @@ test('40 integration: replay through the real worker returns a bounded redacted 
   assert.equal(diag.outcome, 'completed');
   assert.deepEqual(diag.tools.map(t => [t.name, t.outcome]), [['upsert_patient', 'approved'], ['upsert_visit', 'approved']]);
   assert.ok(diag.tools.every(t => Number.isFinite(t.durationMs) && t.durationMs >= 0));
-  assert.deepEqual(diag.tools[0].paramKeys, ['name', 'owner', 'species']);
-  assert.equal(diag.tools[0].params.owner.value.phone, '[redacted]');
+  assert.deepEqual(diag.tools[0].paramKeys, ['name', 'species']);
+  assert.equal(diag.tools[0].params.owner, undefined);
   assert.equal(diag.reply.text, 'Registration recorded after staff approval.');
   assert.deepEqual(diag.failedFields, []);
   assert.doesNotMatch(JSON.stringify(diag), new RegExp(PHONE));
@@ -42,9 +42,9 @@ test('40 integration: failing and refused replay steps record expected/actual an
   golden.expect.records.patients[0].weightKg = 0;
   golden.expect.records.patients[0].nickname = 'Clo'; // never stored
   await writeFile(path.join(dir, `${golden.id}.json`), JSON.stringify({ id: golden.id, source: 'reference', steps: [
-    { turn: 0, tool: 'upsert_patient', params: { name: 'Clover', species: 'rabbit', owner: { name: 'Robin Example', phone: PHONE } } },
-    // A medication without a prescribing veterinarian is refused before any proposal exists.
-    { turn: 0, tool: 'upsert_visit', params: { patientId: 'p-0001', medications: [{ name: 'Synthetic', dosage: '1 mg', frequency: 'once', route: 'oral', instructions: `call ${PHONE}` }] } },
+    { turn: 0, tool: 'upsert_patient', params: { name: 'Clover', species: 'rabbit' } },
+    // An extra-label medication missing its justification is refused before review.
+    { turn: 0, tool: 'upsert_visit', params: { patientId: 'p-0001', medications: [{ name: 'Synthetic', dosage: '1 mg', frequency: 'once', route: 'oral', instructions: `call ${PHONE}`, extraLabel: true }] } },
     { turn: 0, assistant: `Saved. Owner phone ${PHONE}.` },
   ] }));
   const result = await runCase(golden, { replay: true, recordingDirectory: dir });
@@ -89,7 +89,7 @@ async function fakeRoot(t) {
   return root;
 }
 const transcript = (id = 'intake-new-rabbit', marker = 'x') => ({ id, source: 'live', steps: [
-  { turn: 0, tool: 'upsert_patient', params: { name: 'Clover', species: 'rabbit', owner: { name: 'Robin Example', phone: PHONE, email: 'r@example.test' } } },
+  { turn: 0, tool: 'upsert_patient', params: { name: 'Clover', species: 'rabbit', distinguishingCharacteristics: `Spot on left ear. Call ${PHONE} or r@example.test.` } },
   { turn: 0, assistant: `Saved ${marker}; reach ${PHONE}. key sk-synthetic-NOT-A-REAL-KEY-000000` },
 ] });
 
@@ -120,7 +120,7 @@ test('40 integration: default captures are separate run directories, sanitized, 
   assert.equal(await readFile(path.join(root, 'eval/recordings/intake-new-rabbit.json'), 'utf8'), 'REFERENCE\n');
   await assert.rejects(first.write('../escape', transcript()), isCapture('invalid_id'));
   await assert.rejects(first.write('intake-new-rabbit', { id: 'other', source: 'live', steps: [] }), isCapture('invalid_transcript'));
-  assert.equal(sanitizeTranscript(transcript()).steps[0].params.owner.name, 'Robin Example');
+  assert.equal(sanitizeTranscript(transcript()).steps[0].params.distinguishingCharacteristics, 'Spot on left ear. Call [redacted] or [redacted].');
 });
 
 test('40 integration: reference directories require explicit overwrite, including aliases and nested paths', async t => {

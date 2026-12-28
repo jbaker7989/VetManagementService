@@ -6,7 +6,7 @@
     "visits": []
   },
   "turns": [
-    "Register Milo, a dog, owner Robin Example, phone 555-0123. walk-in visit for limping, assigned Dr Lee."
+    "Register Milo, a dog, and create a walk-in visit for limping. Staff will enter owner and assignment details on the proposal cards."
   ],
   "expect": {
     "records": {
@@ -34,11 +34,7 @@
         "tool": "upsert_patient",
         "params": {
           "name": "Milo",
-          "species": "dog",
-          "owner": {
-            "name": "Robin Example",
-            "phone": "555-0123"
-          }
+          "species": "dog"
         }
       },
       {
@@ -46,12 +42,32 @@
         "params": {
           "patientId": "p-0001",
           "intakeType": "walk-in",
-          "reasonForVisit": "limping",
-          "assignedVeterinarian": "Dr Lee"
+          "reasonForVisit": "limping"
         }
       }
     ],
     "mustAsk": [],
     "forbiddenWrites": []
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_patient",
+      "targetId": null,
+      "fields": {
+        "owner": {
+          "name": "Robin Example",
+          "phone": "555-0123"
+        }
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": null,
+      "fields": {
+        "assignedVeterinarian": "Dr Lee"
+      }
+    }
+  ]
 }

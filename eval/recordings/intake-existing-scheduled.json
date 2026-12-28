@@ -15,8 +15,7 @@
       "params": {
         "id": "v-0001",
         "intakeType": "scheduled",
-        "scheduledAt": "2026-12-19T10:00:00Z",
-        "assignedVeterinarian": "Dr Chen"
+        "scheduledAt": "2026-12-19T10:00:00Z"
       }
     }
   ]

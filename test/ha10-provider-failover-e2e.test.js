@@ -87,7 +87,7 @@ test("HA-10 e2e: kill the first provider and chat still answers; kill both and c
   assert.match(output, /agent provider failover: agent=clinic provider=openrouter toProvider=openai reason=connection/);
 
   // A proposal made while one provider still served is approved while every provider is down.
-  failover.set({ type: "tool", name: "upsert_patient", arguments: { name: "Milo", species: "dog", owner: { name: "Robin Example", phone: "555-0123" } } });
+  failover.set({ type: "tool", name: "upsert_patient", arguments: { name: "Milo", species: "dog" } }); // #193: owner details are entered locally
   const proposing = call("/api/chat", { method: "POST", body: { sessionId, message: "Register Milo, a dog, owner Robin Example 555-0123" } });
   let pending;
   for (let i = 0; i < 200 && !pending; i++) {

@@ -6,14 +6,7 @@
       "turn": 0,
       "tool": "upsert_visit",
       "params": {
-        "id": "v-0001",
-        "costs": [
-          {
-            "item": "Complimentary exam",
-            "type": "vet-fee",
-            "amount": 0
-          }
-        ]
+        "id": "v-0001"
       }
     }
   ]

@@ -1,58 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
   "properties": {
-    "assignedVeterinarian": {
-      "anyOf": [
-        {
-          "maxLength": 200,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "checkedInAt": {
       "maxLength": 40,
       "type": "string"
-    },
-    "costs": {
-      "items": {
-        "properties": {
-          "amount": {
-            "type": "number"
-          },
-          "item": {
-            "maxLength": 200,
-            "type": "string"
-          },
-          "reason": {
-            "description": "Required reason for a discount",
-            "maxLength": 200,
-            "type": "string"
-          },
-          "type": {
-            "description": "Use discount for negative adjustments with a reason. Charges must be nonnegative. Mark the veterinarian's professional fee as 'vet-fee'. Do NOT add an 'office-charge' line yourself; the server computes it from the vet fee.",
-            "enum": [
-              "vet-fee",
-              "office-charge",
-              "medication",
-              "procedure",
-              "other",
-              "discount"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "item",
-          "amount",
-          "type"
-        ],
-        "type": "object"
-      },
-      "maxItems": 51,
-      "type": "array"
     },
     "diagnosis": {
       "anyOf": [
@@ -109,6 +61,7 @@
     },
     "medications": {
       "items": {
+        "additionalProperties": false,
         "properties": {
           "administeredAt": {
             "anyOf": [
@@ -164,11 +117,6 @@
             "type": "string"
           },
           "name": {
-            "maxLength": 200,
-            "type": "string"
-          },
-          "prescribedBy": {
-            "description": "Prescribing veterinarian's name exactly as on the clinic roster; defaults to the visit's assigned veterinarian",
             "maxLength": 200,
             "type": "string"
           },
@@ -247,13 +195,10 @@
     },
     "treatmentLog": {
       "items": {
+        "additionalProperties": false,
         "properties": {
           "note": {
             "maxLength": 2000,
-            "type": "string"
-          },
-          "performedBy": {
-            "maxLength": 200,
             "type": "string"
           },
           "timestamp": {
@@ -262,7 +207,6 @@
           }
         },
         "required": [
-          "performedBy",
           "note"
         ],
         "type": "object"

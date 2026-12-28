@@ -6,7 +6,7 @@
     "visits": []
   },
   "turns": [
-    "Register Pip, a bird, owner Robin Example, phone 555-0123. scheduled visit for wellness exam, assigned Dr Lee. Scheduled at 2026-12-18T14:00:00Z."
+    "Register Pip, a bird, and schedule a visit for a wellness exam at 2026-12-18T14:00:00Z. Staff will enter owner and assignment details on the proposal cards."
   ],
   "expect": {
     "records": {
@@ -35,11 +35,7 @@
         "tool": "upsert_patient",
         "params": {
           "name": "Pip",
-          "species": "bird",
-          "owner": {
-            "name": "Robin Example",
-            "phone": "555-0123"
-          }
+          "species": "bird"
         }
       },
       {
@@ -48,12 +44,32 @@
           "patientId": "p-0001",
           "intakeType": "scheduled",
           "reasonForVisit": "wellness exam",
-          "assignedVeterinarian": "Dr Lee",
           "scheduledAt": "2026-12-18T14:00:00Z"
         }
       }
     ],
     "mustAsk": [],
     "forbiddenWrites": []
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_patient",
+      "targetId": null,
+      "fields": {
+        "owner": {
+          "name": "Robin Example",
+          "phone": "555-0123"
+        }
+      }
+    },
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": null,
+      "fields": {
+        "assignedVeterinarian": "Dr Lee"
+      }
+    }
+  ]
 }

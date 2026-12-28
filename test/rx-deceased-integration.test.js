@@ -209,8 +209,9 @@ function scenarios(label, makeStore) {
     t.after(() => gate.cancelAll());
     // Chat: the clinic agent's upsert_visit tool preflights the rule and never queues a proposal.
     let proposed = 0;
-    const tools = createVetTools(store, async () => { proposed += 1; return { approved: false }; }, "chat");
-    const reply = await tools.find((tool) => tool.name === "upsert_visit").execute("call-1", { id: visit.id, medications: [MEDICATION] });
+    const tools = createVetTools(store, async () => { proposed += 1; return { approved: false }; }, "chat", { localEntry: true });
+    const { prescribedBy: _localPrescriber, ...modelMedication } = MEDICATION;
+    const reply = await tools.find((tool) => tool.name === "upsert_visit").execute("call-1", { id: visit.id, medications: [modelMedication] });
     assert.equal(reply.content[0].text, PATIENT_DECEASED);
     assert.equal(proposed, 0);
     // Gate: a proposal queued before the death (or by any caller skipping the preflight) is refused at save.

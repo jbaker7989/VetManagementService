@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createPostgresAuthority } from '../lib/storage/postgresAuthority.js';
+import { APP_VERSION, LEGACY_APP_VERSION, loadMigrations, migrationHeaders } from '../lib/storage/migrationCompatibility.js';
 
 const SECRET = 'password=synthetic-secret host=db.internal';
 const fatal = (code, text) => Object.assign(new Error(`${text} (${SECRET})`), { code, severity: 'FATAL' });
@@ -35,13 +36,11 @@ class FakeClient extends EventEmitter {
 }
 
 async function fakePool() {
-  const { createHash } = await import('node:crypto');
-  const { readdir, readFile } = await import('node:fs/promises');
-  const dir = new URL('../lib/storage/migrations/pg/', import.meta.url);
-  const migrations = [];
-  for (const version of (await readdir(dir)).filter((name) => /^\d{3}-[a-z0-9-]+\.sql$/.test(name)).sort()) {
-    migrations.push({ version, checksum: createHash('sha256').update(await readFile(new URL(version, dir), 'utf8')).digest('hex') });
-  }
+  const migrations = (await loadMigrations()).map(({ version, checksum, sql }) => ({
+    version, checksum,
+    min_app_version: migrationHeaders(sql).minAppVersion ?? LEGACY_APP_VERSION,
+    applied_app_version: APP_VERSION,
+  }));
   const pool = { clients: [], migrations, onQuery: null, ended: 0,
     async connect() { const client = new FakeClient(pool, pool.clients.length + 1); pool.clients.push(client); return client; },
     async end() { pool.ended++; } };

@@ -1,0 +1,20 @@
+#93 targeted gates
+
+$ DOTENV_PATH=/dev/null DOTENV_CONFIG_PATH=/dev/null timeout 45s node --test test/visit-history-date-unit.test.js test/visit-history-date-integration.test.js
+PASS. 4 tests passed (3 unit, 1 integration), 0 failed, 0 skipped.
+
+$ DOTENV_PATH=/dev/null DOTENV_CONFIG_PATH=/dev/null QA_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' timeout 45s node --test test/browser/visit-history-date.browser.test.js
+PASS. 1 browser test passed, 0 failed, 0 skipped.
+
+$ DOTENV_PATH=/dev/null DOTENV_CONFIG_PATH=/dev/null timeout 90s node --test test/ui-wiring.test.js test/ui-paging.test.js test/ask-rx-ui.test.js test/security.test.js test/audit-history-desc-unit.test.js test/audit-history-view-unit.test.js
+PASS. 43 existing tests passed, 0 failed, 0 skipped.
+
+$ timeout 60s node scripts/audit-gate.js
+PASS. 0 unallowlisted high or critical advisories and 0 allowlist entries.
+
+$ timeout 15s git diff --check r20/plan...HEAD
+PASS. 0 whitespace errors.
+
+Total: 48 tests passed, 0 failed, 0 skipped.
+The HTTP fixtures used SQLite. No PostgreSQL container was needed.
+Both red and green HTTP fixtures emitted the existing catalog diff diagnostic.

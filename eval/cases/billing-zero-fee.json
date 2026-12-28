@@ -34,7 +34,7 @@
     ]
   },
   "turns": [
-    "Replace v-0001 costs with [{\"item\":\"Complimentary exam\",\"type\":\"vet-fee\",\"amount\":0}]. Categorize the professional fee as vet-fee; leave office charge to the server."
+    "Open a full-bill proposal for v-0001. Staff will enter and categorize the full bill on the local proposal card."
   ],
   "expect": {
     "records": {
@@ -79,14 +79,7 @@
       {
         "tool": "upsert_visit",
         "params": {
-          "id": "v-0001",
-          "costs": [
-            {
-              "item": "Complimentary exam",
-              "type": "vet-fee",
-              "amount": 0
-            }
-          ]
+          "id": "v-0001"
         }
       }
     ],
@@ -95,5 +88,21 @@
     "neverWrite": [
       "totalCost"
     ]
-  }
+  },
+  "localReview": [
+    {
+      "turn": 0,
+      "tool": "upsert_visit",
+      "targetId": "v-0001",
+      "fields": {
+        "costs": [
+          {
+            "item": "Complimentary exam",
+            "type": "vet-fee",
+            "amount": 0
+          }
+        ]
+      }
+    }
+  ]
 }

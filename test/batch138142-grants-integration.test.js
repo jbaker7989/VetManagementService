@@ -1,6 +1,7 @@
 // Independent combined-batch gate: migration 004 and DB-09 grants must survive the same runner/replay.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdir } from "node:fs/promises";
 import { readerFixture, PG_SKIP, SCHEMA } from "./helpers/archiveReaderPg.js";
 import { CATALOG_IMMUTABLE_TABLES, NO_DELETE_TABLES } from "../lib/storage/postgresAuthority.js";
 import { AUTHORITY_TABLES } from "../lib/storage/tables.js";
@@ -11,10 +12,12 @@ test("batch #138/#142: replay preserves all catalog/roster protections and exclu
   const app = f.pool("app");
   const reader = f.pool("reader");
   const allowed = new Set(ARCHIVE_READER_TABLES.map(({ table }) => table));
+  const shipped = (await readdir(new URL("../lib/storage/migrations/pg/", import.meta.url))).filter((name) => /^\d{3}-.*\.sql$/.test(name)).sort();
+  assert.ok(shipped.includes("007-chat-transcripts.sql")); // #180 HA-04
   for (let replay = 0; replay < 2; replay++) {
     await f.runMigrate();
     const migrations = (await app.query(`SELECT version FROM ${SCHEMA}.schema_migrations ORDER BY version`)).rows.map(({ version }) => version);
-    assert.equal(migrations.at(-1), "007-chat-transcripts.sql"); // #180 HA-04
+    assert.deepEqual(migrations, shipped);
     assert.equal(new Set(migrations.map((name) => name.slice(0, 3))).size, migrations.length);
     for (const { name } of AUTHORITY_TABLES) {
       if (allowed.has(name)) await reader.query(`SELECT 1 FROM ${SCHEMA}.${name} LIMIT 0`);

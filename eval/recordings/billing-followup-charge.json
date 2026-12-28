@@ -6,14 +6,7 @@
       "turn": 0,
       "tool": "upsert_visit",
       "params": {
-        "id": "v-0001",
-        "costs": [
-          {
-            "item": "Recheck",
-            "type": "vet-fee",
-            "amount": 50
-          }
-        ]
+        "id": "v-0001"
       }
     }
   ]
