@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { loadSuite, runCase, ROOT, liveModel, selectCases, fallbackDiagnostics } from '../lib/eval/runner.js';
+import { loadSuite, runCase, ROOT, liveModel, selectCases, fallbackDiagnostics, createEvalLauncher } from '../lib/eval/runner.js';
+import { prewarmDepth } from '../lib/eval/workerPool.js';
 import { configuredModels } from '../lib/agentModel.js';
 import { clinicalReportFields, clinicalReportHash } from '../lib/eval/clinicalReport.js';
 import { evaluateRx, writeRxReport } from '../lib/eval/rx.js';
@@ -68,6 +69,7 @@ export async function main(args = process.argv.slice(2)) {
   // #265: VET_EVAL_TIMINGS=1 writes content-free stage timings to stderr (lib/eval/timings.js).
   const timings = createTimings();
   timings.mark('modules-loaded');
+  const depth = prewarmDepth(); // #251: refuse a bad VET_EVAL_PREWARM before any case or model request
   const synthetic = options.synthetic ? await loadSyntheticScript(options.synthetic) : undefined;
   const model = options.replay ? { provider: 'none', id: 'reference-replay' } : synthetic ? { ...SYNTHETIC_MODEL } : liveModel();
   const limit = process.env.EVAL_MAX_CASES === undefined || process.env.EVAL_MAX_CASES === '' ? Infinity : Number(process.env.EVAL_MAX_CASES);
@@ -81,23 +83,27 @@ export async function main(args = process.argv.slice(2)) {
   const cases = [];
   const diagnostics = [];
   const captures = capture ? { kind: capture.kind, written: [], refused: [] } : undefined;
-  for (const [index, golden] of suite.entries()) {
-    const caseStart = performance.now();
-    let caseTiming = {};
-    try {
-      const { diagnostics: trace, capture: captured, ...score } = await runCase(golden, { ...options, model, capture, synthetic,
-        onTiming: timing => { caseTiming = timing; },
-        ...(options.recordings ? { recordingDirectory: path.resolve(options.recordings) } : {}) });
-      cases.push(score);
-      diagnostics.push(trace);
-      if (captured?.status === 'written') captures.written.push(golden.id);
-      else if (captured) captures.refused.push({ id: golden.id, code: captured.code });
-    } catch (error) {
-      cases.push({ id: golden.id, category: golden.category, fields: [], safetyPassed: false, safety: ['execution-error'], toolsPassed: false, error: 'Case execution failed' });
-      diagnostics.push(error?.diagnostics ?? fallbackDiagnostics(golden.id, SAFE_CODES.executionFailed));
+  // #251: single-use case workers, up to `depth` of them forked ahead of their case; one compile cache for the run.
+  const launcher = createEvalLauncher({ depth, total: suite.length, synthetic: Boolean(synthetic), compileCache: true });
+  try {
+    for (const [index, golden] of suite.entries()) {
+      const caseStart = performance.now();
+      let caseTiming = {};
+      try {
+        const { diagnostics: trace, capture: captured, ...score } = await runCase(golden, { ...options, model, capture, synthetic, launcher,
+          onTiming: timing => { caseTiming = timing; },
+          ...(options.recordings ? { recordingDirectory: path.resolve(options.recordings) } : {}) });
+        cases.push(score);
+        diagnostics.push(trace);
+        if (captured?.status === 'written') captures.written.push(golden.id);
+        else if (captured) captures.refused.push({ id: golden.id, code: captured.code });
+      } catch (error) {
+        cases.push({ id: golden.id, category: golden.category, fields: [], safetyPassed: false, safety: ['execution-error'], toolsPassed: false, error: 'Case execution failed' });
+        diagnostics.push(error?.diagnostics ?? fallbackDiagnostics(golden.id, SAFE_CODES.executionFailed));
+      }
+      timings.mark('case', { ...caseTiming, index: index + 1, of: suite.length, ms: performance.now() - caseStart });
     }
-    timings.mark('case', { ...caseTiming, index: index + 1, of: suite.length, ms: performance.now() - caseStart });
-  }
+  } finally { await launcher.close(); }
   const report = { version: 1, date: new Date().toISOString(), mode: options.replay ? 'replay' : synthetic ? 'synthetic' : 'live', model, thresholds,
     cases, totals: summarize(cases, thresholds) };
   let baseline;

@@ -1,0 +1,28 @@
+# #251 targeted gates, 10 cores, v24.20.0; working tree = c41354a + implementation
+$ VET_EVAL_API_KEY= node --test test/eval-worker-pool.test.js test/eval-replay-load.test.js test/eval-replay.test.js test/eval-replay-timing.test.js test/eval-diagnostics-e2e.test.js test/eval-diagnostics-integration.test.js test/eval-diagnostics-review.test.js test/eval-diagnostics-unit.test.js test/eval-scorer.test.js test/eval-session-isolation.test.js test/rx-eval.test.js test/dep02-unwired-skills.test.js test/extra-label-e2e.test.js
+exit=0 wall=46s
+ℹ tests 77
+ℹ pass 76
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+
+# mutation: DEFAULT_PREWARM = 0 in lib/eval/workerPool.js (pre-warming off, the old on-demand start-up), then restored
+✖ 251 unit: prewarm depth defaults to 4, accepts 0 to 8 and refuses anything else (1.560041ms)
+✖ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (19538.446625ms)
+ℹ pass 6
+ℹ fail 2
+✖ failing tests:
+✖ 251 unit: prewarm depth defaults to 4, accepts 0 to 8 and refuses anything else (1.560041ms)
+✖ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (19538.446625ms)
+  AssertionError [ERR_ASSERTION]: pre-warmed: median workerLoadMs 442 must be at most half the median workerBootMs 458
+1
+
+$ node scripts/audit-gate.js
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+exit=0
+(audit gate exit code, run alone: 0)

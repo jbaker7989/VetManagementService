@@ -2,3 +2,9 @@
 {"label":"base","loops":0,"code":0,"pass":true,"wallMs":15253,"cases":36,"medianCaseMs":386,"medianWorkerMs":365,"medianWorkerLoadMs":327,"medianWorkerBootMs":null,"caseTotalMs":14237,"workerLoadShare":0.83}
 {"label":"base","loops":80,"code":0,"pass":true,"wallMs":152387,"cases":36,"medianCaseMs":3930,"medianWorkerMs":3908,"medianWorkerLoadMs":3737,"medianWorkerBootMs":null,"caseTotalMs":147291,"workerLoadShare":0.93}
 {"label":"base","loops":160,"code":0,"pass":true,"wallMs":242050,"cases":36,"medianCaseMs":7403,"medianWorkerMs":7375,"medianWorkerLoadMs":7075,"medianWorkerBootMs":null,"caseTotalMs":235136,"workerLoadShare":0.93}
+
+# after #251 (pre-warmed single-use workers, default depth 4), same script; VET_EVAL_PREWARM=0 restores on-demand forks
+{"label":"after","loops":0,"code":0,"pass":true,"wallMs":6580,"cases":36,"medianCaseMs":80,"medianWorkerMs":59,"medianWorkerLoadMs":5,"medianWorkerBootMs":467,"caseTotalMs":5547,"workerLoadShare":0.32}
+{"label":"after","loops":80,"code":0,"pass":true,"wallMs":53535,"cases":36,"medianCaseMs":202,"medianWorkerMs":175,"medianWorkerLoadMs":0,"medianWorkerBootMs":3860,"caseTotalMs":46208,"workerLoadShare":0.54}
+{"label":"after","loops":160,"code":0,"pass":true,"wallMs":88294,"cases":36,"medianCaseMs":468,"medianWorkerMs":443,"medianWorkerLoadMs":0,"medianWorkerBootMs":6883,"caseTotalMs":80270,"workerLoadShare":0.52}
+{"label":"after-prewarm-off","loops":0,"code":0,"pass":true,"wallMs":16155,"cases":36,"medianCaseMs":413,"medianWorkerMs":391,"medianWorkerLoadMs":357,"medianWorkerBootMs":365,"caseTotalMs":15271,"workerLoadShare":0.84}
