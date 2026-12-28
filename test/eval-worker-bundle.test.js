@@ -146,6 +146,16 @@ test('round 25 V3 unit: script() never waits for the build; a timed-out or memor
   assert.equal(buildFits({ memory: 16e9 }), true, "GitHub's ubuntu-latest");
   assert.equal(buildFits({ memory: 0 }), true, 'unknown memory allows the build');
   assert.equal(REPLAY_BASE_RSS_MB + BUILD_RSS_MB, 800);
+  // The build runs beside the source workers forked meanwhile: the CLI, the build and (depth + 1) workers must fit.
+  assert.equal(buildFits({ memory: 16e9 }, 3), true, "ubuntu-latest's default depth of 3: 1600 MB of a 1907 MB share");
+  assert.equal(buildFits({ memory: 16e9 }, 4), true, '1800 MB');
+  assert.equal(buildFits({ memory: 16e9 }, 8), false, 'depth 8: 2600 MB');
+  assert.equal(buildFits({ memory: 8 * GiB }, 2), false, 'an 8 GiB host at depth 2: 1400 MB of a 1024 MB share');
+  assert.equal(buildFits({ memory: 8 * GiB }, 0), true, '1000 MB');
+  const deep = createWorkerBundle({ build: () => { called++; return Promise.resolve(null); }, depth: 8, resources: () => ({ cpus: 10, memory: 16e9 }) });
+  deep.start();
+  assert.equal(deep.outcome, 'memory', 'the run depth counts');
+  await deep.release();
   let called = 0;
   const memorySettled = [];
   const small = createWorkerBundle({ build: () => { called++; return Promise.resolve(null); }, resources: () => ({ cpus: 4, memory: 4 * GiB }), onSettle: s => memorySettled.push(s.outcome) });
