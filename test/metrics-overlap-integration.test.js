@@ -29,6 +29,9 @@ async function sqliteStore(t) {
   return temp.store;
 }
 
+// The per-test pool on the throwaway database (migrations and nothing else).
+const fixturePool = (connectionString) => new pg.Pool({ connectionString, max: 1 });
+
 async function postgresStore(t) {
   const name = `vet_int237_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const admin = new pg.Pool({ connectionString: PG_URL, max: 1 });
@@ -36,7 +39,7 @@ async function postgresStore(t) {
   await admin.query(`CREATE DATABASE ${name}`);
   const databaseUrl = new URL(PG_URL);
   databaseUrl.pathname = `/${name}`;
-  const fixture = new pg.Pool({ connectionString: databaseUrl.href, max: 1 });
+  const fixture = fixturePool(databaseUrl.href);
   const directory = await mkdtemp(path.join(os.tmpdir(), "vet-237-int-"));
   let store;
   t.after(async () => {
@@ -72,6 +75,20 @@ function counted(authority) {
 }
 
 const BACKENDS = [["SQLite", sqliteStore], ...(PG_URL ? [["PostgreSQL", postgresStore]] : [])];
+
+// pg-pool's end() resolves once it has asked each idle client to end, before the backend has exited, and the pool keeps
+// forwarding that client's errors. The teardown's DROP DATABASE ... WITH (FORCE) can then terminate the closing backend,
+// which reports 57P01 ("terminating connection due to administrator command") as a pool 'error' event: with no listener
+// it is an uncaught exception that fails whichever test is running (PR #296 CI). No database needed: the event is emitted.
+test("237 integration teardown: the fixture pool tolerates the 57P01 its own teardown causes, and still surfaces errors while in use", async () => {
+  const terminated = () => Object.assign(new Error("terminating connection due to administrator command"), { code: "57P01" });
+  const ended = fixturePool("postgres://synthetic:synthetic@127.0.0.1:9/synthetic");
+  await ended.end();
+  assert.doesNotThrow(() => ended.emit("error", terminated()), "an error from a backend closing after end() is part of the teardown");
+  const live = fixturePool("postgres://synthetic:synthetic@127.0.0.1:9/synthetic");
+  assert.throws(() => live.emit("error", terminated()), /administrator command/, "a pool still in use surfaces a lost connection");
+  await live.end();
+});
 
 for (const [backend, open] of BACKENDS) {
   test(`237 integration AC1: overlapping scrapes on a real clinic authority share a held healthy binding read and both report the clinic gauges (${backend})`, { timeout: 60_000 }, async (t) => {
