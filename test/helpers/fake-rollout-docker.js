@@ -66,6 +66,8 @@ export function createFakeDocker(state, { stopMs = Number(process.env.FAKE_DOCKE
       event(`start ${service}`);
       return { stdout: "", stderr: "" };
     }
+    // The release schema probe (#182) prints one JSON line; this fake release has no pending migrations.
+    if (verb === "run" && rest.includes("--input-type=module")) return { stdout: '{"protocol":0,"pending":[]}\n', stderr: "" };
     return { stdout: "", stderr: "" };
   }
 

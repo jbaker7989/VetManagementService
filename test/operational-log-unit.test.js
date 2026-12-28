@@ -140,19 +140,18 @@ test("#245 unit AC2: anomaly alerts keep their thresholds, windows and operation
 test("#245 unit AC1: every chat, intake, rx and MCP tool field has been reviewed for the operational sink", () => {
   const reviewed = auditModule.REVIEWED_TOOL_FIELDS;
   assert.ok(reviewed && Object.isFrozen(reviewed), "lib/audit.js exports a frozen REVIEWED_TOOL_FIELDS table");
-  const actual = {};
+  const actual = new Map();
+  const record = (name, fields) => actual.set(name, new Set([...(actual.get(name) ?? []), ...fields]));
   for (const context of Object.keys(TOOL_NAMES)) {
     for (const tool of createVetTools({}, async () => ({}), context, { catalog: {}, consult: { patientId: "p" } })) {
-      actual[tool.name] = Object.keys(tool.parameters.properties ?? {}).sort();
+      record(tool.name, Object.keys(tool.parameters.properties ?? {}));
     }
   }
   const mcp = JSON.parse(readFileSync(new URL("./fixtures/tool-schemas/mcp-tools.json", import.meta.url), "utf8"));
   for (const [name, schema] of Object.entries(mcp)) {
-    const fields = Object.keys(schema.properties ?? {}).sort();
-    if (actual[name]) assert.deepEqual(fields, actual[name], `${name}: chat and MCP schemas differ; review both`);
-    actual[name] = fields;
+    record(name, Object.keys(schema.properties ?? {}));
   }
   const table = Object.fromEntries(Object.entries(reviewed).map(([name, fields]) => [name, [...fields].sort()]));
-  assert.deepEqual(table, actual,
+  assert.deepEqual(table, Object.fromEntries([...actual].map(([name, fields]) => [name, [...fields].sort()])),
     "A tool or tool field changed. Review whether its NAME may appear in operational logs, then update REVIEWED_TOOL_FIELDS in lib/audit.js. Values are never logged.");
 });

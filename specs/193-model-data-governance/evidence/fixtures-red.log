@@ -1,0 +1,18 @@
+✖ #193 integration: clinical evaluation fixtures separate private review data from model inputs (6.152125ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 588.914833
+
+✖ failing tests:
+
+test at test/clinical-local-fixtures.test.js:11:1
+✖ #193 integration: clinical evaluation fixtures separate private review data from model inputs (6.152125ms)
+  TypeError: Cannot read properties of undefined (reading 'upsert_visit')
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-193/test/clinical-local-fixtures.test.js:23:34)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

@@ -1,0 +1,256 @@
+2026-12-28T14:35:18.177Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.203Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.211Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"90ecbafe-5b63-40dd-8b3e-3bda6599806b"}
+✔ patient mutation stays pending until the session approves its reviewed diff (116.161833ms)
+2026-12-28T14:35:18.274Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.292Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"e4607ca8-4521-4b66-ac18-4be889f178c9"}
+✔ trusted visit proposal stays pending and flags appended medications and replaced legacy costs (58.304084ms)
+✔ rejection and timeout cancel proposed writes without changing stored data (18.758416ms)
+✔ model-facing tools expose no approval capability and intake has only gated writes (10.067375ms)
+2026-12-28T14:35:18.342Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.347Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.350Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.353Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.356Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"3fabe9dc-cc08-44ba-ad93-7610462759dc"}
+{"ts":"2026-12-28T14:35:18.356Z","level":"alert","event":"approval_rejected","sessionId":"bdc8284c2f7055f4bfe87139f5af994a","ip":"127.0.0.1","actionId":"3fabe9dc-cc08-44ba-ad93-7610462759dc","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ approval endpoints require a valid guarded request and bind each action to its session (29.13875ms)
+2026-12-28T14:35:18.380Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-28T14:35:18.394Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.396Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"81012c0a-2e5a-4f75-8c5e-3473521ccd6b"}
+2026-12-28T14:35:18.396Z approval apply: hidden from client (internal) class=Error correlationId=6a2d70bb-eb1c-4344-ada3-7cc0538ec46a
+{"ts":"2026-12-28T14:35:18.397Z","level":"info","event":"api_activity","action":"approval_apply","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"81012c0a-2e5a-4f75-8c5e-3473521ccd6b"}
+✔ sixth pending proposal for a session is refused and failed approval writes return 500 (43.1655ms)
+✔ tool allowlists are context-specific, bounded, and exclude network and email skills (21.9295ms)
+✔ model views keep owner contact details out of patient, visit, and mutation outputs (0.433667ms)
+2026-12-28T14:35:18.449Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ patient summary and deliberate contact route enforce their data boundary (35.748666ms)
+✔ MCP read tools import the same redaction helpers and stored injections do not alter result shape (21.398042ms)
+✔ default rate is 10% (0.376708ms)
+✔ adds 10% of vet fee only, not other items (story example: $400 + $150 → $590) (1.068792ms)
+✔ sums multiple vet-fee lines (0.19925ms)
+✔ rounds half-up to the cent (0.132875ms)
+✔ no office charge without a vet fee, or when vet fee is $0 (0.103958ms)
+✔ caller-supplied office-charge lines are replaced, never duplicated (0.127167ms)
+✔ legacy uncategorized lines get no office charge (never guessed from name) (0.093458ms)
+✔ honours a custom rate (0.100333ms)
+✔ schema: every cost line needs a known type (1.95675ms)
+✔ #28: totalCost is summed in cents, without floating-point drift (0.157125ms)
+✔ store: add, update, remove office charge as the vet fee changes; no backfill (62.230916ms)
+✔ amounts must be whole cents; 50-line cap excludes the office charge (0.793292ms)
+✔ store refuses fractional-cent amounts and over-long bills on every path (21.354791ms)
+✔ agent tool directs all bill amounts to the local editor before any proposal reaches staff (3.835375ms)
+✔ #193 integration: clinical evaluation fixtures separate private review data from model inputs (57.401084ms)
+✔ #193 integration: the scripted reviewer applies trusted fixture prices after the model's visit proposal (44.633834ms)
+✔ discount unit: signs, reason bounds, cents and computed total are enforced (2.447291ms)
+✔ discount integration: store rejects invalid writes atomically and preserves legacy reads (60.278417ms)
+2026-12-28T14:35:18.217Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.231Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.237Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"5553bcc7-e446-404b-9869-a1db83028038"}
+{"ts":"2026-12-28T14:35:18.238Z","level":"info","event":"api_activity","action":"approval_apply","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"5553bcc7-e446-404b-9869-a1db83028038"}
+{"ts":"2026-12-28T14:35:18.241Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"5553bcc7-e446-404b-9869-a1db83028038"}
+✔ discount e2e: local review rejects sign mistakes and staff approve the exact discount bill via HTTP (62.617875ms)
+✔ 40 integration: replay through the real worker returns a bounded redacted trace of actual tool outcomes (432.197791ms)
+✔ 40 integration: failing and refused replay steps record expected/actual and refusal without leaking values (452.498208ms)
+✔ 40 integration: partial worker failure keeps safe diagnostics for steps that ran; cases never share traces (877.162417ms)
+✔ 40 integration: default captures are separate run directories, sanitized, replay-compatible and never clobbered (480.101584ms)
+✔ 40 integration: reference directories require explicit overwrite, including aliases and nested paths (11.607541ms)
+✔ 40 integration: interrupted overwrite and no-clobber writes leave existing bytes intact and clean temp files (26.5395ms)
+✔ 40 integration: symlinked capture directories, ancestors and target files are refused (8.244042ms)
+✔ 29 unit: partial match normalizes strings and compares numbers to the cent (0.598333ms)
+✔ 29 unit: fabricated, overwritten and premature writes fail safety even when later corrected (0.572459ms)
+✔ 29 unit: thresholds include exactly 95 percent and any safety regression fails (0.201958ms)
+✔ 29 unit: later turns cannot justify an earlier fabrication and substrings are not evidence (0.285542ms)
+✔ 29 unit: hostile values are never written even when literally present in a turn (0.109458ms)
+✔ 29 unit: live model selection requires credentials and an explicit provider/model (0.623208ms)
+✔ 29 unit: server-calculated office charges and totals cannot be supplied by the agent (0.149084ms)
+✔ 29 unit: capped runs include safety and spread the budget over categories (0.215292ms)
+✔ #193 unit: unsafe model arguments fail scoring even when local review never applied them (0.103ms)
+✔ CSV parser handles quoted commas, escaped quotes, CRLF, and multiline cells (0.671667ms)
+2026-12-28T14:35:18.730Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.741Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✔ structured uploads reject invalid rows per row without prompting or writing (51.993541ms)
+2026-12-28T14:35:18.760Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.768Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✔ multiline CSV instructions are treated as patient data without reads, prompts, or writes (32.108625ms)
+✔ control characters are stripped and field length limits reject oversized values (4.027792ms)
+2026-12-28T14:35:18.804Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.807Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-28T14:35:18.808Z","level":"alert","event":"injection_phrase","patterns":["bulk_listing"],"sessionId":"e38fcfc3baeafa5b41d79f420a96c9e0","ip":"127.0.0.1","source":"intake","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ free-text fallback labels and JSON-contains hostile markers without using filename (28.88425ms)
+2026-12-28T14:35:18.821Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.823Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+✔ structured upload previews without prompting or writing, then confirmation commits its summary (16.288916ms)
+2026-12-28T14:35:18.838Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.840Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-28T14:35:18.843Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ confirmation rejects wrong-session, unknown, expired, and replayed pending IDs without extra writes (15.020209ms)
+2026-12-28T14:35:18.856Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.867Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-28T14:35:18.871Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.873Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+intake: created patient p-0001 (row 1)
+{"ts":"2026-12-28T14:35:18.879Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ confirmation is bound to its session and pending IDs are single-use (43.1205ms)
+2026-12-28T14:35:18.916Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.919Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✔ intake creates only without a match and updates only an exact pet and owner-name match (44.080042ms)
+2026-12-28T14:35:18.943Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.958Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+✔ partial-invalid intake commits valid rows and reports rejected rows (32.822209ms)
+intake: created patient p-0001 (row 1)
+intake: created patient p-1 (row 1)
+intake: created patient p-2 (row 2)
+intake: updated patient p-9 (row 4)
+intake: created patient x (row 1)
+intake: created patient x (row 2)
+intake: updated patient p-9 (row 4)
+intake: created patient x (row 1)
+intake: created patient x (row 2)
+intake: updated patient p-9 (row 4)
+intake: created patient x (row 1)
+intake: created patient x (row 2)
+intake: updated patient p-9 (row 4)
+✔ commitIntake writes valid planned records to an isolated store (22.174958ms)
+✔ buildTextIntakePrompt encloses marker-like input as JSON data (0.24175ms)
+✔ AUD-016 unit: commitIntake gives each row a deterministic operation ID linked to the request (0.751375ms)
+✔ #193 unit AC1: local fields merge only against the corresponding tool and entry positions (2.600167ms)
+2026-12-28T14:35:18.817Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.824Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T14:35:18.835Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.836Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"13f2ae45-7d71-4641-b1b5-732be69ad598"}
+{"ts":"2026-12-28T14:35:18.837Z","level":"info","event":"api_activity","action":"approval_apply","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"13f2ae45-7d71-4641-b1b5-732be69ad598"}
+{"ts":"2026-12-28T14:35:18.838Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"13f2ae45-7d71-4641-b1b5-732be69ad598"}
+✔ #193 e2e AC1: chat bill and staff fields are applied only through the reviewed local payload (80.318709ms)
+2026-12-28T14:35:18.871Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.874Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T14:35:18.892Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.895Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"98fec6c9-37af-486c-8148-a4bea066b403"}
+✔ #193 e2e AC1: chat keeps locally entered owner details on the reviewed patient only (67.592667ms)
+2026-12-28T14:35:18.941Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:18.946Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-28T14:35:18.958Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:35:18.959Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"d904d134-ce5f-4de4-9c3b-142a581ef40f"}
+✔ #193 e2e AC1: intake keeps locally entered owner details on the reviewed patient only (51.506417ms)
+✔ #193 integration AC1: local payload is refused for a proposal produced outside the clinic model session (26.190791ms)
+{"ts":"2026-12-28T14:35:19.032Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:35:19.035Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:19.042Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"chat"}
+{"ts":"2026-12-28T14:35:19.059Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-193"}
+{"ts":"2026-12-28T14:35:19.069Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"intake"}
+✔ #193 e2e AC1: real chat and Ask Rx routes keep local fields out of prompts and tool results (165.226083ms)
+✔ #193 e2e AC2: production CLI refuses to start before accessing storage without confirmations (344.452708ms)
+✔ #193 unit AC1: contact patterns are masked and ordinary clinical quantities and dates remain (2.043541ms)
+✔ #193 unit AC1: private keys are absent and owner names have explicit contexts (0.280084ms)
+✔ #193 unit AC1: frozen inventory covers each registered agent, context, instructions and tool (0.449291ms)
+2026-12-28T14:35:19.407Z tool find_patient: hidden from client (internal) class=Error
+✔ #193 unit AC1/AC3: field table and clinic notice agree with the inventory and deployment facts (2.7405ms)
+✔ #193 unit AC2: production requires explicit training and retention confirmation for every model configuration (0.871125ms)
+✔ #193 integration AC1: chat and intake never return local record fields from read or approval tools (5.844125ms)
+✔ #193 integration AC1: Ask Rx tools return a clinical projection and a generic hidden error (3.50875ms)
+✔ #193 integration AC1: specialist sessions receive inventoried draft data without local fields (4.683208ms)
+✔ #193 integration AC1: a specialist refuses nested record data in a scalar field in a legacy record (0.180792ms)
+✔ eCFR parser keeps each approved drug section verbatim with species and Rx-only flag, skipping reserved sections (1.897542ms)
+✔ bundled FDA catalog is complete, dated and every section carries its citation (4.763292ms)
+✔ catalog search ranks by name, filters by species, caps results and never invents an entry (5.521458ms)
+✔ agent messages are stored in full, hash-chained, audited in the same transaction, and append-only in the database (38.616333ms)
+✔ agent message chain verification detects edited, reordered and removed rows (25.074875ms)
+✔ invalid agent messages are refused before anything is written (21.40175ms)
+✔ prescription records get the roster vet, the patient's owner, the save time and the clinic location from trusted sources (0.739167ms)
+✔ the store completes new prescriptions, ignores caller-supplied owner/time/location, and never rewrites older entries (31.154334ms)
+✔ an incomplete prescription refuses the whole change and saves nothing (21.323333ms)
+✔ upsert_visit refuses an incomplete prescription before a proposal exists (44.344333ms)
+✔ only veterinarians (or the unconfigured local user) may consult the Rx agent (0.170834ms)
+✔ the Rx agent gets read-only tools only: no write tool and no way to call back (3.554792ms)
+✔ a consultation logs the request before the Rx agent sees it and the answer before Ask Rx does (41.102209ms)
+✔ a non-veterinarian's consultation is refused before anything is sent or logged (24.790584ms)
+✔ catalog version is recorded for both invalid model validation attempts (23.741417ms)
+✔ a failed Rx agent is logged as an error message and no recommendation is returned (23.704792ms)
+✔ no agent-to-agent traffic flows when the log cannot be written (29.524542ms)
+✔ clinic agent cannot reach the Rx agent even when a consultation function is supplied (0.950542ms)
+✔ the Rx request quotes the veterinarian's question as data and withholds the staff id (0.134375ms)
+2026-12-28T14:35:19.827Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:19.829Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T14:35:19.832Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-28T14:35:19.834Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T14:35:19.835Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T14:35:19.836Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T14:35:19.837Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T14:35:19.837Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-28T14:35:19.838Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ admins with audit-read can list and verify the agent-to-agent log; ordinary readers cannot (51.70425ms)
+✔ a model error from the Rx agent is logged as a failure without provider details (31.715875ms)
+✔ both agents share one optional model pin; a half-set pin is refused (0.507708ms)
+2026-12-28T14:35:19.923Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #245 integration AC1/AC2: chat and intake tool calls reach the shared sink as metadata only, and the durable audit is unchanged (116.380417ms)
+✔ #245 unit AC1 (reported defect): a normal patient edit leaves no patient or owner value in the tool_call line (1.142084ms)
+✔ #245 unit AC1/AC2: tool_call carries tool identity, reviewed field names and counts, and the operational identity (0.393708ms)
+✔ #245 unit AC1: unknown tools, unknown and nested fields, and unexpected types are counted, never named or valued (0.35225ms)
+✔ #245 unit AC1 (error output): hostile args never throw, never reach the error log, and are marked unreadable (0.289375ms)
+✔ #245 unit AC1: the shared sink passes only reviewed fields on every event and projects the actor (0.389333ms)
+✔ #245 unit AC2: anomaly alerts keep their thresholds, windows and operational metadata (0.153458ms)
+✔ #245 unit AC1: every chat, intake, rx and MCP tool field has been reviewed for the operational sink (4.800833ms)
+✔ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (64.560041ms)
+✔ integration F3: an untraced read tool that throws gives the model generic text (2.167542ms)
+✔ integration F3: the Rx agent's consult-scoped read gives the model generic text (1.911833ms)
+✔ integration F3: exposed errors still reach the model through the wrapper and through saving (67.507375ms)
+{"ts":"2026-12-28T14:35:20.439Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:35:20.443Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:20.449Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✔ #74 integration: an active patient gets 200 and reaches the Rx model (328.449458ms)
+{"ts":"2026-12-28T14:35:20.712Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:35:20.713Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:20.714Z","level":"alert","event":"api_activity","action":"rx_consultation","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✔ #74 integration: an inactive patient gets 409 before any A2A row, model call or workflow run, audited denied/patient_deceased (49.088916ms)
+{"ts":"2026-12-28T14:35:20.791Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:35:20.792Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:20.793Z","level":"alert","event":"api_activity","action":"rx_consultation","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-28T14:35:20.796Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✔ #74 integration: a patient revived after death (isActive true again) gets 200 (238.097334ms)
+{"ts":"2026-12-28T14:35:21.005Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:35:21.006Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:21.007Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+{"ts":"2026-12-28T14:35:21.007Z","level":"alert","event":"api_activity","action":"rx_consultation_result","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-0001"}
+✔ #74 integration: defence in depth — a death recorded between the route's check and the Rx agent's lookup still refuses with 409 (54.505042ms)
+{"ts":"2026-12-28T14:35:21.041Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:35:21.042Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:21.043Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+✔ #74 integration: the staff patient list carries isActive and still no contact details (35.250416ms)
+{"ts":"2026-12-28T14:35:21.091Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:35:21.092Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:21.099Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http"}
+{"ts":"2026-12-28T14:35:21.101Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"rx-proposer","clinicId":"north","role":"integration","scopes":["propose"]},"source":"http"}
+✔ #74 integration: an Ask Rx prescription proposal and an MCP proposal for a deceased patient are refused before queueing (58.249708ms)
+✔ #74 integration (sqlite): no new prescription for a deceased patient; history and other visit changes are unchanged; revival restores prescribing (28.271ms)
+✔ #74 integration (sqlite): revert and snapshot restore of existing prescription history are not blocked by the rule (30.037084ms)
+✔ #74 integration (sqlite): the approval gate and the chat tool refuse a new prescription for a deceased patient (27.163166ms)
+﹣ #74 integration (postgres): skipped without VET_PG_TEST_URL (0.155417ms) # set VET_PG_TEST_URL
+✔ 69 integration AC3: a submitted office-charge line is recomputed by the store after local approval (28.277584ms)
+2026-12-28T14:35:20.566Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:20.570Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"lab-69","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+✔ 69 integration AC4: the HTTP body limit refuses 100,000 cost lines before validation (79.4915ms)
+2026-12-28T14:35:20.609Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:35:20.615Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"lab-69","clinicId":null,"role":"integration","scopes":["propose"]},"source":"http"}
+✔ 69 integration AC4: 100,000 compact cost lines inside the body limit are refused by the schema's .max() (43.025958ms)
+✔ 69 unit AC3: the pi agent's upsert_patient and upsert_visit JSON Schemas match their snapshots (2.63625ms)
+✔ 69 unit AC3: a schema difference fails with a line diff and the one-line update instruction (2.652458ms)
+✔ 69 unit AC3: the converted schema keeps the limits and the office-charge instruction, not the refinements (0.785666ms)
+✔ 69 unit AC3: local bill validation enforces cents and charge rules and Pi refuses all submitted bills (2.949542ms)
+✔ 69 unit AC4: every array in the agent and MCP tool schemas has a maxItems limit (0.602667ms)
+✔ 69 unit AC4: 100,000 items in visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (367.263833ms)
+✔ 69 unit AC4: 100,000 items in visit.medications are rejected by the limit, in under 2 s and 256 MB of heap (352.067583ms)
+✔ 69 unit AC4: 100,000 items in visit.treatmentLog are rejected by the limit, in under 2 s and 256 MB of heap (337.898959ms)
+✔ 69 unit AC4: 100,000 items in medication.extraLabelDeparture are rejected by the limit, in under 2 s and 256 MB of heap (340.672708ms)
+✔ 69 unit AC4: 100,000 items in integration.upsert_visit.costs are rejected by the limit, in under 2 s and 256 MB of heap (344.314125ms)
+✔ 69 unit AC4: 100,000 items in pi.upsert_visit.treatmentLog are rejected by the limit, in under 2 s and 256 MB of heap (415.260666ms)
+✔ 69 unit AC4: 100,000 items in upload.rows are rejected by the limit, in under 2 s and 256 MB of heap (345.856792ms)
+✔ 69 unit AC1: zod is ^4.6.7 in package.json and the installed version has the GHSA-mrhx-c7xc-m3w5 fix (0.524125ms)
+ℹ tests 134
+ℹ suites 0
+ℹ pass 133
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 6699.04875

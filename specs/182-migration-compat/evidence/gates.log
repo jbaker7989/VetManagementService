@@ -1,0 +1,27 @@
+# PostgreSQL 16: disposable Docker service with VET_PG_TEST_URL set, removed before the Compose test.
+timeout 190 node --test --test-reporter=spec test/ha06-migration-unit.test.js test/ha06-migration-integration.test.js test/ha06-previous-release-e2e.test.js
+5 passed, 0 failed, 0 skipped (VET_HA06_LEGACY_REF=r20/plan).
+
+timeout 370 node --test --test-reporter=spec test/docker/ha06-expand-rolling.docker.test.js
+1 passed, 0 failed, 0 skipped. 105 verified TLS requests with zero failures.
+
+timeout 120 node --test --test-reporter=spec test/postgres-authority.test.js test/pg-connection-loss-integration.test.js test/storage-contract/clock-skew.test.js test/storage-postgres-e2e.test.js test/ha05-rolling-deploy-unit.test.js test/ha05-rolling-deploy-integration.test.js
+62 passed, 0 failed, 0 skipped.
+
+timeout 80 node --test --test-reporter=spec test/pg-connection-loss-unit.test.js test/batch138142-grants-integration.test.js test/ha04-replica-chat-integration.test.js
+Before updating the legacy test fixtures: 6 passed, 15 failed, 0 skipped. The fake ledger lacked compatibility metadata and two tests assumed 007 was the latest migration.
+
+timeout 100 node --test --test-reporter=spec test/pg-connection-loss-unit.test.js test/batch138142-grants-integration.test.js test/ha04-replica-chat-integration.test.js test/archive-reader-integration.test.js test/docker-tests-host-imports.test.js
+After updating the fixtures and checking all shipped migrations: 27 passed, 0 failed, 0 skipped.
+
+VET_COMPAT_REUSE_NODE_MODULES=1 timeout 75 bash scripts/compat-previous-release.sh r20/plan
+77 passed, 0 failed, 0 skipped. Real PostgreSQL HTTP readiness passed after exercising the legacy bootstrap exception.
+
+timeout 15 node scripts/check-migrations.js
+1 new migration passed.
+
+timeout 60 node scripts/audit-gate.js
+Passed, zero unallowlisted high or critical advisories.
+
+timeout 15 git diff --check r20/plan...HEAD
+Passed.

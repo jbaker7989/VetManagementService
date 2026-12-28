@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { costsError, applyOfficeCharge, totalOf } from '../lib/billing.js';
 import { visitFields } from '../lib/schema.js';
-import { createVetTools } from '../lib/tools.js';
+import { createSessionTools } from '../lib/tools.js';
+import { buildDiff } from '../lib/approvalGate.js';
 import { createTempStore, startTestApp } from './helpers/app.js';
 
 const fee = { item: 'Exam', type: 'vet-fee', amount: 100 };
@@ -57,23 +58,30 @@ test('discount integration: store rejects invalid writes atomically and preserve
   assert.equal((await temp.store.upsertVisit({ id: legacy.id, costs: [fee, { ...discount, amount: -110 }] })).totalCost, 0);
 });
 
-test('discount e2e: tool rejects sign mistakes and staff approve the exact discount bill via HTTP', async (t) => {
+test('discount e2e: local review rejects sign mistakes and staff approve the exact discount bill via HTTP', async (t) => {
   const app = await startTestApp();
   t.after(() => app.close());
-  const tool = createVetTools(app.store, (name, params) => app.approvals.propose(app.sessionId, name, params), 'chat').find(t => t.name === 'upsert_visit');
-  const invalid = await tool.execute('bad', { patientId: 'p-test', costs: [{ ...fee, amount: -400 }] });
-  assert.match(invalid.content[0].text, /nonnegative|at least 0/);
-  assert.equal((await app.approvals.list(app.sessionId)).length, 0);
-  const result = tool.execute('good', { patientId: 'p-test', costs: [fee, discount] });
-  while (!(await app.approvals.list(app.sessionId)).length) await new Promise(resolve => setImmediate(resolve));
+  const recorded = Promise.withResolvers();
+  const approvals = { propose: (...args) => app.approvals.propose(...args.slice(0, 5), { ...args[5], onRecorded: recorded.resolve }) };
+  const tool = createSessionTools({ store: app.store, approvals, sessionId: app.sessionId, context: 'chat' }).find(t => t.name === 'upsert_visit');
+  const result = tool.execute('prepare', { patientId: 'p-test' });
+  const { id } = await recorded.promise;
+  await app.approvals.whenRecorded(id);
   const [proposal] = await (await app.fetch(`/api/actions?sessionId=${app.sessionId}`)).json();
-  assert.equal(proposal.changes.find(c => c.field === 'totalCost').after, 90);
-  const response = await app.fetch(`/api/actions/${proposal.id}/approve`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'vet-agent' }, body: JSON.stringify({ sessionId: app.sessionId }),
+  const review = (costs) => app.fetch(`/api/actions/${proposal.id}/approve`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'vet-agent' },
+    body: JSON.stringify({ sessionId: app.sessionId, localFields: { costs } }),
   });
+  const invalid = await review([{ ...fee, amount: -400 }]);
+  assert.equal(invalid.status, 422);
+  assert.match((await invalid.json()).error, /nonnegative|at least 0/);
+  assert.deepEqual(await app.store.listVisits(), []);
+  const preview = buildDiff('upsert_visit', { costs: [fee, discount] }, null).changes;
+  assert.equal(preview.find(c => c.field === 'totalCost').after, 90);
+  const response = await review([fee, discount]);
   assert.equal(response.status, 200);
   await result;
   const [saved] = await app.store.listVisits();
   assert.equal(saved.totalCost, 90);
-  assert.deepEqual(saved.costs, proposal.changes.find(c => c.field === 'costs').after);
+  assert.deepEqual(saved.costs, preview.find(c => c.field === 'costs').after);
 });

@@ -1,6 +1,6 @@
 import { attachVisitDrafts, draftTitle, loadAgents, renderAgentSwitches, watchProviderStatus } from "./agents.js";
 import { collectPages, withOffset } from "./paging.js";
-import { createRequestGate, historyQuery, historyRows } from "./history.js";
+import { createRequestGate, historyQuery, historyRows, visitHistoryDateLabel } from "./history.js";
 import { historyLines, orphanCorrections, prescriptionStates } from "./prescriptionHistory.js";
 
 const chatScroll = document.getElementById("chatScroll");
@@ -92,6 +92,7 @@ function ensureSession(requestedSession = sessionId) {
     if (localStorage.getItem("vetAgentSessionId") === requestedSession) {
       localStorage.setItem("vetAgentSessionId", next);
     }
+    privateProposalForms.clear();
     clearReviewQueue();
     if (pendingIntake) {
       hideUploadActions();
@@ -387,8 +388,8 @@ function showPreview(preview, previewSession) {
 }
 
 async function handleFile(file) {
-  if (!/\.(csv|json)$/i.test(file.name)) {
-    setUploadStatus("Please upload a .csv or .json file.", "error");
+  if (!/\.(csv|json|txt)$/i.test(file.name)) {
+    setUploadStatus("Please upload a .csv, .json or .txt file.", "error");
     return;
   }
   hideUploadActions();
@@ -815,7 +816,7 @@ function renderPatients(patients, visits, roster, notice) {
         for (const v of (visits || []).filter((v) => v.patientId === p.id)) {
           const entry = document.createElement("div");
           entry.className = "visit-history-entry";
-          entry.textContent = [v.date || v.id, v.reasonForVisit || "Visit", v.status || "unknown", ""].join(" · ");
+          entry.textContent = [visitHistoryDateLabel(v), v.reasonForVisit || "Visit", v.status || "unknown", ""].join(" · ");
           addHistoryButton(entry, v.id, "History", "History for visit " + v.id);
           row.querySelector(".info").appendChild(entry);
         }
@@ -870,6 +871,7 @@ function formatValue(value) {
 }
 
 const pendingDecisions = new Set();
+const privateProposalForms = new Map();
 let lastPendingKey = "";
 let reviewGeneration = 0;
 let reviewRequest;
@@ -1010,13 +1012,146 @@ function weightReconfirmationNotes(change) {
   return notes;
 }
 
+function addLocalInput(parent, title, dataset, { type = "text", value = "", required = false, maxLength = 200 } = {}) {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  label.textContent = title;
+  input.type = type;
+  input.value = value ?? "";
+  input.required = required;
+  input.maxLength = maxLength;
+  if (type === "number") input.step = "0.01";
+  Object.assign(input.dataset, dataset);
+  label.appendChild(input);
+  parent.appendChild(label);
+  return input;
+}
+
+function editBill(parent, current) {
+  const section = document.createElement("fieldset");
+  const toggle = addLocalInput(parent, "Edit full bill", { localBill: "" }, { type: "checkbox" });
+  const title = document.createElement("legend");
+  title.textContent = "Bill lines";
+  section.appendChild(title);
+  const lines = document.createElement("div");
+  section.appendChild(lines);
+  const add = document.createElement("button");
+  add.type = "button";
+  add.className = "ghost-btn";
+  add.textContent = "Add line";
+  section.appendChild(add);
+  const calculation = document.createElement("small");
+  calculation.textContent = "The office charge and total are calculated on approval.";
+  section.appendChild(calculation);
+  const rowCount = () => lines.childElementCount;
+  function addLine(cost = {}) {
+    const row = document.createElement("div");
+    row.className = "local-bill-line";
+    addLocalInput(row, "Item", { costItem: "" }, { value: cost.item, required: true });
+    const label = document.createElement("label");
+    label.textContent = "Type";
+    const type = document.createElement("select");
+    type.dataset.costType = "";
+    type.required = true;
+    for (const [key, name] of [["", "Choose type"], ["vet-fee", "Veterinarian fee"], ["medication", "Medication"],
+      ["procedure", "Procedure"], ["other", "Other"], ["discount", "Discount"]]) type.add(new Option(name, key));
+    type.value = cost.type ?? "";
+    label.appendChild(type);
+    row.appendChild(label);
+    addLocalInput(row, "Amount", { costAmount: "" }, { value: cost.amount, required: true, type: "number" });
+    const reason = addLocalInput(row, "Discount reason", { costReason: "" }, { value: cost.reason });
+    const updateReason = () => {
+      reason.required = type.value === "discount";
+      reason.parentElement.hidden = !reason.required;
+    };
+    type.addEventListener("change", updateReason);
+    updateReason();
+    const remove = document.createElement("button");
+    remove.className = "ghost-btn";
+    remove.type = "button";
+    remove.textContent = "Remove line";
+    remove.addEventListener("click", () => { row.remove(); add.disabled = rowCount() >= 50; });
+    row.appendChild(remove);
+    lines.appendChild(row);
+    add.disabled = rowCount() >= 50;
+  }
+  add.addEventListener("click", () => addLine());
+  current.forEach(addLine);
+  const toggleBill = () => { section.hidden = !toggle.checked; section.disabled = !toggle.checked; };
+  toggle.addEventListener("change", toggleBill);
+  toggleBill();
+  parent.appendChild(section);
+  return () => toggle.checked ? [...lines.children].map((row) => {
+    const type = row.querySelector("[data-cost-type]").value;
+    const cost = { item: row.querySelector("[data-cost-item]").value.trim(), type, amount: row.querySelector("[data-cost-amount]").valueAsNumber };
+    if (type === "discount") cost.reason = row.querySelector("[data-cost-reason]").value.trim();
+    return cost;
+  }) : undefined;
+}
+
+function localProposalForm(card, action, decisionKey) {
+  if (!action.localEntry) return null;
+  const prior = privateProposalForms.get(decisionKey);
+  const formSlot = card.querySelector(".local-entries");
+  if (prior) {
+    formSlot.appendChild(prior.form);
+    return prior;
+  }
+  const form = document.createElement("form");
+  form.className = "local-proposal-fields";
+  form.addEventListener("submit", (event) => event.preventDefault());
+  const fields = document.createElement("fieldset");
+  const legend = document.createElement("legend");
+  legend.textContent = "Private details";
+  fields.appendChild(legend);
+  form.appendChild(fields);
+  const text = document.createElement("small");
+  text.textContent = "These entries stay in VetScribe.";
+  fields.appendChild(text);
+  let values;
+  if (action.localEntry.kind === "patient") {
+    const entries = [["name", "Owner name", "text", 200], ["phone", "Owner phone", "tel", 50],
+      ["email", "Owner email", "email", 254], ["address", "Owner address", "text", 500]];
+    const inputs = entries.map(([key, title, type, maxLength]) => [key, addLocalInput(fields, title, { localOwner: key }, { type, maxLength })]);
+    const clears = new Map();
+    for (const [key, input] of inputs) {
+      input.placeholder = "Leave blank to keep existing";
+      if (key === "name" || !action.localEntry.existing) continue;
+      const clear = addLocalInput(fields, `Clear saved ${key}`, {}, { type: "checkbox" });
+      clear.addEventListener("change", () => { input.disabled = clear.checked; });
+      clears.set(key, clear);
+    }
+    values = () => ({ owner: Object.fromEntries(inputs.filter(([key, input]) => clears.get(key)?.checked || input.value.trim())
+      .map(([key, input]) => [key, clears.get(key)?.checked ? "" : input.value.trim()])) });
+  } else {
+    const assigned = addLocalInput(fields, "Assigned veterinarian", { localAssigned: "" });
+    assigned.placeholder = "Leave blank to keep existing";
+    const entries = (field) => action.changes.find((change) => change.field === field)?.after ?? [];
+    const performers = entries("treatmentLog").map((entry, index) =>
+      addLocalInput(fields, `Performed treatment ${index + 1}`, { localPerformer: String(index) }, { required: true }));
+    const prescribers = entries("medications").map((entry, index) =>
+      addLocalInput(fields, `Prescriber for ${entry.name ?? `medication ${index + 1}`}`, { localPrescriber: String(index) }));
+    for (const input of prescribers) input.placeholder = "Use assigned veterinarian";
+    const costs = editBill(fields, action.localEntry.costs ?? []);
+    values = () => ({ assignedVeterinarian: assigned.value.trim() || undefined,
+      performedBy: performers.map(({ value }) => value.trim()), prescribedBy: prescribers.map(({ value }) => value.trim() || null), costs: costs() });
+  }
+  formSlot.appendChild(form);
+  const controls = { form, values };
+  privateProposalForms.set(decisionKey, controls);
+  return controls;
+}
+
 function renderPendingActions(actions, cardSession, generation) {
+  const active = new Set(actions.filter((action) => action.localEntry).map((action) => `${cardSession}:${action.id}`));
+  for (const key of privateProposalForms.keys()) if (!active.has(key)) privateProposalForms.delete(key);
   pendingActions.innerHTML = "";
   actions.forEach((action) => {
     const card = document.createElement("div");
     card.className = "pending-action";
     card.id = `pending-${action.id}`;
-    card.dataset.canApprove = String(action.canApprove !== false);
+    const canApprove = action.canApprove !== false || action.canCompleteLocally === true;
+    card.dataset.canApprove = String(canApprove);
     const rows = action.changes
       .map(
         (c) => `
@@ -1035,6 +1170,7 @@ function renderPendingActions(actions, cardSession, generation) {
         .map((medication) => `<div class="extra-label-medication">${extraLabelBadge(medication)} ${escapeHtml(medication.name)}</div>`).join("")}
       ${action.prescriberOnly || action.approvalMessage ? `<div class="prescriber-requirement">${escapeHtml(action.approvalMessage ?? `Needs approval by ${action.prescribedBy}`)}</div>` : ""}
       <table class="diff"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="local-entries"></div>
       <div class="upload-actions">
         <button class="ghost-btn" data-decision="approve" type="button">Approve</button>
         <button class="ghost-btn" data-decision="reject" type="button">Reject</button>
@@ -1042,18 +1178,23 @@ function renderPendingActions(actions, cardSession, generation) {
       <div class="assign-status error" role="status"></div>`;
     const decisionKey = `${cardSession}:${action.id}`;
     const isCurrent = () => cardSession === sessionId && generation === reviewGeneration;
-    card.querySelectorAll("button").forEach((button) => {
-      button.disabled = pendingDecisions.has(decisionKey) || (button.dataset.decision === "approve" && action.canApprove === false);
+    const privateFields = localProposalForm(card, action, decisionKey);
+    const decisions = card.querySelectorAll("[data-decision]");
+    decisions.forEach((button) => {
+      button.disabled = pendingDecisions.has(decisionKey) || (button.dataset.decision === "approve" && !canApprove);
       button.addEventListener("click", async () => {
-        if (!card.isConnected || !isCurrent() || pendingDecisions.has(decisionKey) || (button.dataset.decision === "approve" && action.canApprove === false)) return;
+        const approving = button.dataset.decision === "approve";
+        if (!card.isConnected || !isCurrent() || pendingDecisions.has(decisionKey) || (approving && !canApprove)) return;
+        if (approving && privateFields && !privateFields.form.reportValidity()) return;
+        const localFields = approving ? privateFields?.values() : undefined;
         pendingDecisions.add(decisionKey);
-        card.querySelectorAll("button").forEach((control) => { control.disabled = true; });
+        decisions.forEach((control) => { control.disabled = true; });
         setReviewStatus("");
         try {
           const res = await fetch(`/api/actions/${encodeURIComponent(action.id)}/${button.dataset.decision}`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-Requested-With": "vet-agent" },
-            body: JSON.stringify({ sessionId: cardSession }),
+            body: JSON.stringify({ sessionId: cardSession, localFields }),
             signal: AbortSignal.timeout(15000),
           });
           const lostSession = await sessionUnavailable(res);
@@ -1069,6 +1210,9 @@ function renderPendingActions(actions, cardSession, generation) {
               expiredSession: cardSession,
               message: "Session expired. Review the refreshed queue before deciding again.",
             }, true);
+          } else if (privateFields && (res.status === 422 || res.status === 403 && (await res.clone().json().catch(() => ({}))).code === "PRESCRIBER_REQUIRED")) {
+            const error = await res.json().catch(() => ({}));
+            card.querySelector(".assign-status").textContent = error.error ?? "Check the private details and try again.";
           } else if (res.status === 401 || res.status === 403) {
             clearReviewQueue();
             setReviewStatus("Access to the review queue was denied.");
@@ -1091,7 +1235,7 @@ function renderPendingActions(actions, cardSession, generation) {
           // A refresh may have replaced the card while this request was pending.
           if (cardSession === sessionId) {
             const currentCard = document.getElementById(card.id);
-            currentCard?.querySelectorAll("button").forEach((control) => {
+            currentCard?.querySelectorAll("[data-decision]").forEach((control) => {
               control.disabled = control.dataset.decision === "approve" && currentCard.dataset.canApprove === "false";
             });
           }

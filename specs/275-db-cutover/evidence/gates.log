@@ -1,0 +1,18 @@
+# PostgreSQL 16: disposable Docker service with VET_PG_TEST_URL and VET_PG_TEST_CONTAINER set.
+timeout 60 node --test --test-reporter=spec test/ha06a-cutover-unit.test.js test/ha06a-cutover-integration.test.js
+4 passed, 0 failed, 0 skipped.
+
+timeout 370 node --test --test-reporter=spec test/docker/ha06a-cutover.docker.test.js
+1 passed, 0 failed, 0 skipped. The 2026-12-28 Compose rehearsal measured 3915 ms of maintenance.
+
+timeout 150 node --test --test-reporter=spec test/ha04-nginx-host-route-unit.test.js test/ha04-nginx-host-route-integration.test.js test/ha04-replica-chat-e2e.test.js test/ha05-rolling-deploy-unit.test.js test/ha05-rolling-deploy-integration.test.js
+13 passed, 0 failed, 0 skipped.
+
+timeout 370 node --test --test-reporter=spec test/docker/ha06-expand-rolling.docker.test.js
+1 passed, 0 failed, 0 skipped after the proxy change. 93 verified TLS requests with zero failures.
+
+timeout 60 node scripts/audit-gate.js
+Passed, zero unallowlisted high or critical advisories.
+
+timeout 15 git diff --check r20/plan...HEAD
+Passed.

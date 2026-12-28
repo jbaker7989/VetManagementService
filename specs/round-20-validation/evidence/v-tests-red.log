@@ -1,0 +1,24 @@
+# npm test without PostgreSQL at 7f2a1cf (before V1/V2)
+ℹ tests 1996
+ℹ pass 1934
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 57
+ℹ todo 0
+ℹ duration_ms 155953.868875
+✖ failing tests:
+test at test/approval-expiry-recovery-e2e.test.js:55:1
+✖ e2e (SQLite): an expiry interrupted by an audit failure and a killed server is recorded once after restart (23931.013542ms)
+  Error: timed out waiting for a pending proposal
+test at test/envExample.test.js:19:1
+✖ Story 7: .env.example documents every runtime env variable used by app, libraries, and scripts (47.237375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+test at test/eval-replay.test.js:72:1
+✖ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (2381.293667ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+test at test/ha10-provider-failover-e2e.test.js:34:1
+✖ HA-10 e2e: kill the first provider and chat still answers; kill both and chat is unavailable while approvals save (14418.919625ms)
+  AssertionError [ERR_ASSERTION]: a pending proposal
+test at test/operational-log-e2e.test.js:44:1
+✖ #245 e2e AC1/AC2: chat, intake and MCP service output contains tool identities and no synthetic record value (3370.819083ms)
+  AssertionError [ERR_ASSERTION]: the created patient was approved and saved

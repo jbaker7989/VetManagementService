@@ -4,25 +4,57 @@ import os from "node:os";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
+import { compareAppVersions } from "../lib/storage/migrationCompatibility.js";
 
 const exec = promisify(execFile);
 const REPLICAS = ["app1", "app2", "app3"];
 const ROUTING = "/etc/nginx/vet/replicas-routing.sh";
 const CONTROL = "http://127.0.0.1:8080";
-const LOCK = "/var/lib/vet-routing/roll.lock";
+export const LOCK = "/var/lib/vet-routing/roll.lock";
 // mkdir is the atomic test-and-set. The holder record lets a refused command name the command
 // that holds the lock, and lets release remove only this command's own lock (#277).
-const ACQUIRE = 'if mkdir "$1" 2>/dev/null; then printf "%s\\n" "$2" > "$1/holder" || true; echo acquired; ' +
+export const ACQUIRE = 'if mkdir "$1" 2>/dev/null; then printf "%s\\n" "$2" > "$1/holder" || true; echo acquired; ' +
   'elif [ -d "$1" ]; then echo held; cat "$1/holder" 2>/dev/null || true; else exit 1; fi';
-const RELEASE = 'if [ "$(cat "$1/holder" 2>/dev/null)" = "$2" ]; then rm -f "$1/holder" && rmdir "$1" && echo released; ' +
+export const RELEASE = 'if [ "$(cat "$1/holder" 2>/dev/null)" = "$2" ]; then rm -f "$1/holder" && rmdir "$1" && echo released; ' +
   'else echo foreign; fi';
-const STALE_STEPS = `follow the runbook's stale-lock steps for ${LOCK}`;
+export const STALE_STEPS = `follow the runbook's stale-lock steps for ${LOCK}`;
 const composeFile = fileURLToPath(new URL("../docker-compose.replicas.yml", import.meta.url));
 const schemaCheck = `
-  import { configuredAuthority } from "./lib/storage/select.js";
-  const authority = configuredAuthority();
-  try { await authority.ready(); } finally { await authority.close(); }
+  import { existsSync } from "node:fs";
+  if (existsSync("./scripts/migration-status.js")) {
+    const { migrationStatus } = await import("./scripts/migration-status.js");
+    console.log(JSON.stringify(await migrationStatus({ rolling: process.argv[1] === "roll" })));
+  } else {
+    const { configuredAuthority } = await import("./lib/storage/select.js");
+    const authority = configuredAuthority();
+    try { await authority.ready(); } finally { await authority.close(); }
+    console.log(JSON.stringify({ protocol: 0, pending: [] }));
+  }
 `;
+const runningRelease = `
+  import { readFileSync } from "node:fs";
+  const storage = await import("./lib/storage/postgresAuthority.js");
+  console.log(JSON.stringify({ protocol: storage.MIGRATION_COMPATIBILITY_PROTOCOL ?? 0,
+    appVersion: JSON.parse(readFileSync("./package.json", "utf8")).version }));
+`;
+
+async function checkReleaseSchema({ compose, active, action }) {
+  try {
+    const candidate = await compose(["run", "--rm", "--no-deps", "app1", "node", "--input-type=module", "-e", schemaCheck, action],
+      "Probe release schema");
+    const { pending } = JSON.parse(candidate.stdout.trim().split("\n").at(-1));
+    if (!pending.length) return;
+    for (const replica of active) {
+      const peer = await compose(["exec", "-T", replica, "node", "--input-type=module", "-e", runningRelease], "Probe running replica release");
+      const { protocol, appVersion } = JSON.parse(peer.stdout.trim().split("\n").at(-1));
+      if (protocol !== 1 || pending.some(({ minAppVersion }) => compareAppVersions(appVersion, minAppVersion) < 0)) {
+        throw new Error("A running replica cannot serve a pending migration");
+      }
+    }
+  } catch {
+    throw new Error("Check release schema compatibility failed. Use the database cutover procedure in docs/devops/production-runbook.md.");
+  }
+}
 
 export function describeHolder(text) {
   let holder;
@@ -32,7 +64,7 @@ export function describeHolder(text) {
     return text.trim() ? "holder record unreadable" : "holder not recorded";
   }
   const { command, host, pid, since } = holder ?? {};
-  if (typeof command !== "string" || !/^(roll|rollback|add|drain) [A-Za-z0-9_.-]{1,128}$/.test(command) ||
+  if (typeof command !== "string" || !/^(roll|rollback|add|drain|cutover|restore|fix-forward) [A-Za-z0-9_.-]{1,128}$/.test(command) ||
     typeof host !== "string" || !/^[A-Za-z0-9_.-]{1,253}$/.test(host) || !Number.isSafeInteger(pid) || pid <= 0 ||
     typeof since !== "string" || Number.isNaN(Date.parse(since)) || !/^[\dTZ:.+-]{1,40}$/.test(since)) {
     return "holder record unreadable";
@@ -175,9 +207,7 @@ export async function main(argv, { run = exec } = {}) {
       })));
       const ordered = readiness.toSorted((a, b) => Number(a.serving) - Number(b.serving)).map(({ replica }) => replica);
       await ensureSurvivor(ordered[0]);
-      // Both images must accept the current migration ledger while they overlap.
-      await compose(["run", "--rm", "--no-deps", "app1", "node", "--input-type=module", "-e", schemaCheck],
-        "Check release schema compatibility");
+      await checkReleaseSchema({ compose, active, action });
       if (action === "roll") await compose(["run", "--rm", "--no-deps", "migrate"], "Run release migrations");
       await rollReplicas(ordered, { ensureSurvivor, detach, stop, start, admit });
     } else if (action === "drain") {

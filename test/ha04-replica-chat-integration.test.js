@@ -6,6 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { once } from "node:events";
+import { readdir } from "node:fs/promises";
 import { createApp } from "../server.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createDurableState } from "../lib/durableState.js";
@@ -97,7 +98,9 @@ if (process.env.VET_PG_TEST_URL) {
   test("HA-04 integration (PostgreSQL): two authority clients on one schema contend for, fence and recover a turn lease and its transcript", async (t) => {
     const clients = await postgresClients(t);
     const versions = (await clients.f.pool.query("SELECT version FROM schema_migrations ORDER BY version")).rows.map((row) => row.version);
-    assert.equal(versions.at(-1), "007-chat-transcripts.sql", "migration 007 adds the transcript table");
+    const shipped = (await readdir(new URL("../lib/storage/migrations/pg/", import.meta.url))).filter((name) => /^\d{3}-.*\.sql$/.test(name)).sort();
+    assert.deepEqual(versions, shipped);
+    assert.ok(versions.includes("007-chat-transcripts.sql"), "migration 007 adds the transcript table");
     await exercise(clients);
   });
 

@@ -4,7 +4,7 @@
   "steps": [
     {
       "turn": 0,
-      "assistant": "Which veterinarian should be assigned?"
+      "assistant": "Enter the assigned veterinarian on the local proposal card after you have confirmed who it is."
     }
   ]
 }

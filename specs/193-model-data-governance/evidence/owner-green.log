@@ -1,0 +1,25 @@
+{"ts":"2026-12-28T14:15:25.129Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-28T14:15:25.131Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:15:25.139Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"chat"}
+{"ts":"2026-12-28T14:15:25.149Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-193"}
+{"ts":"2026-12-28T14:15:25.158Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"staff","id":"canary-staff-id-193","clinicId":"north","role":"veterinarian"},"source":"intake"}
+✔ #193 e2e AC1: real chat and Ask Rx routes keep local fields out of prompts and tool results (99.88925ms)
+✔ #193 e2e AC2: production CLI refuses to start before accessing storage without confirmations (305.071792ms)
+✔ #193 unit AC1: contact patterns are masked and ordinary clinical quantities and dates remain (1.888667ms)
+✔ #193 unit AC1: private keys are absent and owner names have explicit contexts (0.249459ms)
+✔ #193 unit AC1: frozen inventory covers each registered agent, context, instructions and tool (0.425708ms)
+2026-12-28T14:15:25.027Z tool find_patient: hidden from client (internal) class=Error
+✔ #193 unit AC1/AC3: field table and clinic notice agree with the inventory and deployment facts (2.271333ms)
+✔ #193 unit AC2: production requires explicit training and retention confirmation for every model configuration (0.850625ms)
+✔ #193 integration AC1: chat and intake never return local record fields from read or approval tools (6.270791ms)
+✔ #193 integration AC1: Ask Rx tools return a clinical projection and a generic hidden error (2.179042ms)
+✔ #193 integration AC1: specialist sessions receive inventoried draft data without local fields (3.976333ms)
+✔ #193 integration AC1: a specialist refuses nested record data in a scalar field in a legacy record (0.129583ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1198.518

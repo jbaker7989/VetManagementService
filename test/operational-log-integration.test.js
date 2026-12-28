@@ -40,9 +40,11 @@ test("#245 integration AC1/AC2: chat and intake tool calls reach the shared sink
   const executor = agentExecutor(null);
   const workflow = createWorkflowAudit({ dataStore: temp.store, executor });
   const approvals = createApprovalGate({ store: temp.store, workflow, executor, timeoutMs: 5000 });
+  const { owner, ...patientEdit } = PATIENT_EDIT;
+  const visitEdit = { ...VISIT_EDIT, treatmentLog: VISIT_EDIT.treatmentLog.map(({ note }) => ({ note })) };
   const script = {
-    chat: [[["call_find", "find_patient", FIND_BY_NAME], ["call_edit", "upsert_patient", PATIENT_EDIT]]],
-    intake: [[["call_visit", "upsert_visit", VISIT_EDIT]]],
+    chat: [[["call_find", "find_patient", FIND_BY_NAME], ["call_edit", "upsert_patient", patientEdit]]],
+    intake: [[["call_visit", "upsert_visit", visitEdit]]],
   };
   const lines = [];
   // The sink serializes each entry the way the default stdout sink does, so the test sees the bytes an operator would.
@@ -63,7 +65,10 @@ test("#245 integration AC1/AC2: chat and intake tool calls reach the shared sink
     text.finally(() => { settled = true; });
     while (!settled) {
       const pending = await (await fetch(`/api/actions?sessionId=${sessionId}`)).json();
-      for (const action of pending) assert.equal((await fetch(`/api/actions/${action.id}/approve`, json({ sessionId }))).status, 200);
+      for (const action of pending) {
+        const localFields = action.tool === "upsert_patient" ? { owner } : { performedBy: VISIT_EDIT.treatmentLog.map((entry) => entry.performedBy) };
+        assert.equal((await fetch(`/api/actions/${action.id}/approve`, json({ sessionId, localFields }))).status, 200);
+      }
       await sleep(10);
     }
     const events = (await text).trim().split("\n").map((line) => JSON.parse(line));
@@ -74,13 +79,14 @@ test("#245 integration AC1/AC2: chat and intake tool calls reach the shared sink
 
   const saved = await temp.store.listPatients();
   assert.equal(saved.find((patient) => patient.id === SEED_PATIENT.id).name, PATIENT_EDIT.name, "the real edit was approved and saved");
+  assert.equal(saved.find((patient) => patient.id === SEED_PATIENT.id).owner.phone, owner.phone);
 
   assert.deepEqual(leakedValues(lines.join("\n")), [], "no synthetic record value in any operational line");
   const toolLines = lines.map((line) => JSON.parse(line)).filter((entry) => entry.event === "tool_call");
   assert.deepEqual(toolLines.map(({ tool, source, fields, unreviewedFieldCount }) => ({ tool, source, fields, unreviewedFieldCount })), [
     { tool: "find_patient", source: "chat", fields: ["name", "ownerName"], unreviewedFieldCount: 0 },
-    { tool: "upsert_patient", source: "chat", fields: Object.keys(PATIENT_EDIT).sort(), unreviewedFieldCount: 0 },
-    { tool: "upsert_visit", source: "intake", fields: Object.keys(VISIT_EDIT).sort(), unreviewedFieldCount: 0 },
+    { tool: "upsert_patient", source: "chat", fields: Object.keys(patientEdit).sort(), unreviewedFieldCount: 0 },
+    { tool: "upsert_visit", source: "intake", fields: Object.keys(visitEdit).sort(), unreviewedFieldCount: 0 },
   ]);
   for (const entry of toolLines) assert.equal(entry.sessionId, sessionId);
 

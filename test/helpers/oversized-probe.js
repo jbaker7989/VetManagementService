@@ -37,8 +37,8 @@ export const CASES = {
     },
   },
   // The pi agent validates tool calls against the converted JSON Schema, not zod (lib/tools.js fromShape).
-  "pi.upsert_visit.costs": {
-    build: () => ({ type: "toolCall", id: "call-69", name: "upsert_visit", arguments: { costs: many(cost) } }),
+  "pi.upsert_visit.treatmentLog": {
+    build: () => ({ type: "toolCall", id: "call-69", name: "upsert_visit", arguments: { treatmentLog: many((i) => ({ note: `Note ${i}` })) } }),
     run: (call) => {
       const tool = createVetTools({}, async () => ({ approved: false }), "chat").find((t) => t.name === "upsert_visit");
       try { validateToolArguments(tool, call); return { rejected: false, issues: [] }; }

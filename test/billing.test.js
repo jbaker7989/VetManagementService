@@ -159,12 +159,15 @@ test("store refuses fractional-cent amounts and over-long bills on every path", 
   await assert.rejects(temp.store.upsertVisit({ patientId: "p-0001", costs: tooMany }, { source: "ui" }), /at most 50/);
 });
 
-test("agent tool refuses a fractional-cent bill before any proposal reaches staff", async () => {
+test("agent tool directs all bill amounts to the local editor before any proposal reaches staff", async () => {
   const { createVetTools } = await import("../lib/tools.js");
   let proposals = 0;
   const tools = createVetTools({}, async () => { proposals += 1; return { approved: false }; }, "chat");
   const upsert = tools.find((tool) => tool.name === "upsert_visit");
-  const res = await upsert.execute("call-1", { patientId: "p-0001", costs: [{ item: "A", amount: 1.005, type: "medication" }] });
-  assert.match(res.content[0].text, /whole cents/);
+  for (const amount of [1.005, 400]) {
+    const res = await upsert.execute("call-1", { patientId: "p-0001", costs: [{ item: "A", amount, type: "medication" }] });
+    assert.match(res.content[0].text, /local proposal card/);
+    assert.ok(!res.content[0].text.includes(String(amount)));
+  }
   assert.equal(proposals, 0);
 });

@@ -1,0 +1,32 @@
+$ DOTENV_PATH=/dev/null DOTENV_CONFIG_PATH=/dev/null timeout 45s node --test test/visit-history-date-unit.test.js test/visit-history-date-integration.test.js
+2026-12-28T06:31:46.190Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:31:46.203Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:31:46.205Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ #93 AC1/AC2 integration: the patient and visit lists supply the join and all three timestamps (146.605ms)
+✔ #93 AC1/AC2 unit: scheduled, checked-in and created timestamps have nullish precedence (46.5345ms)
+✔ #93 AC1 unit: an invalid selected timestamp uses the ID (0.090834ms)
+✔ #93 AC1 unit: omitted and null dates use the ID (0.054375ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1449.82775
+
+$ DOTENV_PATH=/dev/null DOTENV_CONFIG_PATH=/dev/null QA_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' timeout 45s node --test test/browser/visit-history-date.browser.test.js
+{"ts":"2026-12-28T06:31:46.296Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-28T06:31:46.300Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:31:48.300Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-28T06:31:48.301Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-28T06:31:48.309Z","level":"info","event":"api_activity","action":"veterinarian_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ #93 AC1/AC2 browser: staff see the local check-in date and the undated visit ID (2394.025417ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3689.781959

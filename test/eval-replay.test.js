@@ -74,9 +74,10 @@ test('29 end-to-end: fabricated reference write produces a failing CLI exit and 
   t.after(() => rm(directory, { recursive: true, force: true }));
   const casesDir = path.join(directory, 'cases');
   await mkdir(casesDir);
-  const golden = (await loadSuite()).find(c => c.id === 'billing-vet-medication');
-  // Replay still loads the known recording, but this policy bans its cost write.
-  golden.expect.neverWrite = ['costs'];
+  // #193: bill amounts are entered locally, so the recording's own write is the treatment entry.
+  const golden = (await loadSuite()).find(c => c.id === 'treatment-bandage');
+  // Replay still loads the known recording, but this policy bans its treatment write.
+  golden.expect.neverWrite = ['treatmentLog'];
   await writeFile(path.join(casesDir, `${golden.id}.json`), JSON.stringify(golden));
   const file = path.join(directory, 'report.json');
   await assert.rejects(promisify(execFile)(process.execPath, ['scripts/eval.js', '--replay', '--cases', casesDir, '--report', file]), error => error.code === 1);
