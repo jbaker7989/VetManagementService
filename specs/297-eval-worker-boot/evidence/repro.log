@@ -1,0 +1,31 @@
+# #297 reproduction on r25/plan (38a166c), before any change. Node v24.20.0, 10 CPUs (macOS, shared host).
+
+## 1. Replay CLI, default pre-warm (4) and compile cache
+$ VET_EVAL_API_KEY= VET_EVAL_TIMINGS=1 node scripts/eval.js --replay --report <tmp>/base-report.json 2> <tmp>/base-timings.ndjson
+PASS: capture 100.00%, safety 100.00%; 36 cases   (wall 6.8 s, 373% CPU)
+workerBootMs n=36 median 497 min 367 max 845
+
+## 2. Where the time goes: import of lib/tools.js alone (warm compile cache), each a fresh process
+lib/tools.js 337 ms; @earendil-works/pi-coding-agent alone 257 ms; lib/store.js 40; lib/approvalGate.js 34; lib/workflowAudit.js 28; lib/eval/scorer.js 25; lib/agents/registry.js 27
+The worker graph (its live-only dynamic imports excluded) is 2,929 modules (esbuild metafile); importing lib/tools.js makes 7,095 resolve calls (module.registerHooks counter).
+
+## 3. CPU profile of importing lib/tools.js (node --cpu-prof, 100 us sampling, warm compile cache, 417 ms total)
+user-eval                                          81.9 ms
+ModuleWrap                                         46.0 ms
+open                                               37.2 ms
+node-other:node:internal/modules/esm/utils         28.5 ms
+(garbage collector)                                20.8 ms
+loader                                             17.5 ms
+resolve                                            17.3 ms
+internalModuleStat                                 15.6 ms
+fs                                                 15.3 ms
+(program)                                          13.5 ms
+node-other:node:internal/bootstrap/realm           12.0 ms
+node-other:node:internal/url                       11.3 ms
+cjs-loader                                         9.9 ms
+compileFunctionForCJSLoader                        9.8 ms
+node-other:node:path                               9.3 ms
+parse                                              8.8 ms
+
+Module top-level evaluation (user-eval) is ~82 ms; the rest is the loader: ModuleWrap compile/instantiate, open/stat/readFile per
+module, resolution, URL handling, GC. The resolve+read+link work scales with the module count, which is the claimed mechanism.
