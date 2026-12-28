@@ -109,8 +109,12 @@ const pi = await import("@earendil-works/pi-coding-agent");
 const ai = await import(cfg.piAi);
 const out = { discovered: {}, sessions: {} };
 // Default pi discovery (NO skillsOverride) over every shipped agent cwd: the files themselves must be gone.
+// The shipped settings, in memory: Pi's file storage would lock agent-home/settings.json in the repository (#144 F1).
+const { readFileSync } = await import("node:fs");
+const shippedSettings = JSON.parse(readFileSync(cfg.agentHome + "/settings.json", "utf8"));
 for (const [label, cwd] of Object.entries(cfg.cwds)) {
-  const loader = new pi.DefaultResourceLoader({ cwd, agentDir: cfg.agentHome, noContextFiles: true });
+  const loader = new pi.DefaultResourceLoader({ cwd, agentDir: cfg.agentHome, noContextFiles: true,
+    settingsManager: pi.SettingsManager.inMemory(shippedSettings) });
   await loader.reload();
   out.discovered[label] = loader.getSkills().skills.map((s) => s.name);
 }
