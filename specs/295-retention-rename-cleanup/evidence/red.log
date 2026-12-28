@@ -23,12 +23,12 @@ test at test/legacy-retention-rename-cleanup-295-e2e.test.js:33:1
 ✖ #295 e2e AC1: migrate:legacy-json with an EIO after the rename exits 1, leaves no legacy-import-* directory, and a clean rerun keeps exactly one (378.18875ms)
   AssertionError [ERR_ASSERTION]: no renamed or staging directory is left
   + actual - expected
-  
+
   + [
   +   'legacy-import-2026-12-28T17-26-25.754Z-804623793'
   + ]
   - []
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r25-295/test/legacy-retention-rename-cleanup-295-e2e.test.js:47:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -44,12 +44,12 @@ test at test/legacy-retention-rename-cleanup-295-integration.test.js:49:1
 ✖ #295 integration AC1: an EIO on the backup directory sync after the rename commits nothing and leaves nothing to discover; a retry retains exactly one (118.466959ms)
   AssertionError [ERR_ASSERTION]: attempt 1: no legacy-import-* or staging directory is left
   + actual - expected
-  
+
   + [
   +   'legacy-import-2026-12-28T17-26-25.606Z-801761196'
   + ]
   - []
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r25-295/test/legacy-retention-rename-cleanup-295-integration.test.js:61:12)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -65,12 +65,12 @@ test at test/legacy-retention-rename-cleanup-295-unit.test.js:28:1
 ✖ #295 unit AC1/AC2 (proven defect): an EIO on the backup directory sync after the rename leaves no legacy-import-* or staging directory (62.173083ms)
   AssertionError [ERR_ASSERTION]: no renamed or staging directory is left
   + actual - expected
-  
+
   + [
   +   'legacy-import-2026-12-28T00-00-00.000Z-358525052'
   + ]
   - []
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r25-295/test/legacy-retention-rename-cleanup-295-unit.test.js:36:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -86,12 +86,12 @@ test at test/legacy-retention-rename-cleanup-295-unit.test.js:41:1
 ✖ #295 unit AC1: a retry after the failed sync succeeds with exactly one legacy-import-* directory (72.801333ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
     [
   +   'legacy-import-2026-12-28T00-00-00.000Z-544410203',
       'legacy-import-2026-12-28T00-00-00.000Z-677652347'
     ]
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r25-295/test/legacy-retention-rename-cleanup-295-unit.test.js:46:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
