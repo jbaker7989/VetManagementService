@@ -29,8 +29,13 @@ async function sqliteStore(t) {
   return temp.store;
 }
 
-// The per-test pool on the throwaway database (migrations and nothing else).
-const fixturePool = (connectionString) => new pg.Pool({ connectionString, max: 1 });
+// The per-test pool on the throwaway database (migrations and nothing else). Like pg-configured-metrics-integration's
+// `tolerant`, it ignores a connection error only once the pool is ending, so a lost connection while in use still fails.
+const fixturePool = (connectionString) => {
+  const pool = new pg.Pool({ connectionString, max: 1 });
+  pool.on("error", (error) => { if (!pool.ending) throw error; });
+  return pool;
+};
 
 async function postgresStore(t) {
   const name = `vet_int237_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
