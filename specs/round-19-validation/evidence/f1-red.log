@@ -49,7 +49,7 @@ test at test/agent-settings.test.js:46:1
   AssertionError [ERR_ASSERTION]: node:internal/modules/esm/resolve:272
       throw new ERR_MODULE_NOT_FOUND(
             ^
-  
+
   Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-validate/lib/agentSettings.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-validate/[eval1]
       at finalizeResolution (node:internal/modules/esm/resolve:272:11)
       at moduleResolve (node:internal/modules/esm/resolve:879:10)
@@ -64,12 +64,12 @@ test at test/agent-settings.test.js:46:1
     code: 'ERR_MODULE_NOT_FOUND',
     url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-validate/lib/agentSettings.js'
   }
-  
+
   Node.js v24.20.0
-  
-  
+
+
   1 !== 0
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-validate/test/agent-settings.test.js:65:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
