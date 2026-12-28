@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { loadSuite, runCase } from '../lib/eval/runner.js';
@@ -19,15 +19,23 @@ test('29 integration: replay uses real tool, approval, SQLite and office-charge 
   assert.ok(result.fields.every(f => f.passed));
   assert.ok(result.approvals > 0);
 });
-test('29 end-to-end: CLI replays every golden case and emits deterministic scored reports', { timeout: 180000 }, async t => {
+// #265: both replays run at once under one derived budget, so the wall time is the slower replay, not the sum, and the
+// runner's own named deadline always fires before this test's timeout. EVAL_MAX_CASES stays empty: every case runs.
+const REPLAY_TEST_TIMEOUT_MS = 180000;
+const REPLAY_CLEANUP_MARGIN_MS = 10000;
+test('29 end-to-end: CLI replays every golden case and emits deterministic scored reports', { timeout: REPLAY_TEST_TIMEOUT_MS }, async t => {
+  const { replayBudget, runReplays } = await import('./helpers/evalReplay.js');
+  const deadlineMs = replayBudget({ testTimeoutMs: REPLAY_TEST_TIMEOUT_MS, cleanupMarginMs: REPLAY_CLEANUP_MARGIN_MS, overrideMs: process.env.VET_EVAL_REPLAY_BUDGET_MS });
   const directory = await mkdtemp(path.join(os.tmpdir(), 'vet-eval-cli-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
+  const env = { ...process.env, EVAL_MAX_CASES: '', VET_EVAL_API_KEY: '', NODE_COMPILE_CACHE: path.join(directory, 'compile-cache') };
+  const runs = await runReplays(['first', 'second'].map((label, i) => ({ label, deadlineMs, env,
+    args: ['scripts/eval.js', '--replay', '--report', path.join(directory, `${i}.json`)],
+    reportFile: path.join(directory, `${i}.json`), tmpDir: path.join(directory, `tmp-${label}`) })), { signal: t.signal });
   const reports = [];
-  for (let i = 0; i < 2; i++) {
-    const file = path.join(directory, `${i}.json`);
-    const { stdout } = await promisify(execFile)(process.execPath, ['scripts/eval.js', '--replay', '--report', file], { timeout: 170000, env: { ...process.env, EVAL_MAX_CASES: '' } });
-    assert.match(stdout, /PASS/);
-    reports.push(JSON.parse(await readFile(file, 'utf8')));
+  for (const [i, run] of runs.entries()) {
+    assert.match(run.stdout, /PASS/);
+    reports.push(JSON.parse(await readFile(path.join(directory, `${i}.json`), 'utf8')));
   }
   assert.ok(reports[0].cases.length >= 30);
   assert.equal(reports[0].totals.passed, true);
@@ -36,6 +44,21 @@ test('29 end-to-end: CLI replays every golden case and emits deterministic score
   assert.equal(reports[0].baseline.captureDelta, 0);
   assert.deepEqual(reports[0].cases, reports[1].cases);
   assert.deepEqual(reports[0].totals, reports[1].totals);
+});
+test('265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind', { timeout: 120000 }, async t => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-265-budget-'));
+  t.after(() => rm(tmp, { recursive: true, force: true }));
+  // A nested `node --test` must not inherit the outer runner's child-process protocol.
+  const { NODE_TEST_CONTEXT, ...outer } = process.env;
+  const started = Date.now();
+  const result = await new Promise(resolve => execFile(process.execPath, ['--test', '--test-name-pattern=^29 end-to-end: CLI replays every golden case', 'test/eval-replay.test.js'],
+    { timeout: 100000, env: { ...outer, VET_EVAL_REPLAY_BUDGET_MS: '1500', TMPDIR: tmp, VET_EVAL_API_KEY: '' } },
+    (error, stdout, stderr) => resolve({ code: error?.code ?? 0, output: `${stdout}\n${stderr}` })));
+  assert.equal(result.code, 1, result.output);
+  assert.match(result.output, /replay "(first|second)" exceeded its 1500 ms deadline after \d+ ms; last stage: [a-z]/);
+  assert.doesNotMatch(result.output, /test timed out after/);
+  assert.ok(Date.now() - started < 60000, 'fails at the replay deadline, not the test timeout');
+  assert.deepEqual(await readdir(tmp), [], 'no report, per-case or compile-cache directory is left behind');
 });
 test('29 integration: malformed cases and unknown recording tools fail closed', async t => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'vet-eval-invalid-'));

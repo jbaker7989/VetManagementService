@@ -1,0 +1,9 @@
+# mutation M1: kill only the CLI child, not its process group (test/helpers/evalReplay.js killGroup and reap)
+✖ 265 integration: a child past its deadline is killed with its process group, named, and its files removed (2571.72ms)
+✖ 265 integration: an aborted test kills the replay the same way (1121.543041ms)
+ℹ pass 0
+ℹ fail 2
+✖ failing tests:
+✖ 265 integration: a child past its deadline is killed with its process group, named, and its files removed (2571.72ms)
+  AssertionError [ERR_ASSERTION]: the grandchild in the same process group was killed
+✖ 265 integration: an aborted test kills the replay the same way (1121.543041ms)

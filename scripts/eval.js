@@ -8,6 +8,8 @@ import { summarize } from '../lib/eval/scorer.js';
 import { BOUNDS, DIAGNOSTICS_VERSION, SAFE_CODES, summaryLine } from '../lib/eval/diagnostics.js';
 import { prepareCaptureTarget, CaptureError } from '../lib/eval/capture.js';
 import { loadSyntheticScript, SYNTHETIC_MODEL } from '../lib/eval/synthetic.js';
+import { createTimings } from '../lib/eval/timings.js';
+import { performance } from 'node:perf_hooks';
 
 const FLAGS = { '--record-report': 'recordReport', '--replay': 'replay', '--record': 'record', '--overwrite': 'overwrite' };
 const VALUES = ['--suite', '--report', '--baseline', '--cases', '--thresholds', '--record-dir', '--recordings', '--synthetic'];
@@ -63,11 +65,15 @@ export async function main(args = process.argv.slice(2)) {
     process.exitCode = report.totals.passed && !report.captures?.refused.length ? 0 : 1;
     return report;
   }
+  // #265: VET_EVAL_TIMINGS=1 writes content-free stage timings to stderr (lib/eval/timings.js).
+  const timings = createTimings();
+  timings.mark('modules-loaded');
   const synthetic = options.synthetic ? await loadSyntheticScript(options.synthetic) : undefined;
   const model = options.replay ? { provider: 'none', id: 'reference-replay' } : synthetic ? { ...SYNTHETIC_MODEL } : liveModel();
   const limit = process.env.EVAL_MAX_CASES === undefined || process.env.EVAL_MAX_CASES === '' ? Infinity : Number(process.env.EVAL_MAX_CASES);
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 1)) throw new Error('EVAL_MAX_CASES must be a positive integer');
   const suite = selectCases(await loadSuite(options.cases), limit);
+  timings.mark('cases-loaded', { of: suite.length });
   const thresholds = JSON.parse(await readFile(options.thresholds ?? path.join(ROOT, 'eval/thresholds.json'), 'utf8'));
   summarize([], thresholds); // Validate before starting any model requests.
   // Refuse unsafe capture destinations before any (paid) model request.
@@ -75,9 +81,12 @@ export async function main(args = process.argv.slice(2)) {
   const cases = [];
   const diagnostics = [];
   const captures = capture ? { kind: capture.kind, written: [], refused: [] } : undefined;
-  for (const golden of suite) {
+  for (const [index, golden] of suite.entries()) {
+    const caseStart = performance.now();
+    let caseTiming = {};
     try {
       const { diagnostics: trace, capture: captured, ...score } = await runCase(golden, { ...options, model, capture, synthetic,
+        onTiming: timing => { caseTiming = timing; },
         ...(options.recordings ? { recordingDirectory: path.resolve(options.recordings) } : {}) });
       cases.push(score);
       diagnostics.push(trace);
@@ -87,6 +96,7 @@ export async function main(args = process.argv.slice(2)) {
       cases.push({ id: golden.id, category: golden.category, fields: [], safetyPassed: false, safety: ['execution-error'], toolsPassed: false, error: 'Case execution failed' });
       diagnostics.push(error?.diagnostics ?? fallbackDiagnostics(golden.id, SAFE_CODES.executionFailed));
     }
+    timings.mark('case', { ...caseTiming, index: index + 1, of: suite.length, ms: performance.now() - caseStart });
   }
   const report = { version: 1, date: new Date().toISOString(), mode: options.replay ? 'replay' : synthetic ? 'synthetic' : 'live', model, thresholds,
     cases, totals: summarize(cases, thresholds) };
@@ -100,6 +110,7 @@ export async function main(args = process.argv.slice(2)) {
     : { comparable: false, reason: baseline ? 'Different mode, model or case set' : 'No previous baseline' };
   // Separately versioned, additive: bounded, redacted traces (lib/eval/diagnostics.js), never part of case scores.
   report.diagnostics = { version: DIAGNOSTICS_VERSION, bounds: BOUNDS, cases: diagnostics };
+  timings.mark('scored');
   if (captures) report.captures = captures;
   // #214 (K2): a live report is recordable evidence for its model (npm run eval:record -- --suite clinical <report>):
   // it names the suite and behaviour it measured and is hashed by the same code that checks it. Replay is unchanged.
@@ -110,6 +121,7 @@ export async function main(args = process.argv.slice(2)) {
   const file = options.report ?? path.join(ROOT, 'eval/reports', `${report.date.replace(/[:.]/g, '-')}.json`);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
+  timings.mark('report-written');
   console.log('Case                              Capture   Safety   Tools');
   cases.forEach((result, i) => {
     const matched = result.fields.filter(f => f.passed).length;
@@ -124,6 +136,7 @@ export async function main(args = process.argv.slice(2)) {
     console.log(`Captures: ${capture.directory}`);
   }
   process.exitCode = report.totals.passed && !captures?.refused.length ? 0 : 1;
+  timings.mark('done');
   return report;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(ROOT, 'scripts/eval.js')) {

@@ -1,0 +1,22 @@
+# PR #296 CI (run 52219987992): 237 integration AC2 (validation V1) (PostgreSQL) failed with a raw 57P01, 'terminating connection due to administrator command'
+# Host: macOS arm64, 10 cores, Node v24.20.0, throwaway postgres:16 with CI's TLS settings
+
+## Before the fix (d648904)
+node --test test/metrics-overlap-integration.test.js, alone, quiet, 30 runs: pass=30 fail=0
+same file, 4 copies at once, 30 rounds, 16 busy loops: runs=120 pass=112 fail=8, all 8 with 57P01:
+   2 ✖ 237 integration AC1: overlapping scrapes on a real clinic authority share a held healthy binding read and both report the clinic gauges (PostgreSQL)
+   5 ✖ 237 integration AC2 (validation V1): a scrape whose real binding check fails reports none of a verified scrape's in-flight clinic reads (PostgreSQL)
+   1 ✖ 237 integration AC2: a binding read held past both timeouts reports both scrapes down with one query, and a later scrape reads again once it settles (PostgreSQL)
+
+## Mechanism probe: pg.Pool(max 1) with no error listener; query; await end(); DROP DATABASE ... WITH (FORCE); 60 iterations
+quiet: uncaught=0; 16 busy loops: uncaught=2, code 57P01
+
+## Red test (fixture pool without the tolerant listener)
+✖ 237 integration teardown: the fixture pool tolerates the 57P01 its own teardown causes, and still surfaces errors while in use (0.598625ms)
+✖ 237 integration teardown: the fixture pool tolerates the 57P01 its own teardown causes, and still surfaces errors while in use (0.598625ms)
+
+## After the fix (tolerant fixture pool)
+node --test test/metrics-overlap-integration.test.js, alone, quiet, 30 runs: pass=30 fail=0
+same file, 4 copies at once, 30 rounds, 16 busy loops: runs=120 pass=120 fail=0, 57P01=0
+every test file using collectOperationalGauges, /api/metrics or vet_metrics_source_up (13 files), PostgreSQL set: tests 59, pass 59, fail 0
+test/metrics-overlap-integration.test.js without PostgreSQL: tests 4, pass 4, fail 0, skipped 0
