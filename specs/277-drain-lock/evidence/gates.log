@@ -1,0 +1,37 @@
+# #277 targeted gates, branch r23/277-drain-lock, node v24.20.0, Darwin 27.2.0, 2026-12-28T06:30:56Z
+
+## 1. New tests (unit and integration)
+$ VET_EVAL_API_KEY= timeout 180 node --test --test-timeout=120000 test/drain-lock-unit.test.js test/drain-lock-integration.test.js
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+# Stability: test/drain-lock-integration.test.js run 5 more times, 3 of 3 passed each time.
+
+## 2. New end-to-end test (one throwaway Docker replica stack)
+$ VET_EVAL_API_KEY= timeout 400 node --test --test-timeout=300000 test/docker/277-drain-lock.docker.test.js
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+# From evidence/green.log (14.1 s). The stack is the project's own docker-compose.replicas.yml: nginx:stable-alpine, postgres:16 and a synthetic /readyz app image built FROM node:24-bookworm. The test generates the PostgreSQL passwords per run (crypto.randomBytes(16) hex, like the HA-05 harness), keeps them in a temp dir and never commits them. Teardown ran compose down -v --remove-orphans and image rm. Afterwards, docker ps -a, docker volume ls, docker network ls and docker images showed nothing named vet-277-*.
+
+## 3. Existing tests of the touched modules (scripts/rolling-deploy.js and the runbook)
+$ VET_EVAL_API_KEY= timeout 300 node --test --test-timeout=240000 test/ha05-rolling-deploy-unit.test.js test/runbook.test.js test/docs-ha-adr.test.js test/workflows.test.js
+ℹ tests 40
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+# Not run, per the brief (no Docker suites): test/docker/ha05-rolling-deploy.docker.test.js, the #181 full rollout rehearsal that also drives main(). The validator should run it, because it is the only existing test of roll and rollback on real Docker.
+
+## 4. Audit gate
+$ node scripts/audit-gate.js
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+exit 0
+
+## 5. Whitespace
+$ git diff --check r23/plan...HEAD && git diff --check
+exit 0

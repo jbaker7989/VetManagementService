@@ -640,12 +640,7 @@ node scripts/rolling-deploy.js rollback "$PREVIOUS_TAG" -- --env-file "$COMPOSE_
 curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
 ```
 
-The proxy persists the pool across restarts. During normal operations, use the rolling command to replace app containers. An interrupted operator command can leave `/var/lib/vet-routing/roll.lock` inside the proxy. Verify that the original command and any Compose child process have exited, then inspect the serving pool and remove the empty lock directory. Rerun the rollout or roll back.
-
-```sh
-docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/pool
-docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy rmdir /var/lib/vet-routing/roll.lock
-```
+The proxy persists the pool across restarts. During normal operations, use the rolling command to replace app containers.
 
 Staff stay signed in because sessions are shared in PostgreSQL. nginx uses a consistent hash of the chat session header to prefer the same replica. During a withdrawal only affected sessions move, and the next replica can recover the durable transcript. An admitted stream has up to `VET_DRAIN_MS` to finish after SIGTERM. A turn waiting on an approval may end during shutdown, with the pending approval available on another replica. nginx retries eligible reads when a peer fails or returns 503. It never resubmits a POST already sent to a replica. This retry policy is `deploy/replicas-retry-managed.conf`, which Compose mounts as the include `/etc/nginx/vet/replicas-retry.conf` (#286). The proxy's start script refuses to start nginx, and `docker compose logs proxy` shows a `replicas-proxy-start:` message, if `deploy/replicas-proxy.conf` doesn't include that file exactly once, sets its own retry directives, names `non_idempotent` or has no single `upstream vet_replicas {` block. A request refused during draining receives a clean 503 with `REPLICA_DRAINING` when it reaches the app, so staff can resend that request.
 
@@ -654,6 +649,33 @@ In a synthetic rehearsal, run the smoke driver against the HTTPS origin before s
 ```sh
 node scripts/deploy-smoke.js "$VET_ORIGIN" "$TLS_CA" "$COOKIE_FILE" "$SYNTHETIC_WRITE_JSON"
 ```
+
+### Rollout lock and stale-lock steps (#277)
+
+Each `roll`, `rollback`, `add` and `drain` command takes one lock for the project before it reads or changes the pool, and releases it when the command ends, whether it succeeded or failed. The lock is the directory `/var/lib/vet-routing/roll.lock` in the proxy's routing volume. Its `holder` file records the holding command, the host name, the process ID, the UTC start time and a random token. It holds no credentials. A second command that runs while the lock is held changes nothing and exits with an error like this:
+
+```text
+Another rollout command holds the lock (drain app1 on ops-host, pid 4242, since 2026-12-28T10:00:00.000Z); wait for it to finish, or follow the runbook's stale-lock steps for /var/lib/vet-routing/roll.lock
+```
+
+Wait for the named command to finish, then rerun yours. The rerun checks the pool again, so a `drain` still refuses to remove the last ready replica.
+
+A command that is killed (for example by SIGKILL, Ctrl-C, a closed terminal or a host restart) leaves the lock in place on purpose, because its Compose child processes may still be stopping or starting a replica. To clear a stale lock:
+
+1. Read the holder record.
+2. On the named host, confirm that the process ID has exited and that no `docker compose` command for the project is still running.
+3. Inspect the serving pool.
+4. Remove the record and the lock directory.
+5. Rerun the interrupted command, or roll back.
+
+```sh
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy cat /var/lib/vet-routing/roll.lock/holder
+ps -p "$HOLDER_PID"   # on the holder's host: no output row means the process has exited
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/pool
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy sh -c 'rm -f /var/lib/vet-routing/roll.lock/holder && rmdir /var/lib/vet-routing/roll.lock'
+```
+
+A refusal that says `holder not recorded` means the command stopped between creating the lock and writing its record, or the lock came from a version without records. Use the same steps and identify the command from the operator's shell history. A command whose release fails, or whose lock was cleared and taken by another command while it ran, leaves the lock in place and says so. Check the lock with the same steps.
 
 ## Shutdown behaviour
 

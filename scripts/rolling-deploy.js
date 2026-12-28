@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import os from "node:os";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -9,12 +10,35 @@ const REPLICAS = ["app1", "app2", "app3"];
 const ROUTING = "/etc/nginx/vet/replicas-routing.sh";
 const CONTROL = "http://127.0.0.1:8080";
 const LOCK = "/var/lib/vet-routing/roll.lock";
+// mkdir is the atomic test-and-set. The holder record lets a refused command name the command
+// that holds the lock, and lets release remove only this command's own lock (#277).
+const ACQUIRE = 'if mkdir "$1" 2>/dev/null; then printf "%s\\n" "$2" > "$1/holder" || true; echo acquired; ' +
+  'elif [ -d "$1" ]; then echo held; cat "$1/holder" 2>/dev/null || true; else exit 1; fi';
+const RELEASE = 'if [ "$(cat "$1/holder" 2>/dev/null)" = "$2" ]; then rm -f "$1/holder" && rmdir "$1" && echo released; ' +
+  'else echo foreign; fi';
+const STALE_STEPS = `follow the runbook's stale-lock steps for ${LOCK}`;
 const composeFile = fileURLToPath(new URL("../docker-compose.replicas.yml", import.meta.url));
 const schemaCheck = `
   import { configuredAuthority } from "./lib/storage/select.js";
   const authority = configuredAuthority();
   try { await authority.ready(); } finally { await authority.close(); }
 `;
+
+export function describeHolder(text) {
+  let holder;
+  try {
+    holder = JSON.parse(text);
+  } catch {
+    return text.trim() ? "holder record unreadable" : "holder not recorded";
+  }
+  const { command, host, pid, since } = holder ?? {};
+  if (typeof command !== "string" || !/^(roll|rollback|add|drain) [A-Za-z0-9_.-]{1,128}$/.test(command) ||
+    typeof host !== "string" || !/^[A-Za-z0-9_.-]{1,253}$/.test(host) || !Number.isSafeInteger(pid) || pid <= 0 ||
+    typeof since !== "string" || Number.isNaN(Date.parse(since)) || !/^[\dTZ:.+-]{1,40}$/.test(since)) {
+    return "holder record unreadable";
+  }
+  return `${command} on ${host}, pid ${pid}, since ${since}`;
+}
 
 export async function rollReplicas(replicas, { ensureSurvivor, detach, stop, start, admit }) {
   for (const replica of replicas) {
@@ -26,7 +50,7 @@ export async function rollReplicas(replicas, { ensureSurvivor, detach, stop, sta
   }
 }
 
-async function main(argv) {
+export async function main(argv, { run = exec } = {}) {
   const separator = argv.indexOf("--");
   const [action, value, ...extra] = separator === -1 ? argv : argv.slice(0, separator);
   const composeOptions = separator === -1 ? [] : argv.slice(separator + 1);
@@ -44,7 +68,7 @@ async function main(argv) {
 
   async function docker(argv, label) {
     try {
-      return await exec("docker", argv, { env, maxBuffer: 1024 * 1024, timeout: 120_000 });
+      return await run("docker", argv, { env, maxBuffer: 1024 * 1024, timeout: 120_000 });
     } catch {
       throw new Error(`${label} failed`);
     }
@@ -126,7 +150,21 @@ async function main(argv) {
     }
   };
 
-  await proxy(["mkdir", LOCK], "Acquire rollout lock (check for an active rollout or stale lock)");
+  const record = JSON.stringify({
+    command: `${action} ${value}`, host: os.hostname(), pid: process.pid, since: new Date().toISOString(), token: randomUUID(),
+  });
+  const { stdout: lock } = await proxy(["sh", "-c", ACQUIRE, "rollout-lock", LOCK, record], "Acquire rollout lock");
+  const [lockState, ...holder] = lock.trim().split("\n");
+  if (lockState !== "acquired") {
+    throw new Error(`Another rollout command holds the lock (${describeHolder(holder.join("\n"))}); wait for it to finish, or ${STALE_STEPS}`);
+  }
+  const release = async () => {
+    const { stdout } = await proxy(["sh", "-c", RELEASE, "rollout-lock", LOCK, record], "Release rollout lock");
+    if (stdout.trim() !== "released") {
+      throw new Error(`The rollout lock now belongs to another command or lost this command's record, so it was left in place; ${STALE_STEPS}`);
+    }
+  };
+  let failure;
   try {
     if (replacing) {
       const active = await pool();
@@ -150,8 +188,17 @@ async function main(argv) {
       await start(value);
       await admit(value);
     }
+  } catch (error) {
+    failure = error;
+    throw error;
   } finally {
-    await proxy(["rmdir", LOCK], "Release rollout lock");
+    try {
+      await release();
+    } catch (error) {
+      // Report a release problem without hiding the failure that ended the command.
+      if (!failure) throw error;
+      console.error(`Could not release the rollout lock (${error.message}); ${STALE_STEPS}`);
+    }
   }
 }
 

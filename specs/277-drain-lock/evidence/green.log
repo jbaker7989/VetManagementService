@@ -1,0 +1,30 @@
+# #277 green run on r23/277-drain-lock (fix applied), node v24.20.0, docker 29.10.2, 2026-12-28T06:28:44Z
+$ VET_EVAL_API_KEY= node --test --test-reporter=spec --test-timeout=120000 test/drain-lock-unit.test.js test/drain-lock-integration.test.js
+✔ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1136.348333ms)
+✔ #277 AC1 integration: concurrent drain, roll, add and rollback commands are serialised (901.059792ms)
+✔ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (685.345917ms)
+✔ #277 AC1 unit: every action takes the lock before acting and releases it on success (91.56375ms)
+✔ #277 AC1 unit: a failed action still releases the lock, and a failed release does not hide the failure (25.558959ms)
+✔ #277 AC1 unit: a held lock refuses the command with its holder and start time, and touches nothing (41.137833ms)
+✔ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (11.771ms)
+✔ #277 AC1 unit: a malformed or hostile holder record is reported as unreadable, not echoed (0.118667ms)
+✔ #277 AC1 unit: the runbook documents the refusal and the stale-lock steps (0.858625ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2757.41225
+
+$ VET_EVAL_API_KEY= node --test --test-reporter=spec --test-timeout=300000 test/docker/277-drain-lock.docker.test.js
+✔ #277 AC1/AC2 e2e: two drains at once on the replica stack, exactly one drains and a ready replica keeps serving (14126.55025ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14275.363875
