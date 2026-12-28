@@ -144,3 +144,12 @@ test("#193 integration AC1: specialist sessions receive inventoried draft data w
     }
   }
 });
+
+test("#193 integration AC1: a specialist refuses nested record data in a scalar field in a legacy record", () => {
+  const input = SPECIALISTS["visit-summary"].prepare({ patient, visit: {
+    ...visit, treatmentLog: [{ note: { ...privateFields } }, { note: "Examined paw" }],
+  } }).input;
+  const prompt = buildDraftRequest({ agentId: "visit-summary", event: "visit.closed", patientId: patient.id, visitId: visit.id, input });
+  noCanaries(prompt);
+  assert.match(prompt, /Examined paw/);
+});
