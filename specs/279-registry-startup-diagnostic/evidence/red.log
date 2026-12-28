@@ -1,0 +1,172 @@
+# red: a8b3a3e + red tests, v24.20.0
+# VET_EVAL_API_KEY='' node --test test/registry-startup-diagnostic.test.js test/agent-registry.test.js
+✖ 55 unit AC1/2: strict definition validation reports invalid fields and references (45.917834ms)
+✔ 55 integration AC2/3/4: shipped registry drives audit, instructions and approval-only tool wrappers (658.045667ms)
+✖ 55 e2e AC2: real server startup rejects an invalid agent definition before listening (362.020916ms)
+✖ #279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted (43.014167ms)
+✖ #279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason (1.669125ms)
+✖ #279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line (575.903583ms)
+✖ #279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic (140.783625ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 1
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1109.19325
+
+✖ failing tests:
+
+test at test/agent-registry.test.js:24:1
+✖ 55 unit AC1/2: strict definition validation reports invalid fields and references (45.917834ms)
+  AssertionError [ERR_ASSERTION]: {"allowedTools":["bash"]}
+  + actual - expected
+  
+  + undefined
+  - 'unknown_tool'
+  
+      at Object.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/agent-registry.test.js:42:14)
+      at expectedException (node:assert:578:17)
+      at expectsError (node:assert:703:21)
+      at strict.throws (node:assert:759:3)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/agent-registry.test.js:41:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'unknown_tool',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/agent-registry.test.js:96:1
+✖ 55 e2e AC2: real server startup rejects an invalid agent definition before listening (362.020916ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /agents\/clinic\/agent\.json is invalid \(unknown_tool at allowedTools\[5\]\)/. Input:
+  
+  'file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:78\n' +
+    '      throw new Error(`${label}: ${error.message}`, { cause: error });\n' +
+    '            ^\n' +
+    '\n' +
+    'Error: Agent registry clinic/agent.json: unknown tool direct_database_write\n' +
+    '    at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:78:13)\n' +
+    '    at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:101:30\n' +
+    '    ... 2 lines matching cause stack trace ...\n' +
+    '    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n' +
+    '  [cause]: Error: unknown tool direct_database_write\n' +
+    '      at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:68:57)\n' +
+    '      at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:101:30\n' +
+    '      at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n' +
+    '      at async node:internal/modules/esm/loader:647:26\n' +
+    '      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n' +
+    '}\n' +
+    '\n' +
+    'Node.js v24.20.0\n'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/agent-registry.test.js:116:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:78\n      throw new Error(`${label}: ${error.message}`, { cause: error });\n            ^\n\nError: Agent registry clinic/agent.json: unknown tool direct_database_write\n    at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:78:13)\n    at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:101:30\n    ... 2 lines matching cause stack trace ...\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  [cause]: Error: unknown tool direct_database_write\n      at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:68:57)\n      at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-registry-server-leMzcI/lib/agents/registry.js:101:30\n      at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n      at async node:internal/modules/esm/loader:647:26\n      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n}\n\nNode.js v24.20.0\n',
+    expected: /agents\/clinic\/agent\.json is invalid \(unknown_tool at allowedTools\[5\]\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/registry-startup-diagnostic.test.js:19:1
+✖ #279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted (43.014167ms)
+  TypeError: AGENT_REGISTRY_REASONS is not iterable
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/registry-startup-diagnostic.test.js:21:24)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/registry-startup-diagnostic.test.js:59:1
+✖ #279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason (1.669125ms)
+  TypeError: Right-hand side of 'instanceof' is not an object
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/registry-startup-diagnostic.test.js:91:22)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/registry-startup-diagnostic.test.js:137:1
+✖ #279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line (575.903583ms)
+  AssertionError [ERR_ASSERTION]: file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-xmMKbn/lib/agents/registry.js:78
+        throw new Error(`${label}: ${error.message}`, { cause: error });
+              ^
+  
+  Error: Agent registry clinic/agent.json: Unexpected token 'c', ..."layName": canary-279"... is not valid JSON
+      at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-xmMKbn/lib/agents/registry.js:78:13)
+      at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-xmMKbn/lib/agents/registry.js:101:30
+      ... 2 lines matching cause stack trace ...
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    [cause]: SyntaxError: Unexpected token 'c', ..."layName": canary-279"... is not valid JSON
+        at JSON.parse (<anonymous>)
+        at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-xmMKbn/lib/agents/registry.js:65:59)
+        at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-xmMKbn/lib/agents/registry.js:101:30
+        at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+        at async node:internal/modules/esm/loader:647:26
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+  }
+  
+  Node.js v24.20.0
+  
+  
+  17 !== 1
+  
+      at assertOneDiagnostic (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/registry-startup-diagnostic.test.js:123:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/registry-startup-diagnostic.test.js:143:5)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 17,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/registry-startup-diagnostic.test.js:148:1
+✖ #279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic (140.783625ms)
+  AssertionError [ERR_ASSERTION]: file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-U7xFgB/lib/agents/registry.js:78
+        throw new Error(`${label}: ${error.message}`, { cause: error });
+              ^
+  
+  Error: Agent registry clinic/agent.json: Unexpected token 'c', ..."layName": canary-279"... is not valid JSON
+      at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-U7xFgB/lib/agents/registry.js:78:13)
+      at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-U7xFgB/lib/agents/registry.js:101:30
+      ... 2 lines matching cause stack trace ...
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+    [cause]: SyntaxError: Unexpected token 'c', ..."layName": canary-279"... is not valid JSON
+        at JSON.parse (<anonymous>)
+        at loadAgentRegistry (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-U7xFgB/lib/agents/registry.js:65:59)
+        at file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-279-tree-U7xFgB/lib/agents/registry.js:101:30
+        at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+        at async node:internal/modules/esm/loader:647:26
+        at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+  }
+  
+  Node.js v24.20.0
+  
+  
+  17 !== 1
+  
+      at assertOneDiagnostic (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/registry-startup-diagnostic.test.js:123:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r23-279/test/registry-startup-diagnostic.test.js:153:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 17,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
