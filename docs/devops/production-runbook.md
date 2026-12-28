@@ -620,7 +620,7 @@ docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml up -d -
 curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
 ```
 
-For a deploy, retain the previous image tag and make the new image available from the registry. The rolling command checks that the new image expects the exact applied PostgreSQL migration history before it runs the one-shot migrator or takes a replica out of service. Schedule a separate database cutover for releases with a changed migration history. After the rolling command succeeds, set `IMAGE_TAG` in the Compose variables file to the new tag for future operations. The command detaches, stops, and replaces each replica in sequence. It first checks a replacement's own `/readyz` through nginx, admits it to the pool, and then verifies that nginx actually selects it for `/readyz` from the pool before moving on.
+For a deploy, retain the previous image tag and make the new image available from the registry. The rolling command verifies the applied checksums and checks whether every serving replica can use the schema after any pending expand migrations. Incompatible migrations and the first compatibility-ledger release require a database cutover. After the rolling command succeeds, set `IMAGE_TAG` in the Compose variables file to the new tag for future operations. The command detaches, stops, and replaces each replica in sequence. It first checks a replacement's own `/readyz` through nginx, admits it to the pool, and then verifies that nginx actually selects it for `/readyz` from the pool before moving on.
 
 ```sh
 node scripts/rolling-deploy.js roll "$NEXT_TAG" -- --env-file "$COMPOSE_VARS"
@@ -633,7 +633,7 @@ node scripts/rolling-deploy.js add app3 -- --env-file "$COMPOSE_VARS"
 node scripts/rolling-deploy.js drain app3 -- --env-file "$COMPOSE_VARS"
 ```
 
-If a replacement fails readiness, review that replica's logs. It stays out of the pool and the rollout leaves the next replica in place. The rollout command reads `VET_ROLL_READY_MS` from its environment and defaults to 60000 per readiness stage. Use `rollback` to replace the app images with the previous tag, then set `IMAGE_TAG` back in the Compose variables file and verify `/readyz`. Rollback requires the previous tag to match the applied migration history and uses the current grants.
+If a replacement fails readiness, review that replica's logs. It stays out of the pool and the rollout leaves the next replica in place. The rollout command reads `VET_ROLL_READY_MS` from its environment and defaults to 60000 per readiness stage. Use `rollback` to replace the app images with the previous tag, then set `IMAGE_TAG` back in the Compose variables file and verify `/readyz`. The previous image must support the applied migrations. See [PostgreSQL migration policy](database-migrations.md) for compatibility diagnostics.
 
 ```sh
 node scripts/rolling-deploy.js rollback "$PREVIOUS_TAG" -- --env-file "$COMPOSE_VARS"

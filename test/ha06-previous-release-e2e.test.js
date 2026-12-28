@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { cp, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -42,7 +42,16 @@ test("HA-06 AC1/AC2: the previous-release gate rehearses both ref types and reje
   const bridge = await run("bash", [gate, "HEAD"], directory, bridgeEnv);
   assert.match(bridge.stdout, /previous PostgreSQL HTTP readiness passed/);
   assert.doesNotMatch(bridge.stdout, /legacy bootstrap readiness exception exercised/);
-  await writeFile(expansion, "-- min-app-version: 1.1.0\nCREATE TABLE synthetic_expand (id text);\n");
+  const packageFile = path.join(directory, "package.json");
+  const packageInfo = JSON.parse(await readFile(packageFile, "utf8"));
+  packageInfo.version = "1.0.0-rc.1";
+  await writeFile(packageFile, JSON.stringify(packageInfo));
+  const previousMigrations = path.join(directory, "lib/storage/migrations/pg");
+  for (const file of await readdir(previousMigrations)) {
+    if (file.endsWith("-migration-compatibility.sql")) await rm(path.join(previousMigrations, file));
+  }
+  await repo("add", "lib", "package.json");
+  await repo("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid", "commit", "--quiet", "-m", "Synthetic older bridge release");
   await assert.rejects(run("bash", [gate, "HEAD"], directory, bridgeEnv),
     (error) => /SCHEMA_APP_VERSION_UNSUPPORTED/.test(error.stderr) && !/legacy bootstrap readiness exception exercised/.test(error.stdout));
   await writeFile(expansion, "-- min-app-version: 1.0.0\nTRUNCATE TABLE records;\n");
