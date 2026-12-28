@@ -1,0 +1,84 @@
+# red run: r21/plan 6f03e56 + the red tests only (no implementation), 2026-12-28T02:52:02Z, node v24.20.0
+# VET_EVAL_API_KEY='' timeout 300 node --test test/legacy-retention-provenance-250-{unit,integration,e2e}.test.js
+✖ #250 e2e AC1/AC2/AC3: an import killed during retention, then rerun, leaves ledger and retained copies agreeing (204.347041ms)
+✔ #250 integration AC1/AC3: a source replaced between the read and the retention is retained as the validated bytes (26.148542ms)
+✔ #250 integration AC1/AC2: a failed retention commits no records, binding or success audit event (SQLite); the retry succeeds (17.51975ms)
+﹣ #250 integration AC1/AC2 (PostgreSQL): a failed retention commits nothing; the retry succeeds (0.091125ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+✖ #250 integration AC1/AC2 (proven defect): a retention killed mid-copy leaves nothing discoverable; the retry's ledger matches its only copy (33.981458ms)
+✔ #250 unit AC1/AC3: the retained copy is the validated two-byte [] even after a four-byte file replaces it (5.911458ms)
+✔ #250 unit AC1: a copy that does not match its ledger entry fails and leaves no retained or staged directory (3.861833ms)
+✖ #250 unit AC1/AC2 (proven defect): no legacy-import-* directory is visible until every copy is written and verified (5.361791ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 4
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 246.513708
+
+✖ failing tests:
+
+test at test/legacy-retention-provenance-250-e2e.test.js:36:1
+✖ #250 e2e AC1/AC2/AC3: an import killed during retention, then rerun, leaves ledger and retained copies agreeing (204.347041ms)
+  AssertionError [ERR_ASSERTION]: no partial legacy-import-* directory
+  + actual - expected
+  
+  + [
+  +   'legacy-import-2026-12-28T02-52-02.884Z-360948043'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r21-250/test/legacy-retention-provenance-250-e2e.test.js:48:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'legacy-import-2026-12-28T02-52-02.884Z-360948043' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-retention-provenance-250-integration.test.js:130:1
+✖ #250 integration AC1/AC2 (proven defect): a retention killed mid-copy leaves nothing discoverable; the retry's ledger matches its only copy (33.981458ms)
+  AssertionError [ERR_ASSERTION]: no partial legacy-import-* directory
+  + actual - expected
+  
+  + [
+  +   'legacy-import-2026-12-27T00-00-00.000Z-469701709'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r21-250/test/legacy-retention-provenance-250-integration.test.js:140:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'legacy-import-2026-12-27T00-00-00.000Z-469701709' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/legacy-retention-provenance-250-unit.test.js:47:1
+✖ #250 unit AC1/AC2 (proven defect): no legacy-import-* directory is visible until every copy is written and verified (5.361791ms)
+  AssertionError [ERR_ASSERTION]: no discoverable directory mid-retention
+  + actual - expected
+  
+  + [
+  +   'legacy-import-2026-12-27T00-00-00.000Z-909658339'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r21-250/test/legacy-retention-provenance-250-unit.test.js:66:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'legacy-import-2026-12-27T00-00-00.000Z-909658339' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+# exit 1
