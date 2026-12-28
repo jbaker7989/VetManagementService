@@ -31,3 +31,7 @@ $ node scripts/audit-gate.js
 None.
 
 exit 0
+
+## 5. Whitespace
+$ git diff --check r23/plan...HEAD && git diff --check
+exit 0
