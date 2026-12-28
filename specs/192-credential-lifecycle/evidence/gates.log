@@ -1,0 +1,47 @@
+# Round 19 gates for #192
+Implementation: 55d1ed6. Node 24.20.0. All inputs were synthetic.
+PostgreSQL 16: Docker, random 127.0.0.1 port and a password generated with openssl rand -hex 16.
+VET_PG_TEST_URL came from a mode-0600 temporary file. DOTENV_CONFIG_PATH=/dev/null bypassed .env.
+Counts are pass / fail / skip. Single-command audit and diff gates count as one check each.
+
+npm test
+  1799 / 2 / 49, exit 1.
+  Unchanged C2L SQLite delivery lease test: expected in_progress, observed delivered at test/cycle2-lease.test.js:159.
+  Unchanged #29 deterministic eval E2E: the replay subprocess hit its 170-second timeout.
+
+VET_PG_TEST_URL=<redacted> npm test
+  Stopped at the coordinator's direction to reduce host load. Partial counts: 759 / 1 / 0, 152 cancelled.
+  All 10 #192 tests passed before cancellation. The same existing C2L test failed.
+  Docker confirmed removal of the disposable PostgreSQL container.
+
+VET_EVAL_API_KEY='' npm run test:eval -- --replay
+  36 / 0 / 0, exit 0. Capture and safety rates both 100%.
+
+VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay
+  24 / 0 / 0, exit 0.
+
+node scripts/audit-gate.js
+  1 / 0 / 0, exit 0. No unallowlisted high or critical advisories.
+
+git diff --check r19/plan...HEAD
+  1 / 0 / 0, exit 0.
+
+VET_PG_TEST_URL=<redacted> npm run test:archive
+  19 / 0 / 0, exit 0. Includes both #192 archive tests and the existing PostgreSQL archive reader case.
+
+VET_PG_TEST_URL=<redacted> node --test test/credential-lifecycle-*.test.js
+  10 / 0 / 0, exit 0.
+
+node --test test/obs01-metrics-e2e.test.js test/obs03-slo-alerts-integration.test.js test/pg-configured-metrics-e2e.test.js
+  3 / 0 / 0, exit 0.
+
+node --test test/archive-unit.test.js test/retention-unit.test.js test/security.test.js test/network-boundary.test.js test/http-audit-unit.test.js test/audit-events.test.js test/production-mode-unit.test.js test/production-mode-integration.test.js test/staff-access-audit.test.js test/obs03-slo-alerts-unit.test.js
+  77 / 0 / 0, exit 0.
+
+node --test --test-name-pattern='C2L integration: SIGKILL after the claim' test/cycle2-lease.test.js
+  Current branch: 0 / 1 / 0, exit 1. The contender reported delivered instead of in_progress.
+  Unchanged r19/plan: 1 / 0 / 0, exit 0.
+  Unchanged r19/plan with a 750 ms startup delay for the contender (test preload): 0 / 1 / 0, exit 1, same assertion.
+  The fixture has a 600 ms lease. The delayed retry reached the database after expiry.
+
+After Orca restarted, the coordinator moved full-suite validation to the merged branch. Earlier interrupted runs have no final counts. The completed targeted results above are the worker completion gate.
