@@ -1,0 +1,6 @@
+# Round 25 V3/V4: process-tree RSS (the CLI and all its descendants, including the build child and its esbuild), c962881 code (d6b76f9 build; same memory), 16 GiB / 10 CPU macOS
+# script: measure-memory.mjs with descendants summed (scratchpad measure-tree.mjs)
+bundled 4 1: peakPerReplay 1500 MB; worker median 81 MB; largest child 544 MB (build); CLI max 178 MB
+bundled 4 2: peakPerReplay 1153, 1256 MB; total 2266 MB
+bundled 8 2: peakPerReplay 1357, 1362 MB; total 2603 MB
+source 4 2: peakPerReplay 972, 981 MB; total 1942 MB; worker median 188 MB
