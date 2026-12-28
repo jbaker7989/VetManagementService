@@ -148,4 +148,48 @@ The validator integrates `r24/integration` from `r24/plan` with `--no-ff` merges
 
 ## Results
 
-_To be written after validation._
+The independent Claude validator accepted all three bugs and needed no fixes. The integration head is `a5186a8`, with validated code at `c22d751`. The branches merged with no conflicts, and `legacyImport.js` auto-merged cleanly. The full record is in `specs/round-24-validation/converge.md`.
+
+### What was fixed
+
+- **#294: legacy import errors keep no parser text.** No `LEGACY_INVALID` keeps the JSON parser error as its `cause`. A collection keeps only a numeric position (`{ file, offset, line, column }`), and a change log keeps `{ file, line }`. Every other legacy `cause` was reviewed and none carries source text.
+- **#293: stale staging directories are reported and swept.** `migrate:legacy-json` counts `.legacy-import-staging-*` directories older than 1 hour and reports the count, with no paths. It removes them only while holding the new `legacy-json-import` lock.
+  - The lock waits a bounded 6 seconds (`IMPORT_LOCK_WAIT_MS`), just past the 5-second SQLite lease. A rerun straight after a kill, or a concurrent rerun, therefore still ends `imported` or `already_imported`, and "re-running the import is safe" still holds.
+  - A run that overlaps a longer import gets a clean `IMPORT_IN_PROGRESS` (exit 2) after the wait.
+  - The coordinator had first proposed a 30-second wait. The developer reported that the clinic owner chose the 6-second option directly; this is to be confirmed with the owner.
+- **#292: the Windows cleanup limitation is documented (AC3).** AC1 and AC2 were delivered in round 22. On `win32`, `runReplay` kills only the CLI and not its process group. This is now documented beside `runReplay`, beside the signal handlers in `scripts/eval.js`, and in a new "Platform notes" section of `docs/devops/eval-suite.md`. The behaviour is pinned by tests with an emulated `win32`.
+
+### Verification (validator, at `c22d751`)
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 1,930 pass, 0 fail, 55 skip |
+| `npm test` with PostgreSQL 16 | Run 1: 2,085 pass, 3 fail. Run 2, under load: 2,086 pass, 1 fail, 1 cancelled. Every failure was a known timing test outside round 24, and passed on rerun (13/13, and 9/9 under load). |
+| `test:storage-guard` | Every write check passed. Timing tests were flaky at a host load average of 30 to 59, because round 20's validation ran at the same time. |
+| Clinical and Rx replays | 36 of 36; 24 of 24 |
+| Browser, Docker, archive | 64 of 64; 31 of 31; 19 of 19 |
+| Audit gate, `git diff --check`, actionlint | Clean |
+| Behaviour digests | Unchanged from `main` (`a8fac50`) |
+
+All 25 of round 24's own tests passed in every full run.
+
+Every mutation turned its tests red:
+- #294: 9 of 10;
+- #293: 7 of 12 without the sweep and the report, 3 of 12 with removal outside the lock, and 4 of 17 with no lock;
+- #292: 2 of 3.
+
+Edge-case probes:
+- On SQLite and on PostgreSQL, four concurrent imports, and reruns 1, 5 and 7 seconds after a SIGKILL, all ended `imported` or `already_imported`.
+- A run that overlapped a 12-second retention got `IMPORT_IN_PROGRESS` after 6.2 seconds.
+
+### Findings filed
+
+| Finding | Issue |
+| --- | --- |
+| V1: a long SQLite write makes the lock wait report `STORAGE_BUSY` instead of `IMPORT_IN_PROGRESS` | #309 |
+| V2: an unlistable `backups/` directory now fails the import | #310 |
+| V4: storage errors keep raw driver errors as their cause (pre-existing) | #311 |
+| V5: invalid UTF-8 in source values is replaced silently (pre-existing) | #312 |
+| V6: on Windows, the kill message is inaccurate and stale eval temp directories are never swept | #313 |
+| V7: flaky test, HA-03 integration (`fenced` instead of `ran`) under load | #314 |
+| V3: direct `importLegacyJson` callers don't take the lock; the only one is the eval seed's temp directory | Not filed |
