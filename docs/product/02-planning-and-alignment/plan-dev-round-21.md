@@ -219,4 +219,46 @@ Fix blocker and important findings test-first on the integration branch where th
 
 ## Results
 
-_To be written after validation._
+All three bugs were accepted by the independent Claude validator. The integration head is `a4b1c94`, and the full record is in `specs/round-21-validation/converge.md`. The branches merged with no conflicts.
+
+### What was fixed
+
+- **#237: overlapping metric scrapes.** A second scrape now waits, within its own timeout, for the read already in flight instead of reporting a healthy source as down. There is still at most one pending query per source.
+  - The validator found and fixed **V1** (important) test-first. A scrape whose own clinic-binding check failed could join another scrape's in-flight approvals, jobs and snapshots reads, and report their gauges next to `clinic_binding 0`. Gated clinic sources are now down at once for an unverified scrape. This was not a cross-clinic leak.
+- **#250: legacy retention provenance.** The issue's replaced-file sequence no longer reproduces, because #209 fixed it. The developer found and fixed a real related defect: a SIGKILL during retention left a partial `legacy-import-*` directory, and #21 history discovery read it. Copies are now written and verified in a hidden staging directory, which is renamed into place only when complete.
+- **#265: eval-replay load timeout.** The cause was proven: two sequential 170-second deadlines inside a 180-second test, with orphaned workers and temp directories left on timeout.
+  - The two replays now run at the same time under one budget.
+  - Each child runs in its own process group and temp directory, and is killed and cleaned up on timeout.
+  - A timeout names the replay and the stage it reached.
+  - A new opt-in, content-free `VET_EVAL_TIMINGS=1` records stage timings.
+  - Case 29 takes about 15 seconds unloaded, down from about 31.
+
+### Verification (validator)
+
+| Check | Result |
+| --- | --- |
+| `npm ci` | 0 vulnerabilities |
+| `npm test` without PostgreSQL | 1,854 pass, 0 fail, 53 skip (after V1) |
+| `npm test` with PostgreSQL 16 | 2,007 of 2,007 on a quiet machine; 2,007 of 2,007 under 8 busy loops (case 29 took 47.7 s) |
+| `test:storage-guard` | 2,011 of 2,011 (after V1) |
+| Clinical and Rx replays | 36 of 36; 24 of 24 |
+| Browser, Docker, archive | 64 of 64; 30 of 30; 19 of 19 |
+| Audit gate, `git diff --check`, actionlint | Clean |
+| Behaviour digests | Unchanged from `main` (`de58dd64…` / `d647f34b…`) |
+
+Every mutation turned its tests red:
+- #237: 6 of 9 tests;
+- #250: 2 of 8 when copying the path, and 3 of 8 without the staged rename;
+- #265: 1 of 14 with the sequential deadlines, and 2 of 9 without the process-group kill.
+
+### Findings
+
+| Finding | Severity | Outcome |
+| --- | --- | --- |
+| V1: an unverified scrape reported clinic gauges | Important | Fixed in this round |
+| V2: the replay margin under contention is thin (154 of 170 s at 80 loops); per-case SDK loading through `lib/tools.js` | Important | Added to #251 (round 22) |
+| V3: the eval CLI leaves its worker and temp directory on SIGTERM | Nit | #292 |
+| V5: stale `.legacy-import-staging-*` directories are left unreported | Nit | #293 |
+| V6: legacy import errors keep parser text as their cause; it reaches no log today | Nit | #294 |
+| V7: a renamed retention directory is left behind if the final directory sync fails | Nit | #295 |
+| V4 and V8 | Nit | Not filed: V4 is the same wait the owning scrape already has, and V8 can't happen with the real CLI |
