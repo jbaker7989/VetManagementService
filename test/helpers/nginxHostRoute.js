@@ -11,8 +11,10 @@
 // Desktop on Linux or rootless Docker, whose host network is not the runner's). Same split as OBS-03's
 // prometheusNetworkPlan (test/helpers/prometheus.js).
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 export const NGINX_IMAGE = "nginx:stable-alpine";
+const RETRY_POLICY = fileURLToPath(new URL("../../deploy/replicas-retry.conf", import.meta.url));
 const UPSTREAM_HOST = { host: "127.0.0.1", bridge: "host.docker.internal" };
 const BRIDGE_MAPPING = ["--add-host", "host.docker.internal:host-gateway"];
 
@@ -85,7 +87,9 @@ export function replicaProxyConf(shipped, plan, upstreamPorts) {
 export function startReplicaProxy({ plan, confPath, tlsDir, name, image = NGINX_IMAGE }) {
   assertSafePlan(plan);
   if (!/^[a-z0-9][a-z0-9_.-]{0,62}$/i.test(name ?? "")) throw new Error("container name must be a simple Docker name");
-  const mounts = ["-v", `${confPath}:/etc/nginx/conf.d/default.conf:ro`, "-v", `${tlsDir}:/etc/nginx/vet-tls:ro`];
+  // #286: the shipped config includes its retry policy; HA-04 on its own uses deploy/replicas-retry.conf.
+  const mounts = ["-v", `${confPath}:/etc/nginx/conf.d/default.conf:ro`, "-v", `${tlsDir}:/etc/nginx/vet-tls:ro`,
+    "-v", `${RETRY_POLICY}:/etc/nginx/vet/replicas-retry.conf:ro`];
   const parsed = spawnSync("docker", ["run", "--rm", ...plan.probeArgs, ...mounts, image, "nginx", "-t"], { encoding: "utf8", timeout: 300_000 });
   if (parsed.status !== 0) throw new Error(`nginx -t refused the proxy config (${plan.mode} mode): ${parsed.stderr || parsed.error?.message}`);
   const started = spawnSync("docker", ["run", "-d", "--rm", "--name", name, ...plan.dockerArgs, ...mounts, image], { encoding: "utf8", timeout: 120_000 });

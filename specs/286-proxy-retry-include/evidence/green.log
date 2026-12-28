@@ -1,0 +1,119 @@
+# #286 green, working tree on 4d4d210 (red tests) + implementation, 2026-12-28T06:33:15Z. macOS sh + BSD awk, Node v24.20.0, Docker 29.10.2, throwaway postgres:16 on 127.0.0.1:55486 (password from openssl rand -hex 16, not recorded).
+
+## 1. New tests plus the existing tests of the touched modules (HA-04 proxy helper and shipped config, HA-05 rolling deploy)
+$ VET_PG_TEST_URL=postgres://vet:<redacted>@127.0.0.1:55486/vet VET_EVAL_API_KEY='' node --test test/ha05-proxy-retry-include-unit.test.js test/ha05-proxy-retry-include-integration.test.js test/ha05-proxy-retry-include-e2e.test.js test/ha04-nginx-host-route-unit.test.js test/ha04-nginx-host-route-integration.test.js test/ha04-replica-chat-e2e.test.js test/ha04-replica-chat-unit.test.js test/ha04-replica-chat-integration.test.js test/ha05-rolling-deploy-unit.test.js test/ha05-rolling-deploy-integration.test.js
+✔ #260 integration AC1/AC3: the proxy container reaches both loopback host listeners through the generated config (2197.11175ms)
+✔ #260 integration AC3: an upstream the container cannot resolve is refused by nginx -t and no proxy is left running (665.063917ms)
+✔ #260 unit AC1: Linux Docker Engine uses host networking with loopback upstreams and a loopback listener, nothing published (0.582333ms)
+✔ #260 unit AC1: Docker Desktop maps host.docker.internal explicitly and publishes the TLS port on loopback only (0.072792ms)
+✔ #260 unit AC1/AC2: the mode override is honoured and an unknown mode or bad proxy port is refused (0.615333ms)
+✔ #260 unit AC2: the generated config changes only the two upstream addresses and the listen address (0.999ms)
+✔ #260 unit AC2: unsafe or unresolvable upstream configuration is refused before anything starts (0.636542ms)
+✔ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (18915.916792ms)
+✔ HA-04 integration (SQLite): two lease clients on one clinic file contend for, fence and recover a turn lease and its transcript (1228.104417ms)
+✔ HA-04 integration (PostgreSQL): two authority clients on one schema contend for, fence and recover a turn lease and its transcript (1883.319667ms)
+✔ HA-04 integration (PostgreSQL): a fenced side effect and a concurrent takeover of its turn lease are ordered (1191.282584ms)
+2026-12-28T06:31:51.698Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:31:51.706Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T06:31:51.711Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:31:51.712Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:31:51.715Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T06:31:51.718Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-28T06:31:51.723Z","level":"info","event":"api_activity","action":"agent_session.recovered","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T06:31:51.723Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T06:31:51.726Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T06:31:51.728Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-28T06:31:51.729Z audit: durable append failed for agent_session.recovered request 3a72b4ee-7daf-4f44-87d2-0fac929b1a89
+{"ts":"2026-12-28T06:31:51.731Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ HA-04 integration (SQLite apps): a second replica answers busy during a turn, then rebuilds the session with a notice and an audit event (66.604458ms)
+2026-12-28T06:31:51.741Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:31:51.742Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ HA-04 integration (SQLite apps): a session without a transcript (before #180) starts fresh with no notice (10.44425ms)
+2026-12-28T06:31:51.751Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:31:51.753Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T06:31:52.061Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T06:31:52.064Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T06:31:52.065Z","level":"info","event":"api_activity","action":"agent_session.recovered","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T06:31:52.066Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T06:31:52.371Z approval: proposal not stored (lease_expired)
+✔ HA-04 integration (SQLite apps): a stale turn waking after takeover cannot store a proposal; approvals committed under a valid lease stay (631.483541ms)
+✔ HA-04 unit AC1.1: the turn lease kind and its decision are on the transaction clock (1.105709ms)
+✔ HA-04 unit AC1.1/AC1.2: a skewed app clock cannot steal a live lease; ownership is checked first (4.300083ms)
+✔ HA-04 unit AC1.3/AC1.4: a stale holder is fenced, its renewal reports loss, and its late release is a no-op (6.258084ms)
+✔ HA-04 unit AC1.3: a renewal that cannot reach the database marks the handle lost (0.365417ms)
+✔ HA-04 unit AC2.4/AC3.1: the handover keeps typed counts and allowlisted tool names, never free text (0.644792ms)
+✔ HA-04 unit AC3.3: transcripts are bounded by entries and bytes, oldest first, and unknown data is dropped on read (1.448333ms)
+✔ HA-04 unit AC2.2/AC2.4: the handover note is server text: counts, interruption, omissions and pending approvals, no history (0.665292ms)
+✔ HA-04 unit AC1.3: a turn's fence travels with its run (never serialized) and guards the capped add atomically (0.6485ms)
+✔ #286 e2e AC2: the Compose proxy's effective config retries a draining replica's 503 three times, never non-idempotent (2182.899041ms)
+✔ #286 e2e AC3: a tab- and CRLF-reformatted base still runs with the managed retry policy (1267.636042ms)
+✔ #286 e2e AC1/AC3: a base without the retry include stops the proxy with the start script's message (691.542833ms)
+✔ #286 integration AC2/AC3: reformatted bases and retry files still render the managed retry policy and pool include (594.740125ms)
+✔ #286 integration AC3: comments that mimic the anchors are ignored, and two location blocks keep one policy (40.190583ms)
+✔ #286 integration AC1/AC3: a base shape the render cannot vouch for fails loudly instead of rendering silently (129.768791ms)
+✔ #286 unit AC2: the rendered managed config retries a draining replica's 503 three times and never non-idempotent requests (150.730166ms)
+✔ #286 unit AC1: the managed retry policy is its own include, mounted by Compose over the HA-04 default (4.311125ms)
+✔ #286 unit AC1: the start script refuses, with a message and no output, a base or retry file it cannot vouch for (443.854417ms)
+✔ HA-05 AC1–AC3: a draining PostgreSQL replica finishes accepted work while its sibling serves (5148.841375ms)
+2026-12-28T06:31:45.530Z shutdown: received SIGTERM, draining server
+2026-12-28T06:31:45.532Z shutdown: complete
+2026-12-28T06:31:45.534Z shutdown: received SIGTERM, draining server
+2026-12-28T06:31:45.534Z shutdown: complete
+✔ HA-05 AC1/AC2: SIGTERM flips readiness, refuses new work, and waits for the active stream (3.671708ms)
+✔ HA-05 AC2: the drain deadline closes an unfinished response and gives cleanup its own deadline (1.152458ms)
+✔ HA-05 AC2/AC3: a failed replacement stays detached and the next replica is untouched (6.764042ms)
+✔ HA-05 AC3: the runbook lists the commands exercised by the rollout rehearsal (7.171708ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21066.461666
+exit=0
+
+## 2. The existing #181 Docker test, alone (drain, roll, add, rollback under TLS traffic through the managed proxy)
+$ VET_EVAL_API_KEY='' node --test --test-concurrency=1 --test-timeout=300000 test/docker/ha05-rolling-deploy.docker.test.js
+✔ HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under verified TLS traffic (41378.839792ms)
+ℹ 360 verified TLS requests, zero failures, both original containers exited cleanly
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41855.231875
+exit=0
+## 3. Unit + integration under other sh/awk pairs
+$ docker run --rm -v <repo>:/repo:ro -w /repo node:24-bookworm sh -c 'node --test test/ha05-proxy-retry-include-unit.test.js test/ha05-proxy-retry-include-integration.test.js'   # dash + mawk
+✔ #286 integration AC2/AC3: reformatted bases and retry files still render the managed retry policy and pool include (63.004167ms)
+✔ #286 integration AC3: comments that mimic the anchors are ignored, and two location blocks keep one policy (3.634084ms)
+✔ #286 integration AC1/AC3: a base shape the render cannot vouch for fails loudly instead of rendering silently (10.554625ms)
+✔ #286 unit AC2: the rendered managed config retries a draining replica's 503 three times and never non-idempotent requests (20.970875ms)
+✔ #286 unit AC1: the managed retry policy is its own include, mounted by Compose over the HA-04 default (3.349583ms)
+✔ #286 unit AC1: the start script refuses, with a message and no output, a base or retry file it cannot vouch for (41.917709ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+$ docker run --rm -v <repo>:/repo:ro -w /repo node:24-alpine sh -c 'node --test test/ha05-proxy-retry-include-unit.test.js test/ha05-proxy-retry-include-integration.test.js'   # busybox ash + busybox awk
+✔ #286 integration AC2/AC3: reformatted bases and retry files still render the managed retry policy and pool include (114.678959ms)
+✔ #286 integration AC3: comments that mimic the anchors are ignored, and two location blocks keep one policy (6.854083ms)
+✔ #286 integration AC1/AC3: a base shape the render cannot vouch for fails loudly instead of rendering silently (23.684916ms)
+✔ #286 unit AC2: the rendered managed config retries a draining replica's 503 three times and never non-idempotent requests (12.6795ms)
+✔ #286 unit AC1: the managed retry policy is its own include, mounted by Compose over the HA-04 default (1.616042ms)
+✔ #286 unit AC1: the start script refuses, with a message and no output, a base or retry file it cannot vouch for (72.437459ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+$ docker run --rm -v <repo>:/repo:ro -w /repo node:24-alpine sh -c 'apk add -q gawk >/dev/null 2>&1 && ln -sf /usr/bin/gawk /usr/local/bin/awk && node --test test/ha05-proxy-retry-include-unit.test.js test/ha05-proxy-retry-include-integration.test.js'   # busybox ash + GNU awk
+✔ #286 integration AC2/AC3: reformatted bases and retry files still render the managed retry policy and pool include (52.351125ms)
+✔ #286 integration AC3: comments that mimic the anchors are ignored, and two location blocks keep one policy (3.364625ms)
+✔ #286 integration AC1/AC3: a base shape the render cannot vouch for fails loudly instead of rendering silently (11.565ms)
+✔ #286 unit AC2: the rendered managed config retries a draining replica's 503 three times and never non-idempotent requests (9.333833ms)
+✔ #286 unit AC1: the managed retry policy is its own include, mounted by Compose over the HA-04 default (0.989625ms)
+✔ #286 unit AC1: the start script refuses, with a message and no output, a base or retry file it cannot vouch for (37.96275ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
