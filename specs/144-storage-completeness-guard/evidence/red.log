@@ -1,0 +1,223 @@
+$ VET_PG_TEST_URL=<disposable PostgreSQL 16> node --test test/storage-writes.test.js test/storage-completeness.test.js test/storage-guard-e2e.test.js
+✖ AC2 unit: the inventory identifies unreviewed Map and Set allocations in persistent scopes (0.459583ms)
+✖ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (0.15375ms)
+✖ AC2 integration (SQLite): inventory survives reopening the authority, with a database-owned archive lock (0.177916ms)
+✖ AC2 integration (PostgreSQL): inventory survives reopening the authority, with a database-owned archive lock (0.093791ms)
+✖ AC1/AC2 e2e (sqlite): recorded staff session, approval, intake and shutdown snapshot survive restart (0.563ms)
+✖ AC1/AC2 e2e (postgres): recorded staff session, approval, intake and shutdown snapshot survive restart (0.101334ms)
+✖ AC1 unit: preload records writes across Node filesystem APIs without changing their results (29.195458ms)
+✖ AC1 unit: allowlist respects path boundaries, symlink targets and the PostgreSQL override (1.080125ms)
+✖ AC1 integration: checker reports a repository write from a child with a scrubbed environment (26.021417ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 596.076042
+
+✖ failing tests:
+
+test at test/storage-completeness.test.js:10:1
+✖ AC2 unit: the inventory identifies unreviewed Map and Set allocations in persistent scopes (0.459583ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-completeness.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js'
+  }
+
+test at test/storage-completeness.test.js:29:1
+✖ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (0.15375ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-completeness.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js'
+  }
+
+test at test/storage-completeness.test.js:35:3
+✖ AC2 integration (SQLite): inventory survives reopening the authority, with a database-owned archive lock (0.177916ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-completeness.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js'
+  }
+
+test at test/storage-completeness.test.js:35:3
+✖ AC2 integration (PostgreSQL): inventory survives reopening the authority, with a database-owned archive lock (0.093791ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-completeness.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/storageInventory.js'
+  }
+
+test at test/storage-guard-e2e.test.js:201:3
+✖ AC1/AC2 e2e (sqlite): recorded staff session, approval, intake and shutdown snapshot survive restart (0.563ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/scripts/check-storage-writes.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-guard-e2e.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/scripts/check-storage-writes.js'
+  }
+
+test at test/storage-guard-e2e.test.js:201:3
+✖ AC1/AC2 e2e (postgres): recorded staff session, approval, intake and shutdown snapshot survive restart (0.101334ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/scripts/check-storage-writes.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-guard-e2e.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/scripts/check-storage-writes.js'
+  }
+
+test at test/storage-writes.test.js:31:1
+✖ AC1 unit: preload records writes across Node filesystem APIs without changing their results (29.195458ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/esm/resolve:272
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/fsWriteRecorder.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/fsWriteRecorder.js'
+  }
+
+  Node.js v24.20.0
+
+
+  1 !== 0
+
+      at record (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-writes.test.js:27:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-writes.test.js:33:15)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/storage-writes.test.js:99:1
+✖ AC1 unit: allowlist respects path boundaries, symlink targets and the PostgreSQL override (1.080125ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/scripts/check-storage-writes.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-writes.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/scripts/check-storage-writes.js'
+  }
+
+test at test/storage-writes.test.js:123:1
+✖ AC1 integration: checker reports a repository write from a child with a scrubbed environment (26.021417ms)
+  AssertionError [ERR_ASSERTION]: node:internal/modules/esm/resolve:272
+      throw new ERR_MODULE_NOT_FOUND(
+            ^
+
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/fsWriteRecorder.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r19-144/
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/helpers/fsWriteRecorder.js'
+  }
+
+  Node.js v24.20.0
+
+
+  1 !== 0
+
+      at record (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-writes.test.js:27:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-144/test/storage-writes.test.js:127:15)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+Recursive copy regression
+$ node --test test/storage-writes.test.js
+ℹ tests 3
+ℹ pass 2
+ℹ fail 1
+ℹ skipped 0
+  AssertionError [ERR_ASSERTION]: cp recorded a destination reached through a nested symlink
