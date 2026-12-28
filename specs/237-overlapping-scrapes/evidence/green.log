@@ -1,0 +1,20 @@
+# #237 green run on 0909fc1 + lib/metrics.js fix (working tree), v24.20.0, 2026-12-28T02:53:41Z
+# command: VET_EVAL_API_KEY='' timeout 300 node --test --test-reporter=spec test/metrics-overlap-unit.test.js test/metrics-overlap-integration.test.js test/metrics-overlap-e2e.test.js
+✔ 237 e2e AC1/AC3: two simultaneous authenticated scrapes of a spawned server share held reads and both carry the clinic gauges (3473.14175ms)
+✔ 237 integration AC1: overlapping scrapes on a real clinic authority share a held healthy binding read and both report the clinic gauges (SQLite) (26.918042ms)
+✔ 237 integration AC2: a binding read held past both timeouts reports both scrapes down with one query, and a later scrape reads again once it settles (SQLite) (250.746417ms)
+✔ 237 unit AC1/AC3: source state decision table (in flight or not, settles before or after this scrape's timeout, success or failure) (209.645792ms)
+✔ 237 unit AC1: each scrape keeps its own deadline on a shared query (50.142542ms)
+✔ 237 unit AC1: waiters on a shared source all see the same unmodified value (1.838917ms)
+✔ 237 unit AC2: overlapping scrapes never start a second query per source, and a timed-out query is not repeated while it is pending (868.525792ms)
+✔ 237 unit AC2: the inflight entry is cleared when the query settles, on success and on failure, and never clears a newer query (0.570042ms)
+✔ 237 unit AC2: a shared binding failure leaves out the clinic gauges for every waiting scrape (0.446292ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4164.567042
+# exit: 0

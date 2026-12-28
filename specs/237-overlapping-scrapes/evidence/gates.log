@@ -1,0 +1,28 @@
+# #237 targeted gates on r21/237-overlapping-scrapes (0909fc1 + the lib/metrics.js fix), v24.20.0, Darwin arm64, 2026-12-28T02:55:02Z
+# Not run, per the plan: the full suite, the replays, the browser suite, the Docker suites (incl. obs03 integration/e2e, which run Prometheus in Docker).
+
+## 1. New tests (green run, evidence/green.log)
+VET_EVAL_API_KEY='' timeout 300 node --test --test-reporter=spec test/metrics-overlap-unit.test.js test/metrics-overlap-integration.test.js test/metrics-overlap-e2e.test.js
+=> tests 9 pass 9 fail 0 cancelled 0 skipped 0 | exit 0
+
+## 2. New tests + existing tests of the touched module (lib/metrics.js and its /api/metrics route), SQLite only
+VET_EVAL_API_KEY='' timeout 600 node --test test/metrics-overlap-{unit,integration,e2e}.test.js test/obs01-metrics-{unit,integration,e2e}.test.js test/obs03-slo-alerts-unit.test.js test/pg-configured-metrics-{unit,integration,e2e}.test.js test/credential-lifecycle-{unit,integration,e2e}.test.js
+=> tests 54 pass 50 fail 0 cancelled 0 skipped 4 | exit 0
+   skipped (need VET_PG_TEST_URL, run in 3): #192 E3 AC1, #192 I2 AC1, OBS-01 integration AC1 (PostgreSQL 16), #236 integration
+
+## 3. PostgreSQL 16 (one throwaway postgres:16 container, 16.15; password from openssl rand -hex 16, not recorded; container removed afterwards, docker ps -a shows 0)
+VET_PG_TEST_URL=<throwaway> VET_EVAL_API_KEY='' timeout 600 node --test test/metrics-overlap-integration.test.js test/obs01-metrics-integration.test.js test/pg-configured-metrics-{unit,integration,e2e}.test.js test/credential-lifecycle-{integration,e2e}.test.js
+=> tests 26 pass 26 fail 0 cancelled 0 skipped 0 | exit 0
+   incl. "237 integration AC1 ... (PostgreSQL)" and "237 integration AC2 ... (PostgreSQL)" passing
+
+## 4. Audit gate
+timeout 300 node scripts/audit-gate.js
+=> exit 0 (no unresolved advisories; exceptions table: None)
+
+## 5. Whitespace
+git diff --check r21/plan...HEAD  (and git diff --check r21/plan on the working tree before the commit)
+=> exit 0 (after stripping the reporter's trailing spaces from the evidence logs)
+
+## 6. Mutation checks (local, reverted)
+a) put back `if (inflight.has(source)) { up.set(source, 0); return null; }`  -> new tests: tests 9, pass 3, fail 6
+b) settle handler deletes unconditionally (`inflight.delete(source)`)         -> unit file: tests 6, pass 5, fail 1 ("... never clears a newer query")
