@@ -25,9 +25,9 @@ $ node --test test/legacy-stale-staging-293-unit.test.js test/legacy-stale-stagi
 test at test/legacy-stale-staging-293-e2e.test.js:41:1
 ✖ #293 e2e AC1: migrate:legacy-json reports and removes a stale staging directory as a count, with no paths (169.889375ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^legacy-json import: found 1 stale staging directory older than 1h \(removed 0\); delete the backup directory's \.legacy-import-staging-\* entries once no import runs$/m. Input:
-  
+
   'legacy-json import: would_import patients=2 visits=1 changes=1\n'
-  
+
       at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-e2e.test.js:54:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -44,14 +44,14 @@ test at test/legacy-stale-staging-293-integration.test.js:53:1
 ✖ #293 integration AC1/AC2: an import holding the lock removes only the orphan older than the set age (SQLite) (43.000875ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + undefined
   - {
   -   found: 1,
   -   minAgeMs: 3600000,
   -   removed: 1
   - }
-  
+
       at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-integration.test.js:59:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
@@ -67,14 +67,14 @@ test at test/legacy-stale-staging-293-integration.test.js:70:1
 ✖ #293 integration AC1/AC2: a dry run reports the old orphan and removes nothing (with and without a database) (4.623167ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + undefined
   - {
   -   found: 1,
   -   minAgeMs: 3600000,
   -   removed: 0
   - }
-  
+
       at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-integration.test.js:77:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -105,14 +105,14 @@ test at test/legacy-stale-staging-293-integration.test.js:122:1
 ✖ #293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old (107.516167ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
   + actual - expected
-  
+
   + undefined
   - {
   -   found: 1,
   -   minAgeMs: 3600000,
   -   removed: 1
   - }
-  
+
       at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-integration.test.js:141:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
@@ -128,10 +128,10 @@ test at test/legacy-stale-staging-293-unit.test.js:25:1
 ✖ #293 unit AC1: the set age is one hour and the prefix is the staging prefix retention uses (0.623292ms)
   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
   + actual - expected
-  
+
   + undefined
   - 3600000
-  
+
       at TestContext.<anonymous> (file://<repo>/test/legacy-stale-staging-293-unit.test.js:26:10)
       at Test.runInAsyncScope (node:async_hooks:227:14)
       at Test.run (node:internal/test_runner/test:1397:25)

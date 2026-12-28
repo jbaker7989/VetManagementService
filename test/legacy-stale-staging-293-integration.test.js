@@ -97,7 +97,10 @@ async function heldLockRefuses(t, env, openStore) {
     const lock = await holder.authority.acquireLock("legacy-json-import");
     assert.ok(lock, "the simulated concurrent import holds the lock");
     try {
-      await assert.rejects(migrateLegacyJson({ source, dataDir }, { env }), { name: "LegacyImportRefusal", code: "IMPORT_IN_PROGRESS" });
+      // A short wait keeps the test quick; the command waits up to IMPORT_LOCK_WAIT_MS before it refuses.
+      const started = Date.now();
+      await assert.rejects(migrateLegacyJson({ source, dataDir }, { env, lockWaitMs: 300 }), { name: "LegacyImportRefusal", code: "IMPORT_IN_PROGRESS" });
+      assert.ok(Date.now() - started >= 300, "it waited for the lock before it refused");
       assert.deepEqual(await backupNames(dataDir), before, "no orphan removed and nothing retained while the lock is held");
       assert.equal((await holder.listPatients()).length, 0, "nothing imported");
     } finally { await lock.release(); }
@@ -112,11 +115,31 @@ test("#293 integration AC1/AC2: while another import holds the lock, the import 
   await heldLockRefuses(t, SQLITE_ENV, (dir) => createStore(storePaths(dir)));
 });
 
+test("#293 integration AC1: a run that finds the lock held waits, then proceeds once the holder releases it (SQLite)", async (t) => {
+  const source = await legacySource(t);
+  const dataDir = await tempDir(t, "vet-293-data-");
+  await plantOrphans(dataDir);
+  const holder = createStore(storePaths(dataDir));
+  try {
+    await holder.checkReady();
+    const lock = await holder.authority.acquireLock("legacy-json-import");
+    assert.ok(lock);
+    const waiting = migrateLegacyJson({ source, dataDir }, { env: SQLITE_ENV, lockWaitMs: 10000 });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(staging(await backupNames(dataDir)), [OLD, YOUNG], "nothing removed while the lock is held");
+    await lock.release();
+    const result = await waiting;
+    assert.equal(result.outcome, "imported");
+    assert.deepEqual(result.staleStaging, { found: 1, removed: 1, minAgeMs: HOUR });
+  } finally { await holder.close(); }
+  assert.deepEqual(staging(await backupNames(dataDir)), [YOUNG]);
+});
+
 const url = process.env.VET_PG_TEST_URL;
 test("#293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan", { skip: !url && "set VET_PG_TEST_URL to run against PostgreSQL 16" }, async (t) => {
   const { throwawayPostgres } = await import("./helpers/exportFixtures.js");
   const pg = await throwawayPostgres(t);
-  await heldLockRefuses(t, { ...pg.env, VET_CLINIC_ID: "synthetic-clinic" }, (dir) => pg.store(dir));
+  await heldLockRefuses(t, pg.env, (dir) => pg.store(dir)); // the source marker names the clinic
 });
 
 test("#293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old", { timeout: 60000 }, async (t) => {
@@ -129,7 +152,12 @@ test("#293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import le
   assert.equal(child.signal, "SIGKILL", `the import was killed mid-retention: ${child.stderr}`);
   const [orphan] = staging(await backupNames(dataDir));
   assert.ok(orphan, "the killed import left a staging directory");
-  // Right after the kill the orphan is younger than the set age: the rerun imports and leaves it.
+  // Right after the kill, the killed import's SQLite lease is still live: a rerun that cannot wait refuses and
+  // touches nothing.
+  await assert.rejects(migrateLegacyJson({ source, dataDir }, { env: SQLITE_ENV, lockWaitMs: 0 }), { code: "IMPORT_IN_PROGRESS" });
+  assert.deepEqual(staging(await backupNames(dataDir)), [orphan]);
+  // A normal rerun waits for the lease to lapse (within the lock's 5 s TTL). The orphan is still younger than the set
+  // age, so the rerun imports and leaves it.
   const rerun = await migrateLegacyJson({ source, dataDir }, { env: SQLITE_ENV });
   assert.equal(rerun.outcome, "imported");
   assert.equal(rerun.staleStaging, undefined);

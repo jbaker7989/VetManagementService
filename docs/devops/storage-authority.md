@@ -67,6 +67,8 @@ A clinic that still has pre-#15 JSON imports it once, explicitly:
 npm run migrate:legacy-json -- --source <legacy data dir> --dry-run   # validate and show the decision
 npm run migrate:legacy-json -- --source <legacy data dir>             # import
 # 3. Start the server. Re-running the import is safe: it reports already_imported and changes nothing.
+#    A run that overlaps another import (or starts just after a killed one) waits up to 6 s for its lock, then
+#    proceeds as usual; only if the lock is still held after that is it refused (IMPORT_IN_PROGRESS, exit 2).
 ```
 
 - **Source.** `--source` is a directory in the legacy layout: `patients.json`, `visits.json`,
@@ -92,12 +94,23 @@ npm run migrate:legacy-json -- --source <legacy data dir>             # import
   | Destination has records or revisions that were not imported | `refused (TARGET_NOT_EMPTY)` | 2 |
   | Source marker, `--clinic-id`/`VET_CLINIC_ID` and database binding disagree | `refused (CLINIC_MISMATCH)` | 2 |
   | No `patients.json` or `visits.json` in the source | `refused (NO_SOURCE)` | 2 |
+  | Another import into this destination holds the import lock after a 6 s wait (a killed import's SQLite lease lapses within 5 s, so a rerun just waits) | `refused (IMPORT_IN_PROGRESS)`, nothing written or removed; run it again | 2 |
   | Malformed source file or marker | `refused (SOURCE_INVALID)` / `refused (SOURCE_MARKER_INVALID)` | 2 |
   | Usage or configuration error | usage text | 1 |
   | Storage error, including a failed commit | `failed (<code>)`; this run's retained copy is removed and nothing is imported, so a retry starts clean | 1 |
 
 - **Diagnostics.** One line (`legacy-json import: <outcome> patients=N visits=N changes=N`) or one JSON object with
   `--json`. Never a path, record value, clinic identifier, connection string or driver message.
+- **Stale staging directories (#293).** Retention stages copies in a hidden `backups/.legacy-import-staging-*`
+  directory and renames it into place once verified, so an import killed mid-copy can leave one behind. Every run
+  counts those older than 1 hour (by modification time). A non-dry run takes the destination's import lock
+  (`legacy-json-import`: a lease on SQLite, an advisory lock on PostgreSQL) after the readiness check, waiting up to
+  6 s for another import to finish, holds it
+  through retention and commit, and removes them while it holds it, before it stages its own copies. A dry run only
+  reports. The count is an extra line (`legacy-json import: removed N stale staging directories older than 1h`, or
+  `found N ... (removed M)` when some could not be removed or this is a dry run) or `staleStaging: { found, removed,
+  minAgeMs }` in the JSON object. Younger ones are left for a later run, because an older build or a direct caller
+  that does not take the lock could still be filling one.
 - **Retained copies** go into a directory each attempt creates exclusively (`legacy-import-<time>-<random digits>`).
   After a known rollback the attempt removes only its own directory; if the commit happened or its outcome is
   ambiguous (the ledger names the copy, or cannot be read), the copy is kept.
