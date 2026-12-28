@@ -1,0 +1,63 @@
+# #292 red: r24/plan + test/eval-windows-limitation.test.js only, v24.20.0
+$ node --test test/eval-windows-limitation.test.js
+✖ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (2.651667ms)
+✖ 292 integration (AC3): on win32 runReplay kills the CLI and removes its tmpDir, but a forked worker survives, as documented (3415.532792ms)
+✖ 292 end-to-end (AC3): a CLI-only hard kill of the real eval replay leaves the documented leftovers, and the eval-suite doc says what to do (2495.351917ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 0
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5949.049292
+
+✖ failing tests:
+
+test at test/eval-windows-limitation.test.js:39:1
+✖ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (2.651667ms)
+  AssertionError [ERR_ASSERTION]: the platform choice is a named, testable function
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-292/test/eval-windows-limitation.test.js:41:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-windows-limitation.test.js:87:1
+✖ 292 integration (AC3): on win32 runReplay kills the CLI and removes its tmpDir, but a forked worker survives, as documented (3415.532792ms)
+  AssertionError [ERR_ASSERTION]: the comment says workers can outlive the CLI
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-292/test/eval-windows-limitation.test.js:101:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /worker/i,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/eval-windows-limitation.test.js:106:1
+✖ 292 end-to-end (AC3): a CLI-only hard kill of the real eval replay leaves the documented leftovers, and the eval-suite doc says what to do (2495.351917ms)
+  AssertionError [ERR_ASSERTION]: docs/devops/eval-suite.md has a "Platform notes" section
+      at platformNotes (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-292/test/eval-windows-limitation.test.js:33:10)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r24-292/test/eval-windows-limitation.test.js:130:17)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
