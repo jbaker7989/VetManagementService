@@ -1,0 +1,23 @@
+$ node --test test/envExample.test.js test/docs-ha-adr.test.js test/ha05-rolling-deploy-unit.test.js
+PASS 19, FAIL 0, SKIP 0
+All four HA-05 unit cases passed, along with the runbook and environment-example regressions.
+
+$ VET_PG_TEST_URL=<temporary PostgreSQL 16 URL> node --test test/ha05-rolling-deploy-integration.test.js
+PASS 1, FAIL 0, SKIP 0
+The draining replica returned 503, refused a new POST before dispatch, and finished the admitted POST. The sibling served the proxied reads and resumed the same session from PostgreSQL.
+
+$ node --test test/ha05-rolling-deploy-unit.test.js test/shutdown.test.js test/strict-env.test.js
+PASS 19, FAIL 0, SKIP 0
+The shutdown and strict environment regression tests passed with the new drain and cleanup deadlines.
+
+$ npm run test:docker
+HA-05 end-to-end case: PASS 1, FAIL 0, SKIP 0
+762 verified TLS requests, zero failures, both original containers exited cleanly.
+The test confirmed scale-up and drain, kept the second replica when its peer failed readiness, and restored the previous tag without starting a migration job.
+
+$ VET_PG_TEST_URL=<temporary PostgreSQL 16 URL> node --test --test-concurrency=2 --test-timeout=420000 test/ha05-rolling-deploy-unit.test.js test/ha05-rolling-deploy-integration.test.js test/docker/ha05-rolling-deploy.docker.test.js test/shutdown.test.js test/network-boundary.test.js test/strict-env.test.js test/envExample.test.js test/docs-ha-adr.test.js
+PASS 43, FAIL 0, SKIP 0
+All six HA-05 cases passed on the final implementation. The Docker test verified 306 TLS requests with zero failures, observed both original containers exit cleanly in order, and verified that a release with a different migration manifest leaves both original replicas serving.
+
+$ node --test --test-timeout=60000 --test-name-pattern='deploy Compose requires image inputs' test/docker/pipeline.docker.test.js
+PASS 1, FAIL 0, SKIP 0

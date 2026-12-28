@@ -40,7 +40,7 @@ import { log, logError } from "./lib/log.js";
 import { logHiddenError, publicMessage } from "./lib/publicError.js";
 import { isProviderUnavailable, PROVIDER_UNAVAILABLE, PROVIDER_UNAVAILABLE_MESSAGE } from "./lib/agents/providerOutage.js";
 import { createSessionRegistry } from "./lib/sessionRegistry.js";
-import { installShutdown } from "./lib/shutdown.js";
+import { createRequestDrain, installShutdown } from "./lib/shutdown.js";
 import { catalogRefreshJob, createScheduler, isFenced } from "./lib/scheduledWork.js";
 import { intSetting, InvalidIntegerSetting } from "./lib/envConfig.js";
 import { configuredAuthority, databaseReadiness } from "./lib/storage/select.js";
@@ -99,6 +99,7 @@ export function createApp({
   now = () => Date.now(),
   env = process.env,
   isDraining = () => false,
+  trackRequest = () => {},
   // #139: durable session and workflow state in the store's own authority (memory only for authority-less doubles).
   state = dataStore?.authority ? createDurableState({ authority: dataStore.authority }) : createMemoryState({ now }),
   pendingIntakes = createPendingStore({ state }),
@@ -372,6 +373,8 @@ export function createApp({
   const pruneHosted = () => { const cutoff = Date.now() - IDLE_TTL_MS; for (const [key, entry] of hosted) if (entry.at <= cutoff) hosted.delete(key); };
   setInterval(pruneHosted, Math.min(IDLE_TTL_MS, 10 * 60 * 1000)).unref();
   const sessionRefused = (res) => rejectRequest(res, 403, { code: "SESSION_UNAVAILABLE", error: "Unknown or expired session; request one from POST /api/session" }, "session");
+  const localTurns = new Set();
+  let closingTurns = false;
   // Takes the session's turn lease (busy: 409). The handle's onLost aborts the running model turn.
   async function takeTurn(res, context, sessionId) {
     const turn = { handle: null, session: null, ownerKey: owner(res), key: `${context}:${sessionId}` };
@@ -387,6 +390,10 @@ export function createApp({
       return null;
     }
     if (!turn.handle) { await busy(res); return null; }
+    let releasing;
+    turn.release = () => (releasing ??= turn.handle.release().finally(() => localTurns.delete(turn)));
+    if (closingTurns) { await turn.release(); return null; }
+    localTurns.add(turn);
     return turn;
   }
   // When this process does not hold the newest turns of the conversation, the handover note for them. The read is
@@ -478,6 +485,18 @@ export function createApp({
       catch { /* metrics never change a response */ }
     });
     next();
+  });
+  app.use((req, res, next) => {
+    if (isDraining()) {
+      const probe = (req.method === "GET" || req.method === "HEAD") && ["/health", "/readyz", "/livez"].includes(req.path);
+      res.set("Connection", "close");
+      if (probe) return next();
+      return res.set("Cache-Control", "no-store").status(503).json({
+        code: "REPLICA_DRAINING", error: "This server is restarting. Try again.",
+      });
+    }
+    trackRequest(res);
+    return next();
   });
   app.use(checkHost);
   app.get("/livez", (_req, res) => res.set("Cache-Control", "no-store").json({ status: "ok" }));
@@ -1175,10 +1194,10 @@ export function createApp({
       send(await turnError(err, res, "chat"));
     } finally {
       await endTranscript(turn, "chat", sessionId, { outcome, tools: stats.tools });
-      await turn.handle.release();
+      await turn.release();
       res.end();
     }
-    } finally { await turn.handle.release(); }
+    } finally { await turn.release(); }
   });
 
   // --- Approval gate: changes the agent proposes wait here until staff decide ---
@@ -1348,7 +1367,7 @@ export function createApp({
     }
     let intakeRun;
     // #180 HA-04: a text intake is an agent turn and takes the session's intake turn lease; a structured preview is not.
-    const turn = plan ? { handle: { release: async () => false } } : await takeTurn(res, "intake", sessionId);
+    const turn = plan ? { release: async () => {} } : await takeTurn(res, "intake", sessionId);
     if (!turn) return;
     const stats = { toolCalls: 0, tools: new Set() };
     let outcome = "done";
@@ -1393,10 +1412,10 @@ export function createApp({
       send(await turnError(err, res, "intake"));
     } finally {
       if (!plan) await endTranscript(turn, "intake", sessionId, { outcome, tools: stats.tools });
-      await turn.handle.release();
+      await turn.release();
       res.end();
     }
-    } finally { await turn.handle.release(); }
+    } finally { await turn.release(); }
   });
 
   const CONFIRM_FAILED = "The upload could not be saved. Nothing more was changed; check the patient list and try again.";
@@ -1511,6 +1530,13 @@ export function createApp({
   // #17 background hooks (start()) verify the clinic binding through the same guard before writing evidence.
   app.locals.ensureClinicBinding = ensureClinicBinding;
   app.locals.ensureCatalogFlags = ensureCatalogFlags;
+  app.locals.releaseLocalTurns = async () => {
+    closingTurns = true;
+    await Promise.all([...localTurns].map(async (turn) => {
+      try { turn.session?.abort?.(); } catch { /* already finished */ }
+      await turn.release();
+    }));
+  };
   // Startup recovery must never close this app's own in-progress turn runs or pending proposals: the
   // listener accepts requests while recovery is still running.
   app.locals.isWorkflowLive = ({ runId, proposalId } = {}) =>
@@ -1541,6 +1567,7 @@ export function start({
   // #86: strict, range-checked (lib/envConfig.js); an invalid value stops startup before anything listens.
   snapshotIntervalMs = intSetting(process.env, "BACKUP_INTERVAL_MS"),
   shutdownTimeoutMs = intSetting(process.env, "SHUTDOWN_TIMEOUT_MS"),
+  drainMs = intSetting(process.env, "VET_DRAIN_MS"),
   recoveryIntervalMs = intSetting(process.env, "VET_RECOVERY_INTERVAL_MS"),
 } = {}) {
   // #190 K1: an explicit, fully configured mode before anything else; development says so loudly.
@@ -1548,7 +1575,7 @@ export function start({
   const port = resolveListenPort();
   const host = resolveListenHost();
   assertSafeAgentSettings();
-  let draining = false;
+  const drain = createRequestDrain();
   const audit = createAudit();
   const identity = createClinicIdentity(process.env);
   const systemActor = identity.system("backup");
@@ -1567,7 +1594,8 @@ export function start({
     app.locals.ensureCatalogFlags().catch(() => logError("catalog flags: startup processing unavailable"));
     return reference;
   })().catch((error) => { preparing = undefined; throw error; }));
-  app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit, isDraining: () => draining, referenceData: ensureReferenceData });
+  app = createApp({ env: { ...process.env, HOST: host, PORT: String(port) }, audit,
+    isDraining: drain.isDraining, trackRequest: drain.track, referenceData: ensureReferenceData });
   ensureReferenceData().catch((error) => logHiddenError(error, { context: "reference data: not ready", log: logError }));
   // #17: background work is durable evidence under configured system principals (never stdout-only).
   const recordSystem = async (input) => {
@@ -1667,12 +1695,17 @@ export function start({
     logHiddenError(err, { context: "Could not listen on configured HOST and PORT", log: logError });
     process.exitCode = 1;
   });
+  let stopAgentWorker;
+  let releaseApprovals;
   installShutdown(server, {
     // #139: pending proposals are NOT cancelled: they stay in the clinic authority for staff on any replica or after
     // the restart. Only this process's waiting agent turns are answered, so in-flight requests can finish.
     // #136: the store (and with PostgreSQL its pool) closes after in-flight requests and the final snapshot.
     snapshot: async () => {
       try {
+        await app.locals.releaseLocalTurns();
+        await releaseApprovals;
+        await stopAgentWorker;
         await recovered;
         await scheduler.stop(); // #179: no scheduled tick runs (or is still running) once the shutdown snapshot starts
         return await snapshot("shutdown");
@@ -1684,11 +1717,12 @@ export function start({
       }
     },
     timeoutMs: shutdownTimeoutMs,
+    drain,
+    drainMs,
     onDrain: () => {
-      draining = true;
       scheduler.stop().catch(() => {});
-      agentWorker?.stop();
-      approvalGate.releaseLocal().catch(() => logError("shutdown: waiting agent turns not released"));
+      stopAgentWorker = agentWorker?.stop();
+      releaseApprovals = approvalGate.releaseLocal().catch(() => logError("shutdown: waiting agent turns not released"));
     },
   });
   return server;
