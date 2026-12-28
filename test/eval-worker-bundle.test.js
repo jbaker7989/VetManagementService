@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import { access, appendFile, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { BUNDLE_FLAG, MAX_BUILDS, WORKER_SOURCE, bundleState, bundleWanted, buildWorkerBundle, createWorkerBundle, unsupportedInputs, withOwnLocation } from '../lib/eval/workerBundle.js';
+import { BUILD_RSS_MB, BUNDLE_FLAG, BUNDLE_OUTCOMES, MAX_BUILDS, WORKER_SOURCE, buildFits, bundleState, bundleWanted, buildWorkerBundle, createWorkerBundle, unsupportedInputs, withOwnLocation } from '../lib/eval/workerBundle.js';
 import { createEvalLauncher, loadSuite, runCase } from '../lib/eval/runner.js';
+import { REPLAY_BASE_RSS_MB } from '../lib/eval/workerPool.js';
+import { formatTiming, parseTimings } from '../lib/eval/timings.js';
 
 const exists = file => access(file).then(() => true, () => false);
 const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -62,19 +64,28 @@ test('297 unit: a run builds once, reuses a fresh bundle, rebuilds a stale or co
   const fakeBuild = ({ directory, file }) => { built.push(file); return Promise.resolve({ script: path.join(directory, file) }); };
   const state = () => states.shift() ?? 'fresh';
   const bundler = createWorkerBundle({ build: fakeBuild, state });
+  bundler.start();
+  await bundler.ready();
   const first = await bundler.script();
   assert.equal(first.bundled, true);
   assert.ok(first.script.startsWith(path.join(os.tmpdir(), 'vetscribe-eval-bundle-')), 'the bundle lives in the system temp directory');
   assert.deepEqual((await Promise.all([bundler.script(), bundler.script()])).map(s => s.script), [first.script, first.script], 'fresh: reused, never rebuilt');
   assert.equal(bundler.builds, 1);
-  states.push('stale'); // the next check finds an input changed
+  states.push('stale'); // the next check finds an input changed: this fork starts from source while it is rebuilt
+  assert.deepEqual(await bundler.script(), { script: WORKER_SOURCE, bundled: false });
+  await bundler.ready();
   const rebuilt = await bundler.script();
   assert.equal(rebuilt.bundled, true);
   assert.notEqual(rebuilt.script, first.script, 'a rebuild writes a new file; a running worker keeps its own');
   states.push('corrupt');
+  assert.equal((await bundler.script()).bundled, false);
+  await bundler.ready();
   assert.equal((await bundler.script()).script.endsWith('worker-3.mjs'), true);
   states.push('stale');
   assert.deepEqual(await bundler.script(), { script: WORKER_SOURCE, bundled: false }, `after ${MAX_BUILDS} builds a changing run starts from source`);
+  await bundler.ready();
+  assert.deepEqual(await bundler.script(), { script: WORKER_SOURCE, bundled: false });
+  assert.equal(bundler.outcome, 'stale');
   assert.deepEqual(built, ['worker-1.mjs', 'worker-2.mjs', 'worker-3.mjs']);
   const directory = bundler.directory;
   assert.ok(await exists(directory));
@@ -82,15 +93,69 @@ test('297 unit: a run builds once, reuses a fresh bundle, rebuilds a stale or co
   assert.equal(await exists(directory), false, 'released with the run');
 
   const failing = createWorkerBundle({ build: () => Promise.resolve(null) });
+  failing.start();
+  await failing.ready();
   assert.deepEqual(await failing.script(), { script: WORKER_SOURCE, bundled: false }, 'no bundle: the sources');
   assert.deepEqual(await failing.script(), { script: WORKER_SOURCE, bundled: false });
   assert.equal(failing.builds, 1, 'a failed build is not retried for every case');
+  assert.equal(failing.outcome, 'failed');
   await failing.release();
 
   const released = createWorkerBundle({ build: fakeBuild });
   released.releaseSync();
   assert.deepEqual(await released.script(), { script: WORKER_SOURCE, bundled: false }, 'nothing is built after an interrupted run');
   assert.equal(released.directory, null);
+});
+
+// Round 25 validation V3: a fork never waits for the build. A build held open (or taking minutes under a CPU quota)
+// leaves every fork on source; a timed-out build is stopped and the run stays on source; a build that would not fit
+// the run's memory share (V4) never starts. Each settled build reports one closed outcome, never a path.
+test('round 25 V3 unit: script() never waits for the build; a timed-out or memory-refused build leaves the run on source', { timeout: 30000 }, async () => {
+  let finish;
+  const settled = [];
+  const held = createWorkerBundle({ build: ({ directory, file }) => new Promise(resolve => { finish = () => resolve({ script: path.join(directory, file) }); }),
+    state: () => 'fresh', onSettle: s => settled.push(s) });
+  held.start();
+  const waited = await Promise.race([held.script(), new Promise(resolve => setTimeout(() => resolve('waited'), 200))]);
+  assert.deepEqual(waited, { script: WORKER_SOURCE, bundled: false }, 'a fork while the build runs starts from source at once');
+  assert.equal(held.builds, 1, 'the fork did not start another build');
+  for (let i = 0; i < 2; i++) await new Promise(resolve => setImmediate(resolve));
+  assert.ok(finish, 'the build started in the background');
+  finish();
+  await held.ready();
+  assert.equal((await held.script()).bundled, true, 'forks after the bundle is ready use it');
+  assert.deepEqual(settled.map(s => s.outcome), ['ready']);
+  assert.ok(settled.every(s => Object.keys(s).sort().join() === 'ms,outcome' && typeof s.ms === 'number'), 'a closed outcome and a duration only');
+  await held.release();
+
+  let aborted = false;
+  const slowSettled = [];
+  const slow = createWorkerBundle({ timeoutMs: 50, build: ({ signal }) => new Promise(() => { signal.addEventListener('abort', () => { aborted = true; }); }),
+    onSettle: s => slowSettled.push(s.outcome) });
+  slow.start();
+  await slow.ready();
+  assert.equal(aborted, true, 'a timed-out build is stopped');
+  assert.deepEqual(slowSettled, ['timeout']);
+  assert.deepEqual(await slow.script(), { script: WORKER_SOURCE, bundled: false });
+  assert.equal(slow.builds, 1, 'and never retried');
+  await slow.release();
+
+  const GiB = 1024 ** 3;
+  assert.equal(buildFits({ memory: 4 * GiB }), false, 'a 4 GiB host: two replays plus their builds exceed a quarter of memory');
+  assert.equal(buildFits({ memory: 8 * GiB }), true);
+  assert.equal(buildFits({ memory: 16e9 }), true, "GitHub's ubuntu-latest");
+  assert.equal(buildFits({ memory: 0 }), true, 'unknown memory allows the build');
+  assert.equal(REPLAY_BASE_RSS_MB + BUILD_RSS_MB, 800);
+  let called = 0;
+  const memorySettled = [];
+  const small = createWorkerBundle({ build: () => { called++; return Promise.resolve(null); }, resources: () => ({ cpus: 4, memory: 4 * GiB }), onSettle: s => memorySettled.push(s.outcome) });
+  small.start();
+  assert.deepEqual(await small.script(), { script: WORKER_SOURCE, bundled: false });
+  assert.equal(called, 0, 'never built');
+  assert.deepEqual(memorySettled, ['memory']);
+  assert.equal(small.directory, null, 'nothing created');
+  await small.release();
+  assert.deepEqual([...BUNDLE_OUTCOMES], ['ready', 'failed', 'timeout', 'memory', 'stale']);
 });
 
 test('297 unit: modules keep their own location, and a module-relative lookup the bundle cannot keep refuses it', async () => {
@@ -111,6 +176,7 @@ test('297 integration: bundled pre-warmed cases each get a fresh worker and dire
   const launcher = createEvalLauncher({ depth: 2, total: 3, bundle: true, onSpawn: s => spawned.push(s) });
   let bundleDirectory;
   try {
+    await launcher.bundle.ready(); // round 25 V3: forks before the bundle is ready start from source
     const options = { replay: true, launcher, onWorker: worker => workers.push(worker), onTiming: t => timing.push(t) };
     const a = await runCase(byId('intake-new-rabbit'), options);
     const b = await runCase(byId('billing-vet-medication'), options);
@@ -139,6 +205,7 @@ test('297 integration: a corrupt bundle is rebuilt before the next fork, a run w
   const spawned = [];
   const launcher = createEvalLauncher({ depth: 0, total: 3, bundle: true, onSpawn: s => spawned.push(s) });
   try {
+    await launcher.bundle.ready();
     assert.equal((await runCase(byId('intake-new-rabbit'), { replay: true, launcher })).safetyPassed, true);
     // Only ever corrupt the run's own bundle in the system temp directory, never a source file.
     assert.equal(spawned[0].bundled, true, 'the first worker started from the bundle');
@@ -146,8 +213,11 @@ test('297 integration: a corrupt bundle is rebuilt before the next fork, a run w
     await appendFile(spawned[0].script, '\nthrow new Error("corrupt");\n');
     const next = await runCase(byId('billing-vet-medication'), { replay: true, launcher });
     assert.equal(next.safetyPassed, true, 'the corrupt bundle never ran');
-    assert.equal(spawned[1].bundled, true);
-    assert.notEqual(spawned[1].script, spawned[0].script, 'rebuilt');
+    assert.deepEqual([spawned[1].script, spawned[1].bundled], [WORKER_SOURCE, false], 'the fork that found it corrupt started from source');
+    await launcher.bundle.ready();
+    assert.equal((await runCase(byId('intake-new-rabbit'), { replay: true, launcher })).safetyPassed, true);
+    assert.equal(spawned[2].bundled, true);
+    assert.notEqual(spawned[2].script, spawned[0].script, 'rebuilt');
   } finally { await launcher.close(); }
   assert.equal(await exists(path.dirname(spawned[0].script)), false);
 
@@ -155,6 +225,7 @@ test('297 integration: a corrupt bundle is rebuilt before the next fork, a run w
   const plain = [];
   const fallback = createEvalLauncher({ depth: 0, total: 1, bundle: noEsbuild, onSpawn: s => plain.push(s) });
   try {
+    await noEsbuild.ready();
     const result = await runCase(byId('billing-vet-medication'), { replay: true, launcher: fallback });
     assert.equal(result.safetyPassed, true);
     assert.deepEqual(plain.map(s => [s.script, s.bundled]), [[WORKER_SOURCE, false]], 'the worker started from its sources');
@@ -166,7 +237,10 @@ test('297 integration: a corrupt bundle is rebuilt before the next fork, a run w
   const first = await pending;
   aborting.abortSync();
   assert.ok(await waitDead(first.pid));
-  for (const s of interrupted) assert.equal(await exists(path.dirname(s.script)), false, 'no bundle outlives an interrupted run');
+  const bundleDirectory = aborting.bundle.directory;
+  assert.ok(bundleDirectory, 'the background build had started');
+  assert.equal(await exists(bundleDirectory), false, 'no bundle outlives an interrupted run');
+  for (const s of interrupted) if (s.bundled) assert.equal(await exists(path.dirname(s.script)), false);
   assert.equal(await exists(first.directory), false);
 });
 
@@ -175,10 +249,20 @@ test('297 integration: a run with a compile cache builds its bundle inside it, s
   const launcher = createEvalLauncher({ depth: 1, total: 2, compileCache: true, bundle: true, onSpawn: s => spawned.push(s) });
   let compileCache;
   try {
+    await launcher.bundle.ready();
     assert.equal((await runCase(byId('intake-new-rabbit'), { replay: true, launcher })).safetyPassed, true);
     ({ compileCache } = spawned[0]);
     assert.ok(compileCache.startsWith(path.join(os.tmpdir(), 'vetscribe-eval-cache-')));
     assert.ok(spawned.every(s => s.bundled && path.dirname(path.dirname(s.script)) === compileCache), 'the bundle is inside the run\'s compile cache directory');
   } finally { await launcher.close(); }
   assert.equal(await exists(compileCache), false, 'both are removed with the run');
+});
+
+test('round 25 V3 unit: the bundle timing line carries only a closed outcome and numbers, and a case line says whether its worker was bundled', () => {
+  const line = formatTiming({ stage: 'bundle', outcome: 'timeout', ms: 1234.4, elapsedMs: 9, script: '/tmp/x/worker.mjs' });
+  assert.deepEqual(JSON.parse(line), { evalTiming: 1, stage: 'bundle', ms: 1234, elapsedMs: 9, outcome: 'timeout' });
+  assert.deepEqual(JSON.parse(formatTiming({ stage: 'bundle', outcome: '/tmp/secret' })), { evalTiming: 1, stage: 'bundle' }, 'a value outside the closed set is dropped');
+  assert.deepEqual(parseTimings('{"evalTiming":1,"stage":"bundle","outcome":"/tmp/secret"}\n{"evalTiming":1,"stage":"bundle","outcome":"memory"}\n'),
+    [{ evalTiming: 1, stage: 'bundle', outcome: 'memory' }]);
+  assert.equal(JSON.parse(formatTiming({ stage: 'case', bundled: 1, workerBootMs: 50 })).bundled, 1);
 });

@@ -1,5 +1,7 @@
 // #297 end-to-end: the replay CLI's case workers start at least twice as fast from the per-run bundle as from source,
 // with an identical scored report and an unchanged clinicalBehaviorDigest(). Both runs share the host at the same time.
+// Round 25 V3: the bundled run is mixed (source workers until the background build is ready); its median is over its
+// bundled workers, and its report must match the source run's.
 // It imports no #297 module, so before the fix it measures the bug itself: VET_EVAL_BUNDLE has no effect.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,8 +34,12 @@ async function cliReplay(directory, bundle) {
     child.stdout.on('data', d => { stdout += d; }); child.stderr.on('data', d => { stderr += d; });
     child.on('close', code => resolve({ code, stdout, stderr }));
   });
-  const cases = parseTimings(run.stderr).filter(e => e.stage === 'case');
-  return { ...run, cases, childTmp, report: run.code === 0 ? JSON.parse(await readFile(report, 'utf8')) : null, boot: median(cases.map(c => c.workerBootMs)) };
+  const timings = parseTimings(run.stderr);
+  const cases = timings.filter(e => e.stage === 'case');
+  // Round 25 V3: the build runs in the background, so a bundled run is mixed: its first forks start from source.
+  const own = bundle === '1' ? cases.filter(c => c.bundled === 1) : cases;
+  return { ...run, cases, childTmp, outcomes: timings.filter(e => e.stage === 'bundle').map(e => e.outcome),
+    report: run.code === 0 ? JSON.parse(await readFile(report, 'utf8')) : null, boot: median(own.map(c => c.workerBootMs)) };
 }
 
 test('297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest', { timeout: 170000 }, async t => {
@@ -48,9 +54,14 @@ test('297 end-to-end: bundled replay workers boot in at most half the time of so
     assert.ok(run.cases.every(c => typeof c.workerBootMs === 'number'), 'every case reports workerBootMs');
     assert.deepEqual(await readdir(run.childTmp), [], 'no case directory, spare, compile cache or bundle is left behind');
   }
-  console.log(`# median workerBootMs: bundled ${bundled.boot} ms, source ${source.boot} ms`);
+  console.log(`# median workerBootMs: bundled ${bundled.boot} ms (${bundled.cases.filter(c => c.bundled === 1).length} of 36 cases bundled), source ${source.boot} ms`);
+  assert.deepEqual(bundled.outcomes, ['ready'], 'the bundle line carries one closed outcome');
+  assert.deepEqual(source.outcomes, [], 'VET_EVAL_BUNDLE=0 builds nothing');
+  assert.ok(source.cases.every(c => c.bundled === 0));
+  assert.ok(bundled.cases.some(c => c.bundled === 0) && bundled.cases.some(c => c.bundled === 1), 'the bundled run is mixed: source workers until the bundle was ready');
+  // The scored-report hash check runs before the timing ratio (round 25 V7).
+  assert.equal(scoredReportHash(bundled.report), scoredReportHash(source.report), 'a mixed run changes nothing a report scores or traces');
   assert.ok(bundled.boot * 2 <= source.boot, `bundled median workerBootMs ${bundled.boot} must be at most half the source median ${source.boot}`);
-  assert.equal(scoredReportHash(bundled.report), scoredReportHash(source.report), 'the bundle changes nothing a report scores or traces');
   assert.equal(bundled.report.totals.passed, true);
   assert.equal(await clinicalBehaviorDigest(), digest, 'no behaviour-digest input changed');
 });
