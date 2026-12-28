@@ -1,0 +1,37 @@
+# #265 targeted gates, branch r21/265-eval-replay-load, implementation on top of 312c90a, v24.20.0, 10-core macOS.
+# The host carried an ambient load average of about 70 to 90 from other sessions throughout.
+
+$ VET_EVAL_API_KEY='' timeout 590 node --test test/eval-replay-timing.test.js test/eval-replay.test.js test/eval-diagnostics-e2e.test.js test/eval-diagnostics-integration.test.js test/eval-diagnostics-review.test.js test/eval-scorer.test.js test/eval-session-isolation.test.js test/dep02-unwired-skills.test.js test/extra-label-e2e.test.js test/rx-eval.test.js
+# the new and changed files, plus every existing test file that uses lib/eval/runner.js, lib/eval/worker.js or scripts/eval.js
+ℹ tests 60
+ℹ suites 0
+ℹ pass 60
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21778.384917
+exit=0
+
+$ VET_EVAL_API_KEY='' node --test test/eval-replay-timing.test.js test/eval-replay.test.js   (evidence/green.log)
+ℹ tests 14
+ℹ pass 14
+ℹ fail 0
+
+$ contention: node specs/265-eval-replay-load/evidence/load-profile.mjs 80 220 & node --test --test-name-pattern='CLI replays every golden case' test/eval-replay.test.js   (evidence/contention.log)
+pass 1, fail 0, 159 s against a 170 s child deadline and a 180 s test timeout; no leftover eval processes (r21/plan: 'test timed out after 180000ms', in repro.log)
+
+$ mutation M1, kill only the CLI child instead of its process group   (evidence/mutation.log)
+2 of 2 group-kill integration tests fail; the helper was restored afterwards
+
+$ timeout 300 node scripts/audit-gate.js
+exit=0
+## Allowlisted advisories
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+$ git diff --check r21/plan...HEAD
+exit=0 (no output)
+
+# Not run, as the brief says: the full suite, the browser suite, the Docker suite and the Rx replay CLI on their own. No PostgreSQL was needed.

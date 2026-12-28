@@ -1,0 +1,16 @@
+# #265 contention scenario on r21/265-eval-replay-load (tests + implementation, uncommitted on 312c90a), 10 cores, v24.20.0
+# load: node specs/265-eval-replay-load/evidence/load-profile.mjs 80 220 (8 x cores busy loops) - the profile that timed out on r21/plan in repro.log
+load-profile: 80 busy loops for 220s (pid 81575)
+22:02  up 1 day, 10:41, 29 users, load averages: 14.01 68.39 70.24
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (158934.799375ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 159055.538458
+wall=159s
+22:05  up 1 day, 10:44, 29 users, load averages: 121.99 89.65 78.41
+leftover eval processes:

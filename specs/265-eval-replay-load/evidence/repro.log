@@ -17,7 +17,7 @@ load-profile: 160 busy loops for 240s (pid 72641)
 test at test/eval-replay.test.js:22:1
 ✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170376.443667ms)
   Error: Command failed: ~/.nvm/versions/node/v24.20.0/bin/node scripts/eval.js --replay --report $TMPDIR/vet-eval-cli-RZXCRh/0.json
-  
+
       at genericNodeError (node:internal/errors:986:15)
       at wrappedFn (node:internal/errors:540:14)
       at ChildProcess.exithandler (node:child_process:417:12)

@@ -48,9 +48,11 @@ test('29 end-to-end: CLI replays every golden case and emits deterministic score
 test('265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind', { timeout: 120000 }, async t => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-265-budget-'));
   t.after(() => rm(tmp, { recursive: true, force: true }));
+  // A nested `node --test` must not inherit the outer runner's child-process protocol.
+  const { NODE_TEST_CONTEXT, ...outer } = process.env;
   const started = Date.now();
   const result = await new Promise(resolve => execFile(process.execPath, ['--test', '--test-name-pattern=^29 end-to-end: CLI replays every golden case', 'test/eval-replay.test.js'],
-    { timeout: 100000, env: { ...process.env, VET_EVAL_REPLAY_BUDGET_MS: '1500', TMPDIR: tmp, VET_EVAL_API_KEY: '' } },
+    { timeout: 100000, env: { ...outer, VET_EVAL_REPLAY_BUDGET_MS: '1500', TMPDIR: tmp, VET_EVAL_API_KEY: '' } },
     (error, stdout, stderr) => resolve({ code: error?.code ?? 0, output: `${stdout}\n${stderr}` })));
   assert.equal(result.code, 1, result.output);
   assert.match(result.output, /replay "(first|second)" exceeded its 1500 ms deadline after \d+ ms; last stage: [a-z]/);
