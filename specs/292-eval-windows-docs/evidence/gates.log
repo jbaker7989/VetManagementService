@@ -40,3 +40,6 @@ None.
 
 exit=0 (node scripts/audit-gate.js, re-run without the pipe to capture its own status)
 
+
+$ git diff --check r24/plan...HEAD   # after stripping trailing whitespace from the captured logs
+(no output) exit=0
