@@ -344,4 +344,59 @@ Fix blockers and important findings on the integration branch, test-first. Repor
 
 ## Results
 
-_To be written after validation._
+All four items were accepted by the independent Claude validator. The integration head is `4063c8f` (code head `fe1ade0`); the full record is `specs/round-19-validation/converge.md`.
+
+### What shipped
+
+- **#252: logs keep only approved metadata for hidden errors.** For hidden errors, chat, intake, approval, tool, MCP and storage failures now log the operation, reason code, safe error code, class and correlation ID, never the exception text. Client responses and durable error records are unchanged.
+- **#144: the storage completeness guard.** `npm run test:storage-guard` runs the whole suite under a file-system write recorder, and CI fails on any write outside a reviewed allowlist. An inventory test stops any new in-memory store from being added silently. The guard found two real writes:
+  - **F1:** every chat, intake and specialist session locked `agent-home/settings.json.lock`. Fixed in this round with an in-memory settings manager (`lib/agentSettings.js`).
+  - **F2:** PostgreSQL mode still writes `backups/changes.jsonl`. This is allowed by three exact exceptions tagged #206, to be removed with DEP-01.
+- **#192: the credential and key lifecycle.**
+  - Machine tokens expire, and two can be active at once for zero-downtime rotation.
+  - Archive verification uses a keyring looked up by `keyId`, so earlier batches stay verifiable after a rotation.
+  - A credential-expiry metric and alert fire 14 days ahead.
+  - `docs/security/credential-rotation.md` covers machine tokens, the OIDC secret, PostgreSQL roles, signing keys and the model provider key.
+- **#181: rolling deploys with no downtime.**
+  - `docker-compose` runs two or more replicas behind TLS nginx, with drain on shutdown: readiness turns off first, then in-flight requests finish.
+  - `scripts/rolling-deploy.js` does drain, roll, add and rollback.
+  - In the final rehearsal, a smoke test sent 306 TLS requests during a rolling deploy, with no failures.
+  - The runbook covers scaling, draining and rollback.
+
+### Verification (validator, at `fe1ade0`)
+
+| Check | Result |
+| --- | --- |
+| `npm ci` | OK, 0 vulnerabilities |
+| `npm test` without PostgreSQL | 1,825 pass, 0 fail, 52 skip |
+| `npm test` with PostgreSQL 16 | 1,978 of 1,978, twice; the second run was under 8 busy loops |
+| `test:storage-guard` | PostgreSQL: 1,978 pass, 37,903 writes checked. SQLite: 1,825 pass, 35,271 writes checked |
+| Clinical and Rx replays | 36 of 36; 24 of 24 |
+| Browser, Docker, archive with PostgreSQL | 64 of 64; 30 of 30; 19 of 19 |
+| Audit gate, `git diff --check`, actionlint | Clean |
+
+Every mutation turned its tests red. None of the timing failures the developers saw under load reproduced in five full runs.
+
+### Process change
+
+The developers first ran full suites in parallel, which pushed the machine's load average to about 60 on 10 cores and made the runs slow and flaky. Partway through the round, developers switched to targeted tests only, and the validator ran every full suite once on the integration branch. Later rounds work this way.
+
+### Owner action (release condition)
+
+#252 changes both behaviour digests:
+- **Clinical:** `d6df48aa…` becomes `de58dd64…`.
+- **Rx:** `6554f3bb…` becomes `d647f34b…`.
+
+Before deploying to a clinic, record one **live clinical report** and one **live Rx report** at these digests (these are paid model calls). Until then, production chat and intake are unavailable and Ask Rx stays disabled.
+
+### Findings filed
+
+| Finding | Issue | Severity |
+| --- | --- | --- |
+| F1b: Rx agent sessions still lock `agent-home/settings.json` | #274 | Important (P2; changes the Rx digest) |
+| H1: no database cutover procedure for releases that change the migration history | #275 | Important (P1; input to HA-06 #182) |
+| N1: the guard misses writes by programs other than Node | #276 | Nit |
+| N2: concurrent drain commands can drain every replica | #277 | Nit |
+| N4: the `thinkingLevel` key is ignored by Pi (pre-existing) | #278 | Nit |
+| #252 developer's nit: a malformed registry file prints an uncaught stack trace | #279 | Nit |
+| N3: a signature without a `keyId` now fails closed, even in legacy one-key mode | Not filed: every signer since #18 writes a `keyId` | Nit |
