@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import net from "node:net";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -139,7 +140,22 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   await assertBothServe(["app1", "app2"]);
   const oldIds = ids();
   const oldImage = docker(["inspect", "--format", "{{.Image}}", oldIds[0]]).trim();
-  const since = new Date(Date.now() - 1_000).toISOString();
+  // Subscribe before rolling. Docker only retains a bounded history, shared by all daemon clients.
+  const lifecycle = [];
+  let migrationsStarted = 0;
+  const watcher = spawn("docker", ["events", "--since", new Date(Date.now() - 1_000).toISOString(),
+    "--filter", `label=com.docker.compose.project=${project}`, "--filter", "event=die", "--filter", "event=start",
+    "--format", "{{json .}}"], { cwd: dir, env, stdio: ["ignore", "pipe", "ignore"] });
+  const watcherExit = once(watcher, "close");
+  t.after(async () => {
+    watcher.kill();
+    await watcherExit;
+  });
+  createInterface({ input: watcher.stdout }).on("line", (line) => {
+    const { Action, Actor } = JSON.parse(line);
+    if (Action === "start" && Actor.Attributes["com.docker.compose.service"] === "migrate") migrationsStarted++;
+    lifecycle.push({ action: Action, id: Actor.ID, exitCode: Actor.Attributes.exitCode });
+  });
   const startIndex = events.length;
   await deploy(["roll", "next"]);
   const newIds = ids();
@@ -149,16 +165,13 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
     assert.notEqual(docker(["inspect", "--format", "{{.Image}}", container]).trim(), oldImage);
   }
   await assertBothServe(["app1", "app2"]);
-  const lifecycle = docker(["events", "--since", since, "--until", new Date().toISOString(),
-    "--filter", `label=com.docker.compose.project=${project}`, "--filter", "event=die", "--filter", "event=start",
-    "--format", "{{.Action}} {{.Actor.ID}} {{index .Actor.Attributes \"exitCode\"}}"]);
-  const phases = [`die ${oldIds[0]} 0`, `start ${newIds[0]}`, `die ${oldIds[1]} 0`, `start ${newIds[1]}`];
-  let last = -1;
-  for (const phase of phases) {
-    const current = lifecycle.indexOf(phase);
-    assert.ok(current > last, `missing or out of order: ${phase}`);
-    last = current;
-  }
+  await until(() => lifecycle.some(({ action, id }) => action === "start" && id === newIds[1]));
+  assert.deepEqual(lifecycle.filter(({ action, id }) => newIds.includes(id) || (action === "die" && oldIds.includes(id))), [
+    { action: "die", id: oldIds[0], exitCode: "0" },
+    { action: "start", id: newIds[0], exitCode: undefined },
+    { action: "die", id: oldIds[1], exitCode: "0" },
+    { action: "start", id: newIds[1], exitCode: undefined },
+  ]);
   assert.ok(events.slice(startIndex).some(({ operation }) => operation === "write"), "writes ran during the rollout");
 
   env.IMAGE_TAG = "next";
@@ -171,7 +184,10 @@ test("HA-05 AC1–AC3: the Compose runbook rolls, scales and rolls back under ve
   const sibling = id("app2");
   await assert.rejects(deploy(["roll", "unready"], { VET_ROLL_READY_MS: "2500" }), /app1.*ready/i);
   assert.equal(id("app2"), sibling, "failed readiness must leave the next replica in place");
-  await deploy(["roll", "previous"]);
+  const migrationsBeforeRollback = migrationsStarted;
+  assert.ok(migrationsBeforeRollback >= 2, "each forward rollout ran its migration job");
+  await deploy(["rollback", "previous"]);
+  assert.equal(migrationsStarted, migrationsBeforeRollback, "rollback preserves the existing migrations and grants");
   for (const container of ids()) assert.equal(docker(["inspect", "--format", "{{.Config.Image}}", container]).trim(), `${project}:previous`);
   await assertBothServe(["app1", "app2"]);
   smoke.kill("SIGTERM");

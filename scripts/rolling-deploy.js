@@ -25,16 +25,16 @@ async function main(argv) {
   const separator = argv.indexOf("--");
   const [action, value, ...extra] = separator === -1 ? argv : argv.slice(0, separator);
   const composeOptions = separator === -1 ? [] : argv.slice(separator + 1);
-  const rolling = action === "roll";
-  if (extra.length || (rolling ? !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(value ?? "") :
+  const replacing = action === "roll" || action === "rollback";
+  if (extra.length || (replacing ? !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(value ?? "") :
     !["add", "drain"].includes(action) || !REPLICAS.includes(value))) {
-    throw new Error("Usage: node scripts/rolling-deploy.js roll TAG | add REPLICA | drain REPLICA [-- COMPOSE_OPTIONS]");
+    throw new Error("Usage: node scripts/rolling-deploy.js roll TAG | rollback TAG | add REPLICA | drain REPLICA [-- COMPOSE_OPTIONS]");
   }
   const readyMs = Number(process.env.VET_ROLL_READY_MS ?? 60_000);
   if (!Number.isSafeInteger(readyMs) || readyMs < 100 || readyMs > 600_000) {
     throw new Error("VET_ROLL_READY_MS must be an integer between 100 and 600000");
   }
-  const env = rolling ? { ...process.env, IMAGE_TAG: value } : process.env;
+  const env = replacing ? { ...process.env, IMAGE_TAG: value } : process.env;
   const args = ["compose", "-f", composeFile, "--profile", "third", ...composeOptions];
 
   async function docker(argv, label) {
@@ -123,7 +123,7 @@ async function main(argv) {
 
   await proxy(["mkdir", LOCK], "Acquire rollout lock (check for an active rollout or stale lock)");
   try {
-    if (rolling) {
+    if (replacing) {
       const active = await pool();
       const targets = active.includes("app3") ? REPLICAS : REPLICAS.slice(0, 2);
       // Restore an unavailable or previously detached replica before disturbing a healthy peer.
@@ -132,7 +132,7 @@ async function main(argv) {
       })));
       const ordered = readiness.toSorted((a, b) => Number(a.serving) - Number(b.serving)).map(({ replica }) => replica);
       await ensureSurvivor(ordered[0]);
-      await compose(["run", "--rm", "--no-deps", "migrate"], "Run release migrations");
+      if (action === "roll") await compose(["run", "--rm", "--no-deps", "migrate"], "Run release migrations");
       await rollReplicas(ordered, { ensureSurvivor, detach, stop, start, admit });
     } else if (action === "drain") {
       await ensureSurvivor(value);

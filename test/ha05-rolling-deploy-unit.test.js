@@ -88,7 +88,7 @@ test("HA-05 AC3: the runbook lists the commands exercised by the rollout rehears
   const section = runbook.match(/^## Rolling deploys for replicas[^]*?(?=^## |$(?![^]))/m)?.[0] ?? "";
   for (const command of [
     'rolling-deploy.js roll "$NEXT_TAG"', 'rolling-deploy.js add app3',
-    'rolling-deploy.js drain app3', 'rolling-deploy.js roll "$PREVIOUS_TAG"',
+    'rolling-deploy.js drain app3', 'rolling-deploy.js rollback "$PREVIOUS_TAG"',
   ]) assert.ok(section.includes(command), command);
   assert.match(section, /consistent hash/i);
   assert.match(section, /503/);

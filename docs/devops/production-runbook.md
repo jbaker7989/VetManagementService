@@ -633,10 +633,10 @@ node scripts/rolling-deploy.js add app3 -- --env-file "$COMPOSE_VARS"
 node scripts/rolling-deploy.js drain app3 -- --env-file "$COMPOSE_VARS"
 ```
 
-If a replacement fails readiness, review that replica's logs. It stays out of the pool and the rollout leaves the next replica in place. `VET_ROLL_READY_MS` defaults to 60000 per readiness stage. Roll back by running the previous tag through the same command, then set `IMAGE_TAG` back in the Compose variables file and verify `/readyz`. This rolls back the application image against the current database schema. Keep schema changes compatible throughout the rollback window.
+If a replacement fails readiness, review that replica's logs. It stays out of the pool and the rollout leaves the next replica in place. `VET_ROLL_READY_MS` defaults to 60000 per readiness stage. Use `rollback` to replace the app images with the previous tag, then set `IMAGE_TAG` back in the Compose variables file and verify `/readyz`. Rollback uses the current database schema and grants. Keep schema changes compatible throughout the rollback window.
 
 ```sh
-node scripts/rolling-deploy.js roll "$PREVIOUS_TAG" -- --env-file "$COMPOSE_VARS"
+node scripts/rolling-deploy.js rollback "$PREVIOUS_TAG" -- --env-file "$COMPOSE_VARS"
 curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
 ```
 
@@ -661,7 +661,7 @@ SIGTERM and SIGINT mark the app unready before refusing new work. Admitted reque
 
 ## Constraints
 
-- **Replicas and availability.** The replica Compose project keeps serving through a planned app replacement. PostgreSQL, nginx, and the Compose host are shared dependencies. The consistency model, the 99.99% availability target, RPO and RTO are in [ADR HA-01](adr-ha-01-consistency-and-availability.md). Use PostgreSQL for replicas. Production mode requires PostgreSQL since #211 ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
+- **Replicas and availability.** The replica Compose project keeps serving through a planned app replacement. PostgreSQL, nginx, and the Compose host are shared dependencies. The consistency model, the 99.99% availability target, RPO and RTO are in [ADR HA-01](adr-ha-01-consistency-and-availability.md). The related work spans HA-02 ([#178](https://github.com/jbaker7989/VetManagementService/issues/178)), HA-03 ([#179](https://github.com/jbaker7989/VetManagementService/issues/179)), HA-04 ([#180](https://github.com/jbaker7989/VetManagementService/issues/180)), HA-05 ([#181](https://github.com/jbaker7989/VetManagementService/issues/181)), HA-06 ([#182](https://github.com/jbaker7989/VetManagementService/issues/182)) and HA-07 ([#183](https://github.com/jbaker7989/VetManagementService/issues/183)). Never run two app containers on the same SQLite volume. Production mode requires PostgreSQL since #211 ([`deprecations.md`](../product/02-planning-and-alignment/deprecations.md)).
 - **Image size.** About 566 MB against a 650 MB budget, enforced by `npm run test:docker`. The original 200 MB target was dropped as unachievable with the `node:24-slim` base plus the app's production dependencies.
 - A single-app deployment is unavailable during the container restart. `up -d --wait` returns when the healthcheck passes.
 
