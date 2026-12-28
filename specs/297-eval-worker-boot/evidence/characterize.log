@@ -1,0 +1,4 @@
+node v24.20.0, 10 CPUs, load average 11.4 18.8 14.4; bundle build 1505 ms
+source n=15 workerBootMs median 367 p10 349 p90 486; RSS at ready median 181 MB p90 181 MB
+bundle n=15 workerBootMs median 53 p10 52 p90 62; RSS at ready median 84 MB p90 85 MB
+median workerBootMs ratio bundle/source: 0.14

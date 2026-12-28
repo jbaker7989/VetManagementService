@@ -1,0 +1,19 @@
+# #297 green: the new tests with the implementation. 2026-12-28T17:42:41Z, load average { 16.30 15.03 13.85 }
+$ node --test test/eval-worker-bundle.test.js test/eval-worker-bundle-e2e.test.js
+# median workerBootMs: bundled 102 ms, source 1092 ms
+✔ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (12950.537583ms)
+✔ 297 unit: the bundle is used for replay runs only, by default, and VET_EVAL_BUNDLE accepts only 0 or 1 (0.463958ms)
+✔ 297 unit: only an intact bundle whose every input is unchanged is fresh; anything else is corrupt or stale (2.941ms)
+✔ 297 unit: a run builds once, reuses a fresh bundle, rebuilds a stale or corrupt one, and otherwise starts from the sources (1.106167ms)
+✔ 297 unit: modules keep their own location, and a module-relative lookup the bundle cannot keep refuses it (0.296209ms)
+✔ 297 integration: bundled pre-warmed cases each get a fresh worker and directory, and no state crosses cases (3426.12325ms)
+✔ 297 integration: a corrupt bundle is rebuilt before the next fork, a run without esbuild starts from source, and an interrupted run leaves no bundle (6726.988166ms)
+✔ 297 integration: a run with a compile cache builds its bundle inside it, so a SIGKILLed CLI leaves nothing new behind (2042.264375ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13052.032541

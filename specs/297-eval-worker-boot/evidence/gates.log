@@ -1,0 +1,76 @@
+# #297 targeted gates. Branch r25/297-eval-worker-boot on r25/plan (38a166c). Node v24.20.0, macOS, 10 CPUs, shared host. 2026-12-28T17:42:41Z
+
+## 1. New and changed tests plus the existing tests of the touched modules (lib/eval/runner.js, scripts/eval.js, docs/devops/eval-suite.md)
+$ printf "%s
+" <files> > files.txt && VET_EVAL_API_KEY= node --test $(cat files.txt)
+  test/eval-worker-bundle.test.js
+  test/eval-worker-bundle-e2e.test.js
+  test/eval-worker-pool.test.js
+  test/eval-windows-limitation.test.js
+  test/eval-diagnostics-review.test.js
+  test/eval-diagnostics-e2e.test.js
+  test/eval-diagnostics-integration.test.js
+  test/eval-diagnostics-unit.test.js
+  test/eval-scorer.test.js
+  test/eval-interrupt-cleanup.test.js
+  test/eval-replay.test.js
+  test/eval-replay-timing.test.js
+  test/eval-replay-load.test.js
+  test/eval-session-isolation.test.js
+  test/rx-eval.test.js
+  test/dep02-unwired-skills.test.js
+  test/extra-label-e2e.test.js
+# median workerBootMs: bundled 118 ms, source 1568 ms
+ℹ tests 94
+ℹ suites 0
+ℹ pass 93
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+exit 0
+(skipped 1: the opt-in case-29 load test, test/eval-replay-load.test.js, without VET_EVAL_LOAD_LOOPS)
+
+Earlier run of this list, before the bundle moved into the compile cache directory: 93 tests, 91 pass, 1 fail, 1 skipped.
+The failure was "292 end-to-end (AC3): a CLI-only hard kill ... leaves the documented leftovers": a separate
+vetscribe-eval-bundle-* directory was a new SIGKILL leftover. Fixed by building the bundle inside the run's compile cache
+directory, and covered by the new test "297 integration: a run with a compile cache builds its bundle inside it ...".
+
+## 2. Audit gate
+$ node scripts/audit-gate.js
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+exit 0
+
+## 3. Whitespace
+$ git diff --check r25/plan...HEAD   -> exit 0, no output (re-run after the final commit)
+
+## 4. Mutation: the speed-up switched off (createEvalLauncher ignores `bundle`), then restored
+# median workerBootMs: bundled 774 ms, source 763 ms
+✖ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (9438.792541ms)
+✔ 297 unit: the bundle is used for replay runs only, by default, and VET_EVAL_BUNDLE accepts only 0 or 1 (0.465083ms)
+✔ 297 unit: only an intact bundle whose every input is unchanged is fresh; anything else is corrupt or stale (3.289625ms)
+✔ 297 unit: a run builds once, reuses a fresh bundle, rebuilds a stale or corrupt one, and otherwise starts from the sources (1.569834ms)
+✔ 297 unit: modules keep their own location, and a module-relative lookup the bundle cannot keep refuses it (0.355292ms)
+✖ 297 integration: bundled pre-warmed cases each get a fresh worker and directory, and no state crosses cases (945.915292ms)
+✖ 297 integration: a corrupt bundle is rebuilt before the next fork, a run without esbuild starts from source, and an interrupted run leaves no bundle (906.957292ms)
+✖ 297 integration: a run with a compile cache builds its bundle inside it, so a SIGKILLed CLI leaves nothing new behind (1271.071917ms)
+ℹ pass 4
+
+Incident during the first mutation run: test I2 then appended its "corrupt" line to spawned[0].script, which was the
+source lib/eval/worker.js because no bundle existed. It was caught in the commit diff and the file was restored to r25/plan
+(git diff r25/plan -- lib/eval/worker.js is empty). I2 now asserts that the first worker was bundled and that its script is
+a temp file before corrupting it, so this mutation run fails at that assertion. Sections 1 and 4 were re-run after the fix.
+
+## 5. Not run here (brief: no full suite, browser or Docker suites)
+- AC2, case 29 under docker --cpus=4 at 16 loops per core: command for the validator in converge.md.
+- No PostgreSQL: none of these tests needs it.
