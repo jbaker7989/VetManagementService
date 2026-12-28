@@ -180,4 +180,52 @@ Integrate `r25/integration` from `r25/plan` with `--no-ff` merges in the order a
 
 ## Results
 
-_To be written after validation._
+The independent Claude validator accepted #295 and #298. #297 ships with AC1 and AC3 met and **AC2 still open**, following the clinic owner's decision on 2026-12-28: fix the blocking build, then ship. The integration head is `140901b`, with validated code at `5c696bc`. There was one merge conflict, in `createEvalLauncher`'s signature, and the validator kept both behaviours. The full record is `specs/round-25-validation/converge.md`.
+
+### What shipped
+
+- **#295: retention clean-up after a failed sync.** A failure after the rename now removes the renamed `legacy-import-*` directory. The original error still propagates, and a failed clean-up is recorded as `retentionCleanup { phase, code }`, with no path. Before the fix, each failing run left one more directory behind. After it, failing runs leave nothing, and the clean rerun keeps exactly one.
+- **#298: pre-warm depth now follows the host.** With `VET_EVAL_PREWARM` unset, the depth is `min(4, max(1, availableParallelism() - 1))`, lowered so that two concurrent replays stay within a quarter of memory. Memory is the smaller of `totalmem` and `constrainedMemory`. That gives 3 on a 4-vCPU, 16 GB runner. The guide records the measured memory, and the `cases-loaded` timing line reports the depth chosen.
+- **#297: eval workers run from a bundle.** Replay case workers start from an esbuild bundle of `lib/eval/worker.js`, with the agent SDK tree-shaken.
+  - **Speed:** quiet start-up went from 367 ms to 53 ms (0.14x), and memory per worker from 181 MB to 84 MB.
+  - **The build doesn't block.** It runs in the background, in a lower-priority child process. Source workers are used until a verified bundle is ready. A failed build, a build that takes longer than 120 s, or a host without enough memory for the build keeps the run on source.
+  - **Results are unchanged.** The report hash is identical across source, bundled and mixed runs. The behaviour digest is unchanged, as are #251's isolation and #292's leftovers.
+  - **AC2 isn't met.** Under `docker --cpus=4` at 64 busy loops, case 29 still misses its budget: 21 of 36 cases from source and 23 of 36 bundled. The earlier blocking build reached 0 of 36. Even a prebuilt bundle reaches about 30 of 36, so AC2 needs a lighter SDK import in a digest input. That work is tracked in #325.
+
+### Validator fixes
+
+- **V1 (important):** #297's new `esbuild` dependency broke the #67 dependency-range guard. Fixed.
+- **V2 (important):** the HA-06 PostgreSQL e2e was red, because its `node_modules` reuse compared whole lock files. It now compares the installed package trees (`scripts/lock-tree-match.js`).
+- **V3:** the blocking bundle build. Fixed as described above.
+- **V4:** the memory documentation now matches the measured figures, and the build now starts only if it fits the memory budget.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 1,998 pass, 0 fail, 58 skip (at `5c696bc`) |
+| `test:storage-guard` with PostgreSQL | 2,159 pass, 0 fail, 1 skip (at `5c696bc`) |
+| `npm test` with PostgreSQL 16 under 8 busy loops | 2,153 pass, 0 fail, 1 skip (at `cc522c3`) |
+| Clinical and Rx replays | 36 of 36 and 24 of 24 |
+| Browser, Docker, archive | 66 of 66, 33 of 33 and 19 of 19 |
+| Audit gate, `git diff --check` and actionlint | Clean |
+| Behaviour digests | Unchanged from `main` (`92649a0f…` and `7ad7b246…`) |
+
+Every mutation turned its tests red:
+- #295: 5 of 8;
+- #298: 2 of 17;
+- #297: bundle off by default, a stale bundle, and a divergence between source and bundle (caught by E1 and case 29);
+- #297, forks made to wait on the build again: 3.
+
+CI's gate stays sound. A difference in scoring that existed only in the bundle would turn `npm test` red, through E1's hash check and case 29.
+
+### Findings filed
+
+| Finding | Issue |
+| --- | --- |
+| V3: case 29 under a 4-CPU quota (#297 AC2) | #325 |
+| V5 and V7: bundle staleness misses `package.json` and same-size edits; the CLI default isn't pinned by enough tests | #326 |
+| V8: HA-04 integration lease recovery is flaky under load | #327 |
+| V9: the retention clean-up isn't synced, and its failure isn't shown to the operator | #328 |
+| V10: #251's pre-warm e2e at depth 1 on hosts with 1 or 2 CPUs | #329 |
+| V6 (bundled workers skip the SDK's import-time signal and dispatcher side effects, with no effect on scoring) and V11 (npm 12 blocks esbuild's postinstall, harmlessly) | Not filed |
