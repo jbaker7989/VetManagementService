@@ -8,6 +8,7 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import pg from "pg";
+import { withCompatPool } from "./compat-release-pool.js";
 import { BOOTSTRAP_MIGRATION, loadMigrations } from "../lib/storage/migrationCompatibility.js";
 import { migratePostgres } from "../lib/storage/postgresAuthority.js";
 
@@ -51,10 +52,10 @@ async function exercisePrevious() {
   const suffix = randomUUID().replaceAll("-", "");
   const database = `compat_${suffix}`;
   const appRole = `app_${suffix}`;
-  const admin = new pg.Pool({ connectionString: testUrl, max: 1 });
+  const admin = withCompatPool(pg, { connectionString: testUrl, max: 1 });
   const candidateUrl = new URL(testUrl);
   candidateUrl.pathname = "/" + database;
-  const owner = new pg.Pool({ connectionString: candidateUrl.href });
+  const owner = withCompatPool(pg, { connectionString: candidateUrl.href });
   const appUrl = new URL(candidateUrl);
   appUrl.searchParams.set("options", `-c role=${appRole}`);
   const adapter = await import(pathToFileURL(path.join(previous, "lib/storage/postgresAuthority.js")));
@@ -72,7 +73,7 @@ async function exercisePrevious() {
     await owner.query("CREATE SCHEMA vetscribe");
     await adapter.migratePostgres({ pool: owner, appRole });
     await migratePostgres({ pool: owner, appRole, migrationsDir });
-    const pool = new pg.Pool({ connectionString: appUrl.href });
+    const pool = withCompatPool(pg, { connectionString: appUrl.href });
     const authority = adapter.createPostgresAuthority({ pool });
     try {
       await authority.ready();
