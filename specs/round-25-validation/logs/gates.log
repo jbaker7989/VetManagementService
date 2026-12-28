@@ -102,3 +102,20 @@ Storage write check passed (83140 records).
 ℹ skipped 58
 ℹ duration_ms 172266.839541
 # median workerBootMs: bundled 229 ms, source 2803 ms
+== V3 follow-up, storage guard with PostgreSQL (5c696bc)
+# median workerBootMs: bundled 156 ms (31 of 36 cases bundled), source 3710 ms
+ℹ tests 2160
+ℹ pass 2159
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 214821.542458
+Storage write check passed (110697 records).
+== V3 follow-up, npm test without PostgreSQL (5c696bc)
+# median workerBootMs: bundled 270 ms (31 of 36 cases bundled), source 3340 ms
+ℹ tests 2056
+ℹ pass 1998
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 58
+ℹ duration_ms 193671.838875

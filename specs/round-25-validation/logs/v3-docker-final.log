@@ -1,0 +1,6 @@
+head 5c696bc
+cpu.max 400000 100000 node v24.24.0 mem 7934 MiB
+quiet VET_EVAL_BUNDLE=1 rc=0 wall=5899ms {"cases":36,"bundledCases":0,"prewarm":2,"bundle":{"outcome":"memory","ms":0}}
+quiet VET_EVAL_BUNDLE=0 rc=0 wall=7506ms {"cases":36,"bundledCases":0,"prewarm":2,"bundle":null}
+case29 load64 VET_EVAL_BUNDLE=0 rc=1 Eval replay "first" exceeded its 170000 ms deadline after 170232 ms; last stage: case 21/36
+case29 load64 VET_EVAL_BUNDLE=1 rc=1 Eval replay "first" exceeded its 170000 ms deadline after 170182 ms; last stage: case 23/36

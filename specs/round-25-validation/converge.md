@@ -2,12 +2,25 @@
 
 **Branch:** `r25/integration`, from `r25/plan` (`38a166c`).
 **Items:** #295, #298 and #297.
-**Integrated head (validated):** `059b081`, plus this record. Validation added three findings' fixes on top of the merges: V1 (`915e5ef`), V2 (`f36936d` red, `cc522c3` fix) and V4 (`3cabb4c` red, `059b081` docs).
+**Integrated head (validated):** `5c696bc`, plus this record. The first validation pass ended at `059b081`; the owner then chose to fix the blocking build, ship #297 and keep it open with AC2 unticked. That follow-up is in "V3 follow-up: the bundle build off the critical path" below.
+
+Validation added these fixes on top of the merges:
+- V1: `915e5ef`.
+- V2: `f36936d` (red) and `cc522c3` (fix).
+- V4 docs: `3cabb4c` (red) and `059b081` (docs).
+- V3, background build: `06c52ec` (red) and `d6b76f9` (fix).
+- V4 memory gate: `53975d5` (red) and `c962881` (fix).
+- V3 and V4 docs: `d2cea52` (red) and `5c696bc` (docs).
 
 **Verdicts:**
 - **#295:** accept. AC1 and AC2 are met and tested at all three levels; the mutation turns 5 of 8 tests red. The two Low findings the developer recorded are confirmed (V9).
 - **#298:** accept. AC1 to AC3 are met. The memory figures are now reconciled with #297 (V4, fixed here in the guide). `WORKER_RSS_MB` stays 200 because source workers still serve live, synthetic, `VET_EVAL_BUNDLE=0` and fallback runs.
-- **#297:** **needs fixes.** AC1 and AC3 are met: the boot is far more than halved, the digest is unchanged, the isolation is unchanged, and the report hash is identical. **AC2 is not met.** Case 29 fails under `docker --cpus=4` at 64 loops, and the per-run esbuild build makes it worse than source (V3). The full suites also went red twice on #297's new dependency (V1, V2, both fixed here).
+- **#297:** **ship, and keep the issue open with AC2 unticked** (the owner's decision).
+  - AC1 and AC3 are met: the boot is far more than halved, the digest is unchanged, the isolation is unchanged, and the report hash is identical.
+  - **AC2 is not met.** Case 29 fails under `docker --cpus=4` at 64 loops in every variant.
+  - **V3 is fixed.** The build no longer blocks a fork, and under the quota a bundled run completes at least as many cases as source on average.
+  - The full suites went red twice on #297's new dependency (V1 and V2, both fixed here).
+  - The first pass's verdict was "needs fixes", because the blocking build made a bundled run worse than source.
 
 ## Merge record
 
@@ -170,11 +183,11 @@ The "37 workers" of a bundled run are 36 case workers plus esbuild's service pro
 | --- | --- | --- | --- | --- |
 | V1 | **Important** | #297 | Full `npm test` red: `67 unit AC1` pins `devDependencies` exactly, and #297 added `esbuild` without updating it. CI's `test` job would fail | **Fixed here** (`915e5ef`): the guard lists `esbuild: "0.28.2"`, with its reason. That test is the red evidence |
 | V2 | **Important** | #297 (exposes a fragile gate) | PostgreSQL `npm test` red: `HA-06 AC1/AC2`. `compat-previous-release.sh` with `VET_COMPAT_REUSE_NODE_MODULES=1` `cmp`'d the legacy ref's lockfile against the candidate's. #297 changed only the root manifest entry, and the installed tree is identical. CI's storage-guard step would fail | **Fixed here** (`f36936d` red, `cc522c3` fix): `scripts/lock-tree-match.js` compares every installed package entry, and reuse is still refused on any installed difference. A unit and an integration test, plus HA-06 as the e2e |
-| V3 | **Important** | #297 AC2 | Case 29 at 64 loops under `docker --cpus=4` fails in every variant (deadline 170 s): source at case 12 of 36; bundled (the default) at **0 of 36**; a prebuilt-bundle experiment at 30 of 36. The per-run esbuild build takes 2.4 s quiet but **83.6 s** under the quota with 64 loops (`logs/ac2-docker-build-probe.log`). Every fork waits for it, and case 29 builds twice. Quiet, the build also delays a replay's first case: 3.7 s bundled against 1.8 s from source (`logs/ac2-docker-probe.log`) | **To file**, then the owner decides. A fix needs more than this round's scope: a build cached across runs, kept off the critical path, plus further per-case savings. Even a prebuilt bundle misses at 30 of 36 |
-| V4 | Low | #298 and #297 | The guide gave 185 MB per worker, and #297's paragraph gave "84 MB at ready", but a bundled replay peaks at about 0.75 GB at any depth from 0 to 4: an esbuild process of about 0.5 to 0.6 GB, and a CLI of about 300 MB. On a 4 GiB host, two bundled replays (about 1.5 GB) exceed the quarter of memory that #298's rule promises | **Docs fixed here** (`3cabb4c`, `059b081`). **Behaviour to file**: budget the build, or skip bundling below a memory floor |
+| V3 | **Important** | #297 AC2 | Case 29 at 64 loops under `docker --cpus=4` fails in every variant (deadline 170 s): source at case 12 of 36; bundled (the default) at **0 of 36**; a prebuilt-bundle experiment at 30 of 36. The per-run esbuild build takes 2.4 s quiet but **83.6 s** under the quota with 64 loops (`logs/ac2-docker-build-probe.log`). Every fork waits for it, and case 29 builds twice. Quiet, the build also delays a replay's first case: 3.7 s bundled against 1.8 s from source (`logs/ac2-docker-probe.log`) | **Blocking build fixed here** (`06c52ec`, `d6b76f9`; see the V3 follow-up). **AC2 itself is to file**, or stays open on #297. Even a prebuilt bundle misses at 30 of 36 |
+| V4 | Low | #298 and #297 | The guide gave 185 MB per worker, and #297's paragraph gave "84 MB at ready", but a bundled replay peaks at about 0.75 GB at any depth from 0 to 4: an esbuild process of about 0.5 to 0.6 GB, and a CLI of about 300 MB. On a 4 GiB host, two bundled replays (about 1.5 GB) exceed the quarter of memory that #298's rule promises | **Fixed here.** Docs: `3cabb4c` and `059b081`, updated in `d2cea52` and `5c696bc`. Behaviour: `53975d5` and `c962881`; the build now starts only when the CLI, the build and depth + 1 workers fit each replay's share |
 | V5 | Nit | #297 | Staleness tracks esbuild's metafile inputs by size and mtime. A `package.json` edit (`exports`, `main`), or a same-size edit that keeps the mtime, is not detected within a run (`logs/probes-297.log`) | To file, with V3 (a content hash of the inputs and the package manifests it resolved) |
 | V6 | Nit | #297 | Bundled workers skip the SDK index's import-time side effects: SIGINT and SIGTERM listeners, and undici's global dispatcher. Replays are network-free and E1's hashes match, so there is no scored effect today | Note. E1 guards it; record it in #297's docs if V3's fix touches the bundle |
-| V7 | Nit | #297 | Only U1 pins the CLI's bundled default, and E1 asserts timing before the hash | To file, with V3 |
+| V7 | Nit | #297 | Only U1 pins the CLI's bundled default, and E1 asserted timing before the hash | **Half fixed:** E1 now asserts the hash first (`06c52ec`). The default coverage is to file, with V5 |
 | V8 | Low | pre-existing | `HA-04 integration (PostgreSQL)` lease recovery failed once in the storage-guard run under load (`actual: null`). It passed on rerun. #301 is the HA-04 e2e, not this test | To file |
 | V9 | Low | #295 (developer's findings, confirmed) | (a) The backup directory isn't synced after the clean-up removes the renamed directory. (b) `migrate:legacy-json` doesn't print `retentionCleanup` | To file |
 | V10 | Nit | #298 (developer's finding, extended) | On a 2-CPU host, #251's e2e runs at depth 1 and may not hide half the start-up. A 1-CPU host also gets depth 1 | To file, or leave as recorded |
@@ -182,17 +195,13 @@ The "37 workers" of a bundled run are 36 case workers plus esbuild's service pro
 
 ### Proposed issues
 
-1. **V3: "Eval replay worker bundle: the per-run esbuild build sits on the critical path, and case 29 still misses its budget under a CPU quota" (P2)**
-   - AC1: the bundle build never delays a replay's first case by more than a source worker's boot. Either the build is reused across runs from a content-addressed cache, still never in the repository and still covered by the storage guard and #292's leftover rules, or workers start from source until the bundle is ready.
-   - AC2: case 29 passes at 64 busy loops under `docker --cpus=4`, or the issue records the measured limit and the owner re-scopes #297's AC2.
-   - AC3: unit, integration and e2e tests, including a test that the build is off the critical path.
-2. **V4: "Eval pre-warm memory rule ignores the bundle build's ~0.6 GB" (P3)**
-   - AC1: on a host where two replays plus their builds exceed a quarter of memory, replays start from source, or the rule budgets the build.
-   - AC2: a test stubs a 4 GiB host and checks the choice.
+1. **V3 (now AC2 only), tracked on #297, which stays open:** case 29 at 64 loops under `docker --cpus=4`.
+   - Measured on `5c696bc`: source finishes 21 of 36 cases and bundled-on finishes 23. Either per-case CPU work falls further, or the owner re-scopes the profile.
+   - A content-addressed bundle cache across runs would let the bundle help under contention. The prebuilt experiment reached 30 of 36.
+2. **V4:** fixed here. Nothing to file.
 3. **V5 and V7: "Worker bundle freshness and default coverage" (P3)**
    - AC1: freshness also covers each resolved `package.json`, and detects a change of content, not only of size and mtime.
    - AC2: an e2e test runs the CLI with `VET_EVAL_BUNDLE` unset and checks that bundled workers were used.
-   - AC3: E1 asserts the report hash before the timing ratio.
 4. **V8: "Flaky test: HA-04 integration lease recovery returns null under load" (P3)**
    - AC1: find the timing window and replace it with an observable state change.
    - AC2: 20 consecutive full-file runs under 8 busy loops pass, with the command and the load recorded.
@@ -200,3 +209,86 @@ The "37 workers" of a bundled run are 36 case workers plus esbuild's service pro
    - AC1: after the renamed directory is removed, the backup directory is synced on a best-effort basis.
    - AC2: when `retentionCleanup` is set, `migrate:legacy-json` prints a fixed extra line, with no path, in both text and `--json` output.
    - AC3: unit, integration and e2e tests.
+
+## V3 follow-up: the bundle build off the critical path
+
+The owner chose to fix the blocking build, ship #297, and keep #297 open with AC2 unticked. All of this is on `r25/integration` and test-first.
+
+**The change** (`lib/eval/workerBundle.js`, `lib/eval/workerBundleBuild.js`, `lib/eval/runner.js`, `lib/eval/timings.js`, `scripts/eval.js`):
+- **How the build runs.**
+  - `createEvalLauncher` starts the build when the run starts.
+  - The build runs in its own child process, which lowers its own priority to niceness 10. esbuild inherits that priority.
+  - The child exits if the CLI goes away.
+- **Forks never wait.**
+  - `script()` never waits for the build.
+  - Until a verified bundle is ready, every fork starts from source, spares included.
+  - A spare already loading from source is used as it is. Later forks use the bundle.
+  - A corrupt or stale bundle is rebuilt in the background, while that fork starts from source.
+- **When the run stays on source.** A build that fails or produces nothing, or that takes longer than `BUILD_TIMEOUT_MS` (120 s, after which it is killed), ends the run on source.
+- **Timings.**
+  - The settled build is recorded as `{"stage":"bundle","outcome":…}`. The outcome is one of `ready`, `failed`, `timeout`, `memory` or `stale`, and never a path.
+  - Each case line carries `bundled` 0 or 1.
+- **V4 memory gate.** The build starts only when the CLI (200 MB), the build (`BUILD_RSS_MB`, 600 MB) and depth + 1 workers (200 MB each) fit each concurrent replay's share of a quarter of memory.
+  - A 4-vCPU, 16 GB runner at depth 3 builds, and so does this 16 GiB host at depth 4.
+  - Docker's 7.9 GiB VM at depth 2 doesn't: its outcome is `memory`.
+- **Why the gate counts the workers.** With the build beside its source spares, a bundled replay peaks near 1.5 GB at depth 4, against 1.0 GB from source, and case 29 near 2.3 GB (`logs/memory-v3.log`, process-tree RSS).
+- **The guide's "Worker bundle (#297)" paragraph states all of this.** The V4 doc test pins it.
+
+**Tests (red, then green):**
+- **Unit:**
+  - `round 25 V3 unit: script() never waits for the build; a timed-out or memory-refused build leaves the run on source`: a held build, a 50 ms timeout, the memory gate with depth, and the closed outcomes;
+  - `round 25 V3 unit: the bundle timing line carries only a closed outcome and numbers…`;
+  - U3, rewritten: a rebuild happens in the background.
+- **Integration** (`test/eval-worker-bundle-background-r25-v3.test.js`):
+  - forks never wait for a held build;
+  - a source spare forked before the bundle is ready is used as it is, and later forks are bundled;
+  - **every golden case scores identically from source, from a ready bundle and in a mixed run** (all 36 cases, alternating source and bundled forks).
+  - I1 to I3 now wait for `launcher.bundle.ready()` where they need bundled workers. I2 checks the run's bundle directory, `launcher.bundle.directory`.
+- **End-to-end (E1):**
+  - the bundled CLI run must be mixed, with at least one source case and one bundled case;
+  - its `bundle` line is `["ready"]`, and the source run has none;
+  - its scored-report hash equals the source run's, asserted before the timing ratio (V7);
+  - the median is over its bundled cases.
+  - On the final head: 31 of 36 cases bundled, a median of 156 and 270 ms against 3,710 and 3,340 ms from source.
+- **`265 integration`:** the `bundle` line has no fixed position (it settles whenever the build does, or not at all when a 2-case run ends first). The stage order is therefore checked without it, and the line itself must carry a closed outcome.
+- **Red:** `logs/v3-red.log`. The tests run against `c7fce63`'s code: the unit file can't load (no `BUILD_RSS_MB`), and all 4 V3 integration and E1 tests fail. The held-build test hits its 60 s timeout, because the old forks wait forever. Also `logs/v4b-red.log` and `logs/v3-doc-red.log`.
+- **Green:** `logs/v4b-green.log` (12 of 12) and the final suites below.
+
+**Mutation:** `script()` made `async` and awaiting the running build again turns 3 tests red (`logs/mutation-v3-forks-wait.log`):
+- the V3 unit test (`script()` never waits);
+- the held-build integration test, which times out at 60 s;
+- the source-spare integration test.
+
+**`docker --cpus=4` (`cpu.max 400000 100000`), mounting a `git archive HEAD` tarball, node:24 (v24.24.0).** These are the cases completed within the 170 s budget.
+
+| Head | Run | `VET_EVAL_BUNDLE=0` (source) | Bundle on | Bundle outcome |
+| --- | --- | --- | --- | --- |
+| `c7fce63` (blocking build) | case 29, 64 loops | 12 of 36 | **0 of 36** | n/a |
+| `d6b76f9` (background build, no memory gate) | quiet, one replay | 36 of 36 in 6.3 s | 36 of 36 in 6.8 s, 31 bundled | `ready` after 3.7 s |
+| `d6b76f9` | 64 loops, one replay, two pairs | 9 and 13 | 15 and 11 | `timeout` at 120 s, so all from source |
+| `d6b76f9` | case 29 (two replays), 64 loops, two pairs alternating | 3 and 19 | 14 and 14 | (runs on source until timeout) |
+| `5c696bc` (final) | quiet, one replay | 36 of 36 in 7.5 s | 36 of 36 in 5.9 s, 0 bundled | `memory` (7.9 GiB VM, depth 2) |
+| `5c696bc` | case 29, 64 loops | **21 of 36** | **23 of 36** | `memory` |
+
+- **Never slower than source: met.** At the final head both runs start from source on this VM; the gate costs nothing and the counts are 23 against 21. With the build allowed (`d6b76f9`), the bundled runs averaged 13 against 11 for one replay, and 14 against 11 for case 29.
+- **The noise is large:** source pairs ranged from 3 to 19 within one container.
+- **The bundle helps only when the machine has room for it.** At 64 loops under the quota, the niced build never finishes within 120 s, so those runs end on source.
+- **AC2 is still not met** in any variant (the logs are `logs/v3-docker-single-replay.log`, `logs/v3-docker-case29.log` and `logs/v3-docker-final.log`).
+
+**#251's isolation and #292's leftovers.**
+- Every case still gets its own single-use process and directory (I1, and the mixed-run integration test).
+- The build child writes only inside the run's bundle directory: the compile cache directory, or `vetscribe-eval-bundle-*` when `NODE_COMPILE_CACHE` is set.
+- The child exits when the CLI disconnects, so a SIGKILLed CLI leaves the same documented set as before, and the #292 SIGKILL e2e passes unchanged.
+- **One nit:** a test process killed or timed out mid-build (no `close()`) can leave an empty `vetscribe-eval-bundle-*` directory. My red and mutation runs left five empty ones, which I removed. The final suites left none: the count was 30 before and after.
+
+**Final suites (`5c696bc`):**
+
+| Command | Tests | Pass | Fail | Skip | Notes |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `VET_PG_TEST_URL=… npm run test:storage-guard`, a fresh PostgreSQL 16 container, TLS on, a random port and an `openssl rand` password (container and password removed afterwards) | 2160 | 2159 | 0 | 1 | "Storage write check passed (110697 records)". 216 s, load 6 to 12 |
+| `npm test`, no PostgreSQL | 2056 | 1998 | 0 | 58 | 194 s |
+| `VET_EVAL_API_KEY='' npm run test:eval -- --replay` | 36 | 36 | 0 | 0 | |
+| `VET_EVAL_API_KEY='' npm run test:eval -- --suite rx --replay` | 24 | 24 | 0 | 0 | |
+
+- The audit gate, `git diff --check r25/plan...HEAD` and `actionlint` are clean.
+- **Digests are unchanged:** clinical `92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd`, rx `7ad7b2465421fdf43654c8189c135c4c1055829adaf3a68dc5efcca068e54bc0`.
