@@ -39,7 +39,13 @@ async function freePort() {
   return port;
 }
 const toolMode = (name, args) => ({ type: "tool", name, arguments: args, after: null });
-const { id: _seedId, ...SEED_CREATE } = SEED_PATIENT;
+// #193: the model never sends owner contact or staff names; staff enter them on the local proposal card.
+const { id: _seedId, owner: SEED_OWNER, ...SEED_CREATE } = SEED_PATIENT;
+const { owner: EDIT_OWNER, ...PATIENT_EDIT_MODEL } = PATIENT_EDIT;
+const VISIT_EDIT_MODEL = { ...VISIT_EDIT, treatmentLog: VISIT_EDIT.treatmentLog.map(({ note }) => ({ note })) };
+const localFieldsFor = (action) => action.tool === "upsert_visit"
+  ? { performedBy: VISIT_EDIT.treatmentLog.map((entry) => entry.performedBy) }
+  : { owner: action.localEntry?.existing ? EDIT_OWNER : SEED_OWNER };
 
 test("#245 e2e AC1/AC2: chat, intake and MCP service output contains tool identities and no synthetic record value", { timeout: 120_000 }, async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "vet-245-e2e-"));
@@ -87,7 +93,8 @@ test("#245 e2e AC1/AC2: chat, intake and MCP service output contains tool identi
     const answer = call(route, { method: "POST", body: { sessionId, ...body } }).finally(() => { settled = true; });
     while (!settled) {
       for (const action of JSON.parse((await call(`/api/actions?sessionId=${sessionId}`)).text)) {
-        assert.equal((await call(`/api/actions/${action.id}/approve`, { method: "POST", body: { sessionId } })).status, 200);
+        const approved = await call(`/api/actions/${action.id}/approve`, { method: "POST", body: { sessionId, localFields: localFieldsFor(action) } });
+        assert.equal(approved.status, 200, approved.text);
       }
       await pause(20);
     }
@@ -102,9 +109,10 @@ test("#245 e2e AC1/AC2: chat, intake and MCP service output contains tool identi
   const created = JSON.parse((await call("/api/patients")).text).find((patient) => patient.name === SEED_PATIENT.name);
   assert.ok(created, "the created patient was approved and saved");
   const edit = { ...PATIENT_EDIT, id: created.id };
+  const modelEdit = { ...PATIENT_EDIT_MODEL, id: created.id };
   await turn("/api/chat", { message: "Find the patient and update the record" },
-    [toolMode("find_patient", FIND_BY_NAME), toolMode("upsert_patient", edit)]);
-  const intake = await turn("/api/upload", { filename: "note.txt", content: INTAKE_TEXT }, [toolMode("upsert_visit", { ...VISIT_EDIT, patientId: created.id })]);
+    [toolMode("find_patient", FIND_BY_NAME), toolMode("upsert_patient", modelEdit)]);
+  const intake = await turn("/api/upload", { filename: "note.txt", content: INTAKE_TEXT }, [toolMode("upsert_visit", { ...VISIT_EDIT_MODEL, patientId: created.id })]);
   assert.ok(intake.some((event) => event.type === "tool_end" && event.toolName === "upsert_visit" && event.isError === false), JSON.stringify(intake));
   const patients = JSON.parse((await call("/api/patients")).text);
   assert.ok(patients.some((patient) => patient.id === created.id && patient.name === PATIENT_EDIT.name), "the edit was approved and saved");
@@ -140,8 +148,8 @@ test("#245 e2e AC1/AC2: chat, intake and MCP service output contains tool identi
   assert.deepEqual(web.map(({ tool, source, fields }) => ({ tool, source, fields })), [
     { tool: "upsert_patient", source: "chat", fields: Object.keys(SEED_CREATE).sort() },
     { tool: "find_patient", source: "chat", fields: ["name", "ownerName"] },
-    { tool: "upsert_patient", source: "chat", fields: Object.keys(edit).sort() },
-    { tool: "upsert_visit", source: "intake", fields: Object.keys(VISIT_EDIT).sort() },
+    { tool: "upsert_patient", source: "chat", fields: Object.keys(modelEdit).sort() },
+    { tool: "upsert_visit", source: "intake", fields: Object.keys(VISIT_EDIT_MODEL).sort() },
   ]);
   const mcp = toolLines(mcpErr);
   assert.deepEqual(mcp.map(({ tool, source, fields }) => ({ tool, source, fields })), [

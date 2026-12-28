@@ -99,7 +99,7 @@ test("e2e (SQLite): an expiry interrupted by an audit failure and a killed serve
   let server = await boot();
   const { sessionId } = JSON.parse((await call("/api/session", { method: "POST", body: {} })).text);
   const patientsBefore = JSON.parse((await call("/api/patients")).text);
-  model.set({ type: "tool", name: "upsert_patient", arguments: { name: "Synthetic Juniper", species: "cat", owner: { name: "Example Owner", phone: "555-0100" } } });
+  model.set({ type: "tool", name: "upsert_patient", arguments: { name: "Synthetic Juniper", species: "cat" } }); // #193: owner details are entered locally
   const turn = call("/api/chat", { method: "POST", body: { sessionId, message: "Register Synthetic Juniper, a cat" } });
   const pending = await until(async () => JSON.parse((await call(`/api/actions?sessionId=${sessionId}`)).text)[0],
     () => `a pending proposal\n${server.output.slice(-2000)}`);

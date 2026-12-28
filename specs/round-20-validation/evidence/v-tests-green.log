@@ -1,0 +1,18 @@
+✔ e2e (SQLite): an expiry interrupted by an audit failure and a killed server is recorded once after restart (6921.941666ms)
+✔ Story 7: .env.example documents every runtime env variable used by app, libraries, and scripts (85.671ms)
+✔ Story 7: .env.example contains placeholders rather than secret values (0.886625ms)
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (496.704208ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (16039.158875ms)
+✔ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (1630.426291ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (423.861ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (1069.67175ms)
+✔ HA-10 e2e: kill the first provider and chat still answers; kill both and chat is unavailable while approvals save (2172.084166ms)
+✔ #245 e2e AC1/AC2: chat, intake and MCP service output contains tool identities and no synthetic record value (2533.406875ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19766.05375
