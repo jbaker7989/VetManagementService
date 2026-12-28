@@ -24,6 +24,8 @@ test('round 25 V4 e2e: docs/devops/eval-suite.md states the memory of bundled re
   assert.match(section, /starts only when[^.]*quarter/, 'V4: the build is gated on the memory share');
   assert.match(section, /`bundle` line/, 'the closed outcome in the timings');
   assert.match(section, /never waits/, 'V3: no fork waits for the build');
+  assert.match(section, /`cancelled`/, 'PR #330: a run that ends before its build records cancelled');
+  assert.match(section, /`VET_EVAL_BUNDLE=wait`/, 'PR #330: the test seam that waits for the bundle');
   assert.doesNotMatch(section, /set `VET_EVAL_BUNDLE=0` there/, 'the gate is automatic now');
   assert.doesNotMatch(doc, /resident memory at ready is 84 MB against 181 MB/, 'the at-ready figure alone is not the replay\'s memory');
 });

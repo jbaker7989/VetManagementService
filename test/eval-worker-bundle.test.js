@@ -190,14 +190,18 @@ test('round 25 V3 unit: a run that ends before its build records exactly one out
     assert.equal(aborted, true, `${end}: the running build is stopped`);
     assert.deepEqual(settled, ['cancelled'], `${end}: exactly one outcome`);
   }
-  const states = ['stale'];
+  const states = [];
   const rebuilt = [];
   const changing = createWorkerBundle({ build: ({ directory, file }) => Promise.resolve({ script: path.join(directory, file) }), state: () => states.shift() ?? 'fresh',
     onSettle: s => rebuilt.push(s.outcome) });
   changing.start();
   await changing.ready();
+  assert.equal((await changing.script()).bundled, true);
+  states.push('stale');
+  assert.equal((await changing.script()).bundled, false, 'stale: rebuilt in the background');
   await changing.ready();
   assert.equal((await changing.script()).bundled, true);
+  assert.equal(changing.builds, 2);
   await changing.release();
   assert.deepEqual(rebuilt, ['ready'], 'a rebuild does not add a second outcome');
 });
