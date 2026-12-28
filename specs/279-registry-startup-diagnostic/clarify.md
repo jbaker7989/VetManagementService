@@ -10,7 +10,7 @@
 3. **Exit code.** 1, the convention `lib/startupGuard.js` and the MCP server use for refused startup.
 4. **Field paths.** A zod issue path is kept only for segments that are schema field names or array indexes. Record keys
    and unrecognised keys come from the file, so the path stops before them. Registry checks report the index of the
-   offending entry (for example `allowedTools[3]`), never its value. A `JSON.parse` failure reports only its numeric position.
+   offending entry (for example `allowedTools[3]`), never its value. A `JSON.parse` failure reports no position or excerpt.
 5. **Directory names.** The `<id>` in the diagnostic is the directory name, which the operator chose. Characters outside
    `[A-Za-z0-9._-]` are replaced with `?` and the name is cut to 64 characters, so it can't break the one-line diagnostic.
 6. **Fixture seam.** The existing #55 e2e test already starts a copied tree (`lib/`, `server.js`, `agent-home/`), so no new
