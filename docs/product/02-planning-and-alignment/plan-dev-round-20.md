@@ -1,6 +1,6 @@
 # VetScribe development plan for round 20
 
-**Base:** `origin/main` at `d4f3256` (round 19 merged, PR #280)
+**Base:** `origin/main` at `d668d31` (rounds 19, 21 and 22 merged; rebased from `d4f3256` before Codex resumed, because the first start hit the Codex usage limit before any work)
 **Scope:** three stories and one bug story, in priority order
 **Estimate:** 10 points (9 for the stories, 1 for the bug)
 **Developers:** Codex. There are three workers, because #182 and #275 share one. **Validator:** Claude. **Coordinator:** this session, which handles all GitHub work.
