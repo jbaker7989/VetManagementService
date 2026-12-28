@@ -1,0 +1,9 @@
+# Clarify #277
+
+1. **Is the claimed race real on the base?** No. The `mkdir` lock from #181 already serialises the four actions, through `docker exec` and through `docker compose exec` alike, because they share one directory in one container volume. The counterfactual run with the lock removed shows the race the issue describes. Resolution: keep the lock mechanism, and fix the proven defects (message, anonymous stale lock, release masking). AC2 becomes regression tests.
+2. **What counts as a "clear message"?** It must say that another rollout command holds the lock, name that command, its host, PID and start time, and point to the recovery steps. It must also not be confused with a Docker failure. The acquire step reports `acquired` or `held` explicitly, so a Docker failure still reads `Acquire rollout lock failed`.
+3. **Release the lock on Ctrl-C or SIGTERM?** No. Compose children such as `docker compose stop` can still be running after the Node process exits, so releasing early would let a second command overlap them. The runbook tells the operator to confirm the PID and any Compose child have exited first.
+4. **`--break-lock`?** Not built. The holder may run on another host, so the command can't check that its PID is alive. A break that can't check liveness is the unsafe action the plan warns about. The documented manual steps are explicit about that check.
+5. **Upgrade path.** A lock left by the old script is an empty directory. It reads as `holder not recorded`, and the same steps clear it (`rm -f holder && rmdir`).
+6. **Is the host name a secret?** No. It identifies the operator's machine and isn't a credential. Committed evidence replaces it with `<host>` anyway.
+7. **PostgreSQL?** Not needed by the unit or integration tests. The Docker e2e starts the stack's own PostgreSQL 16 with per-run random passwords that are never written outside the temp dir.

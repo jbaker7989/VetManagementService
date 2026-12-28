@@ -1,0 +1,6 @@
+# #279 reproduction after the fix, 387e5cf + working tree, v24.20.0
+# node specs/279-registry-startup-diagnostic/evidence/repro.mjs
+--- case invalid_json: exit=1 stderrLines=1 stackFrames=0 canary=false
+2026-12-28T06:26:54.813Z Agent registry: agents/clinic/agent.json is invalid (invalid_json); fix the file and restart
+--- case unknown_tool: exit=1 stderrLines=1 stackFrames=0 canary=false
+2026-12-28T06:26:55.130Z Agent registry: agents/clinic/agent.json is invalid (unknown_tool at allowedTools[5]); fix the file and restart

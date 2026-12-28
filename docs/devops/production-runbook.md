@@ -640,20 +640,42 @@ node scripts/rolling-deploy.js rollback "$PREVIOUS_TAG" -- --env-file "$COMPOSE_
 curl --fail --cacert "$TLS_CA" "$VET_ORIGIN/readyz"
 ```
 
-The proxy persists the pool across restarts. During normal operations, use the rolling command to replace app containers. An interrupted operator command can leave `/var/lib/vet-routing/roll.lock` inside the proxy. Verify that the original command and any Compose child process have exited, then inspect the serving pool and remove the empty lock directory. Rerun the rollout or roll back.
+The proxy persists the pool across restarts. During normal operations, use the rolling command to replace app containers.
 
-```sh
-docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/pool
-docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy rmdir /var/lib/vet-routing/roll.lock
-```
-
-Staff stay signed in because sessions are shared in PostgreSQL. nginx uses a consistent hash of the chat session header to prefer the same replica. During a withdrawal only affected sessions move, and the next replica can recover the durable transcript. An admitted stream has up to `VET_DRAIN_MS` to finish after SIGTERM. A turn waiting on an approval may end during shutdown, with the pending approval available on another replica. nginx retries eligible reads when a peer fails or returns 503. It never resubmits a POST already sent to a replica. A request refused during draining receives a clean 503 with `REPLICA_DRAINING` when it reaches the app, so staff can resend that request.
+Staff stay signed in because sessions are shared in PostgreSQL. nginx uses a consistent hash of the chat session header to prefer the same replica. During a withdrawal only affected sessions move, and the next replica can recover the durable transcript. An admitted stream has up to `VET_DRAIN_MS` to finish after SIGTERM. A turn waiting on an approval may end during shutdown, with the pending approval available on another replica. nginx retries eligible reads when a peer fails or returns 503. It never resubmits a POST already sent to a replica. This retry policy is `deploy/replicas-retry-managed.conf`, which Compose mounts as the include `/etc/nginx/vet/replicas-retry.conf` (#286). The proxy's start script refuses to start nginx, and `docker compose logs proxy` shows a `replicas-proxy-start:` message, if `deploy/replicas-proxy.conf` doesn't include that file exactly once, sets its own retry directives, names `non_idempotent` or has no single `upstream vet_replicas {` block. A request refused during draining receives a clean 503 with `REPLICA_DRAINING` when it reaches the app, so staff can resend that request.
 
 In a synthetic rehearsal, run the smoke driver against the HTTPS origin before starting the rollout and send it SIGTERM after the rollout ends. Pass the test CA, a restricted file holding the signed-in test staff cookie, and a JSON file with the `path` and `body` of a synthetic prescription correction, including its `idempotencyKey`. The driver sends readiness and patient reads and repeats the same correction submission. It emits a timestamp and status for each request and exits nonzero after any failed request.
 
 ```sh
 node scripts/deploy-smoke.js "$VET_ORIGIN" "$TLS_CA" "$COOKIE_FILE" "$SYNTHETIC_WRITE_JSON"
 ```
+
+### Rollout lock and stale-lock steps (#277)
+
+Each `roll`, `rollback`, `add` and `drain` command takes one lock for the project before it reads or changes the pool, and releases it when the command ends, whether it succeeded or failed. The lock is the directory `/var/lib/vet-routing/roll.lock` in the proxy's routing volume. Its `holder` file records the holding command, the host name, the process ID, the UTC start time and a random token. It holds no credentials. A second command that runs while the lock is held changes nothing and exits with an error like this:
+
+```text
+Another rollout command holds the lock (drain app1 on ops-host, pid 4242, since 2026-12-28T10:00:00.000Z); wait for it to finish, or follow the runbook's stale-lock steps for /var/lib/vet-routing/roll.lock
+```
+
+Wait for the named command to finish, then rerun yours. The rerun checks the pool again, so a `drain` still refuses to remove the last ready replica.
+
+A command that is killed (for example by SIGKILL, Ctrl-C, a closed terminal or a host restart) leaves the lock in place on purpose, because its Compose child processes may still be stopping or starting a replica. To clear a stale lock:
+
+1. Read the holder record.
+2. On the named host, confirm that the process ID has exited and that no `docker compose` command for the project is still running.
+3. Inspect the serving pool.
+4. Remove the record and the lock directory.
+5. Rerun the interrupted command, or roll back.
+
+```sh
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy cat /var/lib/vet-routing/roll.lock/holder
+ps -p "$HOLDER_PID"   # on the holder's host: no output row means the process has exited
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy wget -qO- http://127.0.0.1:8080/pool
+docker compose --env-file "$COMPOSE_VARS" -f docker-compose.replicas.yml exec -T proxy sh -c 'rm -f /var/lib/vet-routing/roll.lock/holder && rmdir /var/lib/vet-routing/roll.lock'
+```
+
+A refusal that says `holder not recorded` means the command stopped between creating the lock and writing its record, or the lock came from a version without records. Use the same steps and identify the command from the operator's shell history. A command whose release fails, or whose lock was cleared and taken by another command while it ran, leaves the lock in place and says so. Check the lock with the same steps.
 
 ## Shutdown behaviour
 
@@ -679,5 +701,6 @@ SIGTERM and SIGINT mark the app unready before refusing new work. Admitted reque
 | Prescription smoke test fails | The step log prints one JSON line plus a `FAIL <check>` line per failed check. `clinic location configured`: set `VET_CLINIC_LOCATION` on the GitHub environment. `veterinarian roster readable`: fix `agent-home/veterinarians.json`. `store ready` or `smoke write`: `docker compose ... logs app` and `npm run restore -- verify` |
 | Smoke test gets 503 / connection refused | App unhealthy: `docker compose ... logs app`; malformed records fail `/health` and `/readyz`. After cutover, repair rows in the SQLite `records` table; `patients.json` and `visits.json` are legacy import inputs only; export current records with `npm run export -- --format json --out <dir>`. Before the one-time import, repair the legacy JSON source and rerun `npm run migrate:legacy-json` (startup never reads it) |
 | Container restarts at start | Startup check failed (public bind needs `ALLOW_PUBLIC_BIND`, set by the compose file) or invalid `.env`; read the logs |
+| Start stops with `Agent registry: agents/<id>/agent.json is invalid (<reason>[ at <field>]); fix the file and restart` and exit code 1 | An agent definition in `agent-home/agents/` is malformed (#279). The same line stops the app, the MCP server and the eval CLI. The reason is one of `invalid_json`, `schema`, `id_mismatch`, `unknown_tool`, `write_tool_without_propose`, `tool_context`, `instruction_path`, `unknown_callee`, `unexpected_entry` (a file that isn't an agent directory), `unreadable`, `no_definitions` and `duplicate_context`; `at` names the field or list index. The line never quotes the file, so open it, fix that field (or restore the reviewed version from the image) and restart |
 | Chat replies fail with auth errors | `OPENROUTER_API_KEY` missing or revoked in `.env` |
 | Rollback step says nothing to roll back | First deploy, or `.previous-tag` was deleted; deploy a known-good tag |

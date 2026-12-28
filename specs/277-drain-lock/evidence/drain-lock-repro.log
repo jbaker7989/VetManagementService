@@ -1,0 +1,25 @@
+# base a8b3a3e
+## 1. Two drains at once (drain app1 and drain app2) with the current lock
+drain app1: exit 1 stdout="" stderr="Acquire rollout lock (check for an active rollout or stale lock) failed"
+drain app2: exit 0 stdout="Draining app2" stderr=""
+pool after: app1; running: app1; lock left: false
+
+## 2. Counterfactual: the same race with the mkdir/rmdir lock removed from a scratch copy
+drain app1: exit 1 stderr="nginx did not activate the requested pool"
+drain app2: exit 0 stderr=""
+pool after: "app1"; running: "app1"
+
+## 3. A drain killed with SIGKILL while it holds the lock, then the next command
+lock left after SIGKILL: true; contents: []
+next command (add app1): exit 1 stderr="Acquire rollout lock (check for an active rollout or stale lock) failed"
+
+# After the fix (host name replaced with <host>; section 2's lock-stripping regex no longer matches the new acquire call, so it is omitted)
+# base fixed
+## 1. Two drains at once (drain app1 and drain app2) with the current lock
+drain app1: exit 1 stdout="" stderr="Another rollout command holds the lock (drain app2 on <host>, pid 46878, since 2026-12-28T06:29:27.729Z); wait for it to finish, or follow the runbook's stale-lock steps for /var/lib/vet-routing/roll.lock"
+drain app2: exit 0 stdout="Draining app2" stderr=""
+pool after: app1; running: app1; lock left: false
+
+## 3. A drain killed with SIGKILL while it holds the lock, then the next command
+lock left after SIGKILL: true; contents: ["holder"]
+next command (add app1): exit 1 stderr="Another rollout command holds the lock (drain app1 on <host>, pid 47042, since 2026-12-28T06:29:31.557Z); wait for it to finish, or follow the runbook's stale-lock steps for /var/lib/vet-routing/roll.lock"

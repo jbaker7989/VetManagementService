@@ -1,0 +1,17 @@
+# green: 387e5cf + implementation, v24.20.0
+# VET_EVAL_API_KEY='' node --test test/registry-startup-diagnostic.test.js test/agent-registry.test.js
+✔ 55 unit AC1/2: strict definition validation reports invalid fields and references (32.538666ms)
+✔ 55 integration AC2/3/4: shipped registry drives audit, instructions and approval-only tool wrappers (355.341667ms)
+✔ 55 e2e AC2: real server startup rejects an invalid agent definition before listening (358.575167ms)
+✔ #279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted (31.308458ms)
+✔ #279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason (13.227ms)
+✔ #279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line (712.034ms)
+✔ #279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic (125.356917ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 922.115833
