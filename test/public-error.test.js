@@ -67,12 +67,12 @@ test("unit AC1: reasonCode returns a closed, value-free code", () => {
   assert.ok(Object.isFrozen(REASON_CODES));
 });
 
-test("unit AC1: a hidden error is logged once with its reason code and a bounded, single-line detail", () => {
+test("unit AC1: a hidden error is logged once with its reason code and reviewed metadata", () => {
   const lines = [];
   const err = new Error(`${IOERR}\nsecond line ${"x".repeat(1000)}`);
   assert.equal(publicMessage(err, FALLBACK, { context: "upload confirm", log: (line) => lines.push(line) }), FALLBACK);
   assert.equal(lines.length, 1);
-  assert.match(lines[0], /^upload confirm: hidden from client \(io_error\): SQLITE_IOERR/);
+  assert.equal(lines[0], "upload confirm: hidden from client (io_error) class=Error");
   assert.doesNotMatch(lines[0], /\n/);
   assert.ok(lines[0].length < 400);
   // Shown errors are not logged as hidden.

@@ -17,6 +17,7 @@ import {
 import { createVetTools, TOOL_NAMES } from "../lib/tools.js";
 import { createTempStore, TEST_CLINIC_LOCATION } from "./helpers/app.js";
 import { TOKENS, call, clinicEnv, machine, serve } from "./helpers/audit-history.js";
+import { LEAK, UUID, hiddenFault } from "./helpers/hidden-error-fixture.js";
 
 const VET = { type: "staff", id: "vet-1", clinicId: null, role: "veterinarian" };
 const FRONT_DESK = { type: "staff", id: "desk-1", clinicId: null, role: "staff" };
@@ -311,13 +312,19 @@ test("catalog version is recorded for both invalid model validation attempts", a
 
 test("a failed Rx agent is logged as an error message and no recommendation is returned", async (t) => {
   const temp = await rxStore(t);
-  const rx = createRxAgent({ store: temp.store, catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory: fakeSessionFactory({ fail: "model down" }).factory });
+  const lines = [];
+  const sessionFactory = fakeSessionFactory({ onPrompt: () => { throw hiddenFault("Rx provider"); } }).factory;
+  const rx = createRxAgent({ store: temp.store, catalog: consultationCatalog(), executor: EXECUTOR, sessionFactory,
+    diagnostics: (line) => lines.push(line) });
   assertCatalogEnvelope(await rx.consult({ patientId: "p-0001", question: "dose?", initiator: VET }), { ok: false, code: "agent_failed", message: RX_FAILED });
   const log = await temp.store.listAgentMessages();
   assert.deepEqual(log.map((m) => m.kind), ["request", "error"]);
   assert.equal(log[1].content, "The Rx agent failed.");
   const [, errorEvent] = await temp.store.listAuditEvents({ action: "agent.message" });
   assert.equal(errorEvent.outcome, "failure");
+  assert.doesNotMatch(lines.join("\n"), LEAK);
+  assert.match(log[1].conversationId, UUID);
+  assert.deepEqual(lines, [`rx agent: consultation failed: hidden from client (io_error) class=Error code=EIO correlationId=${log[1].conversationId}`]);
 });
 
 test("no agent-to-agent traffic flows when the log cannot be written", async (t) => {

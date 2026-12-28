@@ -1,6 +1,6 @@
 // #87 integration: a store that fails with raw driver text (a path and SQLITE_IOERR) reaches staff, the model and the
 // upload summary only as fixed text, through the real HTTP routes, approval gate and intake commit. The detail goes to
-// the operator log with a closed reason code.
+// the operator log with a closed reason code and reviewed metadata.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startTestApp, createTempStore } from "./helpers/app.js";
@@ -63,7 +63,8 @@ test("integration AC2/AC3: upload confirm NDJSON error is generic and logged wit
   assert.ok(error, result.text);
   assert.equal(error.message, "The upload could not be saved. Nothing more was changed; check the patient list and try again.");
   assert.doesNotMatch(result.text, LEAK);
-  assert.ok(lines.some((line) => /upload confirm: hidden from client \(io_error\): SQLITE_IOERR/.test(line)), lines.join("\n"));
+  assert.ok(lines.some((line) => /upload confirm: hidden from client \(io_error\) class=Error correlationId=[a-f0-9-]{36}$/.test(line)), lines.join("\n"));
+  assert.doesNotMatch(lines.join("\n"), LEAK);
 });
 
 test("integration AC2/AC3: the upload row summary shows a fixed reason for a store fault, and exposed errors still show", async (t) => {

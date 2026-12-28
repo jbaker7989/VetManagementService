@@ -1,0 +1,325 @@
+$ DOTENV_CONFIG_PATH=/dev/null node --test test/hidden-error*.test.js test/public-error*.test.js test/multi-agent-rx.test.js test/ma-autonomy.test.js
+Exit status: 1
+
+✖ #252 AC1–AC3 e2e: HTTP chat, intake and approval preserve responses and omit exception text from process output (690.851667ms)
+✖ #252 AC1–AC3 e2e: MCP proposal failure preserves the protocol result and durable outcome (122.822042ms)
+✖ #252 AC1–AC3 integration: the model tool and SQLite approval keep their failure contracts (125.4815ms)
+✖ #252 AC1–AC3 integration: an SDK read rejects with the same model response and safe stderr (31.735709ms)
+✖ #252 AC1–AC3 unit: hidden diagnostics contain only reviewed metadata (1.376542ms)
+✖ #252 AC1–AC3 unit: misleading metadata is dropped and public responses remain exact (2.703958ms)
+✔ MA-15 unit: only real transitions are events (0.62825ms)
+✔ MA-15 integration: closing a visit queues its drafts in the same transaction and nothing reaches the record unapproved (574.87075ms)
+✔ MA-15 integration: a failed change queues nothing (10.30375ms)
+✔ MA-15 integration: two workers never run one job twice, and a crashed worker's job is taken over after its lease (19.50975ms)
+✖ MA-15 integration: failures back off, stop after three attempts, and staff can run the draft again (26.728875ms)
+✔ MA-15 integration: approving one draft does not invalidate another, but a change to its sources does (21.581416ms)
+✔ MA-16 integration: agents are off by default, events are kept but not run, and only an admin can switch (11.689ms)
+✔ MA-16 integration: switching an agent off discards queued work and any answer still being written (14.391167ms)
+✔ MA-18 unit: code sets every price; invented codes, sources and duplicates are refused (0.693125ms)
+✔ MA-18 integration: the approved bill gets the server's office charge; services with no fee are listed for staff (14.755625ms)
+✔ MA-19 unit: medications come from the record and invented numbers, drugs and links are refused (7.768542ms)
+✔ MA-19 integration: only a veterinarian can approve a summary (14.478875ms)
+✔ MA-20 unit: code fills the date; prices, links, drugs and extra numbers are refused (6.278416ms)
+✔ MA-20 integration: with no date it suggests one, and approving that drafts the message (25.226875ms)
+✔ MA-21 unit: red flags are found by code, whatever the wording around them (0.812167ms)
+✔ MA-21 unit: the model must quote the complaint, use the roster and never diagnose or downgrade (2.512041ms)
+✔ MA-21 integration: an emergency is drafted with no model call and saved only when staff confirm (10.890958ms)
+✔ MA-15 integration: an instruction hidden in the record is sent as data, and an unusable answer is retried once then failed (13.688375ms)
+✔ MA-15 integration: the worker touches nothing until the clinic storage checks pass, and then carries on (79.950417ms)
+✔ eCFR parser keeps each approved drug section verbatim with species and Rx-only flag, skipping reserved sections (2.05775ms)
+✔ bundled FDA catalog is complete, dated and every section carries its citation (15.236833ms)
+✔ catalog search ranks by name, filters by species, caps results and never invents an entry (9.910667ms)
+✔ agent messages are stored in full, hash-chained, audited in the same transaction, and append-only in the database (128.498125ms)
+✔ agent message chain verification detects edited, reordered and removed rows (27.793291ms)
+✔ invalid agent messages are refused before anything is written (17.5865ms)
+✔ prescription records get the roster vet, the patient's owner, the save time and the clinic location from trusted sources (0.715041ms)
+✔ the store completes new prescriptions, ignores caller-supplied owner/time/location, and never rewrites older entries (25.601166ms)
+✔ an incomplete prescription refuses the whole change and saves nothing (15.542792ms)
+✔ upsert_visit refuses an incomplete prescription before a proposal exists (17.427834ms)
+✔ only veterinarians (or the unconfigured local user) may consult the Rx agent (0.23075ms)
+✔ the Rx agent gets read-only tools only: no write tool and no way to call back (6.168375ms)
+✔ a consultation logs the request before the Rx agent sees it and the answer before Ask Rx does (28.800542ms)
+✔ a non-veterinarian's consultation is refused before anything is sent or logged (11.986334ms)
+✔ catalog version is recorded for both invalid model validation attempts (13.073834ms)
+✖ a failed Rx agent is logged as an error message and no recommendation is returned (10.936209ms)
+✔ no agent-to-agent traffic flows when the log cannot be written (12.730125ms)
+✔ clinic agent cannot reach the Rx agent even when a consultation function is supplied (1.256542ms)
+✔ the Rx request quotes the veterinarian's question as data (0.063959ms)
+2026-12-27T23:23:30.438Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:23:30.439Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-27T23:23:30.442Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-27T23:23:30.443Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:23:30.444Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:23:30.445Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:23:30.445Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:23:30.446Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+{"ts":"2026-12-27T23:23:30.446Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"auditor","clinicId":"north","role":"integration","scopes":["audit-read"]},"source":"http"}
+✔ admins with audit-read can list and verify the agent-to-agent log; ordinary readers cannot (33.734917ms)
+✔ a model error from the Rx agent is logged as a failure without provider details (15.975917ms)
+✔ both agents share one optional model pin; a half-set pin is refused (0.412625ms)
+✖ e2e AC2/AC3: an MCP read whose store fails with SQLITE_IOERR returns fixed text and logs the reason code (310.337042ms)
+✔ e2e AC2/AC3: an MCP bulk intake whose row writes fail shows a fixed row reason (126.47075ms)
+✔ e2e AC1: deliberate MCP errors still reach the client, without echoing uploaded content (341.535208ms)
+✔ e2e follow-up: MCP shows the removed opt-in's refusal and the approval API's fixed text (222.308916ms)
+2026-12-27T23:23:30.131Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:23:30.155Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ integration AC2/AC3: chat NDJSON error is generic and the log carries the reason code (137.309167ms)
+2026-12-27T23:23:30.235Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:23:30.246Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✔ integration AC2/AC3: upload NDJSON error is generic when saving the pending intake fails (55.66ms)
+2026-12-27T23:23:30.268Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ integration AC2/AC3: upload confirm NDJSON error is generic and logged with a reason code (22.119333ms)
+2026-12-27T23:23:30.284Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:23:30.287Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+✔ integration AC2/AC3: the upload row summary shows a fixed reason for a store fault, and exposed errors still show (18.023ms)
+✔ integration AC2/AC3: the approval tool result the model receives is generic; exposed errors still show (14.270375ms)
+✔ integration AC2: commitIntake keeps zod validation text but hides other row errors (3.542333ms)
+✔ unit follow-up: the store's fixed-text and id-only errors are exposed; a cost line that quotes item text is not (14.462625ms)
+✔ integration follow-up: the model's approval result names the missing id and the bill-total rule (22.284208ms)
+2026-12-27T23:23:30.358Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T23:23:30.361Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ integration follow-up: an exposed store error reaches the chat NDJSON stream (19.048334ms)
+✖ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (108.424084ms)
+✔ integration F3: an untraced read tool that throws gives the model generic text (26.962709ms)
+✔ integration F3: the Rx agent's consult-scoped read gives the model generic text (26.703708ms)
+✔ integration F3: exposed errors still reach the model through the wrapper and through saving (50.024291ms)
+✔ unit AC1: an unmarked internal error returns the fixed fallback, never its text (0.995167ms)
+✔ unit AC1: exposed errors and allowlisted codes keep their message (0.2385ms)
+✔ unit AC1: zod validation errors show their field-level issues (3.84575ms)
+✔ unit AC1: reasonCode returns a closed, value-free code (0.678ms)
+✖ unit AC1: a hidden error is logged once with its reason code and reviewed metadata (0.933333ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 57
+ℹ fail 12
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2110.777584
+
+✖ failing tests:
+
+test at test/hidden-error-e2e.test.js:54:1
+✖ #252 AC1–AC3 e2e: HTTP chat, intake and approval preserve responses and omit exception text from process output (690.851667ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  '2026-12-27T23:23:30.661Z VetScribe is running in DEVELOPMENT mode: not for real clinic data\n' +
+    '2026-12-27T23:23:30.702Z catalog flags: missing or mismatched catalog diff; no version recorded\n' +
+    '2026-12-27T23:23:30.721Z agent turn failed: hidden from client (io_error): EIO: Synthetic Error Patient 252 (chat session), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n' +
+    '2026-12-27T23:23:30.732Z upload row: hidden from client (io_error): EIO: Synthetic Error Patient 252 (upload-confirm), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n' +
+    '2026-12-27T23:23:30.741Z approval apply: hidden from client (io_error): EIO: Synthetic Error Patient 252 (chat), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n' +
+    '2026-12-27T23:23:30.744Z shutdown: final snapshot failed: EIO: Synthetic Error Patient 252 (final snapshot), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/hidden-error-e2e.test.js:115:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-27T23:23:30.661Z VetScribe is running in DEVELOPMENT mode: not for real clinic data\n2026-12-27T23:23:30.702Z catalog flags: missing or mismatched catalog diff; no version recorded\n2026-12-27T23:23:30.721Z agent turn failed: hidden from client (io_error): EIO: Synthetic Error Patient 252 (chat session), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n2026-12-27T23:23:30.732Z upload row: hidden from client (io_error): EIO: Synthetic Error Patient 252 (upload-confirm), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n2026-12-27T23:23:30.741Z approval apply: hidden from client (io_error): EIO: Synthetic Error Patient 252 (chat), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n2026-12-27T23:23:30.744Z shutdown: final snapshot failed: EIO: Synthetic Error Patient 252 (final snapshot), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/hidden-error-e2e.test.js:122:1
+✖ #252 AC1–AC3 e2e: MCP proposal failure preserves the protocol result and durable outcome (122.822042ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  '{"ts":"2026-12-27T23:23:30.870Z","level":"info","event":"tool_call","tool":"upsert_patient","fields":["name","species"],"fieldCount":2,"unreviewedFieldCount":0,"sessionId":"99af7ef1-86de-4111-8983-a30bd34e30c4","source":"mcp","actor":{"type":"integration","id":"synthetic-mcp","clinicId":"synthetic","role":"integration","scopes":["propose","read","upload"]}}\n' +
+    '2026-12-27T23:23:30.871Z mcp tool: hidden from client (io_error): EIO: Synthetic Error Patient 252 (MCP proposal transport), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/hidden-error-e2e.test.js:143:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '{"ts":"2026-12-27T23:23:30.870Z","level":"info","event":"tool_call","tool":"upsert_patient","fields":["name","species"],"fieldCount":2,"unreviewedFieldCount":0,"sessionId":"99af7ef1-86de-4111-8983-a30bd34e30c4","source":"mcp","actor":{"type":"integration","id":"synthetic-mcp","clinicId":"synthetic","role":"integration","scopes":["propose","read","upload"]}}\n2026-12-27T23:23:30.871Z mcp tool: hidden from client (io_error): EIO: Synthetic Error Patient 252 (MCP proposal transport), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical\n',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/hidden-error-integration.test.js:14:1
+✖ #252 AC1–AC3 integration: the model tool and SQLite approval keep their failure contracts (125.4815ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  '2026-12-27T23:23:30.164Z approval apply: hidden from client (io_error): EIO: Synthetic Error Patient 252'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/hidden-error-integration.test.js:69:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-27T23:23:30.164Z approval apply: hidden from client (io_error): EIO: Synthetic Error Patient 252',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/hidden-error-integration.test.js:75:1
+✖ #252 AC1–AC3 integration: an SDK read rejects with the same model response and safe stderr (31.735709ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  '2026-12-27T23:23:30.208Z tool list_patients: hidden from client (io_error): EIO: Synthetic Error Patient 252 (list_patients), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/hidden-error-integration.test.js:88:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-27T23:23:30.208Z tool list_patients: hidden from client (io_error): EIO: Synthetic Error Patient 252 (list_patients), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/hidden-error-unit.test.js:10:1
+✖ #252 AC1–AC3 unit: hidden diagnostics contain only reviewed metadata (1.376542ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  'approval apply: hidden from client (io_error): EIO: Synthetic Error Patient 252 (save), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/hidden-error-unit.test.js:32:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'approval apply: hidden from client (io_error): EIO: Synthetic Error Patient 252 (save), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/hidden-error-unit.test.js:39:1
+✖ #252 AC1–AC3 unit: misleading metadata is dropped and public responses remain exact (2.703958ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  'upload row: hidden from client (internal): Synthetic Error Patient 252'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/hidden-error-unit.test.js:48:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'upload row: hidden from client (internal): Synthetic Error Patient 252',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/ma-autonomy.test.js:82:1
+✖ MA-15 integration: failures back off, stop after three attempts, and staff can run the draft again (26.728875ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  'agent job visit-summary: attempt 1 failed (EIO: Synthetic Error Patient 252 (specialist provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)\n' +
+    'agent job visit-summary: attempt 2 failed (EIO: Synthetic Error Patient 252 (specialist provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)\n' +
+    'agent job visit-summary: attempt 3 failed (EIO: Synthetic Error Patient 252 (specialist provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/ma-autonomy.test.js:106:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'agent job visit-summary: attempt 1 failed (EIO: Synthetic Error Patient 252 (specialist provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)\nagent job visit-summary: attempt 2 failed (EIO: Synthetic Error Patient 252 (specialist provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)\nagent job visit-summary: attempt 3 failed (EIO: Synthetic Error Patient 252 (specialist provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/multi-agent-rx.test.js:313:1
+✖ a failed Rx agent is logged as an error message and no recommendation is returned (10.936209ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/. Input:
+
+  'rx agent: consultation failed (EIO: Synthetic Error Patient 252 (Rx provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/multi-agent-rx.test.js:325:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'rx agent: consultation failed (EIO: Synthetic Error Patient 252 (Rx provider), postgres://synthetic@db.invalid/clinical, http://10.252.0.1/clinical)',
+    expected: /Synthetic Error Patient 252|postgres:\/\/synthetic|10\.252\.0\.1|SYNTHETIC_PRIVATE/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at test/public-error-e2e.test.js:38:1
+✖ e2e AC2/AC3: an MCP read whose store fails with SQLITE_IOERR returns fixed text and logs the reason code (310.337042ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /mcp tool list_patients: hidden from client \(io_error\) class=Error correlationId=[a-f0-9-]{36}/. Input:
+
+  '{"ts":"2026-12-27T23:23:30.356Z","level":"info","event":"tool_call","tool":"list_patients","fields":[],"fieldCount":0,"unreviewedFieldCount":0,"sessionId":"11f44d1b-3618-4955-b8c4-5a7d6fc5dc49","source":"mcp","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}\n' +
+    '2026-12-27T23:23:30.357Z mcp tool: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error\n' +
+    '{"ts":"2026-12-27T23:23:30.359Z","level":"info","event":"tool_call","tool":"find_patient","fields":["id"],"fieldCount":1,"unreviewedFieldCount":0,"sessionId":"11f44d1b-3618-4955-b8c4-5a7d6fc5dc49","source":"mcp","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}\n' +
+    '2026-12-27T23:23:30.360Z mcp tool: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error\n'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/public-error-e2e.test.js:50:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '{"ts":"2026-12-27T23:23:30.356Z","level":"info","event":"tool_call","tool":"list_patients","fields":[],"fieldCount":0,"unreviewedFieldCount":0,"sessionId":"11f44d1b-3618-4955-b8c4-5a7d6fc5dc49","source":"mcp","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}\n2026-12-27T23:23:30.357Z mcp tool: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error\n{"ts":"2026-12-27T23:23:30.359Z","level":"info","event":"tool_call","tool":"find_patient","fields":["id"],"fieldCount":1,"unreviewedFieldCount":0,"sessionId":"11f44d1b-3618-4955-b8c4-5a7d6fc5dc49","source":"mcp","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}\n2026-12-27T23:23:30.360Z mcp tool: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error\n',
+    expected: /mcp tool list_patients: hidden from client \(io_error\) class=Error correlationId=[a-f0-9-]{36}/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/public-error-integration.test.js:55:1
+✖ integration AC2/AC3: upload confirm NDJSON error is generic and logged with a reason code (22.119333ms)
+  AssertionError [ERR_ASSERTION]: 2026-12-27T23:23:30.271Z upload confirm: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/public-error-integration.test.js:66:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/public-error-tool-wrapper.test.js:43:1
+✖ integration F3: a proposal whose findPatient throws gives the model generic text and logs the reason code (108.424084ms)
+  AssertionError [ERR_ASSERTION]: 2026-12-27T23:23:30.154Z tool upsert_patient: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/public-error-tool-wrapper.test.js:52:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/public-error.test.js:70:1
+✖ unit AC1: a hidden error is logged once with its reason code and reviewed metadata (0.933333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'upload confirm: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error second line xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+  - 'upload confirm: hidden from client (io_error) class=Error'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r19-252/test/public-error.test.js:75:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'upload confirm: hidden from client (io_error): SQLITE_IOERR: /var/lib/vetscribe/clinic.db disk I/O error second line xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+    expected: 'upload confirm: hidden from client (io_error) class=Error',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -8,6 +8,7 @@ import { createAgentJobs, SPECIALIST_IDS, startAgentWorker } from "../lib/agents
 import { recordEvents } from "../lib/agents/events.js";
 import { SPECIALISTS, redFlags } from "../lib/agents/specialists.js";
 import { createTempStore } from "./helpers/app.js";
+import { LEAK, hiddenFault } from "./helpers/hidden-error-fixture.js";
 
 export const ADMIN = { type: "staff", id: "admin-1", clinicId: null, role: "admin" };
 const DESK = { type: "staff", id: "desk-1", clinicId: null, role: "staff" };
@@ -81,11 +82,16 @@ test("MA-15 integration: two workers never run one job twice, and a crashed work
 test("MA-15 integration: failures back off, stop after three attempts, and staff can run the draft again", async (t) => {
   let time = Date.now() + 1000;
   let healthy = false;
-  const f = await clinic(t, { enable: ["visit-summary"], now: () => time, answers: { "visit-summary": () => { if (!healthy) throw new Error("provider"); return SUMMARY; } } });
+  const f = await clinic(t, { enable: ["visit-summary"], now: () => time, runModel: async () => {
+    if (!healthy) throw hiddenFault("specialist provider");
+    return JSON.stringify(SUMMARY);
+  } });
+  const lines = [];
+  const jobs = f.make({ diagnostics: (line) => lines.push(line) });
   await f.save({ id: "v-1", status: "closed" });
-  assert.equal(await f.jobs.runOnce(), true);
-  assert.equal(await f.jobs.runOnce(), false, "waits before retrying");
-  for (let i = 0; i < 2; i++) { time += 60 * 60 * 1000; assert.equal(await f.jobs.runOnce(), true); }
+  assert.equal(await jobs.runOnce(), true);
+  assert.equal(await jobs.runOnce(), false, "waits before retrying");
+  for (let i = 0; i < 2; i++) { time += 60 * 60 * 1000; assert.equal(await jobs.runOnce(), true); }
   time += 60 * 60 * 1000;
   assert.equal(await f.jobs.runOnce(), false);
   assert.equal((await f.jobs.list("v-1")).find((j) => j.agentId === "visit-summary").status, "failed");
@@ -95,6 +101,11 @@ test("MA-15 integration: failures back off, stop after three attempts, and staff
   await f.jobs.request({ agentId: "visit-summary", visitId: "v-1", actor: DESK });
   await f.drain();
   assert.equal((await f.drafts()).length, 1, "a re-run replaces the earlier draft");
+  const runs = (await f.store.listAuditEvents({ action: "workflow.run_end" })).filter((event) => event.outcome === "failure");
+  assert.equal(runs.length, 3);
+  assert.doesNotMatch(lines.join("\n"), LEAK);
+  assert.deepEqual(lines, runs.map(({ runId }) =>
+    `agent job visit-summary failed: hidden from client (io_error) class=Error code=EIO correlationId=${runId}`));
 });
 test("MA-15 integration: approving one draft does not invalidate another, but a change to its sources does", async (t) => {
   const f = await clinic(t, { answers: { "bill-draft": BILL, "visit-summary": SUMMARY } });
