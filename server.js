@@ -1,6 +1,7 @@
 import "dotenv/config";
 // #190: refuses a missing, unknown or under-configured VET_MODE before anything else loads.
 import "./lib/startupGuard.js";
+import { redactModelText } from "./lib/modelPrivacy.js";
 import { catalogFlagsConfig, matchingCatalogDiff, readCatalogFlagsDiff, readFlagsCatalog } from "./lib/catalogFlags.js";
 import { catalogAge, catalogAgeConfig, readCatalogManifest, catalogResponse, catalogWarning, withCatalogWarning, CATALOG_EXPIRED } from "./lib/rx/catalogAge.js";
 import { createRxEnablement } from "./lib/rx/enablement.js";
@@ -304,6 +305,10 @@ export function createApp({
       return null;
     }
   };
+  async function modelStaffNames() {
+    try { return (await veterinarians.list()).map(({ name }) => name); }
+    catch { return []; }
+  }
   // Runs one turn inside its workflow run and always records how the run ended (never throws for audit).
   async function runTurn(run, getTurnSession, prompt, send, audited, stats = { toolCalls: 0 }) {
     let outcome = "success";
@@ -1111,7 +1116,8 @@ export function createApp({
     let result;
     try {
       const visit = res.locals.rxVisit;
-      result = await rxAgent.consult({ patientId: visit.patientId, visitId: visit.id, question: req.body.question, initiator: actorFor(res), run, catalogStatus: res.locals.rxCatalogAge });
+      const question = redactModelText(req.body.question, { staffNames: await modelStaffNames() });
+      result = await rxAgent.consult({ patientId: visit.patientId, visitId: visit.id, question, initiator: actorFor(res), run, catalogStatus: res.locals.rxCatalogAge });
     } catch {
       result = { ok: false, code: "agent_failed" };
     }
@@ -1182,6 +1188,7 @@ export function createApp({
     const send = openStream(res, sessionId);
     const audited = { sessionId, ip: req.ip, source: "chat", actor: res.locals.actor };
     audit.screenText({ text: message, ...audited });
+    const safeMessage = redactModelText(message, { staffNames: await modelStaffNames() });
 
     try {
       await runTurn(run, async () => {
@@ -1190,7 +1197,7 @@ export function createApp({
         send({ type: "session", sessionId });
         if (recovery) send({ type: "notice", code: SESSION_RECOVERED, message: RECOVERY_NOTICE });
         return session;
-      }, recovery ? `${recovery}\n\nStaff message:\n${message}` : message, send, audited, stats);
+      }, recovery ? `${recovery}\n\nStaff message:\n${safeMessage}` : safeMessage, send, audited, stats);
       send({ type: "done" });
     } catch (err) {
       outcome = "error";
@@ -1401,7 +1408,7 @@ export function createApp({
       } else {
         const audited = { sessionId, ip: req.ip, source: "intake", actor: res.locals.actor };
         audit.screenText({ text: upload.text, ...audited });
-        const prompt = buildTextIntakePrompt(upload.text);
+        const prompt = buildTextIntakePrompt(upload.text, { staffNames: await modelStaffNames() });
         await runTurn(intakeRun, async () => {
           const session = await getSession(sessionId, "intake", res.locals.actor, intakeRun);
           turn.session = session;

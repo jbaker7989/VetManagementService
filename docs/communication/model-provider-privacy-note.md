@@ -1,8 +1,8 @@
 # How VetScribe uses a model provider
 
-VetScribe’s chat, text intake, Ask Rx, and optional drafting assistants send information to the clinic’s model provider to prepare responses and drafts. The information can include a pet’s details, visit notes, treatment and medication history, and what staff type or upload in free-text workflows. Depending on the task, the clinic assistant can also see owner names, staff display names and visit charges. Ask Rx uses clinical information and the veterinarian’s question. Structured CSV and JSON intake is handled inside VetScribe.
+VetScribe’s chat, text intake, Ask Rx, and optional drafting assistants send pet details, clinical notes, medications, and staff questions when needed for a response or draft. The clinic chat assistant can use an owner’s name to find or tell apart matching patients. A dated reminder may use the owner’s first name. Structured CSV and JSON intake is handled inside VetScribe.
 
-VetScribe holds back saved owner phone numbers, email addresses and street addresses from the assistant’s structured records. It also holds back staff account IDs, DEA registration numbers, billing account details and credentials from those records. Information staff type into chat or Ask Rx, paste into a note, or upload as free text can still be included in a model request. The clinic is reviewing the disclosure rules for those workflows.
+Use the local proposal form for owner phone numbers, email addresses, addresses, staff names and prices. Those fields stay in VetScribe. Before sending free text, VetScribe masks common phone, email and street-address patterns, recognizable prices, and staff names where it can identify them. This is best effort. Keep private details in the local fields even when a note or chat message is available.
 
 | What to know | Clinic deployment |
 | --- | --- |
@@ -11,4 +11,4 @@ VetScribe holds back saved owner phone numbers, email addresses and street addre
 | Retention period and any exceptions | [owner to confirm: retention] |
 | Link to the applicable provider terms | [owner to confirm: terms] |
 
-For production use, the clinic operator must confirm that model providers exclude clinic data from training and use the shortest available retention for the configured endpoints. This note needs the confirmed deployment details before it can describe the clinic’s specific setup.
+Before turning on a model in production, the clinic operator must confirm each provider and route, the processing region, the applicable terms, and the shortest available retention. The operator also confirms that providers exclude clinic data from training. The clinic will fill in the table before publishing this note.
