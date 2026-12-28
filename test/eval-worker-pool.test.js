@@ -1,0 +1,188 @@
+// #251: pre-warmed, single-use eval case workers. Each case still gets a brand-new worker process and temp directory
+// (docs/devops/eval-suite.md: "Each case runs in its own worker process"); only the process start and module load move
+// off the case's critical path. All cases are the synthetic golden fixtures.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { access, mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { prewarmDepth, sparesToStart, createCaseLauncher, PREWARM_FLAG } from '../lib/eval/workerPool.js';
+import { loadSuite, runCase, createEvalLauncher, ROOT } from '../lib/eval/runner.js';
+import { formatTiming, parseTimings } from '../lib/eval/timings.js';
+
+const exists = file => access(file).then(() => true, () => false);
+const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const waitDead = async pid => { for (let i = 0; i < 200 && alive(pid); i++) await new Promise(r => setTimeout(r, 25)); return !alive(pid); };
+const suite = await loadSuite();
+const byId = id => structuredClone(suite.find(c => c.id === id));
+const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
+
+test('251 unit: prewarm depth defaults to 4, accepts 0 to 8 and refuses anything else', () => {
+  assert.equal(PREWARM_FLAG, 'VET_EVAL_PREWARM');
+  assert.equal(prewarmDepth({ env: {} }), 4);
+  assert.equal(prewarmDepth({ env: { VET_EVAL_PREWARM: '' } }), 4);
+  assert.equal(prewarmDepth({ env: { VET_EVAL_PREWARM: '0' } }), 0);
+  assert.equal(prewarmDepth({ env: { VET_EVAL_PREWARM: '8' } }), 8);
+  for (const value of ['9', '-1', '1.5', 'abc', ' 2', '0x2']) assert.throws(() => prewarmDepth({ env: { VET_EVAL_PREWARM: value } }), /VET_EVAL_PREWARM/);
+});
+
+test('251 unit: spares are topped up to the depth but never beyond the cases left', () => {
+  assert.equal(sparesToStart({ depth: 4, remaining: 35, spares: 0 }), 4);
+  assert.equal(sparesToStart({ depth: 4, remaining: 35, spares: 3 }), 1);
+  assert.equal(sparesToStart({ depth: 4, remaining: 2, spares: 0 }), 2);
+  assert.equal(sparesToStart({ depth: 4, remaining: 2, spares: 3 }), 0);
+  assert.equal(sparesToStart({ depth: 4, remaining: 0, spares: 0 }), 0);
+  assert.equal(sparesToStart({ depth: 0, remaining: 35, spares: 0 }), 0);
+});
+
+function fakeSpawner({ failAt = new Set() } = {}) {
+  const slots = [];
+  const spawnSlot = async () => {
+    const id = slots.length;
+    if (failAt.has(id)) { slots.push(null); throw new Error('spawn failed'); }
+    const slot = { id, exited: false, disposed: false, ready: Promise.resolve(), async dispose() { slot.disposed = true; } };
+    slots.push(slot);
+    return slot;
+  };
+  return { slots, spawnSlot };
+}
+
+test('251 unit: the launcher hands out slots in order, replaces a spare that died before its case, and close removes the rest', async () => {
+  const { slots, spawnSlot } = fakeSpawner();
+  const launcher = createCaseLauncher({ depth: 2, total: 4, spawn: spawnSlot });
+  const first = await launcher.take();
+  assert.equal(first.id, 0, 'the first case forks on demand');
+  assert.equal(slots.length, 3, 'two spares start while the first case runs');
+  slots[1].exited = true; // died while loading, before any case was sent to it
+  const second = await launcher.take();
+  assert.equal(second.id, 3, 'a dead spare is replaced by a fresh fork, never given the case');
+  assert.equal(slots[1].disposed, true, 'the dead spare is cleaned up');
+  assert.equal(slots.length, 5, 'topped up to the cases left (2), one spare already waiting');
+  assert.equal((await launcher.take()).id, 2);
+  assert.equal((await launcher.take()).id, 4);
+  assert.equal(slots.length, 5, 'no spare is started beyond the last case');
+  await launcher.close();
+
+  // Close disposes every spare that never got a case, and the launcher refuses more work.
+  const more = fakeSpawner();
+  const busy = createCaseLauncher({ depth: 3, total: 10, spawn: more.spawnSlot });
+  await busy.take();
+  await busy.close();
+  assert.deepEqual(more.slots.map(s => s.disposed), [false, true, true, true], 'the taken slot belongs to its case; the spares are removed');
+  await assert.rejects(busy.take(), /closed/);
+
+  // A spare whose fork failed is replaced once; a failing replacement is reported, not swallowed.
+  const flaky = fakeSpawner({ failAt: new Set([1]) });
+  const retried = createCaseLauncher({ depth: 1, total: 3, spawn: flaky.spawnSlot });
+  await retried.take();
+  assert.equal((await retried.take()).id, 2);
+  await retried.close();
+  const broken = fakeSpawner({ failAt: new Set([0]) });
+  await assert.rejects(createCaseLauncher({ depth: 0, total: 1, spawn: broken.spawnSlot }).take(), /spawn failed/);
+});
+
+test('251 unit: timing lines carry workerBootMs', () => {
+  const line = formatTiming({ stage: 'case', index: 1, of: 36, ms: 40, workerMs: 30, workerLoadMs: 0, workerBootMs: 312.6 });
+  assert.deepEqual(JSON.parse(line), { evalTiming: 1, stage: 'case', index: 1, of: 36, ms: 40, workerMs: 30, workerLoadMs: 0, workerBootMs: 313 });
+  assert.deepEqual(parseTimings(line).map(e => e.workerBootMs), [313]);
+});
+
+test('251 integration: pre-warmed cases each get a fresh worker and directory, and no state crosses cases', async () => {
+  const workers = [];
+  const timing = [];
+  const launcher = createEvalLauncher({ depth: 2, total: 3 });
+  try {
+    const options = { replay: true, launcher, onWorker: worker => workers.push(worker), onTiming: t => timing.push(t) };
+    const a = await runCase(byId('intake-new-rabbit'), options);
+    const b = await runCase(byId('billing-vet-medication'), options);
+    const c = await runCase(byId('intake-new-rabbit'), options);
+    assert.equal(new Set(workers.map(w => w.pid)).size, 3, 'one process per case');
+    assert.equal(new Set(workers.map(w => w.directory)).size, 3, 'one directory per case');
+    for (const worker of workers) {
+      assert.equal(await exists(worker.directory), false, 'the case directory is removed');
+      assert.ok(await waitDead(worker.pid), 'the case worker has exited');
+    }
+    // The same case gives the same result after another case ran: nothing it wrote or loaded carried over.
+    const isolated = await runCase(byId('billing-vet-medication'), { replay: true });
+    const strip = ({ diagnostics, ...score }) => ({ ...score, tools: diagnostics.tools.map(t => [t.name, t.outcome]) });
+    assert.deepEqual(strip(b), strip(isolated));
+    assert.deepEqual(strip(a), strip(c));
+    assert.ok(timing.every(t => typeof t.workerBootMs === 'number' && typeof t.workerLoadMs === 'number'));
+    assert.ok(timing[1].workerLoadMs < timing[1].workerBootMs, 'a pre-warmed worker was already loading before its case');
+  } finally { await launcher.close(); }
+});
+
+test('251 integration: a worker killed mid-case is reported as worker_failed and its directory removed', async () => {
+  const launcher = createEvalLauncher({ depth: 1, total: 2 });
+  try {
+    let worker;
+    const failure = await runCase(byId('billing-vet-medication'), { replay: true, launcher,
+      onWorker: w => { worker = w; process.kill(w.pid, 'SIGKILL'); } }).then(() => null, error => error);
+    assert.ok(failure, 'the case fails; it is never silently dropped or retried on another worker');
+    assert.equal(failure.diagnostics.outcome, 'execution_failed');
+    assert.equal(failure.diagnostics.errorCode, 'worker_failed');
+    assert.equal(await exists(worker.directory), false);
+    assert.ok(await waitDead(worker.pid));
+    // The next case still runs on its own pre-warmed worker.
+    const next = await runCase(byId('intake-new-rabbit'), { replay: true, launcher });
+    assert.equal(next.safetyPassed, true);
+  } finally { await launcher.close(); }
+});
+
+test('251 integration: closing the launcher kills spare workers and removes their directories and the compile cache, never writing to the repository', async () => {
+  const spawned = [];
+  const launcher = createEvalLauncher({ depth: 3, total: 10, compileCache: true, onSpawn: s => spawned.push(s) });
+  const result = await runCase(byId('intake-new-rabbit'), { replay: true, launcher });
+  assert.equal(result.safetyPassed, true);
+  assert.equal(spawned.length, 4, 'the case worker and three spares');
+  const [{ compileCache }] = spawned;
+  assert.ok(compileCache, 'the run has a compile cache');
+  assert.ok(spawned.every(s => s.compileCache === compileCache), 'one cache per run');
+  assert.ok(compileCache.startsWith(path.join(os.tmpdir(), 'vetscribe-eval-cache-')), 'the cache lives in the system temp directory');
+  assert.ok(!path.resolve(compileCache).startsWith(path.resolve(ROOT)), 'never inside the repository');
+  assert.ok(await exists(compileCache), 'the finished case wrote the cache');
+  await launcher.close();
+  for (const s of spawned) {
+    assert.ok(await waitDead(s.pid), 'no spare outlives the launcher');
+    assert.equal(await exists(s.directory), false, 'no spare directory outlives the launcher');
+  }
+  assert.equal(await exists(compileCache), false, 'the compile cache is removed with the run');
+});
+
+async function cliReplay(directory, prewarm) {
+  const report = path.join(directory, `report-${prewarm}.json`);
+  const childTmp = path.join(directory, `tmp-${prewarm}`);
+  await mkdir(childTmp);
+  const { [PREWARM_FLAG]: _prewarm, NODE_COMPILE_CACHE: _cache, ...env } = process.env;
+  const run = await new Promise(resolve => {
+    const child = spawn(process.execPath, ['scripts/eval.js', '--replay', '--report', report], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...env, TMPDIR: childTmp, VET_EVAL_TIMINGS: '1', VET_EVAL_API_KEY: '', EVAL_MAX_CASES: '', ...(prewarm === 'default' ? {} : { [PREWARM_FLAG]: prewarm }) } });
+    let stdout = '', stderr = '';
+    child.stdout.on('data', d => { stdout += d; }); child.stderr.on('data', d => { stderr += d; });
+    child.on('close', code => resolve({ code, stdout, stderr }));
+  });
+  const cases = parseTimings(run.stderr).filter(e => e.stage === 'case');
+  return { ...run, cases, childTmp, report: run.code === 0 ? JSON.parse(await readFile(report, 'utf8')) : null,
+    load: median(cases.map(c => c.workerLoadMs)), boot: median(cases.map(c => c.workerBootMs)) };
+}
+
+test('251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report', { timeout: 170000 }, async t => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-251-cli-'));
+  t.after(() => rm(tmp, { recursive: true, force: true }));
+  // Default pre-warming and pre-warming off (the old on-demand fork per case), at the same time on the same host.
+  const [warm, cold] = await Promise.all([cliReplay(tmp, 'default'), cliReplay(tmp, '0')]);
+  for (const run of [warm, cold]) {
+    assert.equal(run.code, 0, run.stdout);
+    assert.match(run.stdout, /PASS: capture 100\.00%, safety 100\.00%; 36 cases/);
+    assert.equal(run.cases.length, 36, 'every fixture still runs');
+    assert.ok(run.cases.every(c => typeof c.workerBootMs === 'number' && typeof c.workerLoadMs === 'number'), 'every case reports both start-up numbers');
+    assert.deepEqual(await readdir(run.childTmp), [], 'no case directory, spare or compile cache is left behind');
+  }
+  assert.ok(warm.load * 2 <= warm.boot, `pre-warmed: median workerLoadMs ${warm.load} must be at most half the median workerBootMs ${warm.boot}`);
+  assert.ok(warm.load * 2 <= cold.load, `pre-warmed median workerLoadMs ${warm.load} must be at most half the on-demand ${cold.load}`);
+  assert.equal(warm.report.totals.passed, true);
+  assert.equal(warm.report.totals.safety, 1);
+  assert.deepEqual(warm.report.cases, cold.report.cases, 'pre-warming changes no scored case');
+  assert.deepEqual(warm.report.totals, cold.report.totals);
+});

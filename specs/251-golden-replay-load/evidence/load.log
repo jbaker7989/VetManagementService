@@ -1,0 +1,18 @@
+# #251 load runs on r22/251-golden-replay-load (c41354a + implementation, uncommitted), 10 cores, v24.20.0
+$ node --test --test-name-pattern="^29 end-to-end: CLI replays every golden case" test/eval-replay.test.js   (no busy loops)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (8494.964084ms)
+ℹ pass 1
+ℹ fail 0
+$ VET_EVAL_LOAD_LOOPS=160 node --test test/eval-replay-load.test.js   (16 x cores busy loops; the base failed this, red.log)
+# case 29 under 160 busy loops: 96152 ms (wall 97376 ms)
+✔ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (100384.371167ms)
+ℹ pass 1
+ℹ fail 0
+leftover eval processes: 0
+
+# re-run on the committed head 26cd9b3 (adds the orphaned-spare clean-up)
+# case 29 under 160 busy loops: 86947 ms (wall 87969 ms)
+✔ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (90976.274417ms)
+ℹ pass 1
+ℹ fail 0
+leftover eval processes: 0
