@@ -1,0 +1,106 @@
+# Round 22 validation: summary lines from each run (full logs were kept in a scratch directory)
+
+## run2-nopg
+ℹ cancelled 0
+ℹ duration_ms 144713.010292
+ℹ fail 0
+ℹ pass 1880
+ℹ skipped 54
+ℹ tests 1934
+
+## run3-pg
+ℹ cancelled 0
+ℹ duration_ms 181453.050625
+ℹ fail 0
+ℹ pass 2037
+ℹ skipped 1
+ℹ tests 2038
+
+## run4-pg-load
+ℹ cancelled 0
+ℹ duration_ms 218641.23725
+ℹ fail 0
+ℹ pass 2037
+ℹ skipped 1
+ℹ tests 2038
+
+## run5-guard
+ℹ cancelled 0
+ℹ duration_ms 188169.185959
+ℹ fail 0
+ℹ pass 2037
+ℹ skipped 1
+ℹ tests 2038
+Storage write check passed (83216 records).
+
+## run8-browser
+ℹ cancelled 0
+ℹ duration_ms 26851.894625
+ℹ fail 0
+ℹ pass 64
+ℹ skipped 0
+ℹ tests 64
+
+## run9-docker
+ℹ cancelled 0
+ℹ duration_ms 206589.055208
+ℹ fail 0
+ℹ pass 30
+ℹ skipped 0
+ℹ tests 30
+
+## run10-archive
+ℹ cancelled 0
+ℹ duration_ms 25782.342791
+ℹ fail 0
+ℹ pass 19
+ℹ skipped 0
+ℹ tests 19
+
+## run11-nopg-fix
+ℹ cancelled 0
+ℹ duration_ms 134435.340042
+ℹ fail 0
+ℹ pass 1884
+ℹ skipped 54
+ℹ tests 1938
+
+## run12-guard-fix
+ℹ cancelled 0
+ℹ duration_ms 156019.469042
+ℹ fail 1
+✖ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (11406.965625ms)
+ℹ pass 2040
+ℹ skipped 1
+ℹ tests 2042
+Storage write check passed (83325 records).
+
+## run13-guard-ca69577
+ℹ cancelled 0
+ℹ duration_ms 169090.327042
+ℹ fail 0
+ℹ pass 2041
+ℹ skipped 1
+ℹ tests 2042
+Storage write check passed (83342 records).
+
+## run14-archive
+ℹ cancelled 0
+ℹ duration_ms 20166.292333
+ℹ fail 0
+ℹ pass 19
+ℹ skipped 0
+ℹ tests 19
+
+## run6 / run7 replays
+PASS: capture 100.00%, safety 100.00%; 36 cases
+PASS: Rx 24 cases
+
+## AC5 at 160 busy loops (10 cores)
+# case 29 under 160 busy loops: 81940 ms (wall 82393 ms)
+ℹ pass 1
+ℹ fail 0
+-- DEFAULT_PREWARM = 0 mutation:
+    Error [ReplayError]: Eval replay "first" exceeded its 170000 ms deadline after 170013 ms; last stage: case 22/36; its process group was killed and its temporary files removed
+ℹ fail 1
+ℹ pass 0
