@@ -23,17 +23,35 @@ export function replayBudget({ testTimeoutMs, cleanupMarginMs, overrideMs }) {
 
 const tail = (text, lines = 20) => text.trimEnd().split('\n').slice(-lines).join('\n');
 
+// #292: how runReplay contains its CLI on a platform. POSIX: the CLI leads its own process group (detached), a kill goes
+// to the whole group (-pid), and the group is reaped after a clean exit. win32 has no process groups: only the CLI's PID.
+export function replayProcessGroup(platform = process.platform) {
+  const posix = platform !== 'win32';
+  return { detached: posix, killTarget: pid => (posix ? -pid : pid), reapGroup: posix };
+}
+
 function killGroup(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
-  try { process.kill(process.platform === 'win32' ? child.pid : -child.pid, 'SIGKILL'); }
+  try { process.kill(replayProcessGroup().killTarget(child.pid), 'SIGKILL'); }
   catch { try { child.kill('SIGKILL'); } catch { /* already gone */ } }
 }
 
+// Windows limitation (#292 AC3). On win32 there is no process group, so a deadline or abort kills only the CLI, by its
+// PID. Windows has no catchable SIGKILL or SIGTERM, so that kill is a hard kill: the CLI's own SIGINT/SIGTERM clean-up
+// in scripts/eval.js (round 22 validation V1) never runs. Then:
+// - the CLI's forked case workers are not killed and can outlive it: a spare removes its own directory and exits once
+//   its IPC channel closes, and the running case's worker finishes its case first (seconds in a replay; a live case is
+//   no longer bounded by the case timeout, which the CLI enforced);
+// - Node's os.tmpdir() reads TEMP/TMP on Windows, not TMPDIR, so the workers' `vetscribe-eval-*` directories and the
+//   run's `vetscribe-eval-cache-*` compile cache are in %TEMP%, not in `tmpDir`; removing `tmpDir` does not remove them,
+//   and the running case's directory and the compile cache are left there;
+// - the ReplayError message still says "its process group was killed".
+// See "Platform notes" in docs/devops/eval-suite.md for what an operator should do. POSIX has none of these limits.
 export async function runReplay({ label, command = process.execPath, args, env, deadlineMs, reportFile, tmpDir, signal }) {
   await mkdir(tmpDir, { recursive: true });
   const started = Date.now();
   let stdout = '', stderr = '';
-  const child = spawn(command, args, { cwd: process.cwd(), detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
+  const child = spawn(command, args, { cwd: process.cwd(), detached: replayProcessGroup().detached, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...env, TMPDIR: tmpDir, VET_EVAL_TIMINGS: '1' } });
   child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
   child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
@@ -49,7 +67,7 @@ export async function runReplay({ label, command = process.execPath, args, env, 
   clearTimeout(timer);
   signal?.removeEventListener('abort', onAbort);
   // Also reap any worker still alive in the group after a clean exit of the CLI itself.
-  if (!spawnError && process.platform !== 'win32') { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* group already empty */ } }
+  if (!spawnError && replayProcessGroup().reapGroup) { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* group already empty */ } }
   const elapsedMs = Date.now() - started;
   const timings = parseTimings(stderr);
   const stage = describeStage(timings);
