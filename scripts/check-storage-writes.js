@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -30,6 +30,36 @@ export const ALLOWED_STORAGE_WRITES = Object.freeze([
   { directory: repo("node_modules", ".cache") },
 ]);
 
+// PostgreSQL mode keeps every clinical write in the database, so the guard refuses any write under VET_DATA_DIR. The one
+// known exception is the backups/changes.jsonl compatibility projection in lib/store.js (and its single rotation), whose
+// removal is DEP-01 (#206). Paths are relative to the data directory and matched exactly, per operation; delete these
+// entries with #206.
+// Node's appendFile and appendFileSync call writeFile and writeFileSync with flag "a", which the recorder also sees.
+const PROJECTION_APPENDS = ["appendFile", "appendFileSync", "writeFile", "writeFileSync"];
+const PROJECTION_ROTATION = ["rename", "renameSync"];
+export const POSTGRES_DATA_DIR_EXCEPTIONS = Object.freeze([
+  { issue: "#206", file: "backups", operations: ["mkdir", "mkdirSync"] },
+  { issue: "#206", file: "backups/changes.jsonl", operations: [...PROJECTION_APPENDS, ...PROJECTION_ROTATION] },
+  { issue: "#206", file: "backups/changes.1.jsonl", operations: PROJECTION_ROTATION },
+]);
+const PROJECTION_FILES = new Set(["backups", "backups/changes.jsonl", "backups/changes.1.jsonl"]);
+
+function relativeTo(directory, target) {
+  return path.relative(directory, target).split(path.sep).join("/");
+}
+
+function postgresException(directories, target, operation) {
+  return directories.some((directory) => isWithin(directory, target) && POSTGRES_DATA_DIR_EXCEPTIONS.some(({ file, operations }) =>
+    relativeTo(directory, target) === file && operations.includes(operation)));
+}
+
+// Files left in a PostgreSQL data directory after a session: everything except the #206 projection.
+export async function unexpectedPostgresDataFiles(dataDir) {
+  const entries = await readdir(dataDir, { recursive: true, withFileTypes: true });
+  return entries.map((entry) => relativeTo(dataDir, path.join(entry.parentPath, entry.name)))
+    .filter((name) => !PROJECTION_FILES.has(name)).sort();
+}
+
 export async function readWriteRecords(log) {
   const source = await readFile(log, "utf8");
   return source.split("\n").filter(Boolean).map((line, index) => {
@@ -57,8 +87,10 @@ function isAllowed(target, operation) {
 export function findUnexpectedWrites(records, { storage, dataDir } = {}) {
   if (storage === "postgres" && !dataDir) throw new Error("PostgreSQL write checking requires a data directory");
   const forbidden = storage === "postgres" ? [path.resolve(dataDir), canonicalPath(path.resolve(dataDir))] : [];
+  const refused = (target, operation) => forbidden.some((directory) => isWithin(directory, target)) &&
+    !postgresException(forbidden, target, operation);
   return records.filter(({ operation, path: requested, realPath }) =>
-    [requested, realPath].some((target) => forbidden.some((directory) => isWithin(directory, target)) || !isAllowed(target, operation)));
+    [requested, realPath].some((target) => refused(target, operation) || !isAllowed(target, operation)));
 }
 
 export function reportUnexpectedWrites(unexpected) {

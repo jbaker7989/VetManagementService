@@ -84,6 +84,7 @@ const REVIEWED_COLLECTIONS = Object.freeze({
   "lib/workflowAudit.js:createWorkflowAudit:activeRuns:Set": "Replica-local active handles. Start, progress and terminal events are stored in the authority.",
   "lib/workflowAudit.js:createWorkflowAudit:counters:Map": "Per-live-run progress counters. Durable start and progress rows keep the recovery evidence.",
   "server.js:createApp:hosted:Map": "Local handover cursor. New processes start from the database's typed transcript.",
+  "server.js:createApp:localTurns:Set": "This process's turn lease handles, released on drain (#181). The leases are rows in the authority (HA-04).",
   "server.js:createApp:metricsInflight:Map": "Coalesces concurrent metric reads from durable sources.",
 });
 

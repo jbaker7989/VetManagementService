@@ -205,11 +205,12 @@ for (const storage of ["sqlite", "postgres"]) {
     if (observed) {
       await t.test("AC1 recorded writes stay inside the storage policy", async () => {
         const { log, dataDir } = observed;
-        const { readWriteRecords, findUnexpectedWrites } = await import("../scripts/check-storage-writes.js");
+        const { readWriteRecords, findUnexpectedWrites, unexpectedPostgresDataFiles } = await import("../scripts/check-storage-writes.js");
         const records = await readWriteRecords(log);
         assert.ok(records.length, "the server preload recorded writes");
         const offending = [...new Set(findUnexpectedWrites(records, { storage, dataDir }).map(({ path }) => path))];
-        const remaining = storage === "postgres" ? await readdir(dataDir) : [];
+        // The only tolerated leftover is the #206 compatibility projection (scripts/check-storage-writes.js).
+        const remaining = storage === "postgres" ? await unexpectedPostgresDataFiles(dataDir) : [];
         assert.deepEqual({ offending, remaining }, { offending: [], remaining: [] });
       });
     }
