@@ -22,3 +22,15 @@ test("#93 AC1 unit: omitted and null dates use the ID", () => {
   assert.equal(history.visitHistoryDateLabel({ id }), id);
   assert.equal(history.visitHistoryDateLabel({ id, scheduledAt: null, checkedInAt: null, createdAt: null }), id);
 });
+
+// Round 20 validation V3: a date-only value is a calendar date, not UTC midnight, so a clinic west of UTC
+// must not see the previous day.
+test("#93 AC1 unit: a date-only timestamp shows that calendar day in every time zone", (t) => {
+  const zone = process.env.TZ;
+  t.after(() => { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; });
+  for (const tz of ["America/Los_Angeles", "UTC", "Pacific/Kiritimati"]) {
+    process.env.TZ = tz;
+    assert.equal(history.visitHistoryDateLabel({ id, scheduledAt: "2026-04-12" }), new Date(2026, 3, 12).toLocaleDateString(), tz);
+    assert.equal(history.visitHistoryDateLabel({ id, checkedInAt: "2026-02-30" }), id, `${tz}: an impossible date uses the ID`);
+  }
+});

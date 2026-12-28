@@ -1,7 +1,10 @@
 export function visitHistoryDateLabel({ id, scheduledAt, checkedInAt, createdAt }) {
   const timestamp = scheduledAt ?? checkedInAt ?? createdAt;
   if (typeof timestamp !== "string") return id;
-  const date = new Date(timestamp);
+  // A date-only value is a calendar day: build it in local time, because Date parses it as UTC midnight.
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(timestamp);
+  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(timestamp);
+  if (day && (date.getFullYear() !== Number(day[1]) || date.getMonth() !== Number(day[2]) - 1 || date.getDate() !== Number(day[3]))) return id;
   return Number.isNaN(date.getTime()) ? id : date.toLocaleDateString();
 }
 

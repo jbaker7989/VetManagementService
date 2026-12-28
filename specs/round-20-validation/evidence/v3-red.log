@@ -1,0 +1,38 @@
+✔ #93 AC1/AC2 unit: scheduled, checked-in and created timestamps have nullish precedence (35.424333ms)
+✔ #93 AC1 unit: an invalid selected timestamp uses the ID (0.077375ms)
+✔ #93 AC1 unit: omitted and null dates use the ID (0.043708ms)
+✖ #93 AC1 unit: a date-only timestamp shows that calendar day in every time zone (3.755333ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78.293084
+
+✖ failing tests:
+
+test at test/visit-history-date-unit.test.js:28:1
+✖ #93 AC1 unit: a date-only timestamp shows that calendar day in every time zone (3.755333ms)
+  AssertionError [ERR_ASSERTION]: America/Los_Angeles
+  + actual - expected
+
+  + '4/11/2026'
+  - '4/12/2026'
+        ^
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r20-validate/test/visit-history-date-unit.test.js:33:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '4/11/2026',
+    expected: '4/12/2026',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

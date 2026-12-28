@@ -1,0 +1,16 @@
+2026-12-28T14:47:16.785Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T14:47:16.796Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T14:47:16.797Z","level":"info","event":"api_activity","action":"visit_list_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ #93 AC1/AC2 integration: the patient and visit lists supply the join and all three timestamps (72.440459ms)
+✔ #93 AC1/AC2 unit: scheduled, checked-in and created timestamps have nullish precedence (8.408334ms)
+✔ #93 AC1 unit: an invalid selected timestamp uses the ID (0.07625ms)
+✔ #93 AC1 unit: omitted and null dates use the ID (0.04375ms)
+✔ #93 AC1 unit: a date-only timestamp shows that calendar day in every time zone (1.925125ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 905.024416
