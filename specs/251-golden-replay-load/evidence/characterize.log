@@ -1,0 +1,4 @@
+# #251 characterization on r22/plan (8aeeea2): one CLI replay, VET_EVAL_TIMINGS=1, compile cache on as in case 29
+{"label":"base","loops":0,"code":0,"pass":true,"wallMs":15253,"cases":36,"medianCaseMs":386,"medianWorkerMs":365,"medianWorkerLoadMs":327,"medianWorkerBootMs":null,"caseTotalMs":14237,"workerLoadShare":0.83}
+{"label":"base","loops":80,"code":0,"pass":true,"wallMs":152387,"cases":36,"medianCaseMs":3930,"medianWorkerMs":3908,"medianWorkerLoadMs":3737,"medianWorkerBootMs":null,"caseTotalMs":147291,"workerLoadShare":0.93}
+{"label":"base","loops":160,"code":0,"pass":true,"wallMs":242050,"cases":36,"medianCaseMs":7403,"medianWorkerMs":7375,"medianWorkerLoadMs":7075,"medianWorkerBootMs":null,"caseTotalMs":235136,"workerLoadShare":0.93}
