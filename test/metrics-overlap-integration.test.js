@@ -145,4 +145,27 @@ for (const [backend, open] of BACKENDS) {
     assert.equal(up(later, "clinic_binding"), 1);
     assert.equal(sample(later, "vet_approval_queue_depth"), 1);
   });
+
+  // Round 21 validation V1: the real store refuses a binding for another clinic. That scrape must not report the
+  // clinic reads a verified scrape has in flight on the same authority and inflight map.
+  test(`237 integration AC2 (validation V1): a scrape whose real binding check fails reports none of a verified scrape's in-flight clinic reads (${backend})`, { timeout: 60_000 }, async (t) => {
+    const store = await open(t);
+    await seed(store);
+    const held = barrier();
+    let reads = 0;
+    const authority = { clockSource: store.authority.clockSource, read: async (work) => { reads += 1; await held.promise; return store.authority.read(work); } };
+    const inflight = new Map();
+    const verified = collectOperationalGauges({ authority, inflight, timeoutMs: 10_000, binding: () => store.bindClinic("north") });
+    while (!inflight.has("approvals")) await new Promise(setImmediate);
+    const refused = collectOperationalGauges({ authority, inflight, timeoutMs: 10_000, binding: () => store.bindClinic("south") });
+    held.resolve();
+    const [ok, denied] = [renderExposition(await verified), renderExposition(await refused)];
+    assert.equal(up(ok, "clinic_binding"), 1);
+    assert.equal(sample(ok, "vet_approval_queue_depth"), 1, "the verified scrape reports the clinic gauges");
+    assert.equal(up(denied, "clinic_binding"), 0, "the other clinic's binding is refused");
+    for (const family of ["vet_approval_queue_depth", "vet_agent_jobs", "vet_snapshot_age_seconds"]) {
+      assert.doesNotMatch(denied, new RegExp(`^${family}(\\{| )`, "m"), `refused scrape: ${family} missing, not zero`);
+    }
+    assert.equal(reads, 3, "only the verified scrape read the clinic");
+  });
 }

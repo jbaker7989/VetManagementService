@@ -1,0 +1,28 @@
+# V1 red: node --test test/metrics-overlap-*.test.js on the integration head plus the red tests (PostgreSQL 16 set)
+✔ 237 e2e AC1/AC3: two simultaneous authenticated scrapes of a spawned server share held reads and both carry the clinic gauges (3485.809042ms)
+✖ 237 e2e AC2 (validation V1): a scrape whose binding check fails reports none of a verified scrape's held clinic reads (3449.698334ms)
+✔ 237 integration AC1: overlapping scrapes on a real clinic authority share a held healthy binding read and both report the clinic gauges (SQLite) (22.199708ms)
+✔ 237 integration AC2: a binding read held past both timeouts reports both scrapes down with one query, and a later scrape reads again once it settles (SQLite) (251.3895ms)
+✖ 237 integration AC2 (validation V1): a scrape whose real binding check fails reports none of a verified scrape's in-flight clinic reads (SQLite) (6.6065ms)
+✔ 237 integration AC1: overlapping scrapes on a real clinic authority share a held healthy binding read and both report the clinic gauges (PostgreSQL) (198.986333ms)
+✔ 237 integration AC2: a binding read held past both timeouts reports both scrapes down with one query, and a later scrape reads again once it settles (PostgreSQL) (408.952458ms)
+✖ 237 integration AC2 (validation V1): a scrape whose real binding check fails reports none of a verified scrape's in-flight clinic reads (PostgreSQL) (188.987208ms)
+✔ 237 unit AC1/AC3: source state decision table (in flight or not, settles before or after this scrape's timeout, success or failure) (207.01525ms)
+✔ 237 unit AC1: each scrape keeps its own deadline on a shared query (51.629375ms)
+✔ 237 unit AC1: waiters on a shared source all see the same unmodified value (0.75075ms)
+✔ 237 unit AC2: overlapping scrapes never start a second query per source, and a timed-out query is not repeated while it is pending (874.138ms)
+✔ 237 unit AC2: the inflight entry is cleared when the query settles, on success and on failure, and never clears a newer query (0.631416ms)
+✔ 237 unit AC2: a shared binding failure leaves out the clinic gauges for every waiting scrape (0.564833ms)
+✖ 237 unit AC2 (validation V1): a scrape whose binding fails does not report a verified scrape's in-flight clinic reads (0.673375ms)
+ℹ tests 15
+ℹ pass 11
+ℹ fail 4
+ℹ skipped 0
+✖ 237 e2e AC2 (validation V1): a scrape whose binding check fails reports none of a verified scrape's held clinic reads (3449.698334ms)
+  AssertionError [ERR_ASSERTION]: the failed binding check is reported
+✖ 237 integration AC2 (validation V1): a scrape whose real binding check fails reports none of a verified scrape's in-flight clinic reads (SQLite) (6.6065ms)
+  AssertionError [ERR_ASSERTION]: refused scrape: vet_approval_queue_depth missing, not zero
+✖ 237 integration AC2 (validation V1): a scrape whose real binding check fails reports none of a verified scrape's in-flight clinic reads (PostgreSQL) (188.987208ms)
+  AssertionError [ERR_ASSERTION]: refused scrape: vet_approval_queue_depth missing, not zero
+✖ 237 unit AC2 (validation V1): a scrape whose binding fails does not report a verified scrape's in-flight clinic reads (0.673375ms)
+  AssertionError [ERR_ASSERTION]: refused scrape: approvals down

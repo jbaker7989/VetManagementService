@@ -204,3 +204,36 @@ test("237 unit AC2: a shared binding failure leaves out the clinic gauges for ev
     assert.equal(sample(text, 'vet_agent_jobs{state="queued"}'), 2);
   }
 });
+
+// Round 21 validation V1: a shared query runs the closure of the scrape that started it. A scrape whose own binding
+// failed must not wait on (and so report) clinic reads that another, verified scrape started: clinic binding remains
+// required for each response, not only for the scrape that owns the query.
+test("237 unit AC2 (validation V1): a scrape whose binding fails does not report a verified scrape's in-flight clinic reads", async () => {
+  const inflight = new Map();
+  const held = barrier();
+  const calls = { read: 0 };
+  const authority = {
+    read: async (work) => {
+      calls.read += 1;
+      await held.promise;
+      return work({
+        stateStats: async (_collection, { groupBy }) => (groupBy ? { total: 2, groups: { queued: 2 } } : { total: 3, oldest: null }),
+        listSnapshots: async () => [],
+      });
+    },
+  };
+  const verified = collectOperationalGauges({ authority, inflight, timeoutMs: 30_000, binding: async () => {} });
+  while (!inflight.has("approvals")) await new Promise(setImmediate);
+  const refused = collectOperationalGauges({ authority, inflight, timeoutMs: 30_000, binding: async () => { throw new Error("binding unverifiable"); } });
+  await new Promise(setImmediate); // the refused scrape has answered its binding and reached the clinic sources
+  held.resolve();
+  const [ok, denied] = [await render(verified), await render(refused)];
+  assert.equal(up(ok, "clinic_binding"), 1);
+  assert.equal(sample(ok, "vet_approval_queue_depth"), 3, "the verified scrape reports its clinic gauges");
+  assert.equal(up(denied, "clinic_binding"), 0);
+  for (const source of ["approvals", "jobs", "snapshots"]) assert.equal(up(denied, source), 0, `refused scrape: ${source} down`);
+  for (const family of ["vet_approval_queue_depth", "vet_approval_queue_oldest_age_seconds", "vet_agent_jobs", "vet_snapshot_age_seconds"]) {
+    assert.doesNotMatch(denied, new RegExp(`^${family}(\\{| )`, "m"), `refused scrape: ${family} missing, not zero`);
+  }
+  assert.equal(calls.read, 3, "only the verified scrape read the clinic");
+});

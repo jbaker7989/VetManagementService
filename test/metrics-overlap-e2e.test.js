@@ -105,3 +105,59 @@ test("237 e2e AC1/AC3: two simultaneous authenticated scrapes of a spawned serve
   assert.ok(together < 2 * perScrape, `the overlapping scrapes shared their reads (${together} held reads; one scrape alone holds ${perScrape})`);
   assert.doesNotMatch(server.output(), /metricsScrapeSynthetic/);
 });
+
+const V1_HOLD_MS = 3000;
+
+// Round 21 validation V1: with no clinic configured, every scrape checks the binding again. A scrape whose binding
+// check fails while another scrape's clinic reads are held must answer without the clinic gauges: it may not report
+// reads that the verified scrape started.
+test("237 e2e AC2 (validation V1): a scrape whose binding check fails reports none of a verified scrape's held clinic reads", { timeout: 90_000 }, async (t) => {
+  const temp = await createTempStore();
+  t.after(() => temp.close());
+  const state = createDurableState({ authority: temp.store.authority });
+  const at = Date.now();
+  await state.put("pending_approvals", { id: "syn-proposal-237v", owner: "syn-session-237v", ttlMs: 3_600_000,
+    data: { tool: "upsert_patient", params: { id: "SYN-PATIENT-237V" }, proposedAt: at - 120_000 } });
+  await temp.store.close?.();
+
+  const hold = path.join(temp.directory, "hold-reads");
+  const failBinding = path.join(temp.directory, "fail-binding");
+  const reads = async () => { try { return (await readFile(`${hold}.reads`, "utf8")).split("\n").filter(Boolean).length; } catch { return 0; } };
+  // No clinic, so no OIDC staff sign-in either (it requires VET_CLINIC_ID); the metrics credential is all this needs.
+  const unconfigured = Object.fromEntries(Object.keys(clinicEnv()).filter((key) => !["HOST", "PORT", "ALLOWED_ORIGINS"].includes(key)).map((key) => [key, ""]));
+  const server = await startServer(t, path.dirname(temp.patientsPath), {
+    ...unconfigured,
+    VET_METRICS_ENABLED: "true",
+    VET_METRICS_SOURCE_TIMEOUT_MS: "15000",
+    VET_API_CLIENTS: JSON.stringify([{ id: "scraper", sha256: sha256(METRICS_TOKEN), permissions: ["metrics-read"] }]),
+    VET_TEST_READ_HOLD_FILE: hold,
+    VET_TEST_READ_HOLD_MS: String(V1_HOLD_MS),
+    VET_TEST_BINDING_FAIL_FILE: failBinding,
+  });
+  const scrape = async () => {
+    const response = await call(server.base, "/api/metrics", { headers: machine(METRICS_TOKEN) });
+    assert.equal(response.status, 200, response.body);
+    return response.body;
+  };
+  const warm = await scrape();
+  assert.equal(up(warm, "clinic_binding"), 1, "an unconfigured, unbound volume verifies");
+  assert.equal(sample(warm, "vet_approval_queue_depth"), 1);
+
+  await writeFile(hold, "");
+  const started = Date.now();
+  const verified = scrape();
+  // The verified scrape's binding read is held for V1_HOLD_MS, then its approvals, jobs and snapshots reads are held
+  // for as long again. The second scrape starts in that second window, after the binding has settled.
+  while ((await reads()) < 4 || Date.now() - started < V1_HOLD_MS + 300) await new Promise((resolve) => setTimeout(resolve, 20));
+  await writeFile(failBinding, "");
+  const denied = await scrape();
+  const ok = await verified;
+  await rm(hold, { force: true });
+  await rm(failBinding, { force: true });
+  assert.equal(up(ok, "clinic_binding"), 1);
+  assert.equal(sample(ok, "vet_approval_queue_depth"), 1, "the verified scrape carries the clinic gauges");
+  assert.equal(up(denied, "clinic_binding"), 0, "the failed binding check is reported");
+  for (const family of ["vet_approval_queue_depth", "vet_approval_queue_oldest_age_seconds", "vet_agent_jobs", "vet_snapshot_age_seconds"]) {
+    assert.doesNotMatch(denied, new RegExp(`^${family}(\\{| )`, "m"), `refused scrape: ${family} missing, not zero`);
+  }
+});
