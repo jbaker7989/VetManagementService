@@ -1,0 +1,10 @@
+prebuilt true
+patched
+cpu.max 400000 100000
+✖ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (182184.191125ms)
+ℹ pass 0
+ℹ fail 1
+✖ failing tests:
+✖ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (182184.191125ms)
+    Error [ReplayError]: Eval replay "first" exceeded its 170000 ms deadline after 170434 ms; last stage: case 30/36; its process group was killed and its temporary files removed
+      deadlineMs: 170000

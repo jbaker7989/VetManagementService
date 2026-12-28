@@ -1,0 +1,5 @@
+cpu.max 400000 100000 node v24.24.0 ap 4
+quiet-bundled rc=0 wall=7266ms {"cases":36,"prewarm":2,"casesLoadedAt":1089,"firstCaseAt":3672,"lastAt":7174,"medBoot":70,"medLoad":0,"medCaseMs":93}
+quiet-source rc=0 wall=11256ms {"cases":36,"prewarm":2,"casesLoadedAt":594,"firstCaseAt":1770,"lastAt":11103,"medBoot":659,"medLoad":93,"medCaseMs":266}
+load64-bundled rc=124 wall=172104ms {"cases":0,"prewarm":2,"casesLoadedAt":59516,"lastAt":null,"medBoot":null,"medLoad":null,"medCaseMs":null}
+load64-source rc=124 wall=172623ms {"cases":4,"prewarm":2,"casesLoadedAt":17125,"firstCaseAt":51404,"lastAt":146128,"medBoot":null,"medLoad":null,"medCaseMs":31814}

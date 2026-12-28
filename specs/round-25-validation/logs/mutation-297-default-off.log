@@ -1,0 +1,5 @@
+✖ 297 unit: the bundle is used for replay runs only, by default, and VET_EVAL_BUNDLE accepts only 0 or 1 (0.608292ms)
+ℹ fail 1
+✖ failing tests:
+ℹ pass 7
+ℹ tests 8

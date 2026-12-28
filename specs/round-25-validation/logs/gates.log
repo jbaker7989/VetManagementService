@@ -1,0 +1,104 @@
+== npm-test-nopg
+ℹ tests 2048
+ℹ suites 1
+ℹ pass 1989
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 58
+ℹ duration_ms 166364.232916
+✖ failing tests:
+test at test/dependency-security.test.js:187:1
+✖ 67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range (0.62025ms)
+✔ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (10891.473208ms)
+✔ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (10460.104084ms)
+# median workerBootMs: bundled 281 ms, source 2825 ms
+✔ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (39458.584625ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (17153.551125ms)
+== npm-test-pg-1
+ℹ tests 2152
+ℹ suites 1
+ℹ pass 2150
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 189748.402167
+✖ failing tests:
+test at test/ha06-previous-release-e2e.test.js:25:1
+✖ HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion (2875.404042ms)
+✔ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (14141.296167ms)
+✔ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (14999.873458ms)
+# median workerBootMs: bundled 182 ms, source 3019 ms
+✔ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (43735.866209ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (16091.64675ms)
+== npm-test-pg-2-load8
+ℹ tests 2154
+ℹ suites 1
+ℹ pass 2153
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 252636.0905
+✔ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (13594.143416ms)
+✔ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (14569.424708ms)
+# median workerBootMs: bundled 357 ms, source 3842 ms
+✔ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (51025.597209ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (23014.203084ms)
+== storage-guard
+ℹ tests 2154
+ℹ suites 1
+ℹ pass 2151
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 1
+ℹ duration_ms 332086.306958
+✖ failing tests:
+test at test/ha03-scheduled-work-e2e.test.js:60:3
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (34953.7275ms)
+test at test/ha04-replica-chat-integration.test.js:98:3
+✖ HA-04 integration (PostgreSQL): two authority clients on one schema contend for, fence and recover a turn lease and its transcript (5563.101584ms)
+✔ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (27522.426125ms)
+✔ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (30484.78325ms)
+# median workerBootMs: bundled 464 ms, source 6027 ms
+✔ 297 end-to-end: bundled replay workers boot in at most half the time of source workers, with an identical scored report and behaviour digest (98718.902584ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (42075.587208ms)
+== storage-guard-rerun
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 18144.439541
+== browser
+ℹ tests 66
+ℹ suites 0
+ℹ pass 66
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 36848.462833
+== docker
+ℹ tests 33
+ℹ suites 1
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 307723.801084
+== archive
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 23512.365583
+Storage write check passed (83140 records).
+== npm-test-final (059b081, no PostgreSQL)
+ℹ tests 2051
+ℹ pass 1993
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 58
+ℹ duration_ms 172266.839541
+# median workerBootMs: bundled 229 ms, source 2803 ms

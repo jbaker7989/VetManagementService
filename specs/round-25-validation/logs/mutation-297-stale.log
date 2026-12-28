@@ -1,0 +1,5 @@
+✖ 297 unit: only an intact bundle whose every input is unchanged is fresh; anything else is corrupt or stale (3.013958ms)
+ℹ fail 1
+✖ failing tests:
+ℹ pass 6
+ℹ tests 7

@@ -1,0 +1,36 @@
+✔ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (17995.660416ms)
+✔ HA-04 integration (SQLite): two lease clients on one clinic file contend for, fence and recover a turn lease and its transcript (1179.159334ms)
+✔ HA-04 integration (PostgreSQL): two authority clients on one schema contend for, fence and recover a turn lease and its transcript (1944.941125ms)
+✔ HA-04 integration (PostgreSQL): a fenced side effect and a concurrent takeover of its turn lease are ordered (1261.933417ms)
+2026-12-28T18:03:52.873Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T18:03:52.907Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T18:03:52.915Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T18:03:52.917Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T18:03:52.920Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-28T18:03:52.925Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-28T18:03:52.933Z","level":"info","event":"api_activity","action":"agent_session.recovered","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T18:03:52.933Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T18:03:52.938Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T18:03:52.941Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-28T18:03:52.942Z audit: durable append failed for agent_session.recovered request 35090f6f-2b6f-4b48-80ac-5e63c899dad1
+{"ts":"2026-12-28T18:03:52.945Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ HA-04 integration (SQLite apps): a second replica answers busy during a turn, then rebuilds the session with a notice and an audit event (102.549125ms)
+2026-12-28T18:03:52.957Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T18:03:52.959Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+✔ HA-04 integration (SQLite apps): a session without a transcript (before #180) starts fresh with no notice (17.030375ms)
+2026-12-28T18:03:52.972Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T18:03:52.974Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T18:03:53.280Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T18:03:53.284Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-28T18:03:53.285Z","level":"info","event":"api_activity","action":"agent_session.recovered","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-28T18:03:53.285Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-28T18:03:53.590Z approval: proposal not stored (lease_expired)
+✔ HA-04 integration (SQLite apps): a stale turn waking after takeover cannot store a proposal; approvals committed under a valid lease stay (631.95025ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18144.439541

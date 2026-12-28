@@ -1,0 +1,6 @@
+✖ 298 end-to-end: the replay CLI uses the host rule when VET_EVAL_PREWARM is unset and reports the chosen depth (12438.740542ms)
+✖ 298 unit: an explicit VET_EVAL_PREWARM from 0 to 8 overrides the rule, and invalid values are still refused (0.545125ms)
+ℹ fail 2
+✖ failing tests:
+ℹ pass 15
+ℹ tests 17

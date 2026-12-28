@@ -1,0 +1,57 @@
+cpu.max 400000 100000
+✖ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (184116.316668ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 184567.830418
+
+✖ failing tests:
+
+test at test/eval-replay-load.test.js:15:1
+✖ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (184116.316668ms)
+  AssertionError [ERR_ASSERTION]: ✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (171707.309662ms)
+  ℹ tests 1
+  ℹ suites 0
+  ℹ pass 0
+  ℹ fail 1
+  ℹ cancelled 0
+  ℹ skipped 0
+  ℹ todo 0
+  ℹ duration_ms 179506.837332
+
+  ✖ failing tests:
+
+  test at test/eval-replay.test.js:26:1
+  ✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (171707.309662ms)
+    Error [ReplayError]: Eval replay "first" exceeded its 170000 ms deadline after 170380 ms; last stage: case 12/36; its process group was killed and its temporary files removed
+        at runReplay (file:///app/test/helpers/evalReplay.js:79:36)
+        at async Promise.allSettled (index 0)
+        at async runReplays (file:///app/test/helpers/evalReplay.js:91:19)
+        at async TestContext.<anonymous> (file:///app/test/eval-replay.test.js:32:16)
+        at async Test.run (node:internal/test_runner/test:1439:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+      kind: 'timeout',
+      label: 'first',
+      stage: 'case 12/36',
+      elapsedMs: 170380,
+      deadlineMs: 170000
+    }
+
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///app/test/eval-replay-load.test.js:32:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
