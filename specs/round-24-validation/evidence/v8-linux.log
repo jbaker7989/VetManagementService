@@ -1,0 +1,35 @@
+== Linux node:24 --cpus=2, 8 busy loops, 2e9fe16 (before both fixes), 20 runs, 20 s worker-group wait (counts of identical lines)
+run 1: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 2: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 3: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 4: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 5: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 6: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 7: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 8: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 9: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 10: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 11: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 12: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 13: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 14: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 15: groupGone=false caseDirs=4 entries=[0,0,0,0] cache=1
+run 16: groupGone=true caseDirs=4 entries=[0,0,0,0] cache=1
+run 17: groupGone=true caseDirs=0 entries=[] cache=1
+run 18: groupGone=true caseDirs=0 entries=[] cache=1
+run 19: groupGone=true caseDirs=0 entries=[] cache=1
+run 20: groupGone=true caseDirs=0 entries=[] cache=1
+RESULT 16/20 runs left more than one case directory
+
+== the same on the combined code (dc62b8a + 10bc866's worker), 10 runs, 60 s worker-group wait
+run 1: groupGone=true caseDirs=0 entries=[] cache=1
+run 2: groupGone=true caseDirs=0 entries=[] cache=1
+run 3: groupGone=true caseDirs=0 entries=[] cache=1
+run 4: groupGone=true caseDirs=0 entries=[] cache=1
+run 5: groupGone=true caseDirs=0 entries=[] cache=1
+run 6: groupGone=true caseDirs=0 entries=[] cache=1
+run 7: groupGone=true caseDirs=0 entries=[] cache=1
+run 8: groupGone=true caseDirs=0 entries=[] cache=1
+run 9: groupGone=true caseDirs=0 entries=[] cache=1
+run 10: groupGone=true caseDirs=0 entries=[] cache=1
+RESULT 0/10 runs left more than one case directory

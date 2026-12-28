@@ -2,12 +2,12 @@
 
 **Branch:** `r24/integration`, from `r24/plan` (`1c6fd50`).
 **Items:** #294, #293 and #292.
-**Integrated head (validated):** `c22d751`. No validation fixes were needed, so this record is the only commit on top.
+**Integrated head (validated):** `c22d751`. No validation fixes were needed then, so this record was the only commit on top. After the round 20 merge (`2e9fe16`), V8 added `dc62b8a` (the owner's #322), `6d034af` (red) and `10bc866` (fix).
 
 **Verdicts:**
 - **#294:** accept. Every legacy-parser refusal has no `cause` and keeps only a numeric position. No other `cause` in the legacy paths can carry source text. Low finding V4 and the pre-existing nit V5 are below.
 - **#293:** accept. Rerunning the import is still safe: concurrent runs and reruns after a kill always end `imported` or `already_imported`. Removal happens only under the lock and only for directories older than 1 h, and the output is a count with no paths. Nits V1 and V2 are below. V3 is a note.
-- **#292:** accept. The docs match the code. The nits the developer recorded are confirmed (V6).
+- **#292:** accept. The docs match the code. The nits the developer recorded are confirmed (V6). A later CI run on PR #315 found the documented leftover set was wrong after a hard kill (V8). That is now fixed on this branch, together with `dc62b8a`; see "PR #315 CI follow-up (V8)".
 
 ## Merge record
 
@@ -154,6 +154,57 @@ The probe scripts are in `evidence/probes/`, and their output is in `evidence/pr
 - **Confirmed nits (V6):** the `ReplayError` message still says "its process group was killed" on Windows, which the comment above `runReplay` records. Nothing sweeps a hard-killed Windows run's `%TEMP%\vetscribe-eval-*` directories, and the doc gives the operator steps.
 - This was emulated with `process.platform` stubbed, not run on Windows. That matches the developer's evidence.
 
+## PR #315 CI follow-up (V8)
+
+**What CI saw.** Run 52329052469's rerun (Linux, PostgreSQL 16) failed the test at `test/eval-windows-limitation.test.js:106`, "292 end-to-end (AC3)". After a CLI-only hard kill, it found `vetscribe-eval-X83k7z`, `vetscribe-eval-dQbCzz` and `vetscribe-eval-cache-cJqu6z`: two case directories plus the cache. Both the doc and the test allowed at most the running case's directory.
+
+**Cause 1: a pre-warmed spare dies on EPIPE (found here; fixed in `10bc866`).**
+- **The mechanism.** `lib/eval/worker.js` checks `process.connected`, then sends `{ ready }`, then registers its `disconnect` clean-up. Suppose the CLI is SIGKILLed during a spare's last synchronous module evaluation (it loads about 2,300 modules). The spare's event loop hasn't run since then, so the channel's EOF is unread and `process.connected` is still `true`. The send then fails with EPIPE. With no callback and no `error` listener, that is an uncaught error: the spare exits 1 before `disconnect` fires, and leaves its directory.
+- **Why there were two directories.** Spares are forked and keep loading while earlier cases run, so this can coincide with a running case.
+- **Isolated proof.** A forked child, with its parent SIGKILLed during the child's synchronous start-up, reads `connected true` and exits 1 without clean-up. That was 3 of 3 runs on macOS and 2 of 3 in a Linux `node:24` container. With any async gap after the parent dies, the child reads `connected false` and cleans up.
+- **On the real CLI, on Linux.** This used a `node:24` container capped at `--cpus=2`, with 8 busy loops, on `2e9fe16`, and a script mimicking the e2e test: SIGKILL at the first `case` stage, then wait up to 20 s for the worker group, then list the directories.
+  - 16 of 20 runs left four empty spare directories.
+  - In one of them, every worker had already exited, so all four spares had died without cleaning up. That is cause 1 for each pre-warmed spare.
+  - In the other 15, the spares were still loading after 20 s, so the check ran too early to tell.
+  - On this Mac (10 cores, 8 busy loops, 20 runs), the window never opened.
+- **Deterministic test.** `292 integration (AC3): a pre-warmed spare whose CLI is killed just as it reports ready still removes its own directory` runs the real worker under the test-only seam `test/helpers/sendAfterParentDeath.mjs`. The seam holds the first `process.send` until the parent's death has reparented the worker, so the parent always dies between the `connected` check and the send.
+  - It was red on `2e9fe16` and on `dc62b8a` ([evidence/v8-red.log](evidence/v8-red.log), together with the doc and comment checks below).
+  - It is green on `10bc866`.
+- **The fix.** The ready send has a callback, and the worker has a `process.on('error')` listener. A spare that hasn't started a case is orphaned: it removes its own directory under the existing safety rule, then exits. The `disconnect` listener is now registered before the send.
+- **Mutations of the fix** (the spare test):
+
+  | Variant | Result |
+  | --- | --- |
+  | Callback removed, listener kept | Pass |
+  | Listener removed, callback kept | Pass |
+  | Both removed | **Red** |
+
+  Each half is enough on its own; both are kept.
+
+**Cause 2: a finished case's directory awaits the CLI's removal (fixed by the owner's `dc62b8a`, PR #322).** `runCase` returns once the worker exits, then the CLI removes the directory with an async `rm`. A kill in between used to leave a finished case's directory. With `dc62b8a`, every case worker removes its own directory after closing its store, before it disconnects. This also covers the running case: after a hard kill, its worker finishes the case and then removes its directory.
+
+**The true leftover set after both fixes.** This is now stated in "Platform notes" in `docs/devops/eval-suite.md` and in the comment above `runReplay`:
+- the run's compile cache;
+- **at most one empty `vetscribe-eval-*` directory**, belonging to a spare that the CLI was forking when it was killed. `spawnWorker` creates a worker's directory, then forks it, synchronously and one worker at a time (by round 22's V1 design). A kill between the two leaves a directory that no process owns.
+
+The e2e test now asserts exactly that set:
+- exactly one compile cache;
+- at most one case directory, and any one left must be empty;
+- nothing else.
+
+It waits up to 20 s for the worker group to exit, then checks that the doc and the comment name every part of the set. The operator steps, which say to remove `%TEMP%\vetscribe-eval-*` and `%TEMP%\vetscribe-eval-cache-*`, already cover both.
+
+**Counts on the combined code.** This is `10bc866`'s tree, run uncommitted just before the commit ([evidence/v8-green.log](evidence/v8-green.log)). It was on macOS with 8 busy loops from `specs/265-eval-replay-load/evidence/load-profile.mjs`, at load averages of 10 to 23.
+
+| Command | Runs | Tests | Pass | Fail |
+| --- | ---: | ---: | ---: | ---: |
+| `node --test test/eval-windows-limitation.test.js` | 20 | 80 | 80 | 0 |
+| `node --test $(cat related.txt)` (`eval-interrupt-cleanup`, `eval-worker-pool`, `eval-replay-timing`) | 1 | 21 | 21 | 0 |
+
+**Linux, on the combined code** ([evidence/v8-linux.log](evidence/v8-linux.log), scripts in `evidence/probes/v8/`). This was the same 2-CPU container with 8 busy loops, running the mimic script for 10 runs with a 60 s wait for the worker group. In all 10 runs the group exited, and nothing was left but the compile cache. On `2e9fe16`, 16 of 20 runs had left four empty spare directories.
+
+**Note.** On a 2-CPU host with 8 busy loops, spares can take more than 20 s to load: in the baseline, the worker group was still alive at 20 s in 15 of 20 runs. The e2e test's 20 s wait for the group (`until`) could then fail on its "every worker exits by itself" assertion, before any directory check. That didn't happen in CI, where the group exited, and the wait is bounded on purpose.
+
 ## AC coverage
 
 | Item | AC | Unit | Integration | E2E | Met |
@@ -179,3 +230,4 @@ No blocker or important findings, so nothing was fixed on this branch.
 | V5 | Nit (pre-existing) | #294 area | A non-UTF-8 byte inside a string value in `patients.json` or `visits.json` is decoded to U+FFFD and imported silently. The retained copy keeps the original bytes, so nothing is lost. Files the legacy app wrote are UTF-8, so only a hand-edited or re-encoded file can reach this | To file | **Legacy import silently replaces invalid UTF-8 in source values.** AC1: `readLegacyStorage` decodes each source with a fatal UTF-8 decoder and refuses invalid bytes as `SOURCE_INVALID`, keeping at most the file and byte offset. AC2: unit and e2e tests with a Latin-1 byte inside a name: refused, exit 2, no value in the output |
 | V6 | Nit | #292 | On `win32`, the `ReplayError` message still says "its process group was killed". Nothing sweeps a hard-killed Windows run's `%TEMP%\vetscribe-eval-*` and `vetscribe-eval-cache-*` directories. Both are documented, with the operator steps | To file (low; Windows isn't a supported CI platform) | **Eval replay on Windows: accurate kill message and a sweep of stale eval temp directories.** AC1: on `win32`, `ReplayError` says the CLI process was killed, not its process group. AC2: the eval CLI removes `vetscribe-eval-*` and `vetscribe-eval-cache-*` directories directly in `os.tmpdir()` that are older than a set age and belong to no live worker, with a unit test on the age and ownership filter |
 | V7 | Note (test infrastructure) | none | Under host load averages of 30 to 59, these failed and then passed on the same SHA: HA-02 e2e, HA-03 e2e (#242), HA-03 integration `fenced` in round 1, HA-04 e2e (#301) and integration, #251's pre-warmed e2e (170 s timeout), `265 integration: an aborted test kills the replay`, the PostgreSQL contract timeouts, the `mcp-approval` TTL, the `production-mode` e2e and the `#209` e2e server start. HA-03 integration failed in 3 of 5 full PostgreSQL runs, including run 5e at load 10 to 14, and is the only one not already covered by a filed issue | File HA-03 integration. The others are filed, or seen only at load 45 or more | **Flaky test: HA-03 integration sees `fenced` instead of `ran` for one owner per slot under load.** AC1: find the timing window behind `round 1: one owner` (`test/ha03-scheduled-work-integration.test.js:58`) and replace it with an observable state or the database clock. AC2: 20 consecutive full-file runs under 8 busy loops with 0 failures, with the command and load recorded |
+| V8 | Important (test red in CI) | #292 | PR #315 CI: after a CLI-only hard kill, two case directories were left, but the doc and the test allowed one. Cause 1 (found here): a spare that is SIGKILLed during its last synchronous module load dies on an uncaught EPIPE from its `ready` send, without removing its directory. Cause 2: a finished case's directory awaits the CLI's async removal (the owner's `dc62b8a`) | **Fixed here:** `dc62b8a`, then `6d034af` (red) and `10bc866` (fix, doc and comment). See "PR #315 CI follow-up (V8)" | — |
