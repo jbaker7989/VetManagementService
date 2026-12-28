@@ -25,6 +25,7 @@ const REVIEWED_COLLECTIONS = Object.freeze({
   "lib/agentSession.js:module:sessions:Map": "Live model handles. New processes use the typed database handover.",
   "lib/agents/failoverSession.js:module:FAILOVER:Set": "Static failover reason vocabulary.",
   "lib/agents/providerPool.js:module:FAILOVER:Set": "Static failover reason vocabulary.",
+  "lib/agents/registry.js:module:SCHEMA_FIELDS:Set": "Static agent-definition schema field names for value-free registry diagnostics (#279).",
   "lib/agents/providerPool.js:createProviderPool:providers:Set": "Provider names from deployment configuration.",
   "lib/agents/providerPool.js:createProviderPool:breakers:Map": "Each replica's outbound circuit breakers for its provider connections.",
   "lib/agents/providerPool.js:createProviderPool:cache:Map": "Short-lived eligibility lookups from database-backed eval evidence.",

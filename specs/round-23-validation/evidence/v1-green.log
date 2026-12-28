@@ -1,0 +1,19 @@
+✔ 55 unit AC1/2: strict definition validation reports invalid fields and references (37.914833ms)
+✔ 55 integration AC2/3/4: shipped registry drives audit, instructions and approval-only tool wrappers (646.97425ms)
+✔ 55 e2e AC2: real server startup rejects an invalid agent definition before listening (340.166709ms)
+✔ #279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted (32.812417ms)
+✔ #279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason (16.86825ms)
+✔ #279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line (915.042709ms)
+✔ #279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic (135.208709ms)
+✔ AC2 unit: the inventory identifies unreviewed Map and Set allocations in persistent scopes (5.023292ms)
+✔ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (85.773875ms)
+✔ AC2 integration (SQLite): inventory survives reopening the authority, with a database-owned archive lock (12.67275ms)
+﹣ AC2 integration (PostgreSQL): inventory survives reopening the authority, with a database-owned archive lock (0.079042ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 1144.152625

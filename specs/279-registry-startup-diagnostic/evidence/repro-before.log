@@ -1,0 +1,41 @@
+# #279 reproduction on r23/plan a8b3a3e, v24.20.0
+# node specs/279-registry-startup-diagnostic/evidence/repro.mjs
+--- case invalid_json: exit=1 stderrLines=17 stackFrames=9 canary=true
+file://<tmp>/lib/agents/registry.js:78
+      throw new Error(`${label}: ${error.message}`, { cause: error });
+            ^
+
+Error: Agent registry clinic/agent.json: Unexpected token 'C', ..."layName": CANARY-279"... is not valid JSON
+    at loadAgentRegistry (file://<tmp>/lib/agents/registry.js:78:13)
+    at file://<tmp>/lib/agents/registry.js:101:30
+    ... 2 lines matching cause stack trace ...
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  [cause]: SyntaxError: Unexpected token 'C', ..."layName": CANARY-279"... is not valid JSON
+      at JSON.parse (<anonymous>)
+      at loadAgentRegistry (file://<tmp>/lib/agents/registry.js:65:59)
+      at file://<tmp>/lib/agents/registry.js:101:30
+      at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+      at async node:internal/modules/esm/loader:647:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+}
+
+Node.js v24.20.0
+--- case unknown_tool: exit=1 stderrLines=16 stackFrames=8 canary=true
+file://<tmp>/lib/agents/registry.js:78
+      throw new Error(`${label}: ${error.message}`, { cause: error });
+            ^
+
+Error: Agent registry clinic/agent.json: unknown tool canary-279-synthetic
+    at loadAgentRegistry (file://<tmp>/lib/agents/registry.js:78:13)
+    at file://<tmp>/lib/agents/registry.js:101:30
+    ... 2 lines matching cause stack trace ...
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  [cause]: Error: unknown tool canary-279-synthetic
+      at loadAgentRegistry (file://<tmp>/lib/agents/registry.js:68:57)
+      at file://<tmp>/lib/agents/registry.js:101:30
+      at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+      at async node:internal/modules/esm/loader:647:26
+      at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+}
+
+Node.js v24.20.0

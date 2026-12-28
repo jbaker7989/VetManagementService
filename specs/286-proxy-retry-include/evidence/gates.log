@@ -1,0 +1,25 @@
+# #286 targeted gates, 2026-12-28T06:35:06Z. Base r23/plan (a8b3a3e); red commit 4d4d210; implementation commit 3e79c29.
+
+1. New and changed tests plus the existing tests of the touched modules (green.log section 1)
+   $ VET_PG_TEST_URL=postgres://vet:<redacted>@127.0.0.1:55486/vet VET_EVAL_API_KEY='' node --test test/ha05-proxy-retry-include-{unit,integration,e2e}.test.js test/ha04-nginx-host-route-{unit,integration}.test.js test/ha04-replica-chat-{e2e,unit,integration}.test.js test/ha05-rolling-deploy-{unit,integration}.test.js
+   -> tests 36, pass 36, fail 0, skipped 0 (9 new #286 tests; 27 existing)
+   PostgreSQL: one throwaway postgres:16 container (vet-r23-286-pg, 127.0.0.1:55486, password from openssl rand -hex 16, never written to the repo), removed afterwards.
+   The #286 e2e starts only the Compose proxy service per test, in its own project; each project, its volumes and any run container are removed (checked: no vet-286 containers or volumes left).
+
+2. Existing #181 Docker test, this one file only (green.log section 2)
+   $ VET_EVAL_API_KEY='' node --test --test-concurrency=1 --test-timeout=300000 test/docker/ha05-rolling-deploy.docker.test.js
+   -> tests 1, pass 1, fail 0; "360 verified TLS requests, zero failures" through drain, roll, add and rollback with the managed retry include
+
+3. Portability: unit + integration under dash + mawk (node:24-bookworm), busybox (node:24-alpine) and GNU awk 5.3.2 (green.log section 3)
+   -> 6/6 pass on each; macOS sh + BSD awk in section 1
+
+4. Mutation (local, reverted): the render's END blocks forced to exit 0
+   -> 3 of 9 #286 tests fail (unit refusals, integration unsupported shapes, e2e missing include). Restored; the file matches the commit.
+
+5. $ node scripts/audit-gate.js
+   -> exit 0, "None." (no open advisories)
+
+6. $ git diff --check r23/plan...HEAD
+   -> exit 0 on 3e79c29 (implementation commit)
+
+Not run, as the brief says: the full npm test, the browser suite and the rest of the Docker suite.

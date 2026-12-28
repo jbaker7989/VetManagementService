@@ -1,0 +1,95 @@
+== test-nopg
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (29952.774541ms)
+✖ AC2 unit: lib and server module state matches the reviewed Map and Set inventory (99.55ms)
+ℹ duration_ms 145377.6965
+ℹ fail 1
+ℹ pass 1905
+ℹ skipped 54
+ℹ tests 1960
+== test-pg1
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (30462.249167ms)
+ℹ duration_ms 152709.455375
+ℹ fail 0
+ℹ pass 2063
+ℹ skipped 1
+ℹ tests 2064
+== test-pg2
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (36918.674834ms)
+ℹ duration_ms 182296.561875
+ℹ fail 0
+ℹ pass 2063
+ℹ skipped 1
+ℹ tests 2064
+== guard
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (33697.950917ms)
+ℹ duration_ms 162389.289
+ℹ fail 0
+ℹ pass 2063
+ℹ skipped 1
+ℹ tests 2064
+Storage write check passed (85737 records).
+== archive
+ℹ duration_ms 20271.802125
+ℹ fail 0
+ℹ pass 19
+ℹ skipped 0
+ℹ tests 19
+== browser
+ℹ duration_ms 27578.086291
+ℹ fail 0
+ℹ pass 64
+ℹ skipped 0
+ℹ tests 64
+== docker
+ℹ duration_ms 195501.496167
+ℹ fail 0
+ℹ pass 31
+ℹ skipped 0
+ℹ tests 31
+== m286
+✖ #286 integration AC1/AC3: a base shape the render cannot vouch for fails loudly instead of rendering silently (10.857334ms)
+✖ #286 integration AC2/AC3: reformatted bases and retry files still render the managed retry policy and pool include (13.852958ms)
+✖ #286 unit AC1: the managed retry policy is its own include, mounted by Compose over the HA-04 default (0.5195ms)
+✖ #286 unit AC1: the start script refuses, with a message and no output, a base or retry file it cannot vouch for (14.093333ms)
+ℹ duration_ms 80.546167
+ℹ fail 4
+ℹ pass 2
+ℹ skipped 0
+ℹ tests 6
+== m277a
+✖ #277 AC1 integration: a SIGKILLed holder leaves a lock that names it, and the runbook steps clear it (399.698541ms)
+✖ #277 AC1 integration: concurrent drain, roll, add and rollback commands are serialised (2070.62975ms)
+✖ #277 AC1 unit: a held lock refuses the command with its holder and start time, and touches nothing (2.687959ms)
+✖ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (4.180417ms)
+✖ #277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica (1160.184583ms)
+ℹ duration_ms 3672.199375
+ℹ fail 5
+ℹ pass 4
+ℹ skipped 0
+ℹ tests 9
+== m277b
+✖ #277 AC1 unit: the lock records the command without secrets, and release leaves a lock another command now holds (15.203542ms)
+ℹ duration_ms 4002.123791
+ℹ fail 1
+ℹ pass 8
+ℹ skipped 0
+ℹ tests 9
+== m279
+✖ #279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic (131.12925ms)
+✖ #279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line (540.24025ms)
+✖ #279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason (1.33375ms)
+✖ 55 unit AC1/2: strict definition validation reports invalid fields and references (74.468875ms)
+ℹ duration_ms 1057.228333
+ℹ fail 4
+ℹ pass 3
+ℹ skipped 0
+ℹ tests 7
+== eval
+PASS: capture 100.00%, safety 100.00%; 36 cases
+== evalrx
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"r
+uptime  9:13  up 1 day, 21:52, 48 users, load averages: 12.45 17.84 10.73
+uptime  9:15  up 1 day, 21:54, 48 users, load averages: 11.35 16.82 11.55
+uptime  9:16  up 1 day, 21:54, 48 users, load averages: 10.29 16.31 11.46
+uptime  9:19  up 1 day, 21:57, 48 users, load averages: 31.71 25.71 16.42
+load-profile: 8 busy loops for 400s (pid 64215)
