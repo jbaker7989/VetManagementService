@@ -9,6 +9,7 @@
   - U4 `297 unit: modules keep their own location…` (AC1, R4)
   - I1 `297 integration: bundled pre-warmed cases each get a fresh worker and directory…` (AC1 isolation, R3, R5)
   - I2 `297 integration: a corrupt bundle is rebuilt before the next fork…` (R3, R4)
+  - I3 `297 integration: a run with a compile cache builds its bundle inside it…` (R3; added after the first green run, when the existing #292 e2e test caught a new SIGKILL leftover)
   - E1 `297 end-to-end: bundled replay workers boot in at most half the time…` (AC1, R5, digest)
 - [x] T4 Implement `lib/eval/workerBundle.js`, then wire it into `createEvalLauncher` and `scripts/eval.js`.
 - [x] T5 Declare `esbuild` as an exact devDependency; audit gate.

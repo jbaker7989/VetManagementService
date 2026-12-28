@@ -1,0 +1,8 @@
+# #297 scored-report hashes: SHA-256 of the replay report without `date` and tool `durationMs` (what a report scores and traces)
+$ VET_EVAL_BUNDLE=1|0 VET_EVAL_API_KEY= VET_EVAL_TIMINGS=1 node scripts/eval.js --replay --report <tmp>/h-<b>.json   (run one after the other)
+PASS: capture 100.00%, safety 100.00%; 36 cases
+PASS: capture 100.00%, safety 100.00%; 36 cases
+bundled (this branch)        a9e30fa34c3d2bd8ef9131842fd7d40423fbe896c9bd75c00df1d7bddb749bc6 median workerBootMs 41
+source  (this branch, =0)    a9e30fa34c3d2bd8ef9131842fd7d40423fbe896c9bd75c00df1d7bddb749bc6 median workerBootMs 432
+source  (r25/plan, repro.log) a9e30fa34c3d2bd8ef9131842fd7d40423fbe896c9bd75c00df1d7bddb749bc6
+IDENTICAL

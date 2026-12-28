@@ -40,8 +40,11 @@ synthetic runs never use the bundle, because they need the full SDK.
 
 ## Q5. Where does it live, and when is it rebuilt?
 
-One bundle per run, in `os.tmpdir()/vetscribe-eval-bundle-*`, removed by `close()` and by `abortSync()` (Ctrl-C or
-SIGTERM). esbuild returns the output in memory and this process writes it, so nothing writes after an interrupted run
+One bundle per run, inside the run's compile cache directory (`vetscribe-eval-cache-*`). Without a compile cache of
+its own, for example when the caller set `NODE_COMPILE_CACHE`, it goes in `os.tmpdir()/vetscribe-eval-bundle-*`.
+Putting it in the cache directory keeps #292's documented SIGKILL leftovers unchanged, which the existing #292 e2e test
+enforces: it caught a separate bundle directory in the first green run. The bundle is removed by `close()` and by
+`abortSync()` (Ctrl-C or SIGTERM). esbuild returns the output in memory and this process writes it, so nothing writes after an interrupted run
 removed the directory. Before every fork, the parent checks the bundle's SHA-256 and every input's size and mtime, which
 takes ~16 ms. A corrupt or stale bundle is rebuilt into a new file name, up to `MAX_BUILDS` (3) per run, and after that the
 workers start from source. No esbuild (a production install), a refused build or `VET_EVAL_BUNDLE=0` also means source.

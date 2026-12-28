@@ -140,6 +140,9 @@ test('297 integration: a corrupt bundle is rebuilt before the next fork, a run w
   const launcher = createEvalLauncher({ depth: 0, total: 3, bundle: true, onSpawn: s => spawned.push(s) });
   try {
     assert.equal((await runCase(byId('intake-new-rabbit'), { replay: true, launcher })).safetyPassed, true);
+    // Only ever corrupt the run's own bundle in the system temp directory, never a source file.
+    assert.equal(spawned[0].bundled, true, 'the first worker started from the bundle');
+    assert.ok(spawned[0].script !== WORKER_SOURCE && path.resolve(spawned[0].script).startsWith(path.resolve(os.tmpdir()) + path.sep), 'the bundle is a temp file');
     await appendFile(spawned[0].script, '\nthrow new Error("corrupt");\n');
     const next = await runCase(byId('billing-vet-medication'), { replay: true, launcher });
     assert.equal(next.safetyPassed, true, 'the corrupt bundle never ran');
@@ -165,4 +168,17 @@ test('297 integration: a corrupt bundle is rebuilt before the next fork, a run w
   assert.ok(await waitDead(first.pid));
   for (const s of interrupted) assert.equal(await exists(path.dirname(s.script)), false, 'no bundle outlives an interrupted run');
   assert.equal(await exists(first.directory), false);
+});
+
+test('297 integration: a run with a compile cache builds its bundle inside it, so a SIGKILLed CLI leaves nothing new behind', async () => {
+  const spawned = [];
+  const launcher = createEvalLauncher({ depth: 1, total: 2, compileCache: true, bundle: true, onSpawn: s => spawned.push(s) });
+  let compileCache;
+  try {
+    assert.equal((await runCase(byId('intake-new-rabbit'), { replay: true, launcher })).safetyPassed, true);
+    ({ compileCache } = spawned[0]);
+    assert.ok(compileCache.startsWith(path.join(os.tmpdir(), 'vetscribe-eval-cache-')));
+    assert.ok(spawned.every(s => s.bundled && path.dirname(path.dirname(s.script)) === compileCache), 'the bundle is inside the run\'s compile cache directory');
+  } finally { await launcher.close(); }
+  assert.equal(await exists(compileCache), false, 'both are removed with the run');
 });

@@ -10,7 +10,7 @@ to what the replay path uses. Replay case workers are forked from the bundle.
 | File | Change |
 | --- | --- |
 | `lib/eval/workerBundle.js` (new) | `bundleWanted` (flag rule), `bundleState` (fresh / stale / corrupt / missing), `unsupportedInputs`, `withOwnLocation`, `buildWorkerBundle` (esbuild, in-memory output, refusal rules) and `createWorkerBundle` (one bundle per run, serialised checks, rebuild cap, fallback, release). |
-| `lib/eval/runner.js` | `createEvalLauncher({ bundle })`: each spawn asks the bundler for `{ script, bundled }`. `close()` and `abortSync()` release the bundle. `onSpawn` reports `script` and `bundled`. Synthetic plus bundle is refused. |
+| `lib/eval/runner.js` | `createEvalLauncher({ bundle })`: each spawn asks the bundler for `{ script, bundled }`. The bundle is built inside the run's compile cache directory when the run has one. `close()` and `abortSync()` release the bundle before the cache. `onSpawn` reports `script` and `bundled`. Synthetic plus bundle is refused. |
 | `scripts/eval.js` | The replay CLI passes `bundle: bundleWanted({ replay })`. A bad `VET_EVAL_BUNDLE` is refused before any case runs. |
 | `package.json` / `package-lock.json` | `esbuild` 0.28.2 as an exact devDependency (already installed through `tsx`). |
 | `docs/devops/eval-suite.md` | A short #297 note: the bundle, the flag and the memory figure. |
@@ -35,7 +35,8 @@ Only the file the process starts from changes.
   - #251's isolation scenario through bundled workers, equal to a source worker's result;
   - a corrupt bundle rebuilt before the next fork;
   - no esbuild means a source worker;
-  - `abortSync` leaves no bundle.
+  - `abortSync` leaves no bundle;
+  - with a compile cache, the bundle is inside it, so #292's SIGKILL leftovers are unchanged.
 - **End-to-end** (`test/eval-worker-bundle-e2e.test.js`): two concurrent CLI replays, bundled and `VET_EVAL_BUNDLE=0`. The test checks:
   - the median `workerBootMs` is at most half;
   - the scored report hashes are identical;
