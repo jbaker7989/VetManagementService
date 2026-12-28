@@ -8,10 +8,11 @@
 | Specialists | `lib/agents/jobs.js` supplies the request envelope and retry feedback. `lib/agents/specialists.js` projects services, billed item labels and fee descriptions for bill drafting, clinical text for summaries and triage, and owner first name for dated reminders. `lib/agents/specialistSession.js` supplies separate registered instructions and no tools. |
 | Provider selection | `lib/agentModel.js` prefers ordered `VET_AGENT_MODELS`, then `VET_AGENT_PROVIDER` and `VET_AGENT_MODEL`, then the SDK default where eligible. `lib/startupChecks.js` owns production checks. The production runbook lists OpenRouter and OpenAI as examples. The deployed provider list, processing region and applicable terms need deployment confirmation. |
 
-## AC1 decisions pending
+## AC1 owner decisions
 
-- Clinic chat currently takes staff-supplied owner contact, staff names and prices to populate typed proposals. Full-bill edits require costs already on file. The intake agent explicitly extracts owner details from free-text uploads. A policy forbidding these values in all model messages needs a decision on the replacement workflow or on permitted contexts.
-- Owner names serve patient disambiguation and dated reminders. Confirm which contexts can continue using a first or full name.
-- Clinical narratives and questions can quote contact details or staff names. Confirm how to handle these values when they occur inside an allowed text field.
+- Owner contact, staff names and prices are local only. Staff use structured fields on the proposal card for chat and intake and a local editor for full bills. The normal approval and record-version checks apply to the merged change.
+- Owner names are permitted for clinic chat patient lookup and disambiguation and the dated owner reminder only. New or updated owner names are entered on the local patient proposal card.
+- Clinical notes and questions are permitted. Apply best-effort masking of email, phone and common street-address patterns, as well as recognizable currency and credential patterns and known staff names where available. The masks do not classify every address, identity or price in prose.
+- The clinic owner must confirm provider, processing region, retention and terms in the clinic notice. Both existing production attestations depend on checking those details for every configured model and route.
 
 Ask Rx keeps the initiating staff ID in local auditing and supplies the requester role to the model. The clinic visit projection preserves legacy `note` text.
