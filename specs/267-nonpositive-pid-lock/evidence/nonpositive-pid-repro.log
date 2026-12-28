@@ -1,0 +1,11 @@
+# base: 8aeeea2 (r22/plan), node v24.20.0, Darwin
+process.kill(-999999, 0) -> ESRCH
+process.kill(-1, 0) -> succeeds (signal 0 is only a probe)
+process.kill(0, 0) -> succeeds (signal 0 is only a probe)
+process.kill(2147483648, 0) -> ERR_INVALID_ARG_TYPE
+process.kill(9007199254740994, 0) -> ERR_INVALID_ARG_TYPE
+pid -999999: contender -> GOT; planted record reclaimed (contender acquired, then released)
+pid -1: contender -> NO ARCHIVE_LOCKED; lock unchanged
+pid 0: contender -> NO ARCHIVE_LOCKED; lock unchanged
+pid 2147483648: contender -> GOT; planted record reclaimed (contender acquired, then released)
+pid 9007199254740994: contender -> GOT; planted record reclaimed (contender acquired, then released)

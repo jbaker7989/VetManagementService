@@ -1,0 +1,6 @@
+# Analyze #267
+
+- **Consistency.** spec FR1 to FR4 cover AC1 to AC6; plan names one production file; every task maps to an AC; the issue scope ("validate positive process identifiers in the local filesystem lock reclaim path") matches.
+- **PID consumers in the lock.** `deadLocalHolder` is used by `acquireLocalLock`'s pre-check and by `reclaimStaleLock`'s guarded re-read. Both are fixed by the single change. `ownsRecord` only matches the caller's own `process.pid`. There is no other `process.kill` in `lib/` or `scripts/`.
+- **Behaviour change beyond the issue text.** Previously any probe error except `EPERM` (for example `EINVAL` or `ERR_INVALID_ARG_TYPE`) meant dead; now only `ESRCH` does. This is stricter, so it is fail-safe: in the worst case a lock stays until an operator removes it, which is the module's documented posture for anything unrecognised. libuv reports a missing PID as `ESRCH` on Windows too, so reclaim should still work there. This was not verified this round, because macOS and Linux are the tested platforms.
+- **Residual risk (not fixed, out of scope).** PID reuse: a dead holder's PID reused by an unrelated live process keeps the lock, which is fail-safe. A positive PID belonging to a dead holder on a host that changed its hostname is treated as remote and kept, which is also fail-safe.

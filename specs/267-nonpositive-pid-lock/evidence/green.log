@@ -1,0 +1,17 @@
+# #267 green run on r22/267-nonpositive-pid-lock (red commit 59cb6b7 + fix in lib/archive/localLock.js), node v24.20.0, Darwin
+# node --test --test-timeout=120000 test/nonpositive-pid-lock-unit.test.js test/nonpositive-pid-lock-integration.test.js test/nonpositive-pid-lock-e2e.test.js
+✔ 267 e2e (AC1/AC3/AC6): an archive cycle facing a planted negative-PID lock is refused with ARCHIVE_LOCKED and leaves the lock unchanged (53.262333ms)
+✔ 267 e2e (AC2): an archive cycle reclaims a dead positive same-host PID lock and archives through the last sequence (103.976167ms)
+✔ 267 integration (AC1/AC3/AC6): a real contender is refused with ARCHIVE_LOCKED by non-positive and out-of-range PID locks, which stay unchanged (311.682125ms)
+✔ 267 integration (AC2): a dead positive same-host PID lock is reclaimed and the real contender acquires (110.70275ms)
+✔ 267 unit (AC1/AC3): non-positive, non-integer, unsafe and out-of-range PIDs on this host are malformed, never dead (0.4095ms)
+✔ 267 unit (AC2/AC3): a dead positive same-host PID is reclaimable; live, remote and unknown-host holders are not (28.09625ms)
+✔ 267 unit (AC1/AC3): the guarded reclaim refuses an observed non-positive-PID record and leaves its bytes unchanged (4.604125ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 578.37925
