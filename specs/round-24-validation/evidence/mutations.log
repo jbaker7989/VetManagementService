@@ -1,0 +1,65 @@
+== mut-294
+✖ #294 e2e AC2: an uncaught legacy refusal printed by Node holds no source text (30.233875ms)
+✖ #294 integration AC1/AC2: each bad legacy source reaches the caller with no source text (8.934292ms)
+✖ #294 integration AC1: a positioned parse error names the file, line and column only (5.030791ms)
+✖ #294 integration AC2: an invalid clinic marker and the in-process import command stay value-free (4.4885ms)
+✖ #294 unit AC1/AC2: parseCollection drops a parser message that quotes the source (2.478666ms)
+✖ #294 unit AC1: parseCollection keeps the parser's position as numbers only (0.290041ms)
+✖ #294 unit AC1: position text inside a quoted snippet is never taken as the position (0.142459ms)
+✖ #294 unit AC1/AC2: truncated input and validator refusals hold no fixture value (0.328541ms)
+✖ #294 unit AC1/AC2: parseChanges keeps only the file and line number of a bad entry (0.207125ms)
+ℹ tests 10
+ℹ pass 1
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 1727.281208
+✖ failing tests:
+== mut-293a
+✖ #293 e2e AC1: migrate:legacy-json reports and removes a stale staging directory as a count, with no paths (172.597333ms)
+✖ #293 integration AC1/AC2: an import holding the lock removes only the orphan older than the set age (SQLite) (40.502041ms)
+✖ #293 integration AC1/AC2: a dry run reports the old orphan and removes nothing (with and without a database) (4.424667ms)
+✖ #293 integration AC1/AC2: while another import holds the lock, the import refuses and leaves every orphan (SQLite) (334.615125ms)
+✖ #293 integration AC1: a run that finds the lock held waits, then proceeds once the holder releases it (SQLite) (333.49575ms)
+✖ #293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan (984.971291ms)
+✖ #293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old (5191.585041ms)
+ℹ tests 12
+ℹ pass 5
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 6969.639583
+✖ failing tests:
+== mut-293b
+✖ #293 integration AC1/AC2: while another import holds the lock, the import refuses and leaves every orphan (SQLite) (312.1965ms)
+✖ #293 integration AC1: a run that finds the lock held waits, then proceeds once the holder releases it (SQLite) (308.798ms)
+✖ #293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan (776.320334ms)
+ℹ tests 12
+ℹ pass 9
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 6759.162875
+✖ failing tests:
+== mut-293c
+✖ #293 integration AC1/AC2: while another import holds the lock, the import refuses and leaves every orphan (SQLite) (40.041334ms)
+✖ #293 integration AC1: a run that finds the lock held waits, then proceeds once the holder releases it (SQLite) (317.527834ms)
+✖ #293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan (514.134958ms)
+✖ #293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old (139.0645ms)
+ℹ tests 17
+ℹ pass 13
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 2825.9495
+✖ failing tests:
+== mut-292
+✖ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (1.903125ms)
+✖ 292 integration (AC3): on win32 runReplay kills the CLI and removes its tmpDir, but a forked worker survives, as documented (3415.50175ms)
+ℹ tests 3
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 5782.957292
+✖ failing tests:
