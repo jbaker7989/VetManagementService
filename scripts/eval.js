@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { loadSuite, runCase, ROOT, liveModel, selectCases, fallbackDiagnostics, createEvalLauncher } from '../lib/eval/runner.js';
 import { prewarmDepth } from '../lib/eval/workerPool.js';
-import { bundleWanted } from '../lib/eval/workerBundle.js';
+import { bundleWaits, bundleWanted } from '../lib/eval/workerBundle.js';
 import { configuredModels } from '../lib/agentModel.js';
 import { clinicalReportFields, clinicalReportHash } from '../lib/eval/clinicalReport.js';
 import { evaluateRx, writeRxReport } from '../lib/eval/rx.js';
@@ -87,9 +87,9 @@ export async function main(args = process.argv.slice(2)) {
   const captures = capture ? { kind: capture.kind, written: [], refused: [] } : undefined;
   // #251: single-use case workers, up to `depth` of them forked ahead of their case; one compile cache for the run.
   // #297: a replay run forks its workers from one per-run bundle of the worker's sources (VET_EVAL_BUNDLE=0 turns it off).
-  // Round 25 V3: built in the background; the `bundle` timing line records its closed outcome.
+  // Round 25 V3: built in the background; the `bundle` timing line records its one closed outcome when the run ends.
   const launcher = createEvalLauncher({ depth, total: suite.length, synthetic: Boolean(synthetic), compileCache: true, bundle: bundleWanted({ replay: options.replay }),
-    onBundle: ({ outcome, ms }) => timings.mark('bundle', { outcome, ms }) });
+    waitForBundle: options.replay && bundleWaits(), onBundle: ({ outcome, ms }) => timings.mark('bundle', { outcome, ms }) });
   // Round 22 validation V1: Ctrl-C (SIGINT to the process group) or SIGTERM kills every case worker and removes every case
   // directory and the compile cache before exiting 130 or 143; an interrupted run writes no report.
   // #292: this runs only for a signal Node delivers. On Windows that is a console Ctrl-C (SIGINT); SIGTERM from another
