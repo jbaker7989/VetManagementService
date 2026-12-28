@@ -1,0 +1,12 @@
+cc522c3
+13:40  up 2 days,  2:19, 71 users, load averages: 6.58 7.37 8.98
+bundled 0 1 {"prewarm":"0","concurrent":1,"loops":0,"seconds":5,"exit":[0],"pass":[true],"workers":37,"workerMedianMB":76,"workerMaxMB":495,"parentMaxMB":310,"peakWorkersAlivePerRun":1,"peakPerReplayMB":[757],"peakTotalMB":757}
+bundled 2 1 {"prewarm":"2","concurrent":1,"loops":0,"seconds":4,"exit":[0],"pass":[true],"workers":37,"workerMedianMB":80,"workerMaxMB":515,"parentMaxMB":309,"peakWorkersAlivePerRun":3,"peakPerReplayMB":[755],"peakTotalMB":755}
+bundled 4 1 {"prewarm":"4","concurrent":1,"loops":0,"seconds":4,"exit":[0],"pass":[true],"workers":37,"workerMedianMB":80,"workerMaxMB":506,"parentMaxMB":294,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[752],"peakTotalMB":752}
+bundled 8 1 {"prewarm":"8","concurrent":1,"loops":0,"seconds":4,"exit":[0],"pass":[true],"workers":37,"workerMedianMB":76,"workerMaxMB":476,"parentMaxMB":293,"peakWorkersAlivePerRun":9,"peakPerReplayMB":[1049],"peakTotalMB":1049}
+bundled 4 2 {"prewarm":"4","concurrent":2,"loops":0,"seconds":6,"exit":[0,0],"pass":[true,true],"workers":74,"workerMedianMB":80,"workerMaxMB":580,"parentMaxMB":263,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[762,693],"peakTotalMB":1455}
+bundled 8 2 {"prewarm":"8","concurrent":2,"loops":0,"seconds":6,"exit":[0,0],"pass":[true,true],"workers":74,"workerMedianMB":79,"workerMaxMB":559,"parentMaxMB":285,"peakWorkersAlivePerRun":9,"peakPerReplayMB":[1029,1048],"peakTotalMB":2049}
+source(VET_EVAL_BUNDLE=0) 4 1 {"prewarm":"4","concurrent":1,"loops":0,"seconds":6,"exit":[0],"pass":[true],"workers":36,"workerMedianMB":191,"workerMaxMB":212,"parentMaxMB":194,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[1103],"peakTotalMB":1103}
+source(VET_EVAL_BUNDLE=0) 4 2 {"prewarm":"4","concurrent":2,"loops":0,"seconds":10,"exit":[0,0],"pass":[true,true],"workers":72,"workerMedianMB":180,"workerMaxMB":198,"parentMaxMB":181,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[919,921],"peakTotalMB":1840}
+bundled 4 1 loops4 {"prewarm":"4","concurrent":1,"loops":4,"seconds":4,"exit":[0],"pass":[true],"workers":37,"workerMedianMB":81,"workerMaxMB":501,"parentMaxMB":300,"peakWorkersAlivePerRun":5,"peakPerReplayMB":[762],"peakTotalMB":762}
+13:41  up 2 days,  2:19, 71 users, load averages: 8.55 7.75 9.03
