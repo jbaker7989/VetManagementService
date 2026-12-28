@@ -1,6 +1,6 @@
 import { attachVisitDrafts, draftTitle, loadAgents, renderAgentSwitches, watchProviderStatus } from "./agents.js";
 import { collectPages, withOffset } from "./paging.js";
-import { createRequestGate, historyQuery, historyRows } from "./history.js";
+import { createRequestGate, historyQuery, historyRows, visitHistoryDateLabel } from "./history.js";
 import { historyLines, orphanCorrections, prescriptionStates } from "./prescriptionHistory.js";
 
 const chatScroll = document.getElementById("chatScroll");
@@ -815,7 +815,7 @@ function renderPatients(patients, visits, roster, notice) {
         for (const v of (visits || []).filter((v) => v.patientId === p.id)) {
           const entry = document.createElement("div");
           entry.className = "visit-history-entry";
-          entry.textContent = [v.date || v.id, v.reasonForVisit || "Visit", v.status || "unknown", ""].join(" · ");
+          entry.textContent = [visitHistoryDateLabel(v), v.reasonForVisit || "Visit", v.status || "unknown", ""].join(" · ");
           addHistoryButton(entry, v.id, "History", "History for visit " + v.id);
           row.querySelector(".info").appendChild(entry);
         }

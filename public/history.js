@@ -1,3 +1,10 @@
+export function visitHistoryDateLabel({ id, scheduledAt, checkedInAt, createdAt }) {
+  const timestamp = scheduledAt ?? checkedInAt ?? createdAt;
+  if (typeof timestamp !== "string") return id;
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? id : date.toLocaleDateString();
+}
+
 // Only filter names accepted by the existing tenant-scoped audit routes are sent. Searches may name an
 // explicit order (asc/desc, #37); exports never do, because export always keeps ascending sequence order.
 export function historyQuery(filters, { cursor, format, order } = {}) {
