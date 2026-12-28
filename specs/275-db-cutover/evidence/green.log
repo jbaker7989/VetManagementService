@@ -1,0 +1,22 @@
+✔ HA-06a AC1/AC2: restore the PostgreSQL ledger and data and remove the incompatible expansion (488.4905ms)
+✔ HA-06a AC1/AC3: write the restore point before migrating and reopen only after readiness (2.068167ms)
+✔ HA-06a AC1/AC2: backup, migration and readiness errors leave maintenance active (0.351584ms)
+✔ HA-06a AC2: restore only while stopped and distinguish the two recovery paths (0.203875ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 541.887084
+✔ HA-06a AC1–AC3: incompatible roll is refused, cutover serves maintenance, restore recovers the old release (24442.647584ms)
+ℹ Synthetic Compose cutover maintenance window: 3915 ms
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25000.337291

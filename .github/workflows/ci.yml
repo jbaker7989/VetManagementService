@@ -85,7 +85,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     # #135: the PostgreSQL contract suite runs inside npm test when VET_PG_TEST_URL is set. The service is
     # discarded with the job, so its password is a documented test-only value, never a deployment secret.
     services:
@@ -104,6 +104,8 @@ jobs:
       VET_PG_TEST_URL: postgres://postgres:postgres-test-only@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -119,6 +121,8 @@ jobs:
             -c "ALTER SYSTEM SET ssl = 'on'" -c "SELECT pg_reload_conf()"
       - name: Run full suite with storage completeness guard
         run: npm run test:storage-guard
+      - name: Check previous release against the candidate schema
+        run: timeout 240 bash scripts/compat-previous-release.sh
 
   docker:
     runs-on: ubuntu-latest
