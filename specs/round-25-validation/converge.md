@@ -292,3 +292,50 @@ The owner chose to fix the blocking build, ship #297, and keep #297 open with AC
 
 - The audit gate, `git diff --check r25/plan...HEAD` and `actionlint` are clean.
 - **Digests are unchanged:** clinical `92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd`, rx `7ad7b2465421fdf43654c8189c135c4c1055829adaf3a68dc5efcca068e54bc0`.
+
+## PR #330 CI follow-up: E1 recorded no bundle outcome
+
+**The failure.** CI run 52372546411, `test` job, storage-guard step: 2,158 of 2,160 tests passed. E1 (`test/eval-worker-bundle-e2e.test.js:58`) expected the bundled run's `bundle` outcomes to be `['ready']`, but they were `[]`.
+
+**The cause: the run ended before its background build, not the memory gate.**
+- The memory gate stops at launcher start and recorded `memory` straight away; the Docker runs show `{"outcome":"memory"}`. The `failed` and `timeout` paths also reported.
+- The only path with no report: `release()` aborted a still-running build and returned without reporting.
+- On the 4-vCPU runner, at full-suite concurrency, the niceness-10 build had not finished when the 36-case replay ended, after about 52 s.
+- **Reproduced** (`logs/e1-ci-repro.log`): on `f2d413c`, a CLI replay whose build child is frozen with SIGSTOP right after it forks ends with **0** bundle lines, both for 3 cases and for 36. Locally the build otherwise wins, at about 1.5 s quiet, and still finished in a 1-case run under 24 busy loops.
+
+**The fix** (`3c742fb` and `f74db72` red, `f75c5a4` fix):
+- **Exactly one outcome per bundled run.**
+  - The outcome is reported once, when the run ends: by `release()` at the end of the run, or by `releaseSync()` for an interrupted run.
+  - The new outcome `cancelled` means the build was still running then.
+  - A rebuild doesn't add a second line.
+  - In the CLI, the `bundle` line now comes just before `scored`. The 265 integration test checks the exact stage order again.
+- **E1 is deterministic.**
+  - It runs the bundled CLI replay with the test seam `VET_EVAL_BUNDLE=wait`: the run waits for its bundle, built at normal priority, before its first fork.
+  - It asserts:
+    - `bundle` outcomes `['ready']`;
+    - every measured case bundled;
+    - the source run all-source, with no outcome;
+    - the scored-report hash identical to source, asserted before the timing ratio;
+    - a bundled median `workerBootMs` of at most half the source median;
+    - an unchanged digest.
+  - The mixed-run proof stays in `test/eval-worker-bundle-background-r25-v3.test.js`, under control.
+- **A new end-to-end test, "a replay that ends before its bundle build records exactly one outcome, cancelled",** freezes the build child and checks:
+  - exactly `['cancelled']`;
+  - every case ran from source;
+  - the frozen build was killed;
+  - nothing was left in TMPDIR.
+- **Docs:** the guide lists `cancelled` and the `wait` seam, and the V4 doc test pins both.
+
+**Red:** `logs/e1-ci-red.log`. Against `f2d413c`'s code, 4 tests fail:
+- the unit file can't load: no `bundleWaits`;
+- E1 itself, which rejects `wait`;
+- the `cancelled` e2e, with actual `[]`;
+- the 265 integration test.
+
+**Counts** (`f75c5a4`):
+- E1 ×20 under 8 busy loops (`logs/e1-x20-load8.log`, load 11 to 29): **20 pass, 0 fail**. The bundled median `workerBootMs` was 61 to 70 ms, against 671 to 798 ms from source.
+- Then `eval-worker-bundle.test.js`, `eval-worker-bundle-background-r25-v3.test.js` and `eval-worker-bundle-e2e.test.js` under the same load: **15 of 15 pass**.
+- `npm test` without PostgreSQL: 2,058 tests, 2,000 pass, 0 fail, 58 skipped.
+- The audit gate passes.
+- The digests are unchanged: clinical `92649a0f…` and rx `7ad7b246…`.
+- No build child or new `vetscribe-eval-*` directory was left; the count stayed 30.

@@ -1,0 +1,29 @@
+# E1 x20 under 8 busy loops, f75c5a4, 15:15  up 2 days,  3:53, 72 users, load averages: 13.44 11.58 11.86
+run 1 rc=0 # median workerBootMs: bundled 70 ms, source 714 ms
+run 2 rc=0 # median workerBootMs: bundled 67 ms, source 706 ms
+run 3 rc=0 # median workerBootMs: bundled 69 ms, source 715 ms
+run 4 rc=0 # median workerBootMs: bundled 69 ms, source 700 ms
+run 5 rc=0 # median workerBootMs: bundled 68 ms, source 750 ms
+run 6 rc=0 # median workerBootMs: bundled 67 ms, source 697 ms
+run 7 rc=0 # median workerBootMs: bundled 67 ms, source 701 ms
+run 8 rc=0 # median workerBootMs: bundled 68 ms, source 702 ms
+run 9 rc=0 # median workerBootMs: bundled 66 ms, source 710 ms
+run 10 rc=0 # median workerBootMs: bundled 67 ms, source 727 ms
+run 11 rc=0 # median workerBootMs: bundled 67 ms, source 718 ms
+run 12 rc=0 # median workerBootMs: bundled 67 ms, source 687 ms
+run 13 rc=0 # median workerBootMs: bundled 68 ms, source 671 ms
+run 14 rc=0 # median workerBootMs: bundled 68 ms, source 695 ms
+run 15 rc=0 # median workerBootMs: bundled 65 ms, source 700 ms
+run 16 rc=0 # median workerBootMs: bundled 67 ms, source 685 ms
+run 17 rc=0 # median workerBootMs: bundled 64 ms, source 708 ms
+run 18 rc=0 # median workerBootMs: bundled 64 ms, source 690 ms
+run 19 rc=0 # median workerBootMs: bundled 61 ms, source 798 ms
+run 20 rc=0 # median workerBootMs: bundled 66 ms, source 675 ms
+E1 x20: pass 20 fail 0
+# other eval-worker-bundle* tests, same load
+rc=0
+ℹ fail 0
+ℹ pass 15
+ℹ skipped 0
+ℹ tests 15
+# end 15:19  up 2 days,  3:57, 72 users, load averages: 28.72 20.21 15.55
