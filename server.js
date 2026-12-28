@@ -12,7 +12,7 @@ import express from "express";
 import { approvalGate, getOrCreateSession, IDLE_TTL_MS, store, agentJobs as defaultAgentJobs, providerPool as defaultProviderPool, rxAgent as defaultRxAgent, workflow as agentWorkflow, veterinarians as processRoster } from "./lib/agentSession.js";
 import { canConsultRx, INVALID_SPECIES, LOG_UNAVAILABLE, NOT_A_VETERINARIAN, RX_FAILED, RX_PATIENT_NOT_FOUND, RX_UNVERIFIABLE, SPECIES_MISSING } from "./lib/rxAgent.js";
 import { deceasedBody, isDeceased } from "./lib/patientStatus.js";
-import { createAudit } from "./lib/audit.js";
+import { auditTrackerSettings, createAudit } from "./lib/audit.js";
 import { AUDIT_UNAVAILABLE, MAX_SCOPE_IDS, createHttpAudit, pageOf } from "./lib/httpAudit.js";
 import { assignVeterinarian } from "./lib/assignment.js";
 import { findInstructionLike } from "./lib/injectionDetector.js";
@@ -62,7 +62,7 @@ import { canonicalSpecies } from "./lib/rx/species.js";
 import { defaultScheduleOf } from "./lib/prescriberGate.js";
 import { CONTROLLED_EXPORT_ACTION, MAX_EXPORT_ROWS, controlledLogCsv, parseControlledExportQuery } from "./lib/controlledSubstances.js";
 import { CORRECTION_HTTP_ACTION, PrescriptionCorrectionError, parseCorrectionRequest, prescriptionStates } from "./lib/prescriptionCorrections.js";
-import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, collectOperationalGauges, metrics as processMetrics, metricsEnabled, modelAvailability, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
+import { EXPOSITION_CONTENT_TYPE, METRICS_SCOPE, auditTrackerFamilies, collectOperationalGauges, metrics as processMetrics, metricsEnabled, modelAvailability, renderExposition, sourceTimeoutMs } from "./lib/metrics.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 function openStream(res, sessionId) {
@@ -592,8 +592,11 @@ export function createApp({
     } catch {
       return res.set("Cache-Control", "no-store").status(503).json({ error: "Service temporarily unavailable" });
     }
+    // #249: each scrape also runs one bounded tracker sweep, so a quiet process still evicts expired windows.
+    let tracker;
+    try { audit.sweepTracker?.(); tracker = audit.trackerStats?.(); } catch { /* metrics never change a response */ }
     res.set({ "Cache-Control": "no-store", "Content-Type": EXPOSITION_CONTENT_TYPE, "X-Content-Type-Options": "nosniff" });
-    return res.send(renderExposition([...metrics.families(), ...durable, expiry]));
+    return res.send(renderExposition([...metrics.families(), ...durable, expiry, ...auditTrackerFamilies(tracker)]));
   };
   if (metricsOn) {
     app.get("/api/metrics", checkApi, (req, res, next) => (res.locals.machineClient?.permissions?.has(METRICS_SCOPE) ? scrapeMetrics(req, res) : next()));
@@ -1576,7 +1579,7 @@ export function start({
   const host = resolveListenHost();
   assertSafeAgentSettings();
   const drain = createRequestDrain();
-  const audit = createAudit();
+  const audit = createAudit(auditTrackerSettings(process.env)); // #249: strict VET_AUDIT_* settings stop startup
   const identity = createClinicIdentity(process.env);
   const systemActor = identity.system("backup");
   // #138 deploy step: the database roster (one-time import of the legacy file) and the reviewed catalog artefacts

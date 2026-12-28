@@ -1,0 +1,59 @@
+✖ 251 unit (validation V1): abortSync disposes the taken slot and every spare at once, and the launcher refuses more work (1.058083ms)
+✖ 251 integration (validation V1): abortSync on a real launcher kills its workers and removes their directories and the compile cache (773.413333ms)
+✖ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (11750.776542ms)
+✖ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (11524.799875ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24138.295709
+
+✖ failing tests:
+
+test at test/eval-interrupt-cleanup.test.js:18:1
+✖ 251 unit (validation V1): abortSync disposes the taken slot and every spare at once, and the launcher refuses more work (1.058083ms)
+  TypeError: launcher.abortSync is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-validate/test/eval-interrupt-cleanup.test.js:30:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/eval-interrupt-cleanup.test.js:38:1
+✖ 251 integration (validation V1): abortSync on a real launcher kills its workers and removes their directories and the compile cache (773.413333ms)
+  TypeError: launcher.abortSync is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-validate/test/eval-interrupt-cleanup.test.js:48:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/eval-interrupt-cleanup.test.js:83:1
+✖ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (11750.776542ms)
+  AssertionError [ERR_ASSERTION]: nothing is left behind: vetscribe-eval-CVkZhT, vetscribe-eval-IhdtBY, vetscribe-eval-cache-EStJZZ, vetscribe-eval-sIyRx5, vetscribe-eval-znIaC0
+      at interruptedRun (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-validate/test/eval-interrupt-cleanup.test.js:78:10)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-validate/test/eval-interrupt-cleanup.test.js:84:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/eval-interrupt-cleanup.test.js:88:1
+✖ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (11524.799875ms)
+  AssertionError [ERR_ASSERTION]: nothing is left behind: vetscribe-eval-8kgkKK, vetscribe-eval-cache-5kZmMe
+      at interruptedRun (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-validate/test/eval-interrupt-cleanup.test.js:78:10)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-validate/test/eval-interrupt-cleanup.test.js:89:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

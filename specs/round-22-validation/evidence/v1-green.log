@@ -1,0 +1,34 @@
+✔ 251 unit (validation V1): abortSync disposes the taken slot and every spare at once, and the launcher refuses more work (1.479792ms)
+✔ 251 integration (validation V1): abortSync on a real launcher kills its workers and removes their directories and the compile cache (835.627625ms)
+✔ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (2898.394583ms)
+✔ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (3326.432625ms)
+✔ 265 unit: timing lines keep only the allowlisted stage and numeric fields (0.749417ms)
+✔ 265 unit: the parser reads back only timing lines and labels the last stage (0.152875ms)
+✔ 265 unit: timings are silent unless VET_EVAL_TIMINGS=1 (0.104209ms)
+✔ 265 unit: the child deadline sits below the test timeout minus the clean-up margin (0.118708ms)
+✔ 265 integration: a child past its deadline is killed with its process group, named, and its files removed (1521.532125ms)
+✔ 265 integration: an aborted test kills the replay the same way (98.249625ms)
+✔ 265 integration: a child that exits non-zero is reported as itself, not as a timeout (101.37ms)
+✔ 265 integration: a passing child resolves with its stdout and stage timings and keeps its report (185.224375ms)
+✔ 265 integration: the real replay CLI reports content-free stage timings only when asked (8931.274167ms)
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (841.061125ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (14958.562709ms)
+✔ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (1666.792125ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (394.119042ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (1037.6705ms)
+✔ 251 unit: prewarm depth defaults to 4, accepts 0 to 8 and refuses anything else (0.875959ms)
+✔ 251 unit: spares are topped up to the depth but never beyond the cases left (0.078125ms)
+✔ 251 unit: the launcher hands out slots in order, replaces a spare that died before its case, and close removes the rest (0.98ms)
+✔ 251 unit: timing lines carry workerBootMs (0.135584ms)
+✔ 251 integration: pre-warmed cases each get a fresh worker and directory, and no state crosses cases (1545.168333ms)
+✔ 251 integration: a worker killed mid-case is reported as worker_failed and its directory removed (1323.429958ms)
+✔ 251 integration: closing the launcher kills spare workers and removes their directories and the compile cache, never writing to the repository (1638.027375ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (22200.633292ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26813.459833

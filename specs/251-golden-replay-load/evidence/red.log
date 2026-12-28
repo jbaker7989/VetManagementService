@@ -1,0 +1,37 @@
+# #251 red on r22/plan (8aeeea2) + the uncommitted red tests, 10 cores, v24.20.0
+$ VET_EVAL_API_KEY= node --test test/eval-worker-pool.test.js
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r22-251/lib/eval/workerPool.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r22-251/test/eval-worker-pool.test.js
+✖ test/eval-worker-pool.test.js (32.47775ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36.518708
+✖ failing tests:
+✖ test/eval-worker-pool.test.js (32.47775ms)
+
+$ VET_EVAL_LOAD_LOOPS=160 VET_EVAL_API_KEY= node --test test/eval-replay-load.test.js
+✖ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (174126.582ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 174217.433709
+✖ failing tests:
+✖ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (174126.582ms)
+  AssertionError [ERR_ASSERTION]: ✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170230.712583ms)
+  ℹ tests 1
+  ℹ suites 0
+  ℹ pass 0
+  ℹ fail 1
+  ℹ cancelled 0
+  ℹ skipped 0
+  ℹ todo 0
+  ℹ duration_ms 170991.994583
+leftover eval processes: 0

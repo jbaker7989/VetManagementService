@@ -1,0 +1,26 @@
+# #267 red run on 8aeeea2 (r22/plan, lib/archive/localLock.js unchanged), node v24.20.0, Darwin
+# node --test --test-timeout=120000 test/nonpositive-pid-lock-unit.test.js test/nonpositive-pid-lock-integration.test.js test/nonpositive-pid-lock-e2e.test.js
+✖ 267 e2e (AC1/AC3/AC6): an archive cycle facing a planted negative-PID lock is refused with ARCHIVE_LOCKED and leaves the lock unchanged (45.40525ms)
+✔ 267 e2e (AC2): an archive cycle reclaims a dead positive same-host PID lock and archives through the last sequence (100.695666ms)
+✖ 267 integration (AC1/AC3/AC6): a real contender is refused with ARCHIVE_LOCKED by non-positive and out-of-range PID locks, which stay unchanged (82.930125ms)
+✔ 267 integration (AC2): a dead positive same-host PID lock is reclaimed and the real contender acquires (96.351292ms)
+✖ 267 unit (AC1/AC3): non-positive, non-integer, unsafe and out-of-range PIDs on this host are malformed, never dead (0.826042ms)
+✔ 267 unit (AC2/AC3): a dead positive same-host PID is reclaimable; live, remote and unknown-host holders are not (24.471292ms)
+✖ 267 unit (AC1/AC3): the guarded reclaim refuses an observed non-positive-PID record and leaves its bytes unchanged (3.696834ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 3
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 865.661791
+✖ failing tests:
+✖ 267 e2e (AC1/AC3/AC6): an archive cycle facing a planted negative-PID lock is refused with ARCHIVE_LOCKED and leaves the lock unchanged (45.40525ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection: openCheckpoint refuses pid -999999
+✖ 267 integration (AC1/AC3/AC6): a real contender is refused with ARCHIVE_LOCKED by non-positive and out-of-range PID locks, which stay unchanged (82.930125ms)
+  AssertionError [ERR_ASSERTION]: pid -999999 lock is protected
+✖ 267 unit (AC1/AC3): non-positive, non-integer, unsafe and out-of-range PIDs on this host are malformed, never dead (0.826042ms)
+  AssertionError [ERR_ASSERTION]: pid -999999 is never reclaimable
+✖ 267 unit (AC1/AC3): the guarded reclaim refuses an observed non-positive-PID record and leaves its bytes unchanged (3.696834ms)
+  AssertionError [ERR_ASSERTION]: pid -999999 is not reclaimed

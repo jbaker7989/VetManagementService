@@ -1,0 +1,21 @@
+# #251 green on r22/251-golden-replay-load (c41354a + implementation), 10 cores, v24.20.0
+$ VET_EVAL_API_KEY= node --test test/eval-worker-pool.test.js test/eval-replay-load.test.js
+﹣ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (0.290584ms) # set VET_EVAL_LOAD_LOOPS to run case 29 under busy loops
+✔ 251 unit: prewarm depth defaults to 4, accepts 0 to 8 and refuses anything else (0.466166ms)
+✔ 251 unit: spares are topped up to the depth but never beyond the cases left (0.063833ms)
+✔ 251 unit: the launcher hands out slots in order, replaces a spare that died before its case, and close removes the rest (0.776625ms)
+✔ 251 unit: timing lines carry workerBootMs (0.144375ms)
+✔ 251 integration: pre-warmed cases each get a fresh worker and directory, and no state crosses cases (1312.10425ms)
+✔ 251 integration: a worker killed mid-case is reported as worker_failed and its directory removed (467.847167ms)
+✔ 251 integration: closing the launcher kills spare workers and removes their directories and the compile cache, never writing to the repository (2573.369167ms)
+✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (22802.99575ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 27264.921833
+
+# the opt-in load-profile test at 160 busy loops: see load.log (pass, case 29 in 96152 ms)

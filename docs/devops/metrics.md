@@ -65,7 +65,13 @@ That check is shared across scrapes and bounded by `VET_METRICS_SOURCE_TIMEOUT_M
 | `vet_archive_backlog_oldest_age_seconds` | gauge | | oldest unarchived audit event |
 | `vet_rx_catalog_age_days` | gauge | | active FDA catalog eCFR date (as `/health`) |
 | `vet_snapshot_age_seconds` | gauge | | newest snapshot |
+| `vet_audit_tracker_keys` (#249) | gauge | | session windows the tool anomaly tracker holds in this process (at most `VET_AUDIT_TRACKER_MAX_KEYS`, default 10,000) |
+| `vet_audit_tracker_evictions_total` (#249) | counter | `reason` = expired, capacity | tracker windows evicted after expiry, or over the key cap (oldest-touched first); a rising `capacity` count means more concurrently active sessions than the cap |
 | `vet_metrics_source_up` | gauge | `source` = clinic_binding, database, approvals, jobs, snapshots, archive, catalog, models | this scrape |
+
+The tool anomaly tracker (#249) bounds its memory: each tool call evicts up to 32 expired windows from the
+oldest-touched end, and each scrape runs one more such sweep, so a quiet process drains too. A window keeps at most
+`threshold + 1` stamps. Session ids are never labels.
 
 The durable gauges are read on every scrape. Each source runs one read transaction and one aggregate (`count`/`min`
 with `GROUP BY`; rows are never listed into the process), and each has its own timeout. Scrape no more often than every

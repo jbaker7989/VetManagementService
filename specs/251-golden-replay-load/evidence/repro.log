@@ -1,0 +1,32 @@
+# #251 reproduction on r22/plan (8aeeea2), 10 cores, v24.20.0
+# load: node specs/265-eval-replay-load/evidence/load-profile.mjs 160 230 (16 x cores busy loops)
+load-profile: 160 busy loops for 230s (pid 45259)
+23:23  up 1 day, 12:02, 40 users, load averages: 30.84 14.20 15.46
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170699.503708ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 171187.389292
+✖ failing tests:
+test at test/eval-replay.test.js:26:1
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170699.503708ms)
+  Error [ReplayError]: Eval replay "first" exceeded its 170000 ms deadline after 170466 ms; last stage: case 23/36; its process group was killed and its temporary files removed
+      at runReplay (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-251/test/helpers/evalReplay.js:60:36)
+      at async Promise.allSettled (index 0)
+      at async runReplays (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-251/test/helpers/evalReplay.js:72:19)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r22-251/test/eval-replay.test.js:32:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    kind: 'timeout',
+    label: 'first',
+    stage: 'case 23/36',
+    elapsedMs: 170466,
+    deadlineMs: 170000
+  }
+wall=172s
+23:26  up 1 day, 12:05, 40 users, load averages: 256.73 126.90 62.29
+leftover eval processes: 0

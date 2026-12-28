@@ -1,0 +1,26 @@
+# #267 targeted gates, branch r22/267-nonpositive-pid-lock, node v24.20.0, Darwin 27.2.0, 2026-12-28T04:24:04Z
+
+## 1. New tests
+$ node --test --test-timeout=120000 test/nonpositive-pid-lock-{unit,integration,e2e}.test.js
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+
+## 2. Existing tests of the touched module (every test importing lib/archive/{checkpoint,localLock,delivery}.js, plus the stale-lock-race files)
+$ VET_EVAL_API_KEY='' timeout 590 node --test --test-timeout=240000 test/local-lock-unit.test.js test/stale-lock-race-unit.test.js test/stale-lock-race-integration.test.js test/checkpoint-lock-owner-unit.test.js test/checkpoint-lock-owner-integration.test.js test/checkpoint-lock-owner-e2e.test.js test/archive-unit.test.js test/archive-reader-integration.test.js test/retention-integration.test.js test/retention-tester-retest.test.js test/cycle3-claude-review.test.js test/storage-completeness.test.js test/snapshots-archive-db-unit.test.js test/snapshots-archive-db-integration.test.js test/obs01-metrics-integration.test.js
+ℹ tests 73
+ℹ pass 65
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 8
+# The 8 skips are PostgreSQL-only cases (VET_PG_TEST_URL unset). They use the database lock (authority.acquireLock), which never reaches lib/archive/localLock.js, so no PostgreSQL container was started.
+
+## 3. Mutation checks: see mutation.log (drop pid > 0 gives 4 of 7 red; old !== EPERM rule gives 3 of 7 red; both reverted)
+
+## 4. Audit gate
+$ node scripts/audit-gate.js
+exit 0
+
+## 5. Whitespace
+$ git diff --check r22/plan...HEAD && git diff --check
+exit 0

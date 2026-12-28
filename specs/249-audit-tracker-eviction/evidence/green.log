@@ -1,0 +1,23 @@
+# #249 green run: 44ab19e + implementation (lib/audit.js, lib/metrics.js, server.js, docs)
+# node v24.20.0; VET_EVAL_API_KEY=''; no VET_PG_TEST_URL
+# command: node --test test/audit-tracker-eviction-unit.test.js test/audit-tracker-eviction-integration.test.js test/audit-tracker-eviction-e2e.test.js
+✔ #249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded through session turnover and still alerts (17429.291584ms)
+2026-12-28T04:31:41.779Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #249 integration AC1/AC2: session turnover through real tool calls keeps the tracker bounded, and a heavy session still alerts (2809.025458ms)
+✔ #249 unit AC1: the issue's 1,000-session turnover leaves at most one key, and a sweep leaves none (398.431833ms)
+✔ #249 unit AC1: per-call work is bounded by sweepBatch, and an expired backlog drains over later calls (0.306542ms)
+✔ #249 unit AC2: a stamp exactly windowMs old is outside the window, for counting and for eviction (0.113458ms)
+✔ #249 unit AC2: after a long quiet period the tracker empties and the first call starts a fresh window (0.163417ms)
+✔ #249 unit AC1: the hard cap evicts the oldest-touched key first and counts it (0.155584ms)
+✔ #249 unit AC2: thresholds, kinds and sessions are unchanged, and each window holds at most threshold + 1 stamps (0.531375ms)
+✔ #249 unit: a clock that goes backwards keeps the window and never throws (0.095625ms)
+✔ #249 unit: tracker settings from the environment are strict, and the metrics families carry no session value (0.503083ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20633.320916
+exit=0
