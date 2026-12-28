@@ -10,6 +10,7 @@ export const privateFields = Object.freeze({
 export const ownerContact = Object.freeze({
   phone: "+1 202 555 0142", email: "canary-owner-193@example.test", address: "193 Canary Place",
 });
+export const staffAndPrice = Object.freeze({ staffName: "Dr Synthetic", totalCost: 193.42 });
 
 export const patient = {
   id: "p-193", name: "Synthetic Tilly", species: "dog", breed: "Mixed", dateOfBirth: "2020-01-01",
@@ -18,9 +19,10 @@ export const patient = {
 export const visit = {
   id: "v-193", patientId: patient.id, status: "in-treatment", reasonForVisit: "Sore paw", diagnosis: "Sprain",
   assignedVeterinarian: "Dr Synthetic", totalCost: 193.42,
-  treatmentLog: [{ note: "Examined paw", performedBy: "Dr Synthetic", ...privateFields }],
-  medications: [{ name: "Carprofen", dosage: "25 mg", prescribedBy: "Dr Synthetic", prescriberStaffId: privateFields.staffId, ...privateFields }],
+  treatmentLog: [{ note: `Examined paw. Callback ${ownerContact.phone} or ${ownerContact.email}.`, performedBy: "Dr Synthetic", ...privateFields }],
+  medications: [{ name: "Carprofen", dosage: "25 mg", prescribedBy: "Dr Synthetic", ownerName: "Synthetic Owner", prescriberStaffId: privateFields.staffId, ...privateFields }],
   costs: [{ item: "Exam", type: "vet-fee", amount: 193.42, ...privateFields }],
+  ownerReminder: { message: "Hello Synthetic Owner", forDate: "2027-01-01" },
   followUp: { scheduled: true, reason: "Check paw", date: "2027-01-01", ...privateFields },
   ...privateFields,
 };

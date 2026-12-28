@@ -11,7 +11,7 @@ import { agentExecutor, createWorkflowAudit } from "../lib/workflowAudit.js";
 import { createTempStore } from "./helpers/app.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
-import { noCanaries, ownerContact, patient, privateFields, toolResult, visit } from "./helpers/model-data-governance.js";
+import { noCanaries, ownerContact, patient, privateFields, staffAndPrice, toolResult, visit } from "./helpers/model-data-governance.js";
 
 const asOf = "2026-12-17";
 const catalog = createDrugCatalog({ catalog: { asOf, drugs: [] } });
@@ -26,6 +26,7 @@ async function recordSession(agentId, customTools, captured, reply) {
     async prompt(prompt) {
       const results = [];
       for (const name of ["find_patient", "list_visits"]) {
+        if (!customTools.some((tool) => tool.name === name)) continue;
         const args = name === "find_patient" ? { id: patient.id } : { patientId: patient.id };
         results.push(await toolResult(customTools, name, args));
       }
@@ -47,10 +48,11 @@ test("#193 e2e AC1: real chat and Ask Rx routes keep local fields out of prompts
   const workflow = createWorkflowAudit({ dataStore: temp.store, executor });
   const chat = [];
   const rx = [];
+  const intake = [];
   const server = await serve(createApp({
     dataStore: temp.store, env, now, workflow, allowLoopbackOIDCForTests: true,
     getSession: async (_id, context, _actor, run) => recordSession("clinic",
-      createVetTools(temp.store, null, context, { workflow, currentRun: () => run }), chat, "Synthetic chat response"),
+      createVetTools(temp.store, null, context, { workflow, currentRun: () => run }), context === "chat" ? chat : intake, "Synthetic chat response"),
     rxEnablement: { status: async () => ({ enabled: true }) }, rxCatalog: catalog, catalogManifest: manifest,
     rxAgent: createRxAgent({ store: temp.store, workflow, catalog, executor, now, clinicId: "north",
       sessionFactory: ({ customTools }) => recordSession("rx-recommendation", customTools, rx, JSON.stringify({
@@ -65,17 +67,23 @@ test("#193 e2e AC1: real chat and Ask Rx routes keep local fields out of prompts
   const session = await post("/api/session", {});
   assert.equal(session.status, 200, session.body);
   const { sessionId } = JSON.parse(session.body);
-  const chatted = await post("/api/chat", { sessionId, message: "Review the dog's visit." });
+  const chatted = await post("/api/chat", { sessionId, message: `Review the dog's visit. ${staffAndPrice.staffName} wrote: call ${ownerContact.phone}. Fee $193.42.` });
   assert.equal(chatted.status, 200, chatted.body);
   const events = chatted.body.trim().split("\n").map((line) => JSON.parse(line));
   assert.equal(events.filter(({ type }) => type === "text").map(({ delta }) => delta).join(""), "Synthetic chat response");
-  const asked = await post(`/api/visits/${visit.id}/rx-consultations`, { sessionId, question: "What are the approved options?" });
+  const asked = await post(`/api/visits/${visit.id}/rx-consultations`, { sessionId, question: `What are the approved options? Send to ${ownerContact.email}.` });
   assert.equal(asked.status, 200, asked.body);
+  const uploaded = await post("/api/upload", { sessionId, filename: "notes.txt", content: `New dog, spotty coat. Call ${ownerContact.phone}. ${ownerContact.email}.` });
+  assert.equal(uploaded.status, 200, uploaded.body);
   assert.equal(chat.length, 1);
   assert.equal(rx.length, 1);
   assert.match(JSON.stringify(chat), /Sore paw/);
   assert.match(JSON.stringify(rx), /What are the approved options/);
-  noCanaries([...chat, ...rx]);
+  assert.equal(intake.length, 1);
+  assert.match(chat[0].prompt, /\[staff\].*\[phone\].*\[price\]/);
+  assert.match(rx[0].prompt, /\[email\]/);
+  assert.match(intake[0].prompt, /\[phone\].*\[email\]/);
+  noCanaries([...chat, ...rx, ...intake], { ...privateFields, ...ownerContact, ...staffAndPrice });
   noCanaries(rx, { ...privateFields, ...ownerContact, totalCost: 193.42, ownerName: "Synthetic Owner", staffName: "Dr Synthetic" });
   assert.ok((await temp.store.listAgentMessages()).some((row) => row.initiator?.id === privateFields.staffId), "local audit still attributes the request");
 });

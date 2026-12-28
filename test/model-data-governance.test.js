@@ -8,7 +8,7 @@ import { runSpecialistModel } from "../lib/agents/specialistSession.js";
 import { createVetTools, sessionToolNames } from "../lib/tools.js";
 import { assertOperatingMode } from "../lib/startupChecks.js";
 
-import { noCanaries, ownerContact, patient, privateFields, toolResult, visit } from "./helpers/model-data-governance.js";
+import { noCanaries, ownerContact, patient, privateFields, staffAndPrice, toolResult, visit } from "./helpers/model-data-governance.js";
 
 const loadInventory = () => import("../lib/modelDataInventory.js");
 
@@ -39,6 +39,31 @@ const ready = {
   VET_STAFF_MEMBERS: JSON.stringify([{ sub: "oidc|vet", id: "synthetic-vet", role: "veterinarian" }]),
 };
 const confirmed = { VET_MODEL_PROVIDER_NO_TRAINING_CONFIRMED: "true", VET_MODEL_PROVIDER_MIN_RETENTION_CONFIRMED: "true" };
+
+test("#193 unit AC1: contact patterns are masked and ordinary clinical quantities and dates remain", async () => {
+  const { redactModelText } = await import("../lib/modelPrivacy.js");
+  const clinical = "12.5 mg at 08:00 on 2026-12-28; weight 4.35 kg";
+  const raw = `${clinical}. Call (202) 555-0142 ext 7 or +44 20 7946 0958. Email TEST+RX@EXAMPLE.TEST. Address 193 Canary Place. Fee $193.42.`;
+  const masked = redactModelText(raw);
+  assert.equal(masked, `${clinical}. Call [phone] or [phone]. Email [email]. Address [address]. Fee [price].`);
+  assert.equal(redactModelText("Call 555-0142 or Dr Synthetic."), "Call [phone] or [staff].");
+});
+
+test("#193 unit AC1: private keys are absent and owner names have explicit contexts", async () => {
+  const { modelDataInventory } = await loadInventory();
+  for (const contexts of Object.values(modelDataInventory)) {
+    for (const [context, inventory] of Object.entries(contexts)) {
+      const serialized = JSON.stringify(inventory);
+      assert.doesNotMatch(serialized, /"(?:phone|email|address|staffId|performedBy|prescribedBy|assignedVeterinarian|amount|totalCost)":true/);
+      if (context !== "chat") assert.doesNotMatch(serialized, /"ownerName":true/);
+    }
+  }
+  assert.equal(modelDataInventory.clinic.chat.tools.find_patient.result.owner.name, true);
+  assert.equal(modelDataInventory.clinic.chat.tools.find_patient.ambiguous.candidates[0].ownerFirstName, true);
+  assert.equal(modelDataInventory.clinic.chat.tools.list_patients.result[0].ownerFirstName, undefined);
+  for (const context of ["chat", "intake"]) assert.equal(modelDataInventory.clinic[context].tools.upsert_patient.result.owner, undefined);
+  assert.equal(modelDataInventory["owner-reminder"].draft.prompts.request.input.ownerFirstName, true);
+});
 
 test("#193 unit AC1: frozen inventory covers each registered agent, context, instructions and tool", async () => {
   const { modelDataInventory } = await loadInventory();
@@ -110,7 +135,11 @@ test("#193 integration AC1: chat and intake never return local record fields fro
       captured.push({ context, name, result });
     }
   }
-  for (const { result } of captured) noCanaries(result);
+  for (const { name, result } of captured) {
+    noCanaries(result, { ...privateFields, ...ownerContact, ...staffAndPrice });
+    if (name !== "find_patient") noCanaries(result, { ownerName: patient.owner.name, ownerFirstName: "Synthetic\"" });
+    if (name.includes("visit")) assert.match(result.content[0].text, /Callback \[phone\] or \[email\]/);
+  }
   const { modelDataInventory } = await loadInventory();
   for (const { context, name, result } of captured) {
     checkFields(structured(result), modelDataInventory.clinic[context].tools[name].result, `${context}.${name}`);
