@@ -1,0 +1,164 @@
+# Round 21 validation gates (summary lines; full logs were kept outside the repository)
+
+## 1 npm ci @94d0a25
+added 245 packages, and audited 246 packages in 3s; found 0 vulnerabilities (exit 0)
+
+## 2 npm test, no PostgreSQL @94d0a25
+ℹ tests 1904
+ℹ pass 1851
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 53
+ℹ duration_ms 120686.8645
+
+## setup error (not counted): npm test, PostgreSQL without TLS @94d0a25
+ℹ tests 2006
+ℹ pass 2004
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 149612.079458
+
+## 3 npm test, PostgreSQL 16 TLS, quiet @94d0a25
+ℹ tests 2007
+ℹ pass 2007
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 130193.028208
+
+## 4 npm test, PostgreSQL 16 TLS, 8 busy loops @94d0a25
+ℹ tests 2007
+ℹ pass 2007
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 145314.962875
+
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (47706.093875ms)
+
+## 5 npm run test:storage-guard, PostgreSQL @94d0a25
+ℹ tests 2007
+ℹ pass 2007
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 133588.717334
+Storage write check passed (44016 records).
+
+## 6 test:eval --replay @94d0a25
+PASS: capture 100.00%, safety 100.00%; 36 cases
+
+## 7 test:eval --suite rx --replay @94d0a25
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
+
+## 8 test:browser @94d0a25
+ℹ tests 64
+ℹ pass 64
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 20275.67425
+
+## 9 test:docker @94d0a25
+ℹ tests 30
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 159448.093083
+
+## 10 test:archive, PostgreSQL @94d0a25
+ℹ tests 19
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 19323.083042
+
+## 14 test:storage-guard, PostgreSQL @4f9582c
+ℹ tests 2011
+ℹ pass 2011
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 134933.116375
+Storage write check passed (43881 records).
+
+## 15 npm test, no PostgreSQL @4f9582c
+ℹ tests 1907
+ℹ pass 1854
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 53
+ℹ duration_ms 117080.899917
+
+## F1 contention: case 29 alone
+80 busy loops: ✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (154063.419458ms)
+160 busy loops: ✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170835.738125ms)
+Eval replay "first" exceeded its 170000 ms deadline after 170503 ms; last stage: case 21/36
+
+## mutation mut237
+ℹ tests 9
+ℹ pass 3
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 4108.000542
+
+✖ 237 e2e AC1/AC3: two simultaneous authenticated scrapes of a spawned server share held reads and both carry the clinic gauges (3452.60825ms)
+✖ 237 integration AC1: overlapping scrapes on a real clinic authority share a held healthy binding read and both report the clinic gauges (SQLite) (22.171542ms)
+✖ 237 unit AC1: each scrape keeps its own deadline on a shared query (49.616ms)
+✖ 237 unit AC1: waiters on a shared source all see the same unmodified value (0.606708ms)
+✖ 237 unit AC1/AC3: source state decision table (in flight or not, settles before or after this scrape's timeout, success or failure) (105.128916ms)
+✖ 237 unit AC2: a shared binding failure leaves out the clinic gauges for every waiting scrape (0.462542ms)
+
+## mutation mut250a
+ℹ tests 8
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 723.350834
+
+✖ #250 integration AC1/AC3: a source replaced between the read and the retention is retained as the validated bytes (18.849667ms)
+✖ #250 unit AC1/AC3: the retained copy is the validated two-byte [] even after a four-byte file replaces it (10.131833ms)
+
+## mutation mut250b
+ℹ tests 8
+ℹ pass 5
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 444.056417
+
+✖ #250 e2e AC1/AC2/AC3: an import killed during retention, then rerun, leaves ledger and retained copies agreeing (170.722334ms)
+✖ #250 integration AC1/AC2 (proven defect): a retention killed mid-copy leaves nothing discoverable; the retry's ledger matches its only copy (49.284958ms)
+✖ #250 unit AC1/AC2 (proven defect): no legacy-import-* directory is visible until every copy is written and verified (24.096834ms)
+
+## mutation mut265a
+ℹ tests 14
+ℹ pass 13
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 58660.893292
+
+✖ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (28271.459958ms)
+
+## mutation mut265b
+ℹ tests 9
+ℹ pass 7
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 6416.799958
+
+✖ 265 integration: a child past its deadline is killed with its process group, named, and its files removed (2566.912917ms)
+✖ 265 integration: an aborted test kills the replay the same way (1128.25275ms)
+
+
+## 11-13 @94d0a25 and the final head
+node scripts/audit-gate.js: PASS (exit 0)
+git diff --check r21/plan...HEAD: clean (exit 0)
+actionlint: clean (exit 0)
