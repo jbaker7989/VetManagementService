@@ -1,0 +1,17 @@
+## mutation (reverted afterwards): sed 's/Number.isSafeInteger(pid) \&\& pid > 0/Number.isSafeInteger(pid)/' lib/archive/localLock.js
+✖ 267 e2e (AC1/AC3/AC6): an archive cycle facing a planted negative-PID lock is refused with ARCHIVE_LOCKED and leaves the lock unchanged (48.809125ms)
+✖ 267 integration (AC1/AC3/AC6): a real contender is refused with ARCHIVE_LOCKED by non-positive and out-of-range PID locks, which stay unchanged (72.842041ms)
+✖ 267 unit (AC1/AC3): non-positive, non-integer, unsafe and out-of-range PIDs on this host are malformed, never dead (0.651625ms)
+✖ 267 unit (AC1/AC3): the guarded reclaim refuses an observed non-positive-PID record and leaves its bytes unchanged (3.510667ms)
+ℹ fail 4
+✖ failing tests:
+ℹ pass 3
+ℹ tests 7
+## mutation (reverted afterwards): sed 's/return error.code === "ESRCH";/return error.code !== "EPERM";/' lib/archive/localLock.js
+✖ 267 integration (AC1/AC3/AC6): a real contender is refused with ARCHIVE_LOCKED by non-positive and out-of-range PID locks, which stay unchanged (303.756958ms)
+✖ 267 unit (AC1/AC3): non-positive, non-integer, unsafe and out-of-range PIDs on this host are malformed, never dead (0.611458ms)
+✖ 267 unit (AC1/AC3): the guarded reclaim refuses an observed non-positive-PID record and leaves its bytes unchanged (4.82225ms)
+ℹ fail 3
+✖ failing tests:
+ℹ pass 4
+ℹ tests 7
