@@ -1,5 +1,5 @@
-// Node preload. Record destination paths only, before the underlying write has a
-// chance to run. The append fd uses kernel buffering and one O_APPEND write per
+// Node preload. Record destination paths before operations that could partially
+// write and fail. The append fd uses kernel buffering and one O_APPEND write per
 // line, so concurrent test workers can share the log, even if a child is killed.
 import fs from "node:fs";
 import promises from "node:fs/promises";
@@ -50,7 +50,7 @@ function install(log) {
     truncate: [[0, true]], ftruncate: [[0, true]], chmod: [[0, true]], fchmod: [[0, true]], lchmod: [[0, false]],
     chown: [[0, true]], fchown: [[0, true]], lchown: [[0, false]], utimes: [[0, true]], futimes: [[0, true]], lutimes: [[0, false]],
     mkdir: [[0, false]], rmdir: [[0, false]], rm: [[0, false]], unlink: [[0, false]],
-    rename: [[0, false], [1, false]], copyFile: [[1, true]], cp: [[1, true]],
+    copyFile: [[1, true]], cp: [[1, true]],
     link: [[1, false]], symlink: [[1, false]],
   };
   for (const [name, destinations] of Object.entries(mutations)) {
@@ -81,6 +81,30 @@ function install(log) {
       };
     }
   }
+
+  // Rename is atomic. A failed attempt (for example probing an absent legacy
+  // file to migrate) does not change either endpoint.
+  function moved(args, operation) {
+    const targets = args.slice(0, 2).map((target) => location(target, false));
+    return () => { for (const target of targets) emit(operation, target); };
+  }
+  wrap(fs, "renameSync", (original, receiver, args) => {
+    const record = moved(args, "renameSync");
+    const result = Reflect.apply(original, receiver, args);
+    record();
+    return result;
+  });
+  wrap(fs, "rename", (original, receiver, args) => {
+    const record = moved(args, "rename");
+    withCallback(args, (error) => { if (!error) record(); });
+    return Reflect.apply(original, receiver, args);
+  });
+  wrap(promises, "rename", async (original, receiver, args) => {
+    const record = moved(args, "rename");
+    const result = await Reflect.apply(original, receiver, args);
+    record();
+    return result;
+  });
 
   wrap(fs, "openSync", (original, receiver, args) => {
     const target = observeOpen(args, "openSync");
@@ -166,9 +190,11 @@ function install(log) {
 // environment. Keep existing preloads and allow a child to use its own log.
 function preservePreloadInChildren(log) {
   const option = `--import=${import.meta.url}`;
+  const npmCache = process.env.npm_config_cache;
   const nodeOptions = (existing = "") => existing.includes(option) ? existing : `${existing} ${option}`.trim();
   const withRecorder = (env) => ({
     ...env, VET_FS_RECORD: env.VET_FS_RECORD || log, NODE_OPTIONS: nodeOptions(env.NODE_OPTIONS),
+    ...(npmCache && { npm_config_cache: env.npm_config_cache || npmCache }),
   });
 
   // spawn, execFile, exec and fork all reach this async entry point, even when
@@ -186,6 +212,7 @@ function preservePreloadInChildren(log) {
     };
     inherited("VET_FS_RECORD", (value) => value || log);
     inherited("NODE_OPTIONS", nodeOptions);
+    if (npmCache) inherited("npm_config_cache", (value) => value || npmCache);
     return Reflect.apply(original, receiver, [{ ...options, envPairs }]);
   });
 

@@ -62,6 +62,7 @@ test("AC1 unit: preload records writes across Node filesystem APIs without chang
     await cp(at("copy"), at("cp"));
     fs.cpSync(at("cp"), at("cp-sync"));
     await rename(at("copy"), at("renamed"));
+    await assert.rejects(rename(at("absent"), at("not-moved")), { code: "ENOENT" });
     await symlink(at("renamed"), at("link"));
     assert.ok((await lstat(at("link"))).isSymbolicLink());
     const stream = fs.createWriteStream(at("stream"));
@@ -93,6 +94,7 @@ test("AC1 unit: preload records writes across Node filesystem APIs without chang
   assert.ok(targets("mkdtemp").some((name) => /^generated-.{6}$/.test(name)));
   assert.ok(!targets("open").includes("read-only"));
   assert.ok(!targets("copyFile").includes("sync"));
+  assert.ok(!targets("rename").includes("not-moved"));
   assert.ok(records.every(({ path: target }) => path.isAbsolute(target) && target !== log));
 });
 
