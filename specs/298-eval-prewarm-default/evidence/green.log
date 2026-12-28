@@ -1,0 +1,20 @@
+# green: r25/298-eval-prewarm-default with the fix; 2026-12-28T17:31:17Z
+$ VET_EVAL_API_KEY= node --test $(cat specs/298-eval-prewarm-default/evidence/new-tests.txt)
+✔ 298 end-to-end: the replay CLI uses the host rule when VET_EVAL_PREWARM is unset and reports the chosen depth (5059.474375ms)
+✔ 298 end-to-end: docs/devops/eval-suite.md states the per-worker and peak memory and the default rule (0.699041ms)
+✔ 298 integration: prewarmDepth() with VET_EVAL_PREWARM unset applies the rule to this host (1.034792ms)
+✔ 298 integration: the clinical launcher forks the rule's number of spares when VET_EVAL_PREWARM is unset, and the explicit number when set (2613.741125ms)
+✔ 298 unit: the default follows min(4, max(1, CPUs - 1)), capped so two concurrent replays stay within a quarter of memory (0.352292ms)
+✔ 298 unit: at the chosen default, two concurrent replays stay within a quarter of memory on every host above (0.069166ms)
+✔ 298 unit: unknown or odd host figures fall back safely (0.054583ms)
+✔ 298 unit: the host is read from availableParallelism() and the smaller of total and cgroup-constrained memory (0.449791ms)
+✔ 298 unit: an explicit VET_EVAL_PREWARM from 0 to 8 overrides the rule, and invalid values are still refused (0.269791ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5152.80625
+exit=0

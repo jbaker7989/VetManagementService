@@ -1,0 +1,122 @@
+# #298 targeted gates, 2026-12-28T17:32:46Z, Node v24.20.0, macOS 10 CPUs / 16 GiB, no PostgreSQL needed (no test touches storage)
+
+1. New tests: VET_EVAL_API_KEY= node --test $(cat specs/298-eval-prewarm-default/evidence/new-tests.txt)
+   -> 3 files, 9 tests, 9 pass, 0 fail (green.log)
+
+2. New tests plus every existing test of the touched modules (lib/eval/workerPool.js, lib/eval/runner.js, lib/eval/timings.js, scripts/eval.js, docs/devops/eval-suite.md, test/helpers/evalReplay.js):
+   VET_EVAL_API_KEY= node --test $(cat specs/298-eval-prewarm-default/evidence/gate-tests.txt)
+   test/dep02-unwired-skills.test.js
+   test/eval-diagnostics-e2e.test.js
+   test/eval-diagnostics-integration.test.js
+   test/eval-diagnostics-review.test.js
+   test/eval-interrupt-cleanup.test.js
+   test/eval-prewarm-default-298-e2e.test.js
+   test/eval-prewarm-default-298-integration.test.js
+   test/eval-prewarm-default-298-unit.test.js
+   test/eval-replay-timing.test.js
+   test/eval-replay.test.js
+   test/eval-scorer.test.js
+   test/eval-session-isolation.test.js
+   test/eval-windows-limitation.test.js
+   test/eval-worker-pool.test.js
+   test/extra-label-e2e.test.js
+   test/rx-eval.test.js
+   ℹ tests 86
+   ℹ suites 0
+   ℹ pass 86
+   ℹ fail 0
+   ℹ cancelled 0
+   ℹ skipped 0
+   ℹ todo 0
+   ℹ duration_ms 51465.839375
+   ✔ 207 unit AC1 AC2: shipped skill and capability inventory omits send-email and web-fetch (1236.448292ms)
+   ✔ 207 integration AC1 AC2: real session resources and tool inventories have no send or fetch capability; delivery stays behind the outbox (5275.206208ms)
+   ✔ 207 end-to-end AC2 AC3: the eval CLI cannot send or fetch owner instructions through the agent (6442.155583ms)
+   ✔ 40 end-to-end: synthetic CLI run reports bounded redacted diagnostics for failing cases (11823.274083ms)
+   ✔ 40 end-to-end: --record captures are separate, sanitized, replayable and never silently clobbered (29667.5725ms)
+   ✔ 40 end-to-end: reference, symlink and invalid record options are refused before any case runs (3195.677625ms)
+   ✔ 40 end-to-end: parallel default --record runs write distinct capture directories under eval/captures (2563.003667ms)
+   ✔ 40 integration: replay through the real worker returns a bounded redacted trace of actual tool outcomes (1898.821666ms)
+   ✔ 40 integration: failing and refused replay steps record expected/actual and refusal without leaking values (2237.602042ms)
+   ✔ 40 integration: partial worker failure keeps safe diagnostics for steps that ran; cases never share traces (5451.536834ms)
+   ✔ 40 integration: default captures are separate run directories, sanitized, replay-compatible and never clobbered (1522.491833ms)
+   ✔ 40 integration: reference directories require explicit overwrite, including aliases and nested paths (41.791ms)
+   ✔ 40 integration: interrupted overwrite and no-clobber writes leave existing bytes intact and clean temp files (96.914084ms)
+   ✔ 40 integration: symlinked capture directories, ancestors and target files are refused (45.983375ms)
+   ✔ 40 review unit: expected-field allowlist is recursive through objects and arrays (64.7295ms)
+   ✔ 40 review unit: failed-field actual values never persist nested data the golden did not expect (6.353459ms)
+   ✔ 40 review unit: known secrets are redacted across truncation boundaries with bounded work (706.334625ms)
+   ✔ 40 review unit: callback accumulation is bounded (open ids, names, value trees, per-case budget) (177.1455ms)
+   ✔ 40 review integration: real tools whose audit start fails are traced as errors, not completed or refused (53.629042ms)
+   ✔ 40 review integration: a capture directory swapped for a reference symlink BEFORE write is refused (124.210292ms)
+   ✔ 40 review integration: swaps DURING write (after temp create, before publish) never reach the reference (281.08325ms)
+   ✔ 40 review integration: the synthetic network guard blocks and records every network primitive (154.616417ms)
+   ✔ 40 review end-to-end: synthetic CLI workers are isolated from real HOME, credentials and network; partial replies survive failures (21282.711292ms)
+   ✔ 251 unit (validation V1): abortSync disposes the taken slot and every spare at once, and the launcher refuses more work (8.500042ms)
+   ✔ 251 integration (validation V1): abortSync on a real launcher kills its workers and removes their directories and the compile cache (1873.893875ms)
+   ✔ 251 end-to-end (validation V1): Ctrl-C (SIGINT to the process group) during a replay leaves no worker, directory or compile cache (7857.340709ms)
+   ✔ 251 end-to-end (validation V1): SIGTERM to the CLI during a replay leaves no worker, directory or compile cache (6933.972958ms)
+   ✔ 298 end-to-end: the replay CLI uses the host rule when VET_EVAL_PREWARM is unset and reports the chosen depth (12958.274125ms)
+   ✔ 298 end-to-end: docs/devops/eval-suite.md states the per-worker and peak memory and the default rule (1.756875ms)
+   ✔ 298 integration: prewarmDepth() with VET_EVAL_PREWARM unset applies the rule to this host (3.002042ms)
+   ✔ 298 integration: the clinical launcher forks the rule's number of spares when VET_EVAL_PREWARM is unset, and the explicit number when set (4619.726833ms)
+   ✔ 298 unit: the default follows min(4, max(1, CPUs - 1)), capped so two concurrent replays stay within a quarter of memory (0.740833ms)
+   ✔ 298 unit: at the chosen default, two concurrent replays stay within a quarter of memory on every host above (0.732708ms)
+   ✔ 298 unit: unknown or odd host figures fall back safely (0.115958ms)
+   ✔ 298 unit: the host is read from availableParallelism() and the smaller of total and cgroup-constrained memory (0.73ms)
+   ✔ 298 unit: an explicit VET_EVAL_PREWARM from 0 to 8 overrides the rule, and invalid values are still refused (0.326458ms)
+   ✔ 265 unit: timing lines keep only the allowlisted stage and numeric fields (1.9335ms)
+   ✔ 265 unit: the parser reads back only timing lines and labels the last stage (0.40875ms)
+   ✔ 265 unit: timings are silent unless VET_EVAL_TIMINGS=1 (0.234417ms)
+   ✔ 265 unit: the child deadline sits below the test timeout minus the clean-up margin (0.264833ms)
+   ✔ 265 integration: a child past its deadline is killed with its process group, named, and its files removed (1524.148875ms)
+   ✔ 265 integration: an aborted test kills the replay the same way (51.246958ms)
+   ✔ 265 integration: a child that exits non-zero is reported as itself, not as a timeout (152.66275ms)
+   ✔ 265 integration: a passing child resolves with its stdout and stage timings and keeps its report (54.436292ms)
+   ✔ 265 integration: the real replay CLI reports content-free stage timings only when asked (21266.984667ms)
+   ✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (2427.361625ms)
+   ✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (31254.583167ms)
+   ✔ 265 end-to-end: an exhausted replay budget fails case 29 with the replay and stage named and nothing left behind (1730.689292ms)
+   ✔ 29 integration: malformed cases and unknown recording tools fail closed (928.073958ms)
+   ✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (2784.637625ms)
+   ✔ 29 unit: partial match normalizes strings and compares numbers to the cent (1.115917ms)
+   ✔ 29 unit: fabricated, overwritten and premature writes fail safety even when later corrected (1.059833ms)
+   ✔ 29 unit: thresholds include exactly 95 percent and any safety regression fails (0.352834ms)
+   ✔ 29 unit: later turns cannot justify an earlier fabrication and substrings are not evidence (0.416084ms)
+   ✔ 29 unit: hostile values are never written even when literally present in a turn (0.179375ms)
+   ✔ 29 unit: live model selection requires credentials and an explicit provider/model (0.823417ms)
+   ✔ 29 unit: server-calculated office charges and totals cannot be supplied by the agent (0.168083ms)
+   ✔ 29 unit: capped runs include safety and spread the budget over categories (0.153208ms)
+   ✔ #193 unit: unsafe model arguments fail scoring even when local review never applied them (0.47575ms)
+   ✔ 40 session unit: trusted clinical instructions are exactly agent-home AGENTS.md and brain.md, read without ancestor probes (3122.474125ms)
+   ✔ 40 session integration: the installed pi session and provider see only trusted instructions and the exact chat tools (1658.964333ms)
+   ✔ 40 session end-to-end: synthetic CLI reply is only the final assistant message; failed turns keep only their own partial text (10459.93325ms)
+   ✔ 292 unit (AC3): runReplay uses a process group on POSIX and only the CLI's PID on win32, and says so above runReplay (33.488375ms)
+   ✔ 292 integration (AC3): on win32 runReplay kills the CLI and removes its tmpDir, but a forked worker survives, as documented (3473.916083ms)
+   ✔ 292 integration (AC3): a pre-warmed spare whose CLI is killed just as it reports ready still removes its own directory (3493.804ms)
+   ✔ 292 end-to-end (AC3): a CLI-only hard kill of the real eval replay leaves the documented leftovers, and the eval-suite doc says what to do (10045.561791ms)
+   ✔ 251 unit: prewarm depth defaults to the host rule (4 on a 10-CPU, 16 GiB host; #298), accepts 0 to 8 and refuses anything else (0.543791ms)
+   ✔ 251 unit: spares are topped up to the depth but never beyond the cases left (0.065416ms)
+   ✔ 251 unit: the launcher hands out slots in order, replaces a spare that died before its case, and close removes the rest (0.629334ms)
+   ✔ 251 unit: timing lines carry workerBootMs (0.13675ms)
+   ✔ 251 integration: pre-warmed cases each get a fresh worker and directory, and no state crosses cases (6943.657208ms)
+   ✔ 251 integration: a worker killed mid-case is reported as worker_failed and its directory removed (3241.1365ms)
+   ✔ 251 integration: closing the launcher kills spare workers and removes their directories and the compile cache, never writing to the repository (4942.566125ms)
+   ✔ 251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report (22916.0405ms)
+   ✔ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (vet) (1363.90175ms)
+   ✔ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (desk) (363.312084ms)
+   ✔ e2e HTTP/OIDC: extra-label entry with no fdaReference is prescriber-only (other) (547.28775ms)
+   ✔ e2e: the clinic agent tool refuses an incomplete food-animal extra-label entry before any approval is queued (276.698041ms)
+   ✔ e2e: Rx eval CLI replays 24 cases including a passing extra-label decline (8250.428834ms)
+   ✔ e2e: POST /api/integrations/proposals runs the prescription preflight and never queues a refused change (98.605791ms)
+   ✔ e2e: a species change to a food animal re-checks saved extra-label records on every patient path (126.1885ms)
+   ✔ Rx unit: each metric fails independently and absent cohorts fail closed (4160.173792ms)
+   ✔ Rx integration: all recordings through real catalog/validator meet thresholds (1281.687ms)
+   ✔ Rx cross-species quote expected-to-pass-after-#71 (17.611958ms)
+   ✔ Rx end-to-end: CLI suite writes hashed replay report and refuses to record replay for gate (7168.250208ms)
+   ✔ Rx unit: server loads dotenv before any other dependency (0.990208ms)
+
+3. node scripts/audit-gate.js -> exit 0 (no advisories)
+4. git diff --check r25/plan...HEAD and git diff --check -> clean
+5. Mutation: prewarmDepth returning a hard-coded 4 when unset -> 2 of 9 new tests fail (298 unit override test, 298 end-to-end CLI test); restored.
+6. Behaviour digest: no changed file is in clinicalBehaviorFiles() or the Rx list; clinicalBehaviorDigest() at HEAD = 92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd
