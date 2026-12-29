@@ -228,29 +228,53 @@ for (const [name, factory, skip] of ADAPTERS) {
   });
 }
 
-test("56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row", async (t) => {
-  const temp = await createTempStore();
-  t.after(() => temp.close());
-  const engine = handoff.createHandoffs({ store: temp.store, registry: handoffRegistry(t), executor: EXEC, clinicId: null });
-  const original = { type: "system", id: "agent-workflow", clinicId: null, role: "service" };
-  const root = engine.root({ caller: "workflow", agentId: "visit-summary", runId: "run-56", conversationId: "c-56", initiator: original });
-  const outcomes = [];
-  const run = async ({ agentId, handoff: next }) => {
-    if (agentId !== "visit-summary") return "lines";
-    // Escalate the caller-owned object: as staff veterinarian the Rx pair would pass the permission check.
-    Object.assign(original, { type: "staff", id: "vet-9", role: "veterinarian" });
-    try { await next("rx-recommendation", "dose?"); outcomes.push("rx ran"); } catch (error) { outcomes.push(error.reason); }
-    outcomes.push((await next("bill-draft", "lines?")).text);
-    return "summary";
-  };
-  await engine.hop(root, { callee: "visit-summary", content: "go", run });
-  assert.deepEqual(outcomes, ["initiator_not_permitted", "lines"]);
-  const rows = await temp.store.listAgentMessages({ conversationId: "c-56" });
-  assert.ok(rows.length === 4 && rows.every((r) => r.initiator.id === "agent-workflow" && r.initiator.type === "system"), "every row keeps the root snapshot");
-  assert.ok(!rows.some((r) => r.toAgent === "rx-recommendation"));
-  const refusal = (await temp.store.listAuditEvents({ action: "agent.handoff_refused" })).at(-1);
-  assert.equal(refusal.initiator.id, "agent-workflow");
-});
+for (const [name, factory, skip] of ADAPTERS) {
+  test(`254 integration AC1/AC3 (${name}): a caller mutation leaves permitted and refused hops attributed to the root`, { skip }, async (t) => {
+    const fixture = await factory(t);
+    const store = fixture.makeStore();
+    const clinicId = "north", runId = "run-254", conversationId = "c-254";
+    const expected = { ...SERVICE, clinicId };
+    const original = { ...expected };
+    const engine = handoff.createHandoffs({ store, registry: handoffRegistry(t), executor: { ...EXEC, clinicId }, clinicId });
+    const root = engine.root({ caller: "workflow", agentId: "visit-summary", runId, conversationId, initiator: original });
+    const calls = [];
+    let rxOutcome;
+    let billOutcome;
+    const run = async ({ agentId, handoff: next }) => {
+      calls.push(agentId);
+      if (agentId !== "visit-summary") return "lines";
+      Object.assign(original, { type: "staff", id: "vet-9", role: "veterinarian" });
+      try { await next("rx-recommendation", "dose?"); rxOutcome = "rx ran"; }
+      catch (error) { rxOutcome = error.reason; }
+      original.clinicId = "south";
+      try { billOutcome = (await next("bill-draft", "lines?")).text; }
+      catch (error) { billOutcome = error.reason; }
+      finally { original.clinicId = clinicId; }
+      return "summary";
+    };
+    await engine.hop(root, { callee: "visit-summary", content: "go", run });
+    assert.deepEqual([rxOutcome, billOutcome], ["initiator_not_permitted", "lines"]);
+    assert.deepEqual(calls, ["visit-summary", "bill-draft"]);
+
+    const rows = await store.listAgentMessages({ conversationId });
+    assert.deepEqual(rows.map(({ kind, fromAgent, toAgent }) => [kind, fromAgent, toAgent]), [
+      ["request", "workflow", "visit-summary"], ["request", "visit-summary", "bill-draft"],
+      ["response", "bill-draft", "visit-summary"], ["response", "visit-summary", "workflow"],
+    ]);
+    const events = await store.listAuditEvents({ action: "agent.message" });
+    assert.equal(events.length, rows.length);
+    for (const row of rows) {
+      const event = events.find(({ eventId }) => eventId === row.eventId);
+      assert.deepEqual([row.initiator, row.runId], [expected, runId]);
+      assert.deepEqual([event?.initiator, event?.runId, event?.clinicId, event?.target.id], [expected, runId, clinicId, row.messageId]);
+    }
+    const refusals = await store.listAuditEvents({ action: "agent.handoff_refused" });
+    assert.equal(refusals.length, 1);
+    const [refusal] = refusals;
+    assert.deepEqual([refusal.initiator, refusal.runId, refusal.clinicId, refusal.outcome, refusal.metadata.reason, refusal.metadata.toAgent],
+      [expected, runId, clinicId, "denied", "initiator_not_permitted", "rx-recommendation"]);
+  });
+}
 
 test("56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic", async (t) => {
   const temp = await createTempStore();

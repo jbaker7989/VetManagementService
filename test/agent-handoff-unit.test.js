@@ -129,7 +129,7 @@ test("56 unit AC3: hop fields are validated and hashed, while legacy rows hash e
   assert.notEqual(agentMessageHash("0".repeat(64), hopped), agentMessageHash("0".repeat(64), { ...hopped, depth: 1, parentMessageId: null }), "depth is covered by the hash");
 });
 
-test("56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization", async (t) => {
+test("254 unit AC1/AC2: changing the caller's identity leaves the root snapshot and refusal intact", async (t) => {
   const registry = handoffRegistry(t);
   const audits = [];
   const messages = [];
@@ -139,16 +139,18 @@ test("56 review unit AC4: root() snapshots the trusted identity; mutating the ca
   };
   const engine = createHandoffs({ store, registry, executor: SERVICE, clinicId: "north" });
   const original = { type: "staff", id: "desk-1", clinicId: "north", role: "staff", scopes: ["chat"] };
+  const expected = { type: "staff", id: "desk-1", clinicId: "north", role: "staff" };
   const root = engine.root({ caller: "ask-rx", agentId: "rx-recommendation", runId: "run-1", conversationId: "c-1", initiator: original });
-  assert.notEqual(root.initiator, original, "a copy, not the caller's object");
-  assert.equal(Object.isFrozen(root.initiator), true);
-  assert.deepEqual(root.initiator, { type: "staff", id: "desk-1", clinicId: "north", role: "staff" }, "trusted identity fields only");
-  original.role = "veterinarian"; // the caller escalates its own object after the chain started
-  original.clinicId = "south";
+  original.role = "veterinarian";
   await assert.rejects(engine.hop(root, { callee: "rx-recommendation", content: "x", run: async () => "ran" }),
     (error) => error.reason === "initiator_not_permitted");
   assert.equal(messages.length, 0);
-  assert.deepEqual(audits.at(-1).initiator, { type: "staff", id: "desk-1", clinicId: "north", role: "staff" });
+  assert.deepEqual(audits.map(({ initiator, runId }) => ({ initiator, runId })), [{ initiator: expected, runId: "run-1" }]);
+  original.clinicId = "south";
+  original.scopes.push("read");
+  assert.notEqual(root.initiator, original);
+  assert.equal(Object.isFrozen(root.initiator), true);
+  assert.deepEqual(root.initiator, expected);
   assert.throws(() => engine.root({ caller: "workflow", agentId: "visit-summary", runId: "r", conversationId: "c", initiator: { type: "staff", id: "x", role: "staff", clinicId: "north", get evil() { return 1; } } }), /initiator/);
 });
 

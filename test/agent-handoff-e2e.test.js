@@ -19,7 +19,7 @@ const SUMMARY = { reason: "Rex was limping.", findings: "The vet found a sore le
 const BILL = { lines: [{ code: "EXAM", quantity: 1, source: "treatment:0" }], unmatched: [] };
 const MEMBERS = [["admin-1", "admin"], ["desk-1", "staff"]].map(([id, role]) => ({ sub: `oidc|${id}`, id, role }));
 
-test("56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see", { timeout: 60000 }, async (t) => {
+test("56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity", { timeout: 60000 }, async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee", phone: "555-0100" } }],
     visits: [{ id: "v-1", patientId: "p-1", status: "in-treatment", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] }] });
   const closers = []; // one ordered teardown: worker, approvals, servers, then the store (as test/ma-autonomy-e2e.test.js)
@@ -39,13 +39,16 @@ test("56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that s
   };
   // Stand-in for the model only. Top-level bill-draft jobs (depth 1) answer directly.
   const exposed = new Set();
+  const modelCalls = [];
   const runModel = async (args) => {
     const { agentId, depth, handoff, signal } = args;
+    modelCalls.push(agentId);
     // #254: the model runner gets no identity evidence it could alter between root and hop. Tampering with what it
     // was given must change nothing that is logged or authorized.
     for (const key of Object.keys(args)) exposed.add(key);
     Object.assign(args, { initiator: { type: "staff", id: "vet-9", role: "veterinarian", clinicId: "north" }, runId: "forged" });
     if (agentId === "visit-summary") {
+      await attempt(handoff, "rx-recommendation", "Check a prescription.");
       await attempt(handoff, "bill-draft", "List the billable services for this visit.");
       await attempt(handoff, "owner-reminder", "Remind the owner.");
       await attempt(handoff, "bill-draft", "Again, slowly.");
@@ -79,10 +82,16 @@ test("56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that s
   const { "admin-1": admin, "desk-1": desk } = people;
 
   for (const id of ["visit-summary", "bill-draft"]) assert.equal((await admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" })).status, 200);
-  await temp.store.upsertVisit({ id: "v-1", status: "closed" }, { source: "ui", actor: { type: "staff", id: "desk-1", clinicId: "north", role: "staff" } });
-  const summary = await until(async () => (await desk.send("GET", `/api/actions?sessionId=${desk.sessionId}`)).body.find((d) => d.agent === "visit-summary"));
-  assert.equal(summary.source, "agent", "the hop chain still ends at a staff-reviewed draft");
-  assert.deepEqual(outcomes, ["visit-summary:cycle", "triage:depth_exceeded", "bill-draft:ok", "owner-reminder:pair_not_allowed", "bill-draft:timeout"]);
+  const queue = async () => (await desk.send("GET", `/api/actions?sessionId=${desk.sessionId}`)).body;
+  const decided = approvals.propose(desk.sessionId, "upsert_visit", { id: "v-1", status: "closed" }, "chat",
+    { type: "staff", id: "desk-1", clinicId: "north", role: "staff" });
+  const action = await until(async () => (await queue()).find((item) => item.tool === "upsert_visit"));
+  assert.equal((await desk.send("POST", `/api/actions/${action.id}/approve`, { sessionId: desk.sessionId })).status, 200);
+  assert.equal((await decided).approved, true);
+  const summary = await until(async () => (await queue()).find((draft) => draft.agent === "visit-summary"));
+  assert.deepEqual([summary.source, summary.event], ["agent", "visit.closed"]);
+  assert.deepEqual(outcomes, ["rx-recommendation:initiator_not_permitted", "visit-summary:cycle", "triage:depth_exceeded", "bill-draft:ok", "owner-reminder:pair_not_allowed", "bill-draft:timeout"]);
+  assert.ok(!modelCalls.includes("rx-recommendation"));
 
   // AC3: the admin conversation viewer API returns the tree; staff cannot read it.
   const conversations = (await admin.send("GET", "/api/audit/agent-conversations?limit=20")).body.items;
@@ -97,19 +106,18 @@ test("56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that s
   assert.deepEqual(hops.map((r) => [r.toAgent, r.depth, r.parentMessageId]), [["bill-draft", 2, request.messageId], ["bill-draft", 2, request.messageId]]);
   assert.deepEqual(rows.filter((r) => r.parentMessageId === hops[1].messageId).map((r) => [r.kind, r.content]), [["error", "The bill-draft hand-off timed out."]], "AC5: the timed-out hop is recorded");
   assert.ok(rows.every((r) => r.runId === conversation.runId && r.initiator.id === "agent-workflow"), "AC4: one run, one trusted initiator");
-  assert.ok(!rows.some((r) => ["owner-reminder", "triage"].includes(r.toAgent)) && !rows.some((r) => r.fromAgent === "bill-draft" && r.toAgent === "visit-summary" && r.kind === "request"), "AC1/AC2: refused hops were never sent");
+  assert.ok(!rows.some((r) => ["owner-reminder", "rx-recommendation", "triage"].includes(r.toAgent)) && !rows.some((r) => r.fromAgent === "bill-draft" && r.toAgent === "visit-summary" && r.kind === "request"), "AC1/AC2: refused hops were never sent");
   assert.equal((await desk.send("GET", `/api/audit/agent-messages?conversationId=${conversation.conversationId}`)).status, 403);
 
   // AC1: every refusal is in the audit log with its closed-vocabulary reason and the run's identity.
   const refusals = await temp.store.listAuditEvents({ action: "agent.handoff_refused" });
-  assert.deepEqual(refusals.map((e) => e.metadata.reason).sort(), ["cycle", "depth_exceeded", "pair_not_allowed"]);
+  assert.deepEqual(refusals.map((e) => e.metadata.reason).sort(), ["cycle", "depth_exceeded", "initiator_not_permitted", "pair_not_allowed"]);
   assert.ok(refusals.every((e) => e.runId === conversation.runId && e.outcome === "denied" && e.clinicId === "north"));
-  // #254/#255 through the normal entry: the runner never saw an initiator or envelope, every hop row and refusal is
-  // attributed to the clinic-bound workflow identity, and no forged run id or veterinarian identity reached the log.
+  // #254 through the normal entry: read the workflow snapshot from every hop and refusal after the scripted model ran.
   assert.deepEqual([...exposed].sort(), ["agentId", "depth", "handoff", "meter", "prompt", "signal"]);
-  assert.ok(rows.every((r) => JSON.stringify(r.initiator) === JSON.stringify({ type: "system", id: "agent-workflow", clinicId: "north", role: "service" })));
-  assert.ok(refusals.every((e) => e.initiator.id === "agent-workflow" && e.initiator.clinicId === "north"));
-  assert.ok(!rows.some((r) => r.runId === "forged" || r.initiator.id === "vet-9"));
+  const expected = { type: "system", id: "agent-workflow", clinicId: "north", role: "service" };
+  for (const { initiator, runId } of [...rows, ...refusals]) assert.deepEqual([initiator, runId], [expected, conversation.runId]);
+  assert.notEqual(conversation.runId, "forged");
 });
 
 // One clinic bound to "north" with the summary agent on, and a job worker whose workflow identity carries workerClinic.
