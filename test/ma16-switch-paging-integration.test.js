@@ -168,4 +168,32 @@ for (const [name, factory, skip] of ADAPTERS) {
       if (!outage) assert.ok(row.data.nextAt > Date.parse(row.data.finishedAt), "pause keeps the retry delay");
     });
   }
+
+  test(`#261 integration (${name}): an expired reservation cannot admit a run before another worker claims it`, { skip, timeout: 15_000 }, async (t) => {
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
+    const gate = barrier();
+    const worker = processOver(f.second, { runModel: f.runModel, wrapWorkflow: (workflow) => ({
+      ...workflow,
+      async startRun(...args) {
+        await gate.wait();
+        return workflow.startRun(...args);
+      },
+    }) });
+    await close(f);
+    const running = worker.jobs.runOnce();
+    try {
+      await Promise.race([gate.entered, running.then(() => assert.fail("worker ended before the barrier"))]);
+      const job = await f.row("visit-summary");
+      await f.due(job.id, { leaseUntil: 0 });
+    } finally {
+      gate.release();
+      await running;
+    }
+    assert.deepEqual(f.calls, []);
+    assert.deepEqual(await f.first.listAuditEvents({ action: WORKFLOW_ACTIONS.runStart }), []);
+    assert.equal(await f.a.jobs.runOnce(), true);
+    assert.deepEqual(f.calls, ["visit-summary"]);
+    assert.equal((await f.row("visit-summary")).data.status, "drafted");
+    await f.a.gate.cancelAll();
+  });
 }

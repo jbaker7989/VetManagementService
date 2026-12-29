@@ -103,8 +103,8 @@ for (const [name, factory, skip] of ADAPTERS) {
   test(`integration (${name}, #256 AC1, AC3): after the success audit commits, a failed job update recovers even if staff already approved`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
     const A = processOver(f.first, { runModel: f.runModel, wrapState: (state) => ({ ...state, transition: (table, id, fn) =>
-      state.transition(table, id, (current, at) => {
-        const next = fn(current, at);
+      state.transition(table, id, async (current, at, getMeta) => {
+        const next = await fn(current, at, getMeta);
         if (table === JOBS_TABLE && next?.data.status === "drafted") throw new Error("job update unavailable");
         return next;
       }) }) });
@@ -119,6 +119,7 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.equal(await B.gate.approve(owner, draft.id, { type: "staff", id: "vet-1", clinicId: null, role: "veterinarian" }), true);
     assert.deepEqual(await f.drafts(B.gate), []);
     const job = await f.row("visit-summary");
+    assert.equal(job.data.status, "running", "the injected write fault left the original job recoverable");
     await f.due(job.id, { leaseUntil: 0, nextAt: 0 });
     assert.equal(await B.jobs.runOnce(), true);
     assert.deepEqual(f.calls, ["visit-summary"], "a decided proposal is still the original run's result");
