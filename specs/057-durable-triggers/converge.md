@@ -33,6 +33,8 @@ No new dependency, route, environment variable or migration. The new audit metad
 
 ## Follow-up: bugs #256, #257, #258 (and the #58 interaction)
 
+The [Round 1 #256 converge report](../256-proposal-recovery/converge.md) records candidate verification and the repair for the success-audit/job-write gap described below.
+
 | Bug | Acceptance criteria | Result | Evidence (tests) |
 | --- | --- | --- | --- |
 | #256 recovery could duplicate a proposal after an event-write crash | Adopt the durable proposal; never a second one for the same event, agent and run; red-first integration test with the crash injected between persistence and event recording; unit and worker-entry E2E; a genuinely new attempt still allowed | Met. `recoverDraft` records the missing proposal event for the stored row through the same idempotent append (request id = proposal id) and writes it back, so the draft is adopted and decidable. There is no model call, one proposal event and one draft, for a crash both before the event and after the event but before the row update. A worker that died before storing anything still drafts once. | integration (SQLite, PostgreSQL) "…before its proposal event is recorded…" (with a veterinarian approval of the recovered draft), "…before marking its row recorded…", "…dies before its draft is stored…"; E2E "(#256) … recovered by the server's worker"; unit `attemptRequestId` (idempotency key) |
