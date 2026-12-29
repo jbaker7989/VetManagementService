@@ -28,3 +28,14 @@ test("#261 unit: eachStateRow fails closed when an adapter returns no cursor or 
   const rows = [{ id: "a", seq: 1, owner: "open", data: {} }, { id: "b", seq: 2, owner: "open", data: {} }];
   await assert.rejects(eachStateRow(fakeTx(rows, { ignoreCursor: true }), "agent_jobs", { owner: "open" }, async () => {}), /cursor/);
 });
+
+test("#261 unit: an empty listing and an exact final page stop after one empty response", async () => {
+  for (const size of [0, 4]) {
+    const rows = Array.from({ length: size }, (_, i) => ({ seq: i + 1, owner: "open" }));
+    const tx = fakeTx(rows);
+    const seen = [];
+    await eachStateRow(tx, "agent_jobs", { owner: "open", pageSize: 2 }, (row) => seen.push(row.seq));
+    assert.deepEqual(seen, rows.map((row) => row.seq));
+    assert.deepEqual(tx.calls.map(({ limit, afterSeq }) => [limit, afterSeq]), size ? [[2, 0], [2, 2], [2, 4]] : [[2, 0]]);
+  }
+});
