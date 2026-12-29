@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as jobs from "../lib/agents/jobs.js";
+import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import { isToken } from "../lib/auditEvents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { ADMIN, clinicOver, crashAfterDraft, processOver } from "./helpers/ma15.js";
@@ -12,6 +13,7 @@ const APPROVALS = "pending_approvals";
 const never = () => new Promise(() => {});
 const until = async (check) => { for (let i = 0; i < 500; i++) { const value = await check(); if (value) return value; await new Promise((r) => setTimeout(r, 10)); } throw new Error("timed out waiting"); };
 const proposalEvents = async (store, id) => (await store.listAuditEvents({ requestId: id })).filter((e) => e.action === "workflow.proposal");
+const allProposals = (store) => store.listAuditEvents({ action: "workflow.proposal" });
 
 // --- unit ---------------------------------------------------------------------------------------------------------
 test("unit: an attempt's audit request id is a valid token, the same for one (job, attempt) and different otherwise", () => {
@@ -39,8 +41,11 @@ for (const [name, factory, skip] of ADAPTERS) {
     const B = processOver(f.second, { runModel: f.runModel });
     await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
     A.jobs.runOnce().catch(() => {});
-    const [{ id }] = await until(async () => { const rows = await f.a.state.list(APPROVALS, { anyAge: true }); return rows.length && rows; });
-    await f.due((await f.row("visit-summary")).id, { leaseUntil: 0 });
+    const [{ id, data }] = await until(async () => { const rows = await f.a.state.list(APPROVALS, { anyAge: true }); return rows.length && rows; });
+    const job = await f.row("visit-summary");
+    assert.deepEqual([data.agent, data.trigger, data.run.runId], ["visit-summary", { event: "visit.closed", jobId: job.id }, job.data.runId]);
+    assert.deepEqual(await allProposals(f.first), [], "crash precedes the event append");
+    await f.due(job.id, { leaseUntil: 0 });
     assert.equal(await B.jobs.runOnce(), true);
     assert.deepEqual(f.calls, ["visit-summary"], "the stored draft is the job's result");
     assert.equal((await proposalEvents(f.first, id)).length, 1, "its proposal event is recorded once");
@@ -48,7 +53,56 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.deepEqual((await f.drafts(B.gate)).map((d) => d.id), [id], "one draft, the stored one");
     const owner = await B.gate.sessionForStaff(id, "none", async (session) => session.startsWith("agent:"));
     assert.equal(await B.gate.approve(owner, id, { type: "staff", id: "vet-1", clinicId: null, role: "veterinarian" }), true, "it can be decided");
+    assert.deepEqual((await allProposals(f.first)).map((e) => [e.target.id, e.runId]), [[id, job.data.runId]], "exactly one proposal across all statuses");
+    assert.equal(await B.jobs.runOnce(), false, "another recovery pass has nothing to do");
     assert.equal((await f.first.listVisits()).find((v) => v.id === f.visitId).visitSummary.reason, "Rex was limping.");
+  });
+
+  test(`integration (${name}, #256 AC1–AC3): a rejected proposal append preserves the stored row for recovery`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
+    let storedId;
+    const A = processOver(f.first, { runModel: f.runModel, wrapWorkflow: (w) => ({ ...w, proposal: async ({ proposalId }) => {
+      storedId = proposalId;
+      throw new Error("proposal append unavailable");
+    } }) });
+    await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
+    await A.jobs.runOnce().catch(() => {});
+    const job = await f.row("visit-summary");
+    assert.deepEqual((await f.a.state.list(APPROVALS, { anyAge: true })).map((row) => row.id), [storedId], "keep the row when the append rejects");
+    assert.deepEqual(await allProposals(f.first), []);
+    await f.due(job.id, { leaseUntil: 0 });
+    const B = processOver(f.second, { runModel: f.runModel });
+    assert.equal(await B.jobs.runOnce(), true);
+    assert.deepEqual(f.calls, ["visit-summary"]);
+    assert.deepEqual((await allProposals(f.first)).map((e) => e.target.id), [storedId]);
+    assert.equal((await f.row("visit-summary")).data.proposalId, storedId);
+  });
+
+  test(`integration (${name}, #256 AC1, AC3): after the success audit commits, a failed job update recovers even if staff already approved`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
+    const A = processOver(f.first, { runModel: f.runModel, wrapState: (state) => ({ ...state, transition: (table, id, fn) =>
+      state.transition(table, id, (current, at) => {
+        const next = fn(current, at);
+        if (table === JOBS_TABLE && next?.data.status === "drafted") throw new Error("job update unavailable");
+        return next;
+      }) }) });
+    await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
+    await A.jobs.runOnce().catch(() => {});
+    const [draft] = await f.drafts();
+    assert.ok(draft, "proposal and success audit were durable before the job write failed");
+    await A.gate.whenRecorded(draft.id);
+    assert.deepEqual((await f.jobAudits()).map(([outcome]) => outcome), ["success"]);
+    const B = processOver(f.second, { runModel: f.runModel });
+    const owner = await B.gate.sessionForStaff(draft.id, "none", async (session) => session.startsWith("agent:"));
+    assert.equal(await B.gate.approve(owner, draft.id, { type: "staff", id: "vet-1", clinicId: null, role: "veterinarian" }), true);
+    assert.deepEqual(await f.drafts(B.gate), []);
+    const job = await f.row("visit-summary");
+    await f.due(job.id, { leaseUntil: 0, nextAt: 0 });
+    assert.equal(await B.jobs.runOnce(), true);
+    assert.deepEqual(f.calls, ["visit-summary"], "a decided proposal is still the original run's result");
+    assert.deepEqual((await allProposals(f.first)).map((e) => e.target.id), [draft.id]);
+    const { status, proposalId } = (await f.row("visit-summary")).data;
+    assert.deepEqual([status, proposalId], ["drafted", draft.id]);
   });
 
   test(`integration (${name}): a worker that died after recording the proposal event but before marking its row recorded is recovered without a second proposal event`, { skip, timeout: 60000 }, async (t) => {

@@ -51,7 +51,11 @@ async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => 
     closers.push(async () => { await app.close(); await provider.close(); });
   }
   const workers = [];
-  const worker = () => workers.push(startAgentWorker(agentJobs, { intervalMs: 10 }));
+  const worker = (jobs = agentJobs) => {
+    const background = startAgentWorker(jobs, { intervalMs: 10 });
+    workers.push(background);
+    return background;
+  };
   if (startWorker) worker();
   t.after(async () => { for (const each of workers) await each.stop(); await approvals.cancelAll(); for (const close of closers) await close(); await temp.close(); });
   const desk = people["desk-1"];
@@ -127,20 +131,31 @@ test("end-to-end: a staff Re-run while a failed draft waits out its backoff runs
 });
 
 // --- #256, #257, #258: recovery through the server's own background worker --------------------------------------------
-test("end-to-end (#256): a worker that died after storing its draft but before recording it is recovered by the server's worker with one proposal and no second model call", { timeout: 60000 }, async (t) => {
+test("end-to-end (#256 AC1, AC3): the normal worker recovers a stored proposal before the original worker resumes", { timeout: 60000 }, async (t) => {
   const f = await clinic(t, { startWorker: false });
   assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed" });
-  // Another replica takes the job and dies after storing the draft row, before its proposal event is written.
-  const dead = { ...f.workflow, proposal: () => new Promise(() => {}) };
-  const approvals = createApprovalGate({ store: f.store, state: f.state, workflow: dead, executor: f.service, diagnostics: () => {} });
-  const replica = createAgentJobs({ store: f.store, state: f.jobState, approvals, workflow: dead, roster: f.roster, clinicId: "north", env: {}, now: f.now, diagnostics: () => {}, runModel: f.runModel });
-  replica.runOnce().catch(() => {});
-  const [stored] = await f.until(async () => { const d = await f.drafts(); return d.length && d; });
-  f.clock.time += 60 * 60_000; // its lease runs out
-  f.worker();
-  await f.until(async () => (await f.runs()).some((run) => run.agentId === "visit-summary" && run.status === "drafted"));
+  let resume;
+  const stalled = new Promise((resolve) => { resume = resolve; });
+  const workflow = { ...f.workflow, proposal: async (input) => { await stalled; return f.workflow.proposal(input); } };
+  const approvals = createApprovalGate({ store: f.store, state: f.state, workflow, executor: f.service, diagnostics: () => {} });
+  const replica = createAgentJobs({ store: f.store, state: f.jobState, approvals, workflow, roster: f.roster, clinicId: "north", env: {}, now: f.now, diagnostics: () => {}, runModel: f.runModel });
+  const originalWorker = f.worker(replica);
+  let stored;
+  let recovered;
+  try {
+    [stored] = await f.until(async () => { const d = await f.drafts(); return d.length && d; });
+    assert.deepEqual(await f.store.listAuditEvents({ requestId: stored.id }), [], "the draft row is visible before its proposal event");
+    f.clock.time += 60 * 60_000; // its lease runs out
+    f.worker();
+    recovered = await f.until(async () => (await f.runs()).find((run) => run.agentId === "visit-summary" && run.status === "drafted"));
+  } finally {
+    resume();
+    await originalWorker.stop();
+    await approvals.releaseLocal();
+  }
   assert.deepEqual(f.calls, ["visit-summary"], "no second model call");
+  assert.deepEqual((await f.runs()).find((run) => run.id === recovered.id), recovered, "the stale worker cannot change the recovered job");
   assert.deepEqual((await f.drafts()).map((d) => [d.id, d.agent, d.event]), [[stored.id, "visit-summary", "visit.closed"]]);
   assert.equal((await f.store.listAuditEvents({ requestId: stored.id })).filter((e) => e.action === "workflow.proposal").length, 1);
 });

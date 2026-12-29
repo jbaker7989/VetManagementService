@@ -7,12 +7,32 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as jobs from "../lib/agents/jobs.js";
 import * as events from "../lib/agents/events.js";
+import { createApprovalGate } from "../lib/approvalGate.js";
+import { createMemoryState } from "../lib/durableState.js";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import * as ui from "../public/agents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { ANSWERS, clinicOver, crashAfterDraft, failingAtRequestRow, FOLLOW_UP, processOver } from "./helpers/ma15.js";
 
 // --- unit ---------------------------------------------------------------------------------------------------------
+test("unit (#256 AC1, AC3): recovery matches the durable job, agent, event and run", async () => {
+  const state = createMemoryState();
+  const gate = createApprovalGate({ store: {}, state, workflow: {} });
+  const session = "agent:visit-summary:visit";
+  const identity = { jobId: "job", agent: "visit-summary", event: "visit.closed", runId: "run-1" };
+  const seed = (id, { jobId, agent, event, runId }) => state.put("pending_approvals", {
+    id, owner: session, ttlMs: 60_000, data: { agent, trigger: { jobId, event }, run: { runId }, proposalEventId: "recorded" },
+  });
+  await seed("wrong-job", { ...identity, jobId: "other-job" });
+  await seed("wrong-agent", { ...identity, agent: "bill-draft" });
+  await seed("wrong-event", { ...identity, event: "staff.requested" });
+  await seed("wrong-run", { ...identity, runId: "old-run" });
+  assert.equal(await gate.recoverDraft(session, identity), null, "another attempt cannot adopt an unrelated draft");
+  await seed("original", identity);
+  assert.equal(await gate.recoverDraft(session, identity), "original");
+  assert.equal(await gate.recoverDraft(session, { ...identity, runId: "new-run" }), null);
+});
+
 test("unit: jobKey is a pure (event, trigger, agent) key and refuses anything else (AC1)", () => {
   const key = events.jobKey("3f1c2a9e-0b7d-4c1e-9a55-1d2e3f4a5b6c", "visit.closed", "bill-draft");
   assert.equal(key, events.jobKey("3f1c2a9e-0b7d-4c1e-9a55-1d2e3f4a5b6c", "visit.closed", "bill-draft"), "deterministic");
@@ -105,7 +125,7 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.deepEqual(f.calls, ["visit-summary"]);
   });
 
-  test(`integration (${name}): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4)`, { skip, timeout: 60000 }, async (t) => {
+  test(`integration (${name}, #256 AC3): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4)`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
     let entered;
     const inside = new Promise((resolve) => { entered = resolve; });
@@ -114,8 +134,11 @@ for (const [name, factory, skip] of ADAPTERS) {
     await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
     A.jobs.runOnce().catch(() => {});
     await inside;
-    await f.due((await f.row("visit-summary")).id, { leaseUntil: 0 });
+    const original = await f.row("visit-summary");
+    await f.due(original.id, { leaseUntil: 0 });
     assert.equal(await B.jobs.runOnce(), true);
+    assert.deepEqual(f.calls, ["visit-summary"], "the new eligible attempt invokes the model once");
+    assert.notEqual((await f.row("visit-summary")).data.runId, original.data.runId, "the new attempt has its own run");
     assert.deepEqual((await f.drafts(B.gate)).map((d) => [d.agent, d.event]), [["visit-summary", "visit.closed"]]);
     assert.deepEqual(await f.jobAudits(), [["failure", "visit-summary", 1, "lease_expired", "visit.closed"], ["success", "visit-summary", 2, null, "visit.closed"]]);
   });
