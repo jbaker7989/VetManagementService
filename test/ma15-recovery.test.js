@@ -78,6 +78,28 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.equal((await f.row("visit-summary")).data.proposalId, storedId);
   });
 
+  test(`integration (${name}, #256 AC1–AC3): losing acknowledgement of the proposal insert still adopts the committed row`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
+    const A = processOver(f.first, { runModel: f.runModel, wrapGateState: (state) => ({ ...state,
+      async addCapped(table, row, options) {
+        const added = await state.addCapped(table, row, options);
+        if (table === APPROVALS && added) throw new Error("connection lost after proposal commit");
+        return added;
+      },
+    }) });
+    await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
+    await A.jobs.runOnce().catch(() => {});
+    const [{ id }] = await f.a.state.list(APPROVALS, { anyAge: true });
+    assert.deepEqual(await allProposals(f.first), [], "no event was appended after the lost acknowledgement");
+    const job = await f.row("visit-summary");
+    await f.due(job.id, { leaseUntil: 0, nextAt: 0 });
+    const B = processOver(f.second, { runModel: f.runModel });
+    assert.equal(await B.jobs.runOnce(), true);
+    assert.deepEqual(f.calls, ["visit-summary"], "recovery uses the committed proposal instead of redrafting");
+    assert.deepEqual((await allProposals(f.first)).map((e) => e.target.id), [id]);
+    assert.equal((await f.row("visit-summary")).data.proposalId, id);
+  });
+
   test(`integration (${name}, #256 AC1, AC3): after the success audit commits, a failed job update recovers even if staff already approved`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
     const A = processOver(f.first, { runModel: f.runModel, wrapState: (state) => ({ ...state, transition: (table, id, fn) =>
