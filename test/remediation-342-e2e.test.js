@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import pg from "pg";
 import { createApp } from "../server.js";
 import { createAgentJobs } from "../lib/agents/jobs.js";
@@ -29,6 +30,10 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
   const prior = await f.start(await bridgeRef());
   await prior.ask("ready");
   await prior.ask("archive", CLINIC);
+  const preActivationRollback = await f.start(LEGACY_SHA, legacyCredentials);
+  await preActivationRollback.ask("ready");
+  assert.deepEqual(await preActivationRollback.ask("verify"), { ok: true, count: 1 });
+  await preActivationRollback.stop();
   const oldPid = await old.ask("pid");
   await assert.rejects(f.activate(), (error) => /old logins can still connect/i.test(error.stderr));
   await f.sealLogins();
@@ -52,7 +57,7 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
 
   const pool = new pg.Pool({ connectionString: f.loginUrl(f.roles.bridge) });
   const authority = createPostgresAuthority({ pool });
-  const store = createStore({ authority, patientsPath: "patients.json", visitsPath: "visits.json" });
+  const store = createStore({ authority, patientsPath: path.join(f.directory, "patients.json"), visitsPath: path.join(f.directory, "visits.json") });
   const cleanup = [() => store.close()];
   try {
     const state = createDurableState({ authority });
@@ -85,7 +90,7 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
       assert.equal(result.status, 200, `${method} ${route}`);
       return JSON.parse(result.body);
     };
-    for (const id of ["visit-summary", "bill-draft"]) await send("PUT", `/api/agents/${id}`, { state: "on", reason: "synthetic rollout" });
+    for (const id of ["visit-summary", "bill-draft"]) await send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" });
     const { sessionId } = await send("POST", "/api/session", {});
     const decision = approvals.propose(sessionId, "upsert_visit", { id: visit.id, status: "closed" }, "chat", actor);
     const actions = await send("GET", `/api/actions?sessionId=${sessionId}`);

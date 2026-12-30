@@ -13,6 +13,7 @@ const SHIPPED = fileURLToPath(new URL("../lib/storage/migrations/pg/", import.me
 const CHAT = "007-chat-transcripts.sql";
 const COMPAT = "009-migration-compatibility.sql";
 const HOPS = "010-agent-hops.sql";
+const FLOOR = "011-agent-hop-reader-floor.sql";
 const NAME = /^\d{3}-[a-z0-9-]+\.sql$/;
 const shipped = () => readdirSync(SHIPPED).filter((name) => NAME.test(name)).sort();
 const gitBlob = (bytes) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
@@ -26,7 +27,7 @@ function previousDir(t) {
 
 test("migration order: the released migrations are unchanged and the hop migration is appended", () => {
   const names = shipped();
-  assert.deepEqual(names.slice(-3), [CHAT, COMPAT, HOPS]);
+  assert.deepEqual(names.slice(-4), [CHAT, COMPAT, HOPS, FLOOR]);
   assert.equal(new Set(names.map((name) => name.slice(0, 3))).size, names.length);
   assert.equal(gitBlob(readFileSync(path.join(SHIPPED, CHAT))), "3aca19926b8bc54751d3bca7168c7372db14f881");
   assert.equal(gitBlob(readFileSync(path.join(SHIPPED, COMPAT))), "180d8e203af570512a93acd3eed589b38708482b");
@@ -53,7 +54,7 @@ test("migration order (PostgreSQL): a fresh schema applies all migrations and re
   const f = await freshSchema(t);
   await f.migrate();
   const ledger = await f.ledger();
-  assert.deepEqual(ledger.map(({ version }) => version).slice(-3), [CHAT, COMPAT, HOPS]);
+  assert.deepEqual(ledger.map(({ version }) => version).slice(-4), [CHAT, COMPAT, HOPS, FLOOR]);
   assert.equal(ledger.at(-1).min_app_version, "1.0.0");
   assert.ok((await f.columns("chat_transcripts")).includes("expires_at"));
   const hops = await f.columns("agent_messages");
@@ -69,11 +70,11 @@ test("migration order (PostgreSQL): upgrades and replays the released ledger, pr
   assert.ok(!(await f.columns("agent_messages")).includes("depth"));
   await f.migrate();
   const upgraded = await f.ledger();
-  assert.deepEqual(upgraded.slice(0, -1), before);
-  assert.equal(upgraded.at(-1).version, HOPS);
+  assert.deepEqual(upgraded.slice(0, before.length), before);
+  assert.deepEqual(upgraded.slice(before.length).map(({ version }) => version), [HOPS, FLOOR]);
   await f.migrate();
   assert.deepEqual(await f.ledger(), upgraded);
   const pool = new pg.Pool({ connectionString: process.env.VET_PG_TEST_URL });
-  const prior = createPostgresAuthority({ pool, schema: f.schema, migrationsDir });
+  const prior = createPostgresAuthority({ pool, schema: f.schema, migrationsDir, appVersion: "1.0.0" });
   try { await prior.ready(); } finally { await prior.close(); }
 });
