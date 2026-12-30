@@ -10,8 +10,9 @@ import { createDurableState } from "../lib/durableState.js";
 import { createWorkflowAudit } from "../lib/workflowAudit.js";
 import { attemptRequestId, createAgentJobs, startAgentWorker } from "../lib/agents/jobs.js";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
+import { PROVIDER_UNAVAILABLE } from "../lib/agents/providerOutage.js";
 import { createTempStore } from "./helpers/app.js";
-import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
+import { call, clinicEnv, machine, serve, signIn, TOKENS } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -25,7 +26,7 @@ const MEMBERS = [["admin-1", "admin"], ["desk-1", "staff"]].map(([id, role]) => 
 
 // startWorker: false leaves the background worker to the test (worker()); wrapJobStore changes only what the server's
 // job runner writes through (a fault seam).
-async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => store } = {}) {
+async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => store, env = {} } = {}) {
   const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee", phone: "555-0100" } }],
     visits: [{ id: "v-1", patientId: "p-1", status: "in-treatment", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] }] });
   const clock = { time: Date.now() + 60_000 }; // ahead of the commit clock that stamps queuedAt, so new jobs are due
@@ -39,16 +40,16 @@ async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => 
   const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
   const calls = [];
   const runModel = async ({ agentId }) => { calls.push(agentId); return model ? model(agentId) : JSON.stringify(ANSWERS[agentId]); };
-  const agentJobs = createAgentJobs({ store: wrapJobStore(temp.store), state: jobState, approvals, workflow, roster, clinicId: "north", env: {}, now, diagnostics: () => {},
+  const agentJobs = createAgentJobs({ store: wrapJobStore(temp.store), state: jobState, approvals, workflow, roster, clinicId: "north", env, now, diagnostics: () => {},
     runModel });
   const people = {};
   const closers = [];
   for (const { id } of MEMBERS) {
     const provider = await startOidcProvider({ subject: `oidc|${id}` });
-    const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
+    const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: { ...clinicEnv({ issuer: provider.issuer, members: MEMBERS }), ...env }, allowLoopbackOIDCForTests: true }));
     const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
     const { sessionId } = JSON.parse((await call(app.base, "/api/session", { method: "POST", headers, body: {} })).body);
-    people[id] = { send: async (method, route, body) => { const r = await call(app.base, route, { method, headers, ...(body ? { body } : {}) }); return { status: r.status, body: r.body ? JSON.parse(r.body) : null }; }, sessionId };
+    people[id] = { base: app.base, send: async (method, route, body) => { const r = await call(app.base, route, { method, headers, ...(body ? { body } : {}) }); return { status: r.status, body: r.body ? JSON.parse(r.body) : null }; }, sessionId };
     closers.push(async () => { await app.close(); await provider.close(); });
   }
   const workers = [];
@@ -73,6 +74,85 @@ async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => 
   };
   return { ...temp, people, desk, admin: people["admin-1"], calls, clock, drafts, runs, until, changeVisit, worker, runModel, now, jobState, state, workflow, roster, service };
 }
+
+test("end-to-end (#258 AC2, AC3): clinic Off committed at the staff request audit boundary wins", { timeout: 60000 }, async (t) => {
+  const entered = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const f = await clinic(t, { startWorker: false, wrapJobStore: (store) => ({ ...store, async appendAuditEvent(input, options) {
+    if (input.action === "agent.job_requested") {
+      entered.resolve();
+      await release.promise;
+    }
+    return store.appendAuditEvent(input, options);
+  } }) });
+  const set = (state) => f.admin.send("PUT", "/api/agents/visit-summary", { state, reason: "testing" });
+  assert.equal((await set("on")).status, 200);
+  const pending = f.desk.send("POST", "/api/visits/v-1/agent-runs", { agentId: "visit-summary" });
+  try {
+    assert.equal(await Promise.race([entered.promise, pending]), undefined, "the POST reaches its request audit");
+    assert.equal((await set("off")).status, 200, "Off commits before the staff POST continues");
+  } finally {
+    release.resolve();
+  }
+  const reply = await pending;
+  const open = await f.jobState.list(JOBS_TABLE, { owner: "open" });
+  const accepted = await f.store.listAuditEvents({ action: "agent.job_requested" });
+  assert.deepEqual([reply.status, reply.body.state, open.length, accepted.length], [409, "off", 0, 0]);
+  assert.deepEqual(await f.runs(), []);
+  assert.deepEqual((await f.store.listAuditEvents({ action: "agent.switch" })).map((event) => [event.metadata.agentState, event.metadata.count]), [["on", 0], ["off", 0]]);
+  assert.deepEqual(f.calls, []);
+});
+
+test("end-to-end (#258 AC1–AC3): duplicate staff clicks advance a deferred Re-run and replace its prior draft", { timeout: 60000 }, async (t) => {
+  let available = true;
+  const f = await clinic(t, { startWorker: false, model: (agentId) => {
+    if (!available) throw Object.assign(new Error("fixture provider unavailable"), { code: PROVIDER_UNAVAILABLE });
+    return JSON.stringify(ANSWERS[agentId]);
+  } });
+  const set = (state) => f.admin.send("PUT", "/api/agents/visit-summary", { state, reason: "testing" });
+  const request = () => f.desk.send("POST", "/api/visits/v-1/agent-runs", { agentId: "visit-summary" });
+  assert.equal((await set("on")).status, 200);
+  await f.changeVisit({ status: "closed" });
+  const worker = f.worker();
+  await f.until(async () => (await f.runs()).some((run) => run.agentId === "visit-summary" && run.status === "drafted"));
+  const [prior] = await f.drafts();
+  available = false;
+  const first = await request();
+  assert.equal(first.status, 202);
+  const id = first.body.id;
+  await f.until(async () => (await f.runs()).some((run) => run.id === id && run.status === "deferred"));
+  await worker.stop();
+  const deadline = (await f.jobState.get(JOBS_TABLE, id)).data.nextAt;
+  assert.ok(deadline > f.clock.time);
+  assert.equal((await set("paused")).status, 200);
+  assert.deepEqual(await request(), { status: 409, body: { error: "agent disabled", code: "agent_disabled", agentId: "visit-summary", state: "paused" } });
+  assert.equal((await set("on")).status, 200);
+  assert.equal((await f.jobState.get(JOBS_TABLE, id)).data.nextAt, deadline);
+  available = true;
+  const clicks = await Promise.all([request(), request()]);
+  assert.deepEqual(clicks.map((r) => [r.status, r.body.id]), [[202, id], [202, id]]);
+  assert.ok((await f.jobState.get(JOBS_TABLE, id)).data.nextAt <= f.clock.time && f.clock.time < deadline, "the deferred job is due before its old deadline");
+  f.worker();
+  await f.until(async () => (await f.runs()).some((run) => run.id === id && run.status === "drafted"));
+  const [replacement] = await f.drafts();
+  assert.notEqual(replacement.id, prior.id);
+  assert.deepEqual((await f.drafts()).map((d) => [d.id, d.event]), [[replacement.id, "staff.requested"]]);
+  assert.deepEqual(f.calls, ["visit-summary", "visit-summary", "visit-summary"]);
+  assert.deepEqual((await f.store.listAuditEvents({ action: "agent.job_requested" })).map((e) => [e.outcome, e.actor.id]), Array(3).fill(["success", "desk-1"]));
+});
+
+test("end-to-end (#258 AC2, AC3): global Off and a read-only caller cannot request work", { timeout: 60000 }, async (t) => {
+  const f = await clinic(t, { env: { VET_AGENTS_KILL_SWITCH: "true" } });
+  const route = "/api/visits/v-1/agent-runs";
+  const body = { agentId: "visit-summary" };
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
+  assert.equal(await f.store.getAgentState("visit-summary"), "on");
+  assert.deepEqual(await f.desk.send("POST", route, body), { status: 409, body: { error: "agent disabled", code: "agent_disabled", agentId: "visit-summary", state: "off" } });
+  assert.equal((await call(f.desk.base, route, { method: "POST", headers: { ...machine(TOKENS.read), ...JSON_HEADERS }, body })).status, 403);
+  assert.deepEqual(await f.store.listAuditEvents({ action: "agent.job_requested" }), []);
+  assert.deepEqual(await f.runs(), []);
+  assert.deepEqual(f.calls, []);
+});
 
 test("end-to-end: closing a visit and booking a follow-up through staff approval drafts once per (event, agent), tagged, and Re-run supersedes (AC1, AC2, AC3, AC5)", { timeout: 60000 }, async (t) => {
   const f = await clinic(t);

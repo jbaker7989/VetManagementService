@@ -15,6 +15,23 @@ import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { ANSWERS, clinicOver, crashAfterDraft, failingAtRequestRow, FOLLOW_UP, processOver } from "./helpers/ma15.js";
 
 // --- unit ---------------------------------------------------------------------------------------------------------
+test("unit (#258 AC1–AC3): Re-run advances waiting work with its evidence intact and still needs an available provider", () => {
+  const at = 10_000;
+  const waiting = { attempts: 2, queuedAt: at - 100, nextAt: at + 60_000, runId: "prior-run", owedAudit: null };
+  for (const status of ["queued", "deferred"]) {
+    const job = { ...waiting, status, sourceDigest: "prior-source" };
+    const due = jobs.rerunPatch(job, at);
+    assert.deepEqual(due, { ...waiting, status, nextAt: at });
+    assert.equal(jobs.claimJob(due, at, 5000).attempts, 3);
+    assert.equal(jobs.rerunPatch(due, at + 1).nextAt, at, "a second click cannot postpone the job");
+    assert.equal(job.nextAt, waiting.nextAt);
+    if (status === "deferred") assert.equal(jobs.claimJob(due, at, 5000, { available: false }), null);
+  }
+  for (const status of ["held", "running"]) {
+    assert.equal(jobs.rerunPatch({ ...waiting, status, owedAudit: { attempt: 2 } }, at), null);
+  }
+});
+
 test("unit (#256 AC1, AC3): recovery matches the durable job, agent, event and run", async () => {
   const state = createMemoryState();
   const gate = createApprovalGate({ store: {}, state, workflow: {} });

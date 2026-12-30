@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as jobs from "../lib/agents/jobs.js";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
+import { PROVIDER_UNAVAILABLE } from "../lib/agents/providerOutage.js";
 import { isToken } from "../lib/auditEvents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { ADMIN, clinicOver, crashAfterDraft, FOLLOW_UP, processOver } from "./helpers/ma15.js";
@@ -358,6 +359,79 @@ for (const [name, factory, skip] of ADAPTERS) {
   });
 
   // --- 3: an explicit staff re-run ends a backoff or deferral ---------------------------------------------------------
+  test(`integration (${name}, #258 AC1–AC3): concurrent Re-runs advance a deferred job and supersede its prior draft`, { skip, timeout: 60000 }, async (t) => {
+    let available = true;
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"], model: () => {
+      if (!available) throw Object.assign(new Error("fixture provider unavailable"), { code: PROVIDER_UNAVAILABLE });
+      return JSON.stringify({ reason: "Rex was limping.", findings: "The vet found a sore leg.", treatment: "Rex had a full exam.", whenToCall: "Call us if Rex seems worse." });
+    } });
+    const other = processOver(f.second, { runModel: f.runModel });
+    const request = { agentId: "visit-summary", visitId: f.visitId, actor: DESK };
+    await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
+    assert.equal(await f.drain(), 1);
+    const [prior] = await f.drafts();
+    available = false;
+    const waiting = await f.a.jobs.request(request);
+    assert.equal(await f.a.jobs.runOnce(), true);
+    const deadline = (await f.a.state.clock()) + 600_000;
+    await f.due(waiting.id, { nextAt: deadline });
+    const deferred = await f.a.state.get(JOBS_TABLE, waiting.id);
+    assert.equal(deferred.data.status, "deferred");
+    assert.ok(deferred.data.sourceDigest);
+    await f.first.upsertVisit({ id: f.visitId, diagnosis: "Changed source record" }, { source: "ui", actor: DESK });
+    const switchTo = (state) => f.second.setAgentState("visit-summary", state, { actor: ADMIN, reason: "testing" });
+    await switchTo("paused");
+    await assert.rejects(other.jobs.request(request), { code: "agent_disabled", status: 409, state: "paused" });
+    await switchTo("on");
+    assert.deepEqual(await f.a.state.get(JOBS_TABLE, waiting.id), deferred, "pause and resume preserve the deferral");
+    available = true;
+    assert.equal(await other.jobs.runOnce(), false);
+    assert.deepEqual(await Promise.all([f.a.jobs.request(request), other.jobs.request(request)]), [waiting, waiting]);
+    const due = await other.state.get(JOBS_TABLE, waiting.id);
+    const at = await other.state.clock();
+    const processed = await f.drain(other.jobs);
+    const drafts = await f.drafts(other.gate);
+    assert.deepEqual([due.data.nextAt <= at, at < deadline, processed, drafts.some((draft) => draft.id !== prior.id)],
+      [true, true, 1, true], "the worker replaces the draft before the original deadline");
+    assert.deepEqual([due.data.attempts, due.data.sourceDigest], [deferred.data.attempts, undefined]);
+    const [replacement] = drafts;
+    assert.notEqual(replacement.id, prior.id);
+    assert.deepEqual(drafts.map((draft) => [draft.id, draft.event]), [[replacement.id, "staff.requested"]]);
+    assert.deepEqual((await f.first.listAuditEvents({ action: "agent.job_requested" })).map((event) => event.outcome), ["success", "success", "success"]);
+    const later = await f.a.jobs.request(request);
+    assert.notEqual(later.id, waiting.id, "a new request after completion starts a new job");
+  });
+
+  test(`integration (${name}, #258 AC2, AC3): concurrent first clicks share one job and a running job keeps its audit debt`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
+    const bothEntered = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    let entered = 0;
+    const wrapStore = (store) => ({ ...store, async appendAuditEvent(input, options) {
+      if (input.action === "agent.job_requested") {
+        if (++entered === 2) bothEntered.resolve();
+        await release.promise;
+      }
+      return store.appendAuditEvent(input, options);
+    } });
+    const a = processOver(f.first, { wrapStore });
+    const b = processOver(f.second, { wrapStore });
+    const request = { agentId: "visit-summary", visitId: f.visitId, actor: DESK };
+    const replies = Promise.all([a.jobs.request(request), b.jobs.request(request)]);
+    await Promise.race([bothEntered.promise, replies]);
+    release.resolve();
+    const [first, second] = await replies;
+    const audits = () => f.first.listAuditEvents({ action: "agent.job_requested" });
+    assert.deepEqual([second, (await f.rows()).map((row) => row.id), (await audits()).length], [first, [first.id], 2]);
+
+    await f.due(first.id, { status: "running", attempts: 2, claim: "recovery", leaseUntil: await a.state.clock() + 60_000,
+      queuedAt: await a.state.clock() - 2 * jobs.STALE_MS, owedAudit: { attempt: 1, outcome: "failure", reason: "lease_expired" } });
+    const running = await a.state.get(JOBS_TABLE, first.id);
+    assert.deepEqual(await b.jobs.request(request), first);
+    assert.deepEqual(await f.rows(), [running]);
+    assert.equal((await audits()).length, 3);
+  });
+
   test(`integration (${name}): a staff re-run makes a job that is waiting out its backoff, or deferred, due at once (AC3)`, { skip, timeout: 60000 }, async (t) => {
     let healthy = false;
     const f = await clinicOver(t, factory, { enable: ["visit-summary"], model: (agentId) => { if (!healthy) throw new Error("provider"); return JSON.stringify({ reason: "Rex was limping.", findings: "The vet found a sore leg.", treatment: "Rex had a full exam.", whenToCall: "Call us if Rex seems worse." }); } });
