@@ -61,6 +61,35 @@ test("56 unit AC4: a callee never runs with more permission than the original in
   assert.deepEqual(authorizeHandoff({ registry, envelope: at("visit-summary", ["workflow", "visit-summary"], 1, { ...SERVICE, clinicId: "south" }), callee: "bill-draft", clinicId: "north" }), { ok: false, reason: "clinic_mismatch" });
 });
 
+for (const [label, clinicEvidence] of [
+  ["absent", {}], ["null", { clinicId: null }], ["empty", { clinicId: "" }],
+  ["malformed", { clinicId: "north/south" }], ["non-string", { clinicId: 123 }], ["foreign", { clinicId: "south" }],
+]) {
+  test(`255 unit AC1/AC3: configured clinic rejects ${label} staff clinic identity`, (t) => {
+    const registry = handoffRegistry(t);
+    const initiator = { type: "staff", id: "vet-1", role: "veterinarian", ...clinicEvidence };
+    const callee = "rx-recommendation";
+    const clinicId = "north";
+    assert.deepEqual(authorizeHandoff({ registry, envelope: at("ask-rx", ["ask-rx"], 0, initiator), callee, clinicId }),
+      { ok: false, reason: "clinic_mismatch" });
+    assert.equal(initiatorMayUse(initiator, registry.get(callee), { clinicId }), false);
+  });
+}
+
+test("255 unit AC2/AC3: same-clinic staff and event service qualify, with unbound local support", (t) => {
+  const registry = handoffRegistry(t);
+  const decide = (caller, callee, initiator, clinicId) =>
+    authorizeHandoff({ registry, envelope: at(caller, [caller], 0, initiator), callee, clinicId });
+  assert.deepEqual(decide("ask-rx", "rx-recommendation", VET, "north"), { ok: true, depth: 1 });
+  assert.deepEqual(decide("workflow", "visit-summary", SERVICE, "north"), { ok: true, depth: 1 });
+  assert.deepEqual(decide("workflow", "visit-summary", { ...SERVICE, role: null }, "north"),
+    { ok: false, reason: "initiator_not_permitted" });
+  assert.deepEqual(decide("workflow", "rx-recommendation", SERVICE, "north"), { ok: false, reason: "initiator_not_permitted" });
+  assert.deepEqual(decide("workflow", "visit-summary", { ...SERVICE, clinicId: null }, "north"),
+    { ok: false, reason: "clinic_mismatch" });
+  assert.deepEqual(decide("ask-rx", "rx-recommendation", { type: "anonymous" }, null), { ok: true, depth: 1 });
+});
+
 test("56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop", async (t) => {
   const registry = handoffRegistry(t);
   const audits = [];

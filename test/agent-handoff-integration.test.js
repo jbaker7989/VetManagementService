@@ -276,6 +276,66 @@ for (const [name, factory, skip] of ADAPTERS) {
   });
 }
 
+for (const [name, factory, skip] of ADAPTERS) {
+  test(`255 integration AC1–AC3 (${name}): the stored clinic governs handoff authorization and attribution`, { skip }, async (t) => {
+    const store = (await factory(t)).makeStore();
+    await store.bindClinic("north");
+    const executor = { ...EXEC, clinicId: "north" };
+    const registry = handoffRegistry(t);
+    const staff = { type: "staff", id: "desk-255", role: "staff" };
+    const cases = [
+      { label: "configured-missing", clinicId: "north", identity: staff, expected: "denied" },
+      { label: "configured-foreign", clinicId: "north", identity: { ...staff, clinicId: "south" }, expected: "denied" },
+      { label: "stored-missing", identity: { ...staff, clinicId: null }, expected: "denied" },
+      { label: "stored-foreign", identity: { ...staff, clinicId: "south" }, expected: "denied" },
+      { label: "stale-config", clinicId: "south", identity: { ...staff, clinicId: "south" }, expected: "denied" },
+      { label: "empty", identity: { ...staff, clinicId: "" }, expected: "invalid" },
+      { label: "malformed", identity: { ...staff, clinicId: "north/south" }, expected: "invalid" },
+      { label: "same-clinic-staff", identity: { ...staff, clinicId: "north" }, expected: "allowed" },
+      { label: "same-clinic-service", clinicId: "north", identity: { ...SERVICE, clinicId: "north" }, expected: "allowed" },
+    ];
+    for (const { label, clinicId, identity, expected } of cases) {
+      await t.test(label, async () => {
+        const engine = handoff.createHandoffs({ store, registry, executor, clinicId });
+        const runId = `run-255-${label}`;
+        const conversationId = `conversation-255-${label}`;
+        const makeRoot = (initiator) => engine.root({ caller: "workflow", agentId: "visit-summary", runId, conversationId, initiator });
+        const calls = [];
+        if (expected === "invalid") {
+          assert.throws(() => makeRoot(identity), { name: "TypeError", message: "Hand-off root requires a valid trusted initiator" });
+        } else {
+          const source = { ...identity };
+          const root = makeRoot(source);
+          assert.ok(Object.isFrozen(root.initiator));
+          Object.assign(source, { clinicId: expected === "denied" ? "north" : "south", id: "changed", role: "admin" });
+          const hop = engine.hop(root, { callee: "visit-summary", content: "summarize", run: async ({ agentId }) => {
+            calls.push(agentId);
+            return "summary";
+          } });
+          if (expected === "denied") await assert.rejects(hop, { code: "HANDOFF_REFUSED", reason: "clinic_mismatch" });
+          else assert.equal((await hop).text, "summary");
+        }
+
+        const messages = await store.listAgentMessages({ conversationId });
+        const events = (await store.listAuditEvents()).filter((event) => event.runId === runId);
+        assert.ok(events.every((event) => event.clinicId === "north" && event.actor.id === executor.id));
+        if (expected === "allowed") {
+          assert.deepEqual(calls, ["visit-summary"]);
+          assert.deepEqual(messages.map(({ kind, initiator }) => [kind, initiator]), [["request", identity], ["response", identity]]);
+          assert.deepEqual(events.map(({ action, eventId, target, initiator }) => [action, eventId, target.id, initiator]),
+            messages.map(({ eventId, messageId }) => ["agent.message", eventId, messageId, identity]));
+        } else {
+          assert.deepEqual(calls, []);
+          assert.deepEqual(messages, []);
+          assert.deepEqual(events.map(({ action, outcome, actor, initiator, metadata }) => ({ action, outcome, actor, initiator, metadata })),
+            expected === "invalid" ? [] : [{ action: "agent.handoff_refused", outcome: "denied", actor: executor, initiator: undefined,
+              metadata: { reason: "clinic_mismatch", depth: 1, fromAgent: "workflow", toAgent: "visit-summary" } }]);
+        }
+      });
+    }
+  });
+}
+
 test("56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic", async (t) => {
   const temp = await createTempStore();
   t.after(() => temp.close());

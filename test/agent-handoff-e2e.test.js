@@ -19,6 +19,15 @@ const SUMMARY = { reason: "Rex was limping.", findings: "The vet found a sore le
 const BILL = { lines: [{ code: "EXAM", quantity: 1, source: "treatment:0" }], unmatched: [] };
 const MEMBERS = [["admin-1", "admin"], ["desk-1", "staff"]].map(([id, role]) => ({ sub: `oidc|${id}`, id, role }));
 
+async function until(check) {
+  for (let i = 0; i < 800; i++) {
+    const value = await check();
+    if (value) return value;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("timed out waiting");
+}
+
 test("56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity", { timeout: 60000 }, async (t) => {
   const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee", phone: "555-0100" } }],
     visits: [{ id: "v-1", patientId: "p-1", status: "in-treatment", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] }] });
@@ -78,7 +87,6 @@ test("56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bound
   }
   const worker = startAgentWorker(agentJobs, { intervalMs: 10 });
   closers.push(async () => { await worker.stop(); await approvals.cancelAll(); });
-  const until = async (check) => { for (let i = 0; i < 800; i++) { const value = await check(); if (value) return value; await new Promise((r) => setTimeout(r, 10)); } throw new Error("timed out waiting"); };
   const { "admin-1": admin, "desk-1": desk } = people;
 
   for (const id of ["visit-summary", "bill-draft"]) assert.equal((await admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" })).status, 200);
@@ -159,3 +167,84 @@ test("56 e2e #255: through the job worker, a clinic-bound run with another clini
   assert.deepEqual([own.calls, own.status], [1, "drafted"]);
   assert.ok(own.messages.length > 0 && own.messages.every((m) => m.initiator.clinicId === "north" && m.depth === 1));
 });
+
+for (const [label, workerClinic] of [["missing", undefined], ["foreign", "south"], ["matching", "north"]]) {
+  test(`255 e2e AC1–AC3: authenticated visit close schedules a worker with ${label} clinic identity`, { timeout: 60000 }, async (t) => {
+    const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee" } }],
+      visits: [{ id: "v-1", patientId: "p-1", status: "in-treatment", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] }] });
+    const { store } = temp;
+    const closers = [() => temp.close()];
+    t.after(async () => { for (const close of closers.reverse()) await close(); });
+    await store.bindClinic("north");
+    const executor = { type: "system", id: "agent", clinicId: "north", role: "service" };
+    const staff = { type: "staff", id: "desk-1", clinicId: "north", role: "staff" };
+    const state = createDurableState({ authority: store.authority });
+    const workflow = createWorkflowAudit({ dataStore: store, executor });
+    const roster = { list: async () => [], listSync: () => [] };
+    const approvals = createApprovalGate({ store, state, workflow, executor });
+    const calls = [];
+    const jobs = createAgentJobs({ store, state, approvals, workflow, roster, clinicId: workerClinic, env: {},
+      registry: handoffRegistry(t), runModel: async ({ agentId, depth }) => { calls.push([agentId, depth]); return JSON.stringify(SUMMARY); } });
+    const provider = await startOidcProvider({ subject: "oidc|desk-1" });
+    closers.push(() => provider.close());
+    const app = await serve(createApp({ dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
+      env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
+    closers.push(() => app.close(), () => approvals.cancelAll());
+    await store.setAgentState("visit-summary", "on", { actor: { ...staff, id: "admin-1", role: "admin" }, reason: "testing" });
+
+    const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
+    const session = await call(app.base, "/api/session", { method: "POST", headers, body: {} });
+    assert.equal(session.status, 200);
+    const { sessionId } = JSON.parse(session.body);
+    const queue = async () => {
+      const response = await call(app.base, `/api/actions?sessionId=${sessionId}`, { headers });
+      assert.equal(response.status, 200);
+      return JSON.parse(response.body);
+    };
+    const decision = approvals.propose(sessionId, "upsert_visit", { id: "v-1", status: "closed" }, "chat", staff);
+    const action = await until(async () => (await queue()).find(({ tool }) => tool === "upsert_visit"));
+    assert.equal((await call(app.base, `/api/actions/${action.id}/approve`, { method: "POST", headers, body: { sessionId } })).status, 200);
+    assert.equal((await decision).approved, true);
+
+    const job = (await jobs.list("v-1")).find(({ agentId }) => agentId === "visit-summary");
+    assert.deepEqual([job?.event, job?.status], ["visit.closed", "queued"]);
+    const worker = startAgentWorker(jobs, { intervalMs: 10 });
+    closers.push(() => worker.stop());
+    const completed = await until(async () => {
+      const { data } = await state.get("agent_jobs", job.id);
+      return data.attempts === 1 && (data.status !== "running" || data.owedAudit) && data;
+    });
+    await worker.stop();
+
+    const drafts = (await queue()).filter(({ source, agent }) => source === "agent" && agent === "visit-summary");
+    const messages = await store.listAgentMessages();
+    const refusals = await store.listAuditEvents({ action: "agent.handoff_refused" });
+    const attempts = (await store.listAuditEvents({ action: "agent.job" })).filter((e) => e.metadata.fromAgent === "visit-summary");
+    const runStarts = (await store.listAuditEvents({ action: "workflow.run_start" })).filter((e) => e.metadata.source === "workflow");
+    if (label === "matching") {
+      const initiator = { type: "system", id: "agent-workflow", role: "service", clinicId: "north" };
+      assert.deepEqual(calls, [["visit-summary", 1]]);
+      assert.equal(completed.status, "drafted");
+      assert.deepEqual(drafts.map(({ id, event }) => [id, event]), [[completed.proposalId, "visit.closed"]]);
+      assert.deepEqual(messages.map((row) => [row.kind, row.runId, row.initiator]),
+        ["request", "response", "validation"].map((kind) => [kind, completed.runId, initiator]));
+      assert.deepEqual(attempts.map(({ outcome, clinicId }) => [outcome, clinicId]), [["success", "north"]]);
+      assert.deepEqual(refusals, []);
+    } else {
+      assert.deepEqual(calls, [], "a worker without the bound clinic never invokes a model");
+      assert.deepEqual([drafts, messages], [[], []]);
+      if (label === "missing") {
+        assert.deepEqual(refusals.map(({ outcome, clinicId, actor, initiator, runId, metadata }) =>
+          [outcome, clinicId, actor, initiator, runId, metadata.reason]),
+        [["denied", "north", executor, undefined, completed.runId, "clinic_mismatch"]]);
+        assert.deepEqual(runStarts.map(({ runId }) => runId), [completed.runId]);
+        assert.deepEqual(attempts.map(({ outcome, clinicId }) => [outcome, clinicId]), [["failure", "north"]]);
+        assert.equal(completed.status, "queued");
+      } else {
+        assert.deepEqual([runStarts, refusals, attempts], [[], [], []]);
+        assert.equal(completed.status, "running");
+        assert.deepEqual(completed.owedAudit, { attempt: 1, outcome: "failure", reason: "agent_error", next: "retry" });
+      }
+    }
+  });
+}
