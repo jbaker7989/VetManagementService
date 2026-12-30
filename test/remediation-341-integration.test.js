@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
@@ -15,43 +16,47 @@ for (const [name, factory, skip] of ADAPTERS) {
       const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
       const pause = barrier();
       let afterSuccessAudit = false;
+      let refusal;
+      async function atBoundary(point, work) {
+        if (point !== boundary) return work();
+        await pause.pause();
+        try { return await work(); }
+        catch (error) { refusal = error.code; throw error; }
+      }
       const A = processOver(f.first, {
         runModel: f.runModel,
         wrapGateState: (state) => ({ ...state,
-          async addCapped(table, row, options) {
-            if (boundary === "insert" && table === APPROVALS) await pause.pause();
-            return state.addCapped(table, row, options);
+          addCapped(table, row, options) {
+            const insert = () => state.addCapped(table, row, options);
+            return table === APPROVALS ? atBoundary("insert", insert) : insert();
           },
-          async update(table, id, data, options) {
-            if (boundary === "proposal marker" && table === APPROVALS) await pause.pause();
-            return state.update(table, id, data, options);
+          update(table, id, data, options) {
+            const update = () => state.update(table, id, data, options);
+            return table === APPROVALS ? atBoundary("proposal marker", update) : update();
           },
         }),
         wrapWorkflow: (workflow) => ({ ...workflow,
-          async proposal(input) {
-            if (boundary === "proposal event") await pause.pause();
-            return workflow.proposal(input);
-          },
+          proposal: (input) => atBoundary("proposal event", () => workflow.proposal(input)),
         }),
         wrapStore: (store) => ({ ...store,
           async appendAuditEvent(input, options) {
             const success = input.action === "agent.job" && input.outcome === "success";
-            if (boundary === "success audit" && success) await pause.pause();
-            const event = await store.appendAuditEvent(input, options);
+            const append = () => store.appendAuditEvent(input, options);
+            const event = await (success ? atBoundary("success audit", append) : append());
             if (success) afterSuccessAudit = true;
             return event;
           },
         }),
         wrapState: (state) => ({ ...state,
-          async transition(table, id, change) {
-            if (boundary === "job update" && afterSuccessAudit && table === JOBS_TABLE) await pause.pause();
-            return state.transition(table, id, change);
+          transition(table, id, change) {
+            const update = () => state.transition(table, id, change);
+            return afterSuccessAudit && table === JOBS_TABLE ? atBoundary("job update", update) : update();
           },
         }),
       });
       if (boundary === "cancellation") {
         const cancel = A.gate.cancelSession;
-        A.gate.cancelSession = async (...args) => { await pause.pause(); return cancel(...args); };
+        A.gate.cancelSession = (...args) => atBoundary("cancellation", () => cancel(...args));
       }
       const B = processOver(f.second, { runModel: f.runModel });
       await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
@@ -74,6 +79,8 @@ for (const [name, factory, skip] of ADAPTERS) {
         t.diagnostic(`A parked at ${boundary}; B completed ${won.job.proposalId} / ${won.job.runId}; A resumed with durable draft IDs: ${after.rows.map((row) => row.id).join(", ")}`);
         assert.equal(after.rows.length, 1, "A must not publish a second draft after B finishes");
         assert.deepEqual(after, won, "A may not mutate the winner's row, audit, or job link");
+        assert.equal(refusal, "LEASE_FENCED", "the stale writer was refused before replaying the write");
+        assert.equal(A.workflow.isActiveRun(aRun), false, "A has released its local run");
         assert.equal(after.job.runId === aRun, adopted, "a committed draft is adopted by its original run");
         const expectedAttempts = boundary === "job update" ? [[1, "success", null]] : [ABANDONED, SUCCESS];
         const draftId = assertPublished(after, { jobId: id, runId: adopted ? aRun : won.job.runId, attempts: expectedAttempts });
@@ -121,6 +128,13 @@ for (const [name, factory, skip] of ADAPTERS) {
     let expire;
     try {
       await blockedAt(writer, running);
+      if (name === "SQLite") {
+        const contender = new DatabaseSync(f.fixture.authority.file);
+        try {
+          contender.exec("PRAGMA busy_timeout = 0");
+          assert.throws(() => contender.exec("BEGIN IMMEDIATE"), { errcode: 5 });
+        } finally { contender.close(); }
+      }
       waiting = true;
       expire = expireClaim(B.state, id).then(() => { expiryUpdated = true; });
       expire.catch(() => {});
