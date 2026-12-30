@@ -31,6 +31,7 @@ test("migration order: the released migrations are unchanged and the hop migrati
   assert.equal(new Set(names.map((name) => name.slice(0, 3))).size, names.length);
   assert.equal(gitBlob(readFileSync(path.join(SHIPPED, CHAT))), "3aca19926b8bc54751d3bca7168c7372db14f881");
   assert.equal(gitBlob(readFileSync(path.join(SHIPPED, COMPAT))), "180d8e203af570512a93acd3eed589b38708482b");
+  assert.equal(gitBlob(readFileSync(path.join(SHIPPED, HOPS))), "a3ea43efdf89d330a01149c3b6e458048ca91f51");
   assert.match(readFileSync(path.join(SHIPPED, HOPS), "utf8"), /^-- min-app-version: 1\.0\.0$/m);
 });
 
