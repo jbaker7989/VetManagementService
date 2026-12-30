@@ -1,0 +1,32 @@
+# merge r17/58 into #56/#57 integration: red for the two merged-semantics fixes
+# lib with resume nextAt=at and paused retry = held(job) (the naive union of both sides); PostgreSQL 16.15 throwaway container
+$ VET_PG_TEST_URL=postgres://vet:***@127.0.0.1:<port>/vet node --test test/ma16-ma15-integration.test.js test/ma16-switches-unit.test.js test/ma15-durable-triggers-e2e.test.js
+✔ end-to-end: closing a visit and booking a follow-up through staff approval drafts once per (event, agent), tagged, and Re-run supersedes (AC1, AC2, AC3, AC5) (5775.802375ms)
+✔ end-to-end: a failing agent is retried with backoff, shows failed after three audited attempts, and Re-run recovers (AC3, AC4) (1436.819625ms)
+✔ end-to-end: a staff Re-run while a failed draft waits out its backoff runs it at once, with no clock movement (AC3) (1443.675834ms)
+✔ end-to-end (#256): a worker that died after storing its draft but before recording it is recovered by the server's worker with one proposal and no second model call (915.704458ms)
+✔ end-to-end (#257): while an attempt's audit cannot be written the job is held and unrelated jobs still run; once it can, it is audited once and finished (743.867334ms)
+✔ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (1430.428042ms)
+✔ integration (SQLite): a paused agent's event is held under its #57 event key, and one row per (event, agent) survives the resume (4099.869ms)
+✖ integration (SQLite): a failed attempt while paused is audited first, held with the attempt counted, and the resume keeps its backoff until a staff Re-run (14.311292ms)
+✔ integration (SQLite): a run in flight when its agent is switched off drafts with both its #57 trigger and the #58 disabled mark (152.301459ms)
+✔ integration (PostgreSQL): a paused agent's event is held under its #57 event key, and one row per (event, agent) survives the resume (794.066542ms)
+✖ integration (PostgreSQL): a failed attempt while paused is audited first, held with the attempt counted, and the resume keeps its backoff until a staff Re-run (367.689334ms)
+✔ integration (PostgreSQL): a run in flight when its agent is switched off drafts with both its #57 trigger and the #58 disabled mark (502.751083ms)
+✔ MA-16 unit: readAgentState fails closed (30.566792ms)
+✔ MA-16 unit: validateSwitchChange requires a known state and a closed-vocabulary reason (0.265208ms)
+✔ MA-16 unit: the kill switch is strict (0.08775ms)
+✔ MA-16 unit: effective state precedence matrix — the kill switch beats every clinic setting (0.075583ms)
+✔ MA-16 unit: new events are queued, held or skipped by effective state (0.061833ms)
+✖ MA-16 unit: switchPatch cancels on off, holds on pause, resumes on on, and leaves running work alone (0.394125ms)
+✔ MA-16 unit: a held job is never claimed, however old or due (0.05775ms)
+✔ MA-16 unit: AGENT_DISABLED is the 409 'agent disabled' body, and switch audit metadata is value-free (0.137375ms)
+✖ failing tests:
+✖ integration (SQLite): a failed attempt while paused is audited first, held with the attempt counted, and the resume keeps its backoff until a staff Re-run (14.311292ms)
+✖ integration (PostgreSQL): a failed attempt while paused is audited first, held with the attempt counted, and the resume keeps its backoff until a staff Re-run (367.689334ms)
+✖ MA-16 unit: switchPatch cancels on off, holds on pause, resumes on on, and leaves running work alone (0.394125ms)
+
+# assertion messages of the failures:
+#   switchPatch: 'a resume never brings a wait forward (#57 #258)' 5000 !== 9999
+#   paused retry (both adapters): 'the resume keeps the retry backoff' (held row had no retry nextAt, so the resume made it due at once)
+# The #258 end-to-end passed on this red code too: its worker polls, so it does not deterministically observe the early resume; the integration test is the deterministic regression.

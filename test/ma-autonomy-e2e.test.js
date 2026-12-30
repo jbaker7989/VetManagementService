@@ -54,8 +54,8 @@ async function clinic(t) {
 test("MA-15/16/18/19 end-to-end: an admin turns agents on, closing a visit drafts by itself, and the right people approve", async (t) => {
   const f = await clinic(t);
   const { "admin-1": admin, "desk-1": desk } = f.people;
-  assert.equal((await desk.send("PUT", "/api/agents/bill-draft", { enabled: true })).status, 403);
-  for (const id of ["bill-draft", "visit-summary"]) assert.equal((await admin.send("PUT", `/api/agents/${id}`, { enabled: true })).status, 200);
+  assert.equal((await desk.send("PUT", "/api/agents/bill-draft", { state: "on", reason: "testing" })).status, 403);
+  for (const id of ["bill-draft", "visit-summary"]) assert.equal((await admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" })).status, 200);
   assert.deepEqual((await desk.send("GET", "/api/agents")).body.agents.filter((a) => a.enabled).map((a) => a.id), ["bill-draft", "visit-summary"]);
   await f.save({ id: "v-1", status: "closed" });
   const drafts = await f.until(async () => { const q = await f.queue("desk-1"); return q.length === 2 && q; });
@@ -75,7 +75,7 @@ test("MA-20/21 end-to-end: check-in and follow-up drafts, a staff re-run, and re
   const f = await clinic(t);
   const { "admin-1": admin, "desk-1": desk } = f.people;
   assert.equal((await desk.send("POST", "/api/visits/v-1/agent-runs", { agentId: "triage" })).status, 409, "off by default");
-  for (const id of ["triage", "owner-reminder"]) await admin.send("PUT", `/api/agents/${id}`, { enabled: true });
+  for (const id of ["triage", "owner-reminder"]) await admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" });
   await f.save({ id: "v-1", followUp: { scheduled: true, date: "2027-01-05T15:00:00.000Z", reason: "Recheck leg" } });
   const reminder = await f.until(async () => (await f.queue("desk-1")).find((d) => d.agent === "owner-reminder"));
   assert.match(reminder.notes.join(), /not sent/);

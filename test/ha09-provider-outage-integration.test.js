@@ -42,7 +42,7 @@ async function clinic(t, factory) {
   const calls = [];
   const runModel = async ({ agentId, prompt }) => { calls.push({ agentId, prompt }); return JSON.stringify(SUMMARY); };
   const jobs = createAgentJobs({ store, state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [], env: {}, providerPool: pool, runModel });
-  await store.setAgentSwitch("visit-summary", true, { actor: ADMIN });
+  await store.setAgentState("visit-summary", "on", { actor: ADMIN, reason: "testing" });
   open.gate = gate;
   const drain = async () => { let n = 0; while (await jobs.runOnce()) if (++n > 20) throw new Error("runaway: a deferred job looped"); return n; };
   const job = async () => (await jobs.list(visit.id)).find((j) => j.agentId === "visit-summary");

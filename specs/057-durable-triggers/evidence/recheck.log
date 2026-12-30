@@ -1,0 +1,70 @@
+$ VET_PG_TEST_URL=<ephemeral> node --test test/ma15-durable-triggers.test.js test/ma15-durable-triggers-e2e.test.js test/cycle3-claude-review.test.js test/eval-replay.test.js
+✔ C3R #21 e2e: inventory, dry-run and apply on a volume that was never cut over refuse value-free and leave it untouched (1210.569625ms)
+✔ C3R #21 integration: the import library refuses before opening (and so before cutting over) an absent authority (26.726292ms)
+✔ C3R #18 integration (real processes): a stale lock left by a dead archiver is reclaimed by exactly one of several concurrent archivers (10137.070666ms)
+✔ C3R #18 unit: hold cases and disposition manifests may only name exact versions in the configured clinic's own archive keys (14.431792ms)
+✔ C3R #18 integration (real HTTP + AWS SDK): an oversized archive object is refused before its body is buffered, with or without a declared length (969.007458ms)
+✔ C3R #18 unit: reconcile quarantines a partial-prefix archive, a mismatched pending object and an archive behind the checkpoint (0.800042ms)
+✔ C3R #24 integration (two real processes, real SQLite): a concurrent retry of one request commits once; the same request ID from another principal is 409 (2041.515167ms)
+✔ C3R #18 integration (real filesystem): a restore destination that resolves into the clinic data directory through a symlink is refused before any read (8.247167ms)
+✔ C3R #21 integration (real SQLite): canonical legacy revisions over the per-source row cap refuse the run before any write (15.160958ms)
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (4853.895167ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (170510.051ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (2192.196208ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (4430.307291ms)
+{"ts":"2026-12-27T04:35:15.933Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T04:35:15.938Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:35:16.547Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-27T04:35:16.549Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:35:16.558Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:16.563Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"73cadfce-11e3-4688-b578-6d2a38e99287"}
+{"ts":"2026-12-27T04:35:21.859Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:21.890Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:21.894Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:35:22.103Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:22.107Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:22.126Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:22.148Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ end-to-end: closing a visit and booking a follow-up through staff approval drafts once per (event, agent), tagged, and Re-run supersedes (AC1, AC2, AC3, AC5) (7143.179875ms)
+{"ts":"2026-12-27T04:35:22.946Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T04:35:22.950Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:35:23.311Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-27T04:35:23.313Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:35:23.327Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:23.332Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"3cb39e6c-f7de-4be9-9c58-ae69fdade13c"}
+{"ts":"2026-12-27T04:35:23.354Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:35:23.356Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:35:23.369Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:35:23.371Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:35:23.390Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:35:23.395Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:35:23.407Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:23.419Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:23.457Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:35:23.460Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+✔ end-to-end: a failing agent is retried with backoff, shows failed after three audited attempts, and Re-run recovers (AC3, AC4) (1578.044041ms)
+✔ unit: jobKey is a pure (event, trigger, agent) key and refuses anything else (AC1) (0.890958ms)
+✔ unit: a claim of a job whose worker died names the abandoned attempt; retries back off and stop at three (AC2, AC4) (0.269709ms)
+✔ unit: the visit shows each agent's latest run, 'draft failed — re-run', a switched-off agent, and the event on a draft (AC3, AC4, AC5) (0.125458ms)
+✔ integration (SQLite): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (5974.561625ms)
+✔ integration (SQLite): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (81.3315ms)
+✔ integration (SQLite): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (25.489166ms)
+✔ integration (SQLite): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (66.524666ms)
+✔ integration (SQLite): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (376.247042ms)
+✔ integration (SQLite): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (185.363834ms)
+✔ integration (SQLite): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (9.490625ms)
+✔ integration (PostgreSQL): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (2279.246208ms)
+✔ integration (PostgreSQL): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (1720.66225ms)
+✔ integration (PostgreSQL): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (1936.646958ms)
+✔ integration (PostgreSQL): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (2381.75975ms)
+✔ integration (PostgreSQL): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (3406.464666ms)
+✔ integration (PostgreSQL): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (3656.498667ms)
+✔ integration (PostgreSQL): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (1219.267667ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 182253.331208
