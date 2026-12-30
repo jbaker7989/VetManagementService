@@ -1,5 +1,5 @@
 // CI only. Keep the previous ref's test assertions and SQL intact, while migrating every
-// temporary contract fixture with the candidate runner before the previous app opens it.
+// temporary contract fixture with the candidate runner, including the deployment replay and checksum checks.
 import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 import { BOOTSTRAP_MIGRATION, matchingPrefix } from "../lib/storage/migrationCompatibility.js";
@@ -14,7 +14,7 @@ const previousUrl = pathToFileURL(process.env.VET_COMPAT_WORKTREE + "/").href;
 const adapterUrl = new URL("lib/storage/postgresAuthority.js", previousUrl).href;
 const fixtureUrl = new URL("test/storage-contract/postgresFactory.js", previousUrl).href;
 const runner = new URL("../lib/storage/postgresAuthority.js", import.meta.url).href;
-const apply = "await migratePostgres({ pool: migrator, schema, appRole });";
+const apply = "migratePostgres({ pool: migrator, schema, appRole })";
 const exact = "applied.length !== expected.length || expected.some";
 const bootstrap = process.env.VET_COMPAT_BOOTSTRAP_CHECKSUM;
 
@@ -25,7 +25,7 @@ registerHooks({
       const source = result.source.toString();
       if (!source.includes(apply)) throw new Error("Previous PostgreSQL contract fixture setup changed");
       return { ...result, source: `import { migratePostgres as migrateCandidate } from ${JSON.stringify(runner)};\n` +
-        source.replace(apply, "await migrateCandidate({ pool: migrator, schema, appRole, migrationsDir: process.env.VET_COMPAT_MIGRATIONS_DIR });") };
+        source.replaceAll(apply, "migrateCandidate({ pool: migrator, schema, appRole, migrationsDir: process.env.VET_COMPAT_MIGRATIONS_DIR })") };
     }
     if (url === adapterUrl && bootstrap) {
       const source = result.source.toString();
