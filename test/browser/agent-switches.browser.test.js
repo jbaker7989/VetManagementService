@@ -15,7 +15,7 @@ const run = promisify(execFile);
 
 async function page(t, harness) {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to Chromium or Chrome");
-  const assets = Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "agents.js", "history.js", "rx.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")])));
+  const assets = Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "agents.js", "history.js", "prescriptionHistory.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")])));
   const server = createServer((req, res) => {
     const name = req.url.slice(1);
     if (name.endsWith(".js")) { res.setHeader("Content-Type", "text/javascript"); return res.end(assets[name]); }
@@ -42,7 +42,10 @@ const harness = ({ killSwitch }) => `
     if (options.method === "PUT" && url.startsWith("/api/agents/")) {
       document.body.dataset.put = url + " " + options.body;
       const body = JSON.parse(options.body);
-      return reply({ id: url.split("/").pop(), state: body.state, clinicState: body.state, previousState: "on", cause: null });
+      const changed = agents.find(({ id }) => id === url.split("/").pop());
+      const previousState = changed.state;
+      Object.assign(changed, agent(changed.id, changed.displayName, body.state));
+      return reply({ ...changed, previousState });
     }
     if (url === "/api/me") return reply({ role: "admin", capabilities: {} });
     if (url === "/api/session") return reply({ sessionId: "s" });
@@ -77,9 +80,8 @@ test("Chromium (MA-16): admin state controls, run buttons only for on agents, an
   for (const id of ["bill-draft", "visit-summary", "triage", "owner-reminder"]) assert.match(dom, new RegExp(`data-agent="${id}"[\\s\\S]*?select[^>]*class="agent-state"`), id);
   assert.match(dom, /select[^>]*class="agent-reason"/);
   assert.match(dom, /data-put="\/api\/agents\/bill-draft \{&quot;state&quot;:&quot;paused&quot;,&quot;reason&quot;:&quot;incident&quot;\}"/, "the admin's change and reason were sent");
-  assert.match(dom, /Draft owner reminder again/, "an on agent can be run again");
-  assert.doesNotMatch(dom, /Draft visit summary again/, "a paused agent has no run button");
-  assert.doesNotMatch(dom, /Draft triage again/, "an off agent has no run button");
+  assert.match(dom, /<button[^>]*>Re-run owner reminder draft<\/button>/, "an on agent can be run again");
+  assert.doesNotMatch(dom, /<button[^>]*>Re-run (bill|visit summary|triage) draft<\/button>/, "paused and off agents have no run button");
   assert.match(dom, /Automatic · Visit summary draft · from a disabled agent/);
 });
 
@@ -87,5 +89,5 @@ test("Chromium (MA-16): with the kill switch on, no state controls and no run bu
   const dom = await page(t, harness({ killSwitch: true }));
   assert.match(dom, /All agents are stopped by the deployment kill switch/);
   assert.doesNotMatch(dom, /class="agent-state"/);
-  assert.doesNotMatch(dom, /Draft [a-z ]+ again/);
+  assert.doesNotMatch(dom, /<button[^>]*>Re-run [a-z ]+ draft<\/button>/);
 });

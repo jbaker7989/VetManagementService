@@ -114,7 +114,7 @@ test("MA-15 integration: approving one draft does not invalidate another, but a 
   const [bill, summary] = await f.drafts();
   assert.equal(await f.approve(bill), true);
   await f.save({ id: "v-1", diagnosis: "Cruciate rupture" });
-  await assert.rejects(f.approve(summary), { code: "PROPOSAL_CONFLICT" });
+  await assert.rejects(f.approve(summary, { ...DESK, role: "veterinarian" }), { code: "PROPOSAL_CONFLICT" });
   assert.equal((await f.visit()).visitSummary, undefined);
 });
 

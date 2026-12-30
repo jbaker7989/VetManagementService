@@ -161,7 +161,7 @@ test("56 e2e #255: through the job worker, a clinic-bound run with another clini
   assert.equal(foreign.status, "running", "the attempt failed and the job is held back until its audit is durable");
   assert.deepEqual([foreign.owed?.attempt, foreign.owed?.outcome, foreign.owed?.next], [1, "failure", "retry"]);
   assert.equal(foreign.succeeded, 0);
-  assert.match(foreign.diagnostics.join("\n"), /attempt 1 failed/);
+  assert.match(foreign.diagnostics.join("\n"), /agent job visit-summary failed: hidden from client/);
   // Control: identical setup, only the worker's clinic identity differs.
   const own = await boundWorker(t, "north");
   assert.deepEqual([own.calls, own.status], [1, "drafted"]);

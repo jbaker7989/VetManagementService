@@ -46,7 +46,7 @@ const ROUTES = {
 };
 
 async function stubbedPage(t) {
-  const names = ["index.html", "app.js", "paging.js", "history.js", "agents.js"];
+  const names = ["index.html", "app.js", "paging.js", "history.js", "agents.js", "prescriptionHistory.js"];
   const [html, ...scripts] = await Promise.all(names.map((name) => readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")));
   const harness = `<script>
     const routes = ${JSON.stringify(ROUTES)};
