@@ -9,6 +9,7 @@ import { createDurableState } from "../lib/durableState.js";
 import { createPostgresAuthority } from "../lib/storage/postgresAuthority.js";
 import { createStore } from "../lib/store.js";
 import { createWorkflowAudit } from "../lib/workflowAudit.js";
+import { releaseSchemaProbe } from "../scripts/rolling-deploy.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { handoffRegistry } from "./helpers/handoffRegistry.js";
 import { ANSWERS, PATIENT, VISIT } from "./helpers/ma15.js";
@@ -27,13 +28,16 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
   await current.ask("migrate");
   await f.assertOverlap(old, current);
 
-  const prior = await f.start(await bridgeRef());
+  const bridgeSha = await bridgeRef();
+  const prior = await f.start(bridgeSha);
   await prior.ask("ready");
   await prior.ask("archive", CLINIC);
   const preActivationRollback = await f.start(LEGACY_SHA, legacyCredentials);
   await preActivationRollback.ask("ready");
   assert.deepEqual(await preActivationRollback.ask("verify"), { ok: true, count: 1 });
   await preActivationRollback.stop();
+  assert.equal((await f.preflight(LEGACY_SHA, releaseSchemaProbe, f.roles.legacy)).minAppVersion, "1.0.0");
+  assert.deepEqual(await f.preflight(LEGACY_SHA, releaseSchemaProbe, f.roles.bridge), { bridgeLoginRefused: true });
   const oldPid = await old.ask("pid");
   await assert.rejects(f.activate(), (error) => /old logins can still connect/i.test(error.stderr));
   await f.sealLogins();
@@ -102,6 +106,7 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
     await assert.rejects(stale.ask("ready"), { code: "STORAGE_UNAVAILABLE" });
     const incompatible = await f.start(LEGACY_SHA);
     await assert.rejects(incompatible.ask("ready"), { code: "SCHEMA_APP_VERSION_UNSUPPORTED" });
+    assert.equal((await f.preflight(bridgeSha, releaseSchemaProbe, f.roles.bridge)).minAppVersion, "1.1.0");
     // bill-draft can also receive its own visit.closed job. Drain through the normal worker entry.
     for (let runs = 0; await jobs.runOnce(); runs++) assert.ok(runs < 10);
     assert.ok(calls.some(([agent, depth]) => agent === "bill-draft" && depth === 2));

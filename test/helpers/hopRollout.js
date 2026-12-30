@@ -26,7 +26,7 @@ export async function rolloutFixture(t) {
   const suffix = randomUUID().replaceAll("-", "");
   const db = `vet342_${suffix}`;
   const legacy = `legacy_${suffix}`, oldArchive = `oldarchive_${suffix}`;
-  const bridge = `bridge_${suffix}`, archive = `archive_${suffix}`;
+  const bridge = `vetscribe_hop_app_${suffix}`, archive = `vetscribe_hop_archive_${suffix}`;
   const loginRoles = [legacy, oldArchive, bridge, archive];
   const password = randomUUID();
   const base = new URL(process.env.VET_PG_TEST_URL);
@@ -128,6 +128,14 @@ export async function rolloutFixture(t) {
     });
   }
 
+  async function preflight(ref, probe, login) {
+    const { stdout } = await execute(process.execPath, ["--input-type=module", "-e", probe, "rollback"], {
+      cwd: ref ? await at(ref) : root,
+      env: { ...process.env, VET_STORAGE: "postgres", VET_PG_SSL: "disable", DATABASE_URL: loginUrl(login) }, timeout: 20_000,
+    });
+    return JSON.parse(stdout.trim().split("\n").at(-1));
+  }
+
   const ledger = async (schema = "vetscribe") => (await owner.query(
     `SELECT version, checksum, min_app_version FROM ${schema}.schema_migrations ORDER BY version`)).rows;
 
@@ -149,12 +157,12 @@ export async function rolloutFixture(t) {
     assert.equal(await current.ask("head"), prior.at(-1)?.hash ?? null);
   }
 
-  return { directory: scratch, owner, roles: { legacy, oldArchive, bridge, archive }, loginUrl, start, ledger, sealLogins, activate, assertOverlap };
+  return { directory: scratch, owner, roles: { legacy, oldArchive, bridge, archive }, loginUrl, start, ledger, sealLogins, activate, preflight, assertOverlap };
 }
 
 export async function bridgeRef() {
   if (process.env.VET_342_BRIDGE_REF) return process.env.VET_342_BRIDGE_REF;
-  const { stdout } = await git(["log", "-1", "--format=%H", "--fixed-strings", "--grep=fix: stage the agent-hop reader bridge (#342)"]);
+  const { stdout } = await git(["log", "-1", "--format=%H", "--fixed-strings", "--grep=fix: close the hop import path in the reader bridge (#342)"]);
   assert.match(stdout.trim(), /^[0-9a-f]{40}$/, "the bridge revision must be reachable in the checkout");
   return stdout.trim();
 }
