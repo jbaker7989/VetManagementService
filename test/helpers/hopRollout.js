@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import pg from "pg";
 
-export const LEGACY_SHA = "87026260be40c646cbefa0ab0714e3fc517d3035";
+export const LEGACY_SHA = process.env.VET_342_LEGACY_REF ?? "87026260be40c646cbefa0ab0714e3fc517d3035";
 export const CHECK_PENDING = { code: "AGENT_HOP_ROLLOUT_PENDING" };
 export const CLINIC = "north";
 export const ACTOR = { type: "system", id: "worker-342", role: "service", clinicId: CLINIC };
@@ -75,6 +75,7 @@ export async function rolloutFixture(t) {
 
   async function start(release, { app = bridge, reader = archive } = {}) {
     const directory = release ? await at(release) : root;
+    const { stdout: revision } = await git(["rev-parse", "HEAD"], directory);
     const proc = fork(host, [], {
       cwd: directory, execArgv: [],
       env: { ...process.env, VET_342_APP_ROOT: directory, VET_342_OWNER_URL: url.href,
@@ -82,6 +83,7 @@ export async function rolloutFixture(t) {
       stdio: ["ignore", "ignore", "inherit", "ipc"],
     });
     const exited = once(proc, "exit");
+    t.diagnostic(`reader process ${proc.pid} · ${revision.trim()} · ${process.version}`);
     let id = 0;
     async function ask(method, input) {
       if (proc.exitCode !== null || proc.signalCode) throw new Error("Rollout process already stopped");
