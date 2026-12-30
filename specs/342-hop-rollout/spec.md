@@ -7,6 +7,7 @@
 | Plan | `a0219e537af959d9d4b8be30bc8cf96654fa99a0` |
 | Reproduction code | `995896e2cad641134b263c9e0e2dcca3c3d5d401` |
 | Unmodified prior app fixture | `87026260be40c646cbefa0ab0714e3fc517d3035` |
+| Latest successful staging deployment recorded by GitHub | `08ca72e3388fd606c8bd02f3ac3e059b96d646b4` |
 
 Apply the additive schema over a PostgreSQL authority with a live prior reader. The candidate can write a valid depth-1 hop that its verifier accepts. The prior app sees a different canonical message and rejects the same chain. During a transition, staff need accurate verification and archives across the release boundary.
 
