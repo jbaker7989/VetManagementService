@@ -23,8 +23,10 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { AGENT_HOP_COLUMNS } from "../lib/agentMessages.js";
 import { stableStringify } from "../lib/auditEvents.js";
 import { readStorageConfig } from "../lib/storage/config.js";
+import { AGENT_HOP_WRITE_GATE } from "../lib/storage/migrationCompatibility.js";
 import { endPool, openPool } from "../lib/storage/select.js";
 import { AUTHORITY_TABLES, MIGRATION_META_KEY, chainVerifier, isSchemaVersionKey, unknownTables } from "../lib/storage/tables.js";
 
@@ -100,7 +102,11 @@ function openSource(file) {
     return db.prepare(`SELECT ${entry.sqliteSelect} FROM ${entry.name} ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
       ORDER BY ${entry.sqliteOrder.join(", ")} LIMIT ?`).all(...args, limit).map((row) => entry.fromSqlite(row));
   };
-  return { db, page, meta, clinicId: meta.clinic_id ?? null };
+  const columns = new Set(db.prepare("PRAGMA table_info(agent_messages)").all().map(({ name }) => name));
+  const hopFields = AGENT_HOP_COLUMNS.filter((name) => columns.has(name));
+  const hasAgentHops = hopFields.length > 0 &&
+    Boolean(db.prepare(`SELECT 1 FROM agent_messages WHERE ${hopFields.map((name) => `${name} IS NOT NULL`).join(" OR ")} LIMIT 1`).get());
+  return { db, page, meta, hasAgentHops, clinicId: meta.clinic_id ?? null };
 }
 
 // ---- target (PostgreSQL) ----
@@ -223,6 +229,9 @@ export async function migrateSqliteToPg({ from, pool, schema = "vetscribe", dryR
       const target = targetReader(client);
       const inspected = await inspectTarget(client, source);
       if (inspected.status === "refused") return inspected;
+      if (source.hasAgentHops && (await client.query(AGENT_HOP_WRITE_GATE)).rows[0]?.enabled !== true) {
+        return refused("AGENT_HOP_ROLLOUT_PENDING");
+      }
       let { state } = inspected;
 
       if (dryRun) {
