@@ -3,7 +3,8 @@ import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import { readStorageConfig } from "../lib/storage/config.js";
 import {
-  AGENT_HOP_FLOOR_MIGRATION, AGENT_HOP_READER_FLOOR, APP_VERSION, LEGACY_APP_VERSION, loadMigrations, verifyLedger,
+  AGENT_HOP_BRIDGE_LOGIN_PREFIX, AGENT_HOP_FLOOR_MIGRATION, AGENT_HOP_READER_FLOOR, AGENT_HOP_WRITE_GATE,
+  APP_VERSION, LEGACY_APP_VERSION, loadMigrations, verifyLedger,
 } from "../lib/storage/migrationCompatibility.js";
 import { AGENT_HOP_READER_SESSION } from "../lib/storage/postgresAuthority.js";
 import { openPool } from "../lib/storage/select.js";
@@ -47,8 +48,9 @@ async function confirmReaderBoundary(client, schema, logins) {
 
 export async function activateAgentHops({ pool, schema, logins }) {
   if (typeof schema !== "string" || !safeName.test(schema) || !logins.length ||
-      new Set(logins).size !== logins.length || logins.some((name) => !safeName.test(name))) {
-    throw refused("supply at least one distinct bridge login as a plain PostgreSQL identifier.");
+      new Set(logins).size !== logins.length ||
+      logins.some((name) => !safeName.test(name) || !name.startsWith(AGENT_HOP_BRIDGE_LOGIN_PREFIX))) {
+    throw refused(`supply distinct PostgreSQL bridge logins beginning with ${AGENT_HOP_BRIDGE_LOGIN_PREFIX}.`);
   }
   const expected = await loadMigrations();
   const client = await pool.connect();
@@ -66,8 +68,8 @@ export async function activateAgentHops({ pool, schema, logins }) {
     await confirmReaderBoundary(client, schema, logins);
     await client.query("UPDATE schema_migrations SET min_app_version = $1 WHERE version = $2 AND min_app_version = $3",
       [AGENT_HOP_READER_FLOOR, AGENT_HOP_FLOOR_MIGRATION, LEGACY_APP_VERSION]);
-    const { rows: [gate] } = await client.query("SELECT enabled FROM agent_hop_write_gate");
-    if (gate.enabled !== true) throw refused("the database did not confirm the active hop-write gate.");
+    const { rows: [gate] } = await client.query(AGENT_HOP_WRITE_GATE);
+    if (gate?.enabled !== true) throw refused("the database did not confirm the active hop-write gate.");
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
