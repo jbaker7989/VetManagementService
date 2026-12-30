@@ -46,14 +46,6 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
   assert.equal((await f.owner.query("SELECT pg_terminate_backend($1, 5000) AS terminated", [oldPid])).rows[0].terminated, true);
   await assert.rejects(f.activate(), (error) => /legacy or unconfirmed sessions/i.test(error.stderr), "the old archive reader is still connected");
   await f.owner.query("SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE datname = current_database() AND usename = $1", [f.roles.oldArchive]);
-  assert.match((await f.activate()).stdout, /agent hop writes active.*1\.1\.0/i);
-  await f.activate();
-  await assert.rejects(old.ask("verify"), { code: "STORAGE_UNAVAILABLE" });
-  await assert.rejects(old.ask("archive", CLINIC), { code: "ARCHIVE_SOURCE_UNAVAILABLE" });
-  const stale = await f.start(LEGACY_SHA, legacyCredentials);
-  await assert.rejects(stale.ask("ready"), { code: "STORAGE_UNAVAILABLE" });
-  const incompatible = await f.start(LEGACY_SHA);
-  await assert.rejects(incompatible.ask("ready"), { code: "SCHEMA_APP_VERSION_UNSUPPORTED" });
 
   const pool = new pg.Pool({ connectionString: f.loginUrl(f.roles.bridge) });
   const authority = createPostgresAuthority({ pool });
@@ -98,6 +90,18 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
     assert.ok(action);
     await send("POST", `/api/actions/${action.id}/approve`, { sessionId });
     assert.equal((await decision).approved, true);
+    assert.equal(await jobs.runOnce(), false);
+    assert.deepEqual(calls, []);
+    const queued = (await jobs.list(visit.id)).find(({ agentId }) => agentId === "visit-summary");
+    assert.deepEqual([queued.status, queued.attempts], ["queued", 0]);
+    assert.match((await f.activate()).stdout, /agent hop writes active.*1\.1\.0/i);
+    await f.activate();
+    await assert.rejects(old.ask("verify"), { code: "STORAGE_UNAVAILABLE" });
+    await assert.rejects(old.ask("archive", CLINIC), { code: "ARCHIVE_SOURCE_UNAVAILABLE" });
+    const stale = await f.start(LEGACY_SHA, legacyCredentials);
+    await assert.rejects(stale.ask("ready"), { code: "STORAGE_UNAVAILABLE" });
+    const incompatible = await f.start(LEGACY_SHA);
+    await assert.rejects(incompatible.ask("ready"), { code: "SCHEMA_APP_VERSION_UNSUPPORTED" });
     // bill-draft can also receive its own visit.closed job. Drain through the normal worker entry.
     for (let runs = 0; await jobs.runOnce(); runs++) assert.ok(runs < 10);
     assert.ok(calls.some(([agent, depth]) => agent === "bill-draft" && depth === 2));
@@ -112,6 +116,8 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
     const archived = await prior.ask("archive", CLINIC);
     assert.equal(archived.length, page.chain.count);
     assert.ok(archived.every(({ verified, issues }) => verified && issues.length === 0));
+    const exported = await prior.ask("exportArchive", CLINIC);
+    assert.deepEqual(await current.ask("verifyArchived", exported), { ok: true, issues: [], rows: page.chain.count });
   } finally {
     for (const close of cleanup.toReversed()) await close();
   }
