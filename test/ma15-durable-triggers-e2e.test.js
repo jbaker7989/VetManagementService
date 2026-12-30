@@ -324,7 +324,8 @@ test("end-to-end (#257 AC1–AC3): the scheduled worker audits an abandoned leas
 
 test("end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58)", { timeout: 60000 }, async (t) => {
   let healthy = false;
-  const f = await clinic(t, { model: (agentId) => { if (!healthy) throw new Error("provider down"); return JSON.stringify(ANSWERS[agentId]); } });
+  const f = await clinic(t, { startWorker: false, model: (agentId) => { if (!healthy) throw new Error("provider down"); return JSON.stringify(ANSWERS[agentId]); } });
+  const worker = f.worker();
   assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   await f.changeVisit({ status: "closed" });
   const waiting = await f.until(async () => (await f.runs()).find((run) => run.agentId === "visit-summary" && run.attempts === 1 && run.status === "queued"));
@@ -334,9 +335,15 @@ test("end-to-end (#258): duplicate Re-run clicks during a backoff name one job a
   await new Promise((r) => setTimeout(r, 200));
   assert.deepEqual((await f.runs()).filter((run) => run.agentId === "visit-summary").map((run) => [run.status, run.attempts]), [["held", 1]], "the switch is not bypassed");
   assert.deepEqual(f.calls, ["visit-summary"]);
+  const deadline = (await f.jobState.get(JOBS_TABLE, waiting.id)).data.nextAt;
+  // Both requests must reach the same unfinished job before the worker can finish it.
+  await worker.stop();
   assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
+  assert.equal((await f.jobState.get(JOBS_TABLE, waiting.id)).data.nextAt, deadline, "resuming preserves the backoff");
+  assert.ok(deadline > f.clock.time);
   const clicks = await Promise.all([1, 2].map(() => f.desk.send("POST", "/api/visits/v-1/agent-runs", { agentId: "visit-summary" })));
   assert.deepEqual(clicks.map((r) => [r.status, r.body.id]), [[202, waiting.id], [202, waiting.id]]);
+  f.worker();
   await f.until(async () => (await f.drafts()).length);
   await new Promise((r) => setTimeout(r, 200));
   assert.deepEqual((await f.drafts()).map((d) => d.agent), ["visit-summary"], "one draft");
