@@ -75,6 +75,25 @@ test("unit: the visit shows each agent's latest run, 'draft failed — re-run', 
   assert.equal(ui.rerunLabel("bill-draft"), "Re-run bill draft");
 });
 
+test("unit (#257 AC1–AC3): an expired recovery lease keeps the original last attempt and its audit key", () => {
+  const original = { status: "running", attempts: 3, claim: "original", leaseUntil: 100 };
+  const recovery = jobs.claimJob(original, 100, 10);
+  const owed = { attempt: 3, outcome: "failure", reason: "lease_expired" };
+  assert.deepEqual(recovery.owedAudit, owed, "the claim persists the obligation before trying the append");
+  assert.equal(jobs.claimJob(recovery, 109, 10), null);
+  const takeover = jobs.claimJob(recovery, 110, 10);
+  assert.notEqual(takeover.claim, recovery.claim);
+  assert.deepEqual([takeover.attempts, takeover.abandonedAttempt, takeover.owedAudit], [4, 3, owed]);
+  const released = { ...takeover, ...jobs.releasedPatch(takeover, 110, owed) };
+  const retryAt = 110 + jobs.AUDIT_RETRY_MS;
+  assert.deepEqual([released.attempts, released.claim, released.leaseUntil], [3, null, retryAt]);
+  assert.equal(jobs.claimJob(released, retryAt - 1, 10), null);
+  const retried = jobs.claimJob(released, retryAt, 10);
+  const key = ({ owedAudit }) => jobs.attemptRequestId("triggered-job", owedAudit.attempt);
+  assert.equal(key(retried), key(recovery));
+  assert.notEqual(key(retried), jobs.attemptRequestId("other-job", 3));
+});
+
 // --- integration (fixtures in helpers/ma15.js) ----------------------------------------------------------------------
 for (const [name, factory, skip] of ADAPTERS) {
   test(`integration (${name}): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5)`, { skip, timeout: 60000 }, async (t) => {
@@ -120,8 +139,8 @@ for (const [name, factory, skip] of ADAPTERS) {
     await f.due((await f.row("visit-summary")).id, { leaseUntil: 0, attempts: 3 }); // as if this was the third attempt
     assert.equal(await B.jobs.runOnce(), true);
     const job = (await f.row("visit-summary")).data;
-    assert.deepEqual([job.status, job.proposalId], ["drafted", stored.id]);
-    assert.deepEqual((await f.jobAudits())[0], ["failure", "visit-summary", 3, "lease_expired", "visit.closed"]);
+    assert.deepEqual([job.status, job.proposalId, job.attempts], ["drafted", stored.id, 3], "#257 AC2: adoption does not create attempt four");
+    assert.deepEqual(await f.jobAudits(), [["failure", "visit-summary", 3, "lease_expired", "visit.closed"]]);
     assert.deepEqual(f.calls, ["visit-summary"]);
   });
 

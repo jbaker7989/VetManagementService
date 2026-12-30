@@ -8,7 +8,8 @@ import { createApp } from "../server.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createDurableState } from "../lib/durableState.js";
 import { createWorkflowAudit } from "../lib/workflowAudit.js";
-import { createAgentJobs, startAgentWorker } from "../lib/agents/jobs.js";
+import { attemptRequestId, createAgentJobs, startAgentWorker } from "../lib/agents/jobs.js";
+import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import { createTempStore } from "./helpers/app.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
@@ -180,6 +181,64 @@ test("end-to-end (#257): while an attempt's audit cannot be written the job is h
   assert.deepEqual(audits.map((e) => [e.outcome, e.metadata.attempt]), [["success", 1]]);
   assert.deepEqual(f.calls.sort(), ["owner-reminder", "visit-summary"], "evidence is retried, the model is not");
   assert.deepEqual((await f.drafts()).map((d) => d.agent), ["owner-reminder", "visit-summary"]);
+});
+
+test("end-to-end (#257 AC1–AC3): the scheduled worker audits an abandoned lease before running again", { timeout: 60000 }, async (t) => {
+  let fault = "mismatched clinic";
+  let key;
+  const rejected = [];
+  const f = await clinic(t, { startWorker: false, wrapJobStore: (store) => Object.assign(Object.create(store), {
+    async appendAuditEvent(input, options) {
+      if (input.requestId !== key || input.action !== "agent.job" || !fault) return store.appendAuditEvent(input, options);
+      if (fault === "mismatched clinic") {
+        try {
+          return await store.appendAuditEvent({ ...input, clinicId: "foreign" }, options);
+        } catch (error) {
+          rejected.push(error.code);
+          throw error;
+        }
+      }
+      rejected.push("append unavailable");
+      throw new Error("audit storage unavailable");
+    },
+  }) });
+  for (const id of ["visit-summary", "owner-reminder"]) assert.equal((await f.admin.send("PUT", `/api/agents/${id}`, { state: "on", reason: "testing" })).status, 200);
+  await f.changeVisit({ status: "closed", followUp: FOLLOW_UP });
+  const { id } = (await f.runs()).find((run) => run.agentId === "visit-summary");
+  key = attemptRequestId(id, 1);
+  await f.jobState.transition(JOBS_TABLE, id, (job) => ({ data: { ...job, status: "running", attempts: 1, claim: "expired-worker", leaseUntil: f.clock.time - 1 } }));
+  const persisted = async () => (await f.jobState.get(JOBS_TABLE, id)).data;
+  const waiting = (at) => f.until(async () => {
+    const job = await persisted();
+    return job.owedAudit?.attempt === 1 && job.claim === null && job.leaseUntil > at && job;
+  });
+
+  f.worker();
+  const first = await waiting(f.clock.time);
+  await f.until(async () => (await f.runs()).some((run) => run.agentId === "owner-reminder" && run.status === "drafted"));
+  assert.deepEqual(rejected, ["AUDIT_CLINIC_MISMATCH"]);
+  assert.deepEqual(f.calls, ["owner-reminder"], "the affected job is blocked while another job drafts");
+
+  fault = "before append";
+  f.clock.time = first.leaseUntil;
+  const second = await waiting(f.clock.time);
+  assert.deepEqual(rejected, ["AUDIT_CLINIC_MISMATCH", "append unavailable"]);
+  const visible = (await f.runs()).find((run) => run.id === id);
+  assert.deepEqual([visible.status, visible.attempts], ["running", 1]);
+  assert.deepEqual(await f.store.listAuditEvents({ action: "agent.job", requestId: key }), []);
+
+  fault = null;
+  f.clock.time = second.leaseUntil;
+  await f.until(async () => (await f.runs()).some((run) => run.id === id && run.status === "drafted"));
+  const job = await persisted();
+  const audits = (await f.store.listAuditEvents({ action: "agent.job" })).filter((e) => e.metadata.fromAgent === "visit-summary");
+  assert.deepEqual(audits.map((e) => [e.metadata.attempt, e.outcome, e.metadata.reason ?? null]), [[1, "failure", "lease_expired"], [2, "success", null]]);
+  const [started] = await f.store.listAuditEvents({ action: "workflow.run_start", requestId: job.runId });
+  assert.ok(audits[0].sequence < started.sequence, "the abandoned attempt is on disk before the next run starts");
+  const proposals = (await f.store.listAuditEvents({ action: "workflow.proposal" })).filter((event) => event.runId === job.runId);
+  assert.deepEqual(proposals.map((event) => event.target.id), [job.proposalId]);
+  assert.deepEqual((await f.drafts()).map((draft) => draft.agent), ["owner-reminder", "visit-summary"]);
+  assert.deepEqual(f.calls, ["owner-reminder", "visit-summary"]);
 });
 
 test("end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58)", { timeout: 60000 }, async (t) => {

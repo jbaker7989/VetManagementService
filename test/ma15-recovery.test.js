@@ -7,7 +7,7 @@ import * as jobs from "../lib/agents/jobs.js";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import { isToken } from "../lib/auditEvents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
-import { ADMIN, clinicOver, crashAfterDraft, processOver } from "./helpers/ma15.js";
+import { ADMIN, clinicOver, crashAfterDraft, FOLLOW_UP, processOver } from "./helpers/ma15.js";
 
 const APPROVALS = "pending_approvals";
 const never = () => new Promise(() => {});
@@ -207,6 +207,154 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.equal(data.nextAt - Date.parse(data.finishedAt), 60_000, "the first backoff, from when the evidence was durable");
     assert.deepEqual(f.calls, ["visit-summary"], "flushing evidence never calls the model");
     assert.deepEqual(await f.jobAudits(), [["failure", "visit-summary", 1, "agent_error", "visit.closed"]], "exactly one event for the attempt");
+  });
+
+  test(`integration (${name}, #257 AC1–AC3): two recoverers keep the original audit through an outage and lost acknowledgement`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory);
+    // The first admitted run stores a proposal but dies without its attempt audit.
+    const { stored } = await crashAfterDraft(f);
+    const { id } = await f.row("visit-summary");
+    const key = jobs.attemptRequestId(id, 1);
+    const query = { requestId: key, action: "agent.job" };
+    const reopen = () => f.due(id, { leaseUntil: 0 });
+    const debt = async () => (await f.row("visit-summary")).data;
+    let resume, started;
+    const blocked = new Promise((resolve) => { resume = resolve; });
+    const entered = new Promise((resolve) => { started = resolve; });
+    const stale = processOver(f.first, { runModel: f.runModel, wrapStore: (store) => Object.assign(Object.create(store), {
+      async appendAuditEvent(input, options) {
+        if (input.requestId !== key) return store.appendAuditEvent(input, options);
+        started();
+        await blocked;
+        throw new Error("abandoned recovery worker lost the audit connection");
+      },
+    }) });
+    let fault = "before";
+    const attempted = [];
+    const current = processOver(f.second, { runModel: f.runModel, wrapStore: (store) => Object.assign(Object.create(store), {
+      async appendAuditEvent(input, options) {
+        if (input.action !== "agent.job" || input.metadata.fromAgent !== "visit-summary") return store.appendAuditEvent(input, options);
+        attempted.push(input.requestId);
+        if (fault === "before") throw new Error("audit append rejected before commit");
+        const event = await store.appendAuditEvent(input, options);
+        if (fault === "after") throw new Error("audit acknowledgement lost after commit");
+        return event;
+      },
+    }) });
+
+    await reopen();
+    const recovering = stale.jobs.runOnce();
+    try {
+      await entered;
+      assert.equal(await current.jobs.runOnce(), false, "the first recovery lease is still live");
+      await reopen(); // the recovery worker also loses its lease, before the append lands
+      for (let i = 0; i < 3; i++) {
+        assert.equal(await current.jobs.runOnce(), true);
+        const held = await debt();
+        assert.deepEqual([held.status, held.attempts, held.claim, held.owedAudit.attempt], ["running", 1, null, 1]);
+        assert.ok(held.leaseUntil > await current.state.clock());
+        assert.equal(await current.jobs.runOnce(), false, "the failed append is rate-limited");
+        assert.deepEqual(await f.first.listAuditEvents(query), []);
+        await reopen();
+      }
+      assert.deepEqual(attempted, [key, key, key], "each take-over still owes the same event");
+
+      await current.jobs.runOnce(); // put the affected job back into its audit retry window
+      await f.first.upsertVisit({ id: f.visitId, followUp: FOLLOW_UP }, { source: "ui", actor: DESK });
+      assert.equal(await current.jobs.runOnce(), true, "the unrelated follow-up job progresses during the outage");
+      assert.equal((await f.row("owner-reminder")).data.status, "drafted");
+      assert.deepEqual(f.calls, ["visit-summary", "owner-reminder"]);
+
+      fault = "after";
+      await reopen();
+      assert.equal(await current.jobs.runOnce(), true);
+      const [committed] = await f.first.listAuditEvents(query);
+      assert.ok(committed, "the attempt audit committed but did not acknowledge the worker");
+      assert.deepEqual([(await debt()).status, (await debt()).attempts], ["running", 1]);
+
+      fault = null;
+      await reopen();
+      assert.equal(await current.jobs.runOnce(), true);
+      const finished = await debt();
+      assert.deepEqual([finished.status, finished.proposalId, finished.owedAudit], ["drafted", stored.id, null]);
+      resume();
+      await recovering;
+      assert.deepEqual(await debt(), finished, "a stale recovery worker cannot reopen the completed job");
+      assert.equal(await current.jobs.runOnce(), false);
+      assert.deepEqual(await f.first.listAuditEvents(query), [committed]);
+      const audits = (await f.first.listAuditEvents({ action: "agent.job" })).filter((e) => e.metadata.fromAgent === "visit-summary");
+      assert.deepEqual(audits.map((e) => [e.metadata.attempt, e.outcome]), [[1, "failure"], [2, "success"]]);
+      assert.deepEqual((await allProposals(f.first)).filter((e) => e.runId === finished.runId).map((e) => e.target.id), [stored.id]);
+      assert.deepEqual(f.calls, ["visit-summary", "owner-reminder"], "recovery adopts the durable proposal without redrafting");
+    } finally {
+      resume();
+      await recovering;
+    }
+  });
+
+  test(`integration (${name}, #257 AC1–AC3): a crash after the audit and before admission does not spend an attempt`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
+    await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
+    const { id } = await f.row("visit-summary");
+    await f.due(id, { status: "running", attempts: 1, claim: "old", leaseUntil: 0 });
+    const failed = processOver(f.first, { runModel: f.runModel, wrapStore: (store) => Object.assign(Object.create(store), {
+      async getAgentState() { throw new Error("worker lost before run admission"); },
+    }) });
+    await assert.rejects(failed.jobs.runOnce(), /worker lost before run admission/);
+    assert.deepEqual(await f.jobAudits(), [["failure", "visit-summary", 1, "lease_expired", "visit.closed"]]);
+    await f.due(id, { leaseUntil: 0 });
+    const current = processOver(f.second, { runModel: f.runModel });
+    assert.equal(await current.jobs.runOnce(), true);
+    assert.deepEqual(await f.jobAudits(), [["failure", "visit-summary", 1, "lease_expired", "visit.closed"], ["success", "visit-summary", 2, null, "visit.closed"]]);
+    assert.deepEqual(f.calls, ["visit-summary"]);
+    assert.equal((await f.row("visit-summary")).data.attempts, 2);
+  });
+
+  test(`integration (${name}, #257 AC1–AC3): the third abandoned attempt stays open past freshness and fails only after its audit`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
+    await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
+    const { id } = await f.row("visit-summary");
+    const key = jobs.attemptRequestId(id, 3);
+    await f.due(id, { status: "running", attempts: 3, claim: "old", leaseUntil: 0, queuedAt: await f.a.state.clock() - jobs.STALE_MS - 60_000 });
+    let auditDown = true;
+    const current = processOver(f.second, { runModel: f.runModel, wrapStore: (store) => Object.assign(Object.create(store), {
+      async appendAuditEvent(input, options) {
+        if (auditDown && input.requestId === key) throw new Error("audit storage unavailable");
+        return store.appendAuditEvent(input, options);
+      },
+    }) });
+    assert.equal(await current.jobs.runOnce(), true);
+    assert.equal((await f.row("visit-summary")).data.status, "running");
+    assert.deepEqual(await f.jobAudits(), []);
+    assert.deepEqual(await f.a.jobs.request({ agentId: "visit-summary", visitId: f.visitId, actor: DESK }), { id }, "Re-run cannot bypass the overdue audit");
+    await f.first.setAgentState("visit-summary", "off", { actor: ADMIN, reason: "testing" });
+    assert.equal((await f.row("visit-summary")).data.status, "running", "off does not discard the debt");
+    auditDown = false;
+    await f.due(id, { leaseUntil: 0 });
+    assert.equal(await current.jobs.runOnce(), true);
+    const job = (await f.row("visit-summary")).data;
+    assert.deepEqual([job.status, job.attempts, job.owedAudit], ["failed", 3, null]);
+    assert.equal(await current.jobs.runOnce(), false);
+    assert.deepEqual(await f.jobAudits(), [["failure", "visit-summary", 3, "lease_expired", "visit.closed"]]);
+    assert.deepEqual(await allProposals(f.first), []);
+    assert.deepEqual(f.calls, []);
+  });
+
+  test(`integration (${name}, #257 AC1–AC3): an unrelated audit conflict cannot settle an abandoned attempt`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory);
+    await f.first.upsertVisit({ id: f.visitId, status: "closed", followUp: FOLLOW_UP }, { source: "ui", actor: DESK });
+    const { id } = await f.row("visit-summary");
+    const key = jobs.attemptRequestId(id, 1);
+    await f.due(id, { status: "running", attempts: 1, claim: "old", leaseUntil: 0 });
+    await f.first.appendAuditEvent({ action: "agent.job", outcome: "failure", requestId: key, actor: f.a.workflow.executor,
+      target: { type: "visit", id: "different-visit" }, metadata: { source: "workflow", fromAgent: "visit-summary", attempt: 1, reason: "lease_expired", agentEvent: "visit.closed" } });
+    const current = processOver(f.second, { runModel: f.runModel });
+    assert.equal(await current.jobs.runOnce(), true);
+    assert.equal(await current.jobs.runOnce(), true, "an independent job still progresses");
+    const job = (await f.row("visit-summary")).data;
+    assert.deepEqual([job.status, job.attempts, job.owedAudit?.attempt], ["running", 1, 1]);
+    assert.deepEqual(f.calls, ["owner-reminder"]);
+    assert.equal(await current.jobs.runOnce(), false);
   });
 
   // --- 3: an explicit staff re-run ends a backoff or deferral ---------------------------------------------------------
