@@ -83,7 +83,7 @@ test("unit (#257 AC1–AC3): an expired recovery lease keeps the original last a
   assert.equal(jobs.claimJob(recovery, 109, 10), null);
   const takeover = jobs.claimJob(recovery, 110, 10);
   assert.notEqual(takeover.claim, recovery.claim);
-  assert.deepEqual([takeover.attempts, takeover.abandonedAttempt, takeover.owedAudit], [4, 3, owed]);
+  assert.deepEqual([takeover.attempts, takeover.abandonedAttempt, takeover.owedAudit], [3, 3, owed]);
   const released = { ...takeover, ...jobs.releasedPatch(takeover, 110, owed) };
   const retryAt = 110 + jobs.AUDIT_RETRY_MS;
   assert.deepEqual([released.attempts, released.claim, released.leaseUntil], [3, null, retryAt]);

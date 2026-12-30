@@ -226,7 +226,7 @@ for (const [name, factory, skip] of ADAPTERS) {
         if (input.requestId !== key) return store.appendAuditEvent(input, options);
         started();
         await blocked;
-        throw new Error("abandoned recovery worker lost the audit connection");
+        return store.appendAuditEvent(input, options);
       },
     }) });
     let fault = "before";
@@ -279,7 +279,7 @@ for (const [name, factory, skip] of ADAPTERS) {
       assert.deepEqual([finished.status, finished.proposalId, finished.owedAudit], ["drafted", stored.id, null]);
       resume();
       await recovering;
-      assert.deepEqual(await debt(), finished, "a stale recovery worker cannot reopen the completed job");
+      assert.deepEqual(await debt(), finished, "a stale worker cannot advance the job even if its late append succeeds");
       assert.equal(await current.jobs.runOnce(), false);
       assert.deepEqual(await f.first.listAuditEvents(query), [committed]);
       const audits = (await f.first.listAuditEvents({ action: "agent.job" })).filter((e) => e.metadata.fromAgent === "visit-summary");

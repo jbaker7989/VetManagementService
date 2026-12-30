@@ -210,11 +210,12 @@ test("end-to-end (#257 AC1–AC3): the scheduled worker audits an abandoned leas
   const persisted = async () => (await f.jobState.get(JOBS_TABLE, id)).data;
   const waiting = (at) => f.until(async () => {
     const job = await persisted();
-    return job.owedAudit?.attempt === 1 && job.claim === null && job.leaseUntil > at && job;
+    return (job.status !== "running" || (job.owedAudit?.attempt === 1 && job.claim === null && job.leaseUntil > at)) && job;
   });
 
   f.worker();
   const first = await waiting(f.clock.time);
+  assert.deepEqual([first.status, first.attempts, first.owedAudit?.attempt], ["running", 1, 1], "an unconfirmed audit blocks the abandoned job");
   await f.until(async () => (await f.runs()).some((run) => run.agentId === "owner-reminder" && run.status === "drafted"));
   assert.deepEqual(rejected, ["AUDIT_CLINIC_MISMATCH"]);
   assert.deepEqual(f.calls, ["owner-reminder"], "the affected job is blocked while another job drafts");
