@@ -149,7 +149,7 @@ export async function rolloutFixture(t) {
     assert.equal(await current.ask("head"), prior.at(-1)?.hash ?? null);
   }
 
-  return { owner, roles: { legacy, oldArchive, bridge, archive }, loginUrl, start, ledger, sealLogins, activate, assertOverlap };
+  return { directory: scratch, owner, roles: { legacy, oldArchive, bridge, archive }, loginUrl, start, ledger, sealLogins, activate, assertOverlap };
 }
 
 export async function bridgeRef() {

@@ -18,7 +18,7 @@ async function confirmReaderBoundary(client, schema, logins) {
       has_table_privilege(oid, $4, 'SELECT') AS reads_messages,
       has_table_privilege(oid, $4, 'INSERT') AS writes_messages
     FROM pg_roles
-    WHERE NOT rolsuper AND oid <> $1 AND has_database_privilege(oid, $2, 'CONNECT')
+    WHERE NOT rolsuper AND oid <> $1 AND has_database_privilege(oid, $2::oid, 'CONNECT')
   `, [database.datdba, database.oid, schema, `${schema}.agent_messages`]);
   if (eligible.some(({ rolname }) => !logins.includes(rolname))) {
     throw refused("old logins can still connect. Revoke database CONNECT from PUBLIC and all non-bridge clients.");
@@ -46,7 +46,8 @@ async function confirmReaderBoundary(client, schema, logins) {
 }
 
 export async function activateAgentHops({ pool, schema, logins }) {
-  if (!safeName.test(schema) || !logins.length || new Set(logins).size !== logins.length || logins.some((name) => !safeName.test(name))) {
+  if (typeof schema !== "string" || !safeName.test(schema) || !logins.length ||
+      new Set(logins).size !== logins.length || logins.some((name) => !safeName.test(name))) {
     throw refused("supply at least one distinct bridge login as a plain PostgreSQL identifier.");
   }
   const expected = await loadMigrations();
@@ -58,9 +59,10 @@ export async function activateAgentHops({ pool, schema, logins }) {
     await client.query("LOCK TABLE chain_heads IN EXCLUSIVE MODE");
     const { rows: ledger } = await client.query(
       "SELECT version, checksum, min_app_version, applied_app_version FROM schema_migrations ORDER BY version");
+    if (!ledger.some(({ version }) => version === AGENT_HOP_FLOOR_MIGRATION)) {
+      throw refused("apply the additive migration before activation.");
+    }
     verifyLedger(ledger, expected, APP_VERSION);
-    const migration = ledger.find(({ version }) => version === AGENT_HOP_FLOOR_MIGRATION);
-    if (!migration) throw refused("apply the additive migration before activation.");
     await confirmReaderBoundary(client, schema, logins);
     await client.query("UPDATE schema_migrations SET min_app_version = $1 WHERE version = $2 AND min_app_version = $3",
       [AGENT_HOP_READER_FLOOR, AGENT_HOP_FLOOR_MIGRATION, LEGACY_APP_VERSION]);

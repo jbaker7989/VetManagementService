@@ -41,6 +41,7 @@ for (const first of ["prior", "current"]) {
     });
     const order = first === "prior" ? [prior, current] : [current, prior];
     for (const app of order) {
+      await app.ask("ready");
       assert.deepEqual(await app.ask("verify"), { ok: true, count: 4 });
       assert.equal(await app.ask("head"), response.hash);
       const rows = await app.ask("rows");
