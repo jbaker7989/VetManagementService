@@ -1,0 +1,61 @@
+Baseline: a0219e537af959d9d4b8be30bc8cf96654fa99a0
+Tested SHA: 47b1dd84e6b741a76c120b8b580da6a932f6d26c
+Runner: Darwin arm64, Node v24.20.0, npm 12.1.0, SQLite 3.53.4, PostgreSQL 16.15, Specify 1.0.13
+Fixture: VET_PG_TEST_URL set for local disposable PostgreSQL; VET_PG_TEST_CONTAINER=vet-remediation-341-pg
+Command: node --test test/remediation-341-{unit,integration,e2e}.test.js
+Exit: 0
+
+{"ts":"2026-12-30T19:29:39.082Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T19:29:39.088Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T19:29:39.160Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http","recordId":"61ada593-1d4f-4f50-be19-da67204cc094"}
+{"ts":"2026-12-30T19:29:40.211Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T19:29:40.213Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http","recordId":"v-0001"}
+{"ts":"2026-12-30T19:29:40.215Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T19:29:40.216Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http","recordId":"v-0001"}
+{"ts":"2026-12-30T19:29:40.230Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result after the stale worker resumes (2028.987583ms)
+ℹ authenticated close published draft.0a4d9f2b-0499-421e-a2f8-deb9977f0c21; authorized Re-run published draft.b1b4f115-e264-44df-b328-a96bab3c1c03
+✔ integration (SQLite, AC1–AC3, AC5, AC7): takeover before insert (1939.26375ms)
+ℹ A parked at insert; B completed draft.f546168a-f45e-4ac5-80fd-a67849bdda83 / f546168a-f45e-4ac5-80fd-a67849bdda83; A resumed with durable draft IDs: draft.f546168a-f45e-4ac5-80fd-a67849bdda83
+✔ integration (SQLite, AC1–AC3, AC5, AC7): takeover before cancellation (40.246625ms)
+ℹ A parked at cancellation; B completed draft.0a621593-48f2-4554-9d42-10fe06aae12d / 0a621593-48f2-4554-9d42-10fe06aae12d; A resumed with durable draft IDs: draft.0a621593-48f2-4554-9d42-10fe06aae12d
+✔ integration (SQLite, AC1–AC3, AC5, AC7): takeover before proposal event (36.025292ms)
+ℹ A parked at proposal event; B completed draft.05d921cc-9b69-4e7e-b349-c0951ff602c3 / 05d921cc-9b69-4e7e-b349-c0951ff602c3; A resumed with durable draft IDs: draft.05d921cc-9b69-4e7e-b349-c0951ff602c3
+✔ integration (SQLite, AC1–AC3, AC5, AC7): takeover before proposal marker (27.516333ms)
+ℹ A parked at proposal marker; B completed draft.b126b984-4e2f-42cb-ab80-5d3f408fa11e / b126b984-4e2f-42cb-ab80-5d3f408fa11e; A resumed with durable draft IDs: draft.b126b984-4e2f-42cb-ab80-5d3f408fa11e
+✔ integration (SQLite, AC1–AC3, AC5, AC7): takeover before success audit (22.484584ms)
+ℹ A parked at success audit; B completed draft.dc8a692d-2284-4d4c-8a11-f686d48a51b0 / dc8a692d-2284-4d4c-8a11-f686d48a51b0; A resumed with durable draft IDs: draft.dc8a692d-2284-4d4c-8a11-f686d48a51b0
+✔ integration (SQLite, AC1–AC3, AC5, AC7): takeover before job update (30.710667ms)
+ℹ A parked at job update; B completed draft.92c5ccbe-52d4-4f9e-9ca1-267b16d7ad4d / 92c5ccbe-52d4-4f9e-9ca1-267b16d7ad4d; A resumed with durable draft IDs: draft.92c5ccbe-52d4-4f9e-9ca1-267b16d7ad4d
+✔ integration (SQLite, AC1, AC2, AC5): a competing writer waits and adopts a committed insert (63.173417ms)
+ℹ takeover waited behind insert then adopted draft.7084e830-100e-4dee-a685-f46e1f346c55 / 7084e830-100e-4dee-a685-f46e1f346c55
+✔ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before insert (1542.570375ms)
+ℹ A parked at insert; B completed draft.30070654-d708-4690-a21e-0db6dd256e04 / 30070654-d708-4690-a21e-0db6dd256e04; A resumed with durable draft IDs: draft.30070654-d708-4690-a21e-0db6dd256e04
+✔ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before cancellation (1146.384167ms)
+ℹ A parked at cancellation; B completed draft.e79283c1-9eda-497a-abdc-fe6d16436139 / e79283c1-9eda-497a-abdc-fe6d16436139; A resumed with durable draft IDs: draft.e79283c1-9eda-497a-abdc-fe6d16436139
+✔ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before proposal event (1155.225ms)
+ℹ A parked at proposal event; B completed draft.22c829b1-5727-4127-926f-426c5c9674f1 / 22c829b1-5727-4127-926f-426c5c9674f1; A resumed with durable draft IDs: draft.22c829b1-5727-4127-926f-426c5c9674f1
+✔ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before proposal marker (1148.502166ms)
+ℹ A parked at proposal marker; B completed draft.63985d48-ede9-404e-8c09-bd6abefa46e6 / 63985d48-ede9-404e-8c09-bd6abefa46e6; A resumed with durable draft IDs: draft.63985d48-ede9-404e-8c09-bd6abefa46e6
+✔ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before success audit (1198.085042ms)
+ℹ A parked at success audit; B completed draft.e68d263f-68ad-4d03-8771-abed2b6f1618 / e68d263f-68ad-4d03-8771-abed2b6f1618; A resumed with durable draft IDs: draft.e68d263f-68ad-4d03-8771-abed2b6f1618
+✔ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before job update (1412.9795ms)
+ℹ A parked at job update; B completed draft.85ca33d2-13cb-4786-bada-ad67cf46908b / 85ca33d2-13cb-4786-bada-ad67cf46908b; A resumed with durable draft IDs: draft.85ca33d2-13cb-4786-bada-ad67cf46908b
+✔ integration (PostgreSQL, AC1, AC2, AC5): a competing writer waits and adopts a committed insert (1208.782708ms)
+ℹ takeover waited behind insert then adopted draft.20859073-e6ae-43b0-8deb-425b00a60974 / 20859073-e6ae-43b0-8deb-425b00a60974
+✔ integration (PostgreSQL, AC1, AC2, AC5): a real 40001 retries the publication writer exactly once (1704.390875ms)
+ℹ 40001 replay checked claim 2 times and published draft.eb5b6cb0-6e7e-4115-9652-e3a3548a4559
+✔ unit (AC1–AC4): taken over at the proposal insert after real cancellation (62.882375ms)
+✔ unit (AC1–AC4): expired at the proposal insert after real cancellation (8.577208ms)
+✔ unit (AC1–AC4): wrong run at the proposal insert after real cancellation (2.029875ms)
+✔ unit (AC1–AC4): wrong visit at the proposal insert after real cancellation (0.38275ms)
+✔ unit (AC1–AC4): wrong trigger at the proposal insert after real cancellation (0.332417ms)
+✔ unit (AC1–AC4): current at the proposal insert after real cancellation (0.232584ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14116.027917
