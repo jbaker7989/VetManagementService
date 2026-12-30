@@ -164,7 +164,7 @@ export async function rolloutFixture(t) {
 
 export async function bridgeRef() {
   if (process.env.VET_342_BRIDGE_REF) return process.env.VET_342_BRIDGE_REF;
-  const { stdout } = await git(["log", "-1", "--format=%H", "--fixed-strings", "--grep=fix: close the hop import path in the reader bridge (#342)"]);
+  const { stdout } = await git(["log", "-1", "--format=%H", "--fixed-strings", "--grep=fix: preserve application identities during the hop bridge (#342)"]);
   assert.match(stdout.trim(), /^[0-9a-f]{40}$/, "the bridge revision must be reachable in the checkout");
   return stdout.trim();
 }
