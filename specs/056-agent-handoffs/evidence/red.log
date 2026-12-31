@@ -1,0 +1,71 @@
+# #56 red run before implementation, 2026-12-27T04:22:14Z, HEAD 82cb302 (tests added, no implementation)
+$ node --test test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js
+✖ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (1556.188959ms)
+✖ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (31.732541ms)
+✖ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (94.210334ms)
+✖ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (40.713958ms)
+✖ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (72.359208ms)
+✖ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (11.258125ms)
+✖ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (17.48675ms)
+✖ 56 unit AC1: only a callee listed in the caller's registry definition is authorized (16.55475ms)
+✖ 56 unit AC2: depth 0/1/2 pass, depth 3 is refused, and any cycle is refused even when every pair is allowed (8.461666ms)
+✖ 56 unit AC4: a callee never runs with more permission than the original initiator (8.863ms)
+✖ 56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop (12.256125ms)
+✖ 56 unit AC5: per-hop timeout is the callee's own limit capped by the run deadline; an exhausted run refuses (11.342625ms)
+✖ 56 unit AC3: hop fields are validated and hashed, while legacy rows hash exactly as before (0.804334ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 0
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2603.791
+✖ failing tests:
+✖ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (1556.188959ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 'bill-draft:undefined', 'owner-reminder:undefined', 'bill-draft:undefined' ],
+    expected: [ 'visit-summary:cycle', 'triage:depth_exceeded', 'bill-draft:ok', 'owner-reminder:pair_not_allowed', 'bill-draft:timeout' ],
+✖ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (31.732541ms)
+  TypeError: handoff.createHandoffs is not a function
+✖ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (94.210334ms)
+  TypeError: handoff.createHandoffs is not a function
+✖ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (40.713958ms)
+  TypeError: handoff.createHandoffs is not a function
+✖ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (72.359208ms)
+  TypeError: handoff.createHandoffs is not a function
+✖ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (11.258125ms)
+  TypeError: handoff.createHandoffs is not a function
+✖ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (17.48675ms)
+✖ 56 unit AC1: only a callee listed in the caller's registry definition is authorized (16.55475ms)
+  TypeError: authorizeHandoff is not a function
+✖ 56 unit AC2: depth 0/1/2 pass, depth 3 is refused, and any cycle is refused even when every pair is allowed (8.461666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: undefined,
+    expected: 2,
+✖ 56 unit AC4: a callee never runs with more permission than the original initiator (8.863ms)
+  TypeError: initiatorMayUse is not a function
+✖ 56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop (12.256125ms)
+  TypeError: createHandoffs is not a function
+✖ 56 unit AC5: per-hop timeout is the callee's own limit capped by the run deadline; an exhausted run refuses (11.342625ms)
+  TypeError: hopTimeoutMs is not a function
+✖ 56 unit AC3: hop fields are validated and hashed, while legacy rows hash exactly as before (0.804334ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: { conversationId: 'c-1', runId: 'run-1', fromAgent: 'workflow', toAgent: 'visit-summary', kind: 'request', content: 'x', initiator: { type: 'system', id: 'agent-workflow', clinicId: 'north', role: 'service' } },
+    expected: { conversationId: 'c-1', runId: 'run-1', fromAgent: 'workflow', toAgent: 'visit-summary', kind: 'request', content: 'x', initiator: { type: 'system', id: 'agent-workflow', clinicId: 'north', role: 'service' }, parentMessageId: null, depth: null },
+
+$ QA_CHROME=<Google Chrome> node --test --test-name-pattern="hop tree" test/browser/conversation-viewer.browser.test.js
+✖ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (1504.915541ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2506.988
+✖ failing tests:
+✖ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (1504.915541ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    actual: 'failed:none,none,none,none',
+    expected: 'passed',

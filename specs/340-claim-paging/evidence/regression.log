@@ -1,0 +1,413 @@
+Phase: regression
+Tested commit: bc4d1c5977d8dca887363b90c93f59ddace786fa
+Darwin arm64
+v24.20.0
+12.1.0
+SQLite 3.53.4
+PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+Environment: VET_PG_TEST_URL points to disposable PostgreSQL, VET_PG_TEST_CONTAINER=vet-remediation-340-pg
+Command: node --test test/ma16-switch-paging-*.test.js test/ma16-switches-*.test.js test/ma16-ma15-integration.test.js test/ma15-{recovery,durable-triggers,durable-triggers-e2e}.test.js test/durable-state-*.test.js test/storage-contract.test.js test/postgres-authority.test.js
+2026-12-30T15:46:45.654Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-30T15:46:45.683Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:45.965Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:46:46.099Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"0607451b-e2f5-4428-8f3b-ab98bc71cbe0"}
+{"ts":"2026-12-30T15:46:46.235Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:46:46.366Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:46:46.374Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ e2e (SQLite): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (891.403541ms)
+2026-12-30T15:46:47.781Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-30T15:46:47.825Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:48.201Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:46:48.439Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"a2e13c04-1935-430b-a71f-e6dec9316e48"}
+{"ts":"2026-12-30T15:46:48.682Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:46:48.851Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:46:48.882Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ e2e (PostgreSQL): HTTP approval on two replicas settles once, and the swept proposal expires once, under controlled ordering (2743.745291ms)
+✔ unit (AC1): a proposal is pending 1 ms before its injected-clock deadline and expires exactly once at it, whatever the real delay (127.384791ms)
+✔ unit (AC1): expirePending moves the injected host clock to the deadline and makes every pending row due (3.355833ms)
+✔ unit (AC1): on a database clock expirePending seeds each deadline from a transaction-time reading and leaves the host clock alone (1.340166ms)
+✔ integration: the process store exposes its authority read-only for durable state (49.572834ms)
+2026-12-30T15:46:45.720Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-30T15:46:45.752Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:45.773Z","level":"info","event":"api_activity","action":"intake_preview","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+intake: created patient p-0001 (row 1)
+{"ts":"2026-12-30T15:46:45.791Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+✔ integration: a chat session survives a restart, and a pending upload is single use across two processes (200.526875ms)
+✔ integration: a pending approval survives a restart, is listed and approved by the new process, and recovery leaves it open (98.430917ms)
+✔ integration (SQLite): two processes cannot both settle one proposal; expiry is recorded once by the sweep (649.141042ms)
+✔ integration (PostgreSQL): two processes cannot both settle one proposal; expiry is recorded once by the sweep (2480.063209ms)
+✔ integration: an MCP proposal outcome is durable and readable after a restart (66.295208ms)
+✔ integration: server shutdown no longer cancels pending approvals; the sweep runs on the recovery interval (2.25375ms)
+✔ e2e: two replicas on one PostgreSQL share sign-ins, sessions, OIDC state, rate limits and pending approvals (4389.278292ms)
+✔ unit: OIDC login state is stored under a hash, and its nonce and verifier are sealed under the state (1.893333ms)
+✔ unit: tampering with the sealed OIDC ciphertext, tag or IV is always detected, even when the ciphertext ends in AA (144.018042ms)
+✔ unit: the durable view of an approval action keeps every data field (K3 baseVersion) and drops runtime handles (0.448084ms)
+✔ unit: memory state takes once, expires rows and keeps insertion order (0.656083ms)
+✔ unit: two rate limiters on one state share their window (two replicas) (0.419416ms)
+✔ unit: the session registry and pending store are async and share durable state (1.915708ms)
+{"ts":"2026-12-30T15:46:45.795Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:45.799Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:45.929Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:45.931Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:45.935Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:45.937Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+✔ end-to-end (#258 AC2, AC3): clinic Off committed at the staff request audit boundary wins (479.01525ms)
+{"ts":"2026-12-30T15:46:46.039Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:46.040Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:46.076Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:46.078Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:46.081Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:46.085Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"859fa558-4930-4f1e-a325-6c6ab5190da1"}
+{"ts":"2026-12-30T15:46:46.090Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.750Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.752Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:46.755Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.767Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.769Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:46.775Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.792Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.793Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:46.793Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ end-to-end (#258 AC1–AC3): duplicate staff clicks advance a deferred Re-run and replace its prior draft (841.95625ms)
+{"ts":"2026-12-30T15:46:46.904Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:46.906Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.010Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:47.012Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.014Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.015Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["read"]},"source":"http"}
+{"ts":"2026-12-30T15:46:47.016Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+✔ end-to-end (#258 AC2, AC3): global Off and a read-only caller cannot request work (222.640375ms)
+{"ts":"2026-12-30T15:46:47.091Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:47.092Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.118Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:47.119Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.124Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.126Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"f4e98cc7-9387-4b77-9019-38c73c783e96"}
+{"ts":"2026-12-30T15:46:47.156Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.157Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.159Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.161Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.172Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ end-to-end: closing a visit and booking a follow-up through staff approval drafts once per (event, agent), tagged, and Re-run supersedes (AC1, AC2, AC3, AC5) (163.073791ms)
+{"ts":"2026-12-30T15:46:47.289Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:47.291Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.323Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:47.325Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.327Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.328Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"25100ed7-88df-4ecc-a81b-abba0044b261"}
+{"ts":"2026-12-30T15:46:47.330Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.342Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.343Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.354Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.354Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.366Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.366Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.367Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.369Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.383Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.384Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+✔ end-to-end: a failing agent is retried with backoff, shows failed after three audited attempts, and Re-run recovers (AC3, AC4) (204.188042ms)
+{"ts":"2026-12-30T15:46:47.470Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:47.471Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.507Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:47.508Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.510Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.511Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"771051e9-2fc6-4032-9f58-5588db075458"}
+{"ts":"2026-12-30T15:46:47.513Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.523Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.626Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.631Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.646Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.648Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+✔ end-to-end: a staff Re-run while a failed draft waits out its backoff runs it at once, with no clock movement (AC3) (269.105833ms)
+{"ts":"2026-12-30T15:46:47.787Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:47.788Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.839Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:47.840Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.842Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.843Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"e35ac097-365b-4fdf-8b8e-df36d1b61ba0"}
+{"ts":"2026-12-30T15:46:47.846Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.860Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.860Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.872Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.874Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.875Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ end-to-end (#256 AC1, AC3): the normal worker recovers a stored proposal before the original worker resumes (224.55ms)
+{"ts":"2026-12-30T15:46:47.938Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:47.939Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.991Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:47.992Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.995Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.996Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"3d26926a-dbcd-48b6-be60-29aeb1d0938d"}
+{"ts":"2026-12-30T15:46:47.999Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.029Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.234Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.236Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.248Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.250Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ end-to-end (#257): while an attempt's audit cannot be written the job is held and unrelated jobs still run; once it can, it is audited once and finished (377.4045ms)
+{"ts":"2026-12-30T15:46:48.356Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:48.358Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:48.409Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:48.411Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:48.416Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:48.418Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"b667c6da-4ea0-4d22-8b52-06a2eae924b5"}
+{"ts":"2026-12-30T15:46:48.423Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.444Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.456Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.458Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.471Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.472Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ end-to-end (#257 AC1–AC3): the scheduled worker audits an abandoned lease before running again (217.327958ms)
+{"ts":"2026-12-30T15:46:48.547Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:48.550Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:48.593Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:48.594Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:48.602Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:48.604Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"7124c1b9-fc86-4484-8221-964129fe16e2"}
+{"ts":"2026-12-30T15:46:48.611Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.614Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:48.816Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:48.827Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:49.029Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (561.545708ms)
+✔ unit (#258 AC1–AC3): Re-run advances waiting work with its evidence intact and still needs an available provider (0.953916ms)
+✔ unit (#256 AC1, AC3): recovery matches the durable job, agent, event and run (0.500458ms)
+✔ unit: jobKey is a pure (event, trigger, agent) key and refuses anything else (AC1) (0.236291ms)
+✔ unit: a claim of a job whose worker died names the abandoned attempt; retries back off and stop at three (AC2, AC4) (0.097917ms)
+✔ unit: the visit shows each agent's latest run, 'draft failed — re-run', a switched-off agent, and the event on a draft (AC3, AC4, AC5) (0.113ms)
+✔ unit (#257 AC1–AC3): an expired recovery lease keeps the original last attempt and its audit key (0.638459ms)
+✔ integration (SQLite): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (946.9285ms)
+✔ integration (SQLite): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (30.468583ms)
+✔ integration (SQLite): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (22.68825ms)
+✔ integration (SQLite, #256 AC3): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (31.633375ms)
+✔ integration (SQLite): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (72.321291ms)
+✔ integration (SQLite): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (52.389125ms)
+✔ integration (SQLite): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (24.5965ms)
+✔ integration (PostgreSQL): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (2226.388958ms)
+✔ integration (PostgreSQL): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (1304.455ms)
+✔ integration (PostgreSQL): a last attempt whose worker died after storing its draft is adopted, not failed (AC2, AC4) (985.114417ms)
+✔ integration (PostgreSQL, #256 AC3): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (848.693959ms)
+✔ integration (PostgreSQL): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (788.175959ms)
+✔ integration (PostgreSQL): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (832.3105ms)
+✔ integration (PostgreSQL): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (354.533708ms)
+✔ unit: an attempt's audit request id is a valid token, the same for one (job, attempt) and different otherwise (1.547625ms)
+✔ unit: a job released for an unwritten audit keeps the audit owed, gives the claim back and waits briefly (8.561666ms)
+✔ integration (SQLite): a worker that died after storing its draft but before its proposal event is recorded is recovered with one proposal event, no model call, and an approvable draft (861.692167ms)
+✔ integration (SQLite, #256 AC1–AC3): a rejected proposal append preserves the stored row for recovery (25.023167ms)
+✔ integration (SQLite, #256 AC1–AC3): losing acknowledgement of the proposal insert still adopts the committed row (22.18125ms)
+✔ integration (SQLite, #256 AC1, AC3): after the success audit commits, a failed job update recovers even if staff already approved (23.875ms)
+✔ integration (SQLite): a worker that died after recording the proposal event but before marking its row recorded is recovered without a second proposal event (33.764417ms)
+✔ integration (SQLite): when an abandoned attempt cannot be audited the job does not run, and it runs once the audit is durable (30.231542ms)
+✔ integration (SQLite): a failed attempt whose audit cannot be written is held, then audited once and backed off; a lost acknowledgement is not a second event (28.92775ms)
+✔ integration (SQLite, #257 AC1–AC3): two recoverers keep the original audit through an outage and lost acknowledgement (89.007958ms)
+✔ integration (SQLite, #257 AC1–AC3): a crash after the audit and before admission does not spend an attempt (44.257708ms)
+✔ integration (SQLite, #257 AC1–AC3): the third abandoned attempt stays open past freshness and fails only after its audit (25.094875ms)
+✔ integration (SQLite, #257 AC1–AC3): an unrelated audit conflict cannot settle an abandoned attempt (25.622541ms)
+✔ integration (SQLite, #258 AC1–AC3): concurrent Re-runs advance a deferred job and supersede its prior draft (52.095916ms)
+✔ integration (SQLite, #258 AC2, AC3): concurrent first clicks share one job and a running job keeps its audit debt (41.588ms)
+✔ integration (SQLite): a staff re-run makes a job that is waiting out its backoff, or deferred, due at once (AC3) (26.273792ms)
+✔ integration (SQLite): a stored draft is adopted and kept pending when its agent is switched off before recovery (#58) (19.195959ms)
+✔ integration (PostgreSQL): a worker that died after storing its draft but before its proposal event is recorded is recovered with one proposal event, no model call, and an approvable draft (2028.596667ms)
+✔ integration (PostgreSQL, #256 AC1–AC3): a rejected proposal append preserves the stored row for recovery (1252.838583ms)
+✔ integration (PostgreSQL, #256 AC1–AC3): losing acknowledgement of the proposal insert still adopts the committed row (1008.020083ms)
+✔ integration (PostgreSQL, #256 AC1, AC3): after the success audit commits, a failed job update recovers even if staff already approved (848.414583ms)
+✔ integration (PostgreSQL): a worker that died after recording the proposal event but before marking its row recorded is recovered without a second proposal event (606.440083ms)
+✔ integration (PostgreSQL): when an abandoned attempt cannot be audited the job does not run, and it runs once the audit is durable (592.913041ms)
+✔ integration (PostgreSQL): a failed attempt whose audit cannot be written is held, then audited once and backed off; a lost acknowledgement is not a second event (554.814916ms)
+✔ integration (PostgreSQL, #257 AC1–AC3): two recoverers keep the original audit through an outage and lost acknowledgement (516.922667ms)
+✔ integration (PostgreSQL, #257 AC1–AC3): a crash after the audit and before admission does not spend an attempt (526.820708ms)
+✔ integration (PostgreSQL, #257 AC1–AC3): the third abandoned attempt stays open past freshness and fails only after its audit (426.565292ms)
+✔ integration (PostgreSQL, #257 AC1–AC3): an unrelated audit conflict cannot settle an abandoned attempt (574.105375ms)
+✔ integration (PostgreSQL, #258 AC1–AC3): concurrent Re-runs advance a deferred job and supersede its prior draft (610.428792ms)
+✔ integration (PostgreSQL, #258 AC2, AC3): concurrent first clicks share one job and a running job keeps its audit debt (414.095708ms)
+✔ integration (PostgreSQL): a staff re-run makes a job that is waiting out its backoff, or deferred, due at once (AC3) (487.935708ms)
+✔ integration (PostgreSQL): a stored draft is adopted and kept pending when its agent is switched off before recovery (#58) (418.726541ms)
+✔ unit: a staff re-run makes a waiting or deferred job due now and keeps its attempts; running and finished jobs are left alone (#258) (0.271042ms)
+✔ integration (SQLite): a paused agent's event is held under its #57 event key, and one row per (event, agent) survives the resume (945.688333ms)
+✔ integration (SQLite): a failed attempt while paused is audited first, held with the attempt counted, and the resume keeps its backoff until a staff Re-run (38.845041ms)
+✔ integration (SQLite): a run in flight when its agent is switched off drafts with both its #57 trigger and the #58 disabled mark (33.476167ms)
+✔ integration (PostgreSQL): a paused agent's event is held under its #57 event key, and one row per (event, agent) survives the resume (2001.405875ms)
+✔ integration (PostgreSQL): a failed attempt while paused is audited first, held with the attempt counted, and the resume keeps its backoff until a staff Re-run (1279.387625ms)
+✔ integration (PostgreSQL): a run in flight when its agent is switched off drafts with both its #57 trigger and the #58 disabled mark (866.1425ms)
+{"ts":"2026-12-30T15:46:45.863Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:45.866Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:46.000Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:46.004Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:46.069Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:46:46.071Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:46.092Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.093Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:46:46.104Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.104Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:46:46.107Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.109Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:46:46.110Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.111Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:46:46.133Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.133Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:46:46.134Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:46.134Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+✔ #261 end-to-end: PUT /api/agents/:id holds and cancels every open job when they span several pages (549.928333ms)
+✔ #261 integration (SQLite): pause, resume and off reach every job across pages; other agents are untouched (74.055166ms)
+✔ #261 integration (SQLite): a failure on a later page rolls back the whole switch, its audit event and every earlier page (44.061291ms)
+✔ #261 integration (SQLite): off commits before claim (107.176209ms)
+✔ #261 integration (SQLite): off commits with an unadmitted reservation (15.647458ms)
+✔ #261 integration (SQLite): off commits after admission (787.59475ms)
+✔ #261 integration (SQLite): paused wins over a late retry (39.330334ms)
+✔ #261 integration (SQLite): off wins over a late deferral (28.953583ms)
+✔ #261 integration (SQLite): an expired reservation cannot admit a run before another worker claims it (39.91025ms)
+✔ #261 integration (PostgreSQL): pause, resume and off reach every job across pages; other agents are untouched (2186.118333ms)
+✔ #261 integration (PostgreSQL): a failure on a later page rolls back the whole switch, its audit event and every earlier page (1326.668709ms)
+✔ #261 integration (PostgreSQL): off commits before claim (693.67425ms)
+✔ #261 integration (PostgreSQL): off commits with an unadmitted reservation (552.994333ms)
+✔ #261 integration (PostgreSQL): off commits after admission (746.035125ms)
+✔ #261 integration (PostgreSQL): paused wins over a late retry (488.121417ms)
+✔ #261 integration (PostgreSQL): off wins over a late deferral (500.724292ms)
+✔ #261 integration (PostgreSQL): an expired reservation cannot admit a run before another worker claims it (653.4405ms)
+✔ #261 unit: eachStateRow visits every row across capped pages and stops on an empty page (0.80975ms)
+✔ #261 unit: eachStateRow fails closed when an adapter returns no cursor or does not advance (0.2145ms)
+✔ #261 unit: an empty listing and an exact final page stop after one empty response (0.720541ms)
+{"ts":"2026-12-30T15:46:47.132Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:47.141Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.166Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:47.167Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.249Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:46:47.251Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:47.360Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:46:47.362Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.363Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.365Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.850Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.852Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:47.956Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:46:47.958Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ MA-16 end-to-end: an admin pauses, resumes and turns off an agent through the API; drafts, runs and 409s follow (1039.2925ms)
+✔ MA-16 end-to-end: a process started with VET_AGENTS_KILL_SWITCH=true has no agent worker and no Rx agent; a typo stops startup (1963.240708ms)
+{"ts":"2026-12-30T15:46:49.634Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:49.639Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:49.728Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:49.731Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:49.812Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:46:49.816Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:49.831Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T15:46:49.837Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T15:46:49.839Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T15:46:49.842Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✔ MA-16 integration: an admin sets each state with a reason; refusals change nothing and every attempt is audited (378.22125ms)
+✔ MA-16 integration: off cancels queued jobs in the switch transaction; paused holds them and new events, on resumes (606.287333ms)
+✔ MA-16 integration: an in-flight run switched off finishes and its proposal is marked from a disabled agent (58.8795ms)
+✔ MA-16 integration: paused while claimed but not started returns the job to held without using an attempt (61.841125ms)
+{"ts":"2026-12-30T15:46:50.691Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:50.693Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:50.738Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:50.739Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:50.826Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:46:50.828Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:50.838Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ MA-16 integration: the kill switch overrides an on clinic setting for events, re-runs and the agent list (251.139834ms)
+✔ MA-16 integration: tenant isolation — another clinic's admin cannot switch, and one clinic's switch never touches another's jobs (66.152667ms)
+{"ts":"2026-12-30T15:46:50.978Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:50.979Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:51.012Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:46:51.013Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:51.066Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:46:51.069Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:51.074Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:46:51.075Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ MA-16 integration: every disabled state returns 409 agent disabled on the re-run API; on is accepted (174.615375ms)
+✔ MA-16 integration (SQLite): a switch in one process holds, resumes and cancels the jobs another process's worker sees (19.863625ms)
+✔ MA-16 integration (PostgreSQL): a switch in one process holds, resumes and cancels the jobs another process's worker sees (943.763042ms)
+✔ MA-16 fixture teardown: a worker mid-job is stopped and awaited before the store is closed and its directory removed (584.889042ms)
+✔ MA-16 unit: readAgentState fails closed (0.613833ms)
+✔ MA-16 unit: validateSwitchChange requires a known state and a closed-vocabulary reason (0.268166ms)
+✔ MA-16 unit: the kill switch is strict (0.085458ms)
+✔ MA-16 unit: effective state precedence matrix — the kill switch beats every clinic setting (0.070083ms)
+✔ MA-16 unit: new events are queued, held or skipped by effective state (0.065209ms)
+✔ MA-16 unit: switchPatch cancels on off, holds on pause, resumes on on, and leaves running work alone (0.110417ms)
+✔ MA-16 unit: a held job is never claimed, however old or due (0.065667ms)
+✔ MA-16 unit: AGENT_DISABLED is the 409 'agent disabled' body, and switch audit metadata is value-free (0.148458ms)
+✔ PostgreSQL unit: bounded retry of 40001 (0.744083ms)
+✔ PostgreSQL unit: bounded retry of 40P01 (0.089208ms)
+✔ PostgreSQL unit: ordinary failures are never retried (0.128542ms)
+✔ PostgreSQL unit: connection failures become generic storage errors without driver text (0.627541ms)
+✔ PostgreSQL unit: postgresHealth reports failure without connection details or error text (21.482791ms)
+✔ PostgreSQL unit: close() drains the pool exactly once (0.184833ms)
+✔ PostgreSQL contract: meta clinic_id is write-once (891.415167ms)
+✔ PostgreSQL contract: every transaction operation returns a promise (844.58975ms)
+✔ PostgreSQL contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (565.000583ms)
+✔ PostgreSQL contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (510.05225ms)
+✔ PostgreSQL contract: the agent conversation index upserts by conversation, filters and pages newest first (377.174708ms)
+✔ PostgreSQL contract: rollback on synchronous throw and throw after await, with atomic success (430.519375ms)
+✔ PostgreSQL contract: concurrent writes and a read cannot interleave across awaits (546.905459ms)
+✔ PostgreSQL contract: nested authority writes fail promptly rather than deadlock (358.117875ms)
+✔ PostgreSQL contract: transaction handles cannot execute after callback completion (223.762375ms)
+✔ PostgreSQL contract: records, revisions, metadata, import ledger and write probe (436.362875ms)
+✔ PostgreSQL contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (247.658291ms)
+✔ PostgreSQL contract: concurrent idempotent requests recheck under the write lock and replay one result (341.287792ms)
+✔ PostgreSQL contract: leases preserve owner, fencing token, expiry, state and bounded ordering (439.946166ms)
+✔ PostgreSQL contract: a recovered lease fences the old owner out of protected writes (298.738292ms)
+✔ PostgreSQL contract: both hash-chain heads advance atomically and logs page in sequence (316.06625ms)
+✔ PostgreSQL contract: catalog flags and per-actor acknowledgements persist and reject duplicates (326.835375ms)
+✔ PostgreSQL contract: every append-only table rejects UPDATE and DELETE (396.9925ms)
+✔ PostgreSQL contract: async commit hooks retain the mutex until their work completes (349.239917ms)
+✔ PostgreSQL contract: rolled-back writes leave committed log sequences contiguous (339.586625ms)
+✔ PostgreSQL contract: #178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock (245.763375ms)
+✔ PostgreSQL contract: durable state lists page by seq after a cursor, in order, within one transaction (215.86175ms)
+✔ PostgreSQL contract: durable state rows expire, list in order by owner, update in place and take once (220.7475ms)
+✔ PostgreSQL contract: agent jobs hold a deferred state through claim, transition and reopen (551.7735ms)
+✔ PostgreSQL contract: a state take is single use across two authorities on the same data (207.081583ms)
+✔ PostgreSQL contract: rate windows count atomically, reset after the window and are shared (224.506459ms)
+✔ PostgreSQL contract: the sweep removes expired rows except pending approvals, which expire through the gate (245.692292ms)
+✔ PostgreSQL contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (215.521ms)
+✔ PostgreSQL contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (231.293792ms)
+✔ PostgreSQL contract: archive checkpoints keep state and the pending body per scope and clinic (296.274375ms)
+✔ PostgreSQL contract: the alerts outbox appends in order and tracks delivery state (251.031042ms)
+✔ PostgreSQL contract: acquireLock is exclusive until release and validates its arguments (203.130834ms)
+✔ PostgreSQL integration: independent authorities serialize chain heads and committed event order (391.113708ms)
+✔ PostgreSQL integration: independent adapters replay one idempotent request under contention (247.086458ms)
+✔ PostgreSQL integration: retries roll back whole callbacks and afterCommit never replays (296.240458ms)
+✔ PostgreSQL integration: read snapshots are consistent and cannot write (189.523375ms)
+✔ PostgreSQL integration: postgresHealth reports the migration version and fails closed on drift (239.154375ms)
+✔ PostgreSQL integration: independent grants and triggers, clinic binding and checksum verification (443.273208ms)
+✔ PostgreSQL end-to-end: normal store mutation and audited idempotent replay survive reopening (232.064708ms)
+✔ SQLite contract: meta clinic_id is write-once (41.360875ms)
+✔ SQLite contract: every transaction operation returns a promise (20.379666ms)
+✔ SQLite contract: #138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them (14.576083ms)
+✔ SQLite contract: #138 catalog versions: children load with the version, the active pointer moves, activations append (16.268292ms)
+✔ SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first (7.887167ms)
+✔ SQLite contract: rollback on synchronous throw and throw after await, with atomic success (8.321834ms)
+✔ SQLite contract: concurrent writes and a read cannot interleave across awaits (6.845709ms)
+✔ SQLite contract: nested authority writes fail promptly rather than deadlock (5.932542ms)
+✔ SQLite contract: transaction handles cannot execute after callback completion (7.381667ms)
+✔ SQLite contract: records, revisions, metadata, import ledger and write probe (7.294917ms)
+✔ SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions (7.09675ms)
+✔ SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result (7.025083ms)
+✔ SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering (6.746833ms)
+✔ SQLite contract: a recovered lease fences the old owner out of protected writes (9.344917ms)
+✔ SQLite contract: both hash-chain heads advance atomically and logs page in sequence (7.284583ms)
+✔ SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates (9.58ms)
+✔ SQLite contract: every append-only table rejects UPDATE and DELETE (13.208417ms)
+✔ SQLite contract: async commit hooks retain the mutex until their work completes (8.005458ms)
+✔ SQLite contract: rolled-back writes leave committed log sequences contiguous (7.116583ms)
+✔ SQLite contract: #178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock (38.034875ms)
+✔ SQLite contract: durable state lists page by seq after a cursor, in order, within one transaction (6.89075ms)
+✔ SQLite contract: durable state rows expire, list in order by owner, update in place and take once (6.953125ms)
+✔ SQLite contract: agent jobs hold a deferred state through claim, transition and reopen (390.427833ms)
+✔ SQLite contract: a state take is single use across two authorities on the same data (28.350458ms)
+✔ SQLite contract: rate windows count atomically, reset after the window and are shared (27.259083ms)
+✔ SQLite contract: the sweep removes expired rows except pending approvals, which expire through the gate (10.815416ms)
+✔ SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work (18.635417ms)
+✔ SQLite contract: snapshots store exact bodies, list metadata in id order, quarantine and delete (16.643875ms)
+✔ SQLite contract: archive checkpoints keep state and the pending body per scope and clinic (6.753834ms)
+✔ SQLite contract: the alerts outbox appends in order and tracks delivery state (6.008583ms)
+✔ SQLite contract: acquireLock is exclusive until release and validates its arguments (6.721417ms)
+ℹ tests 203
+ℹ suites 0
+ℹ pass 203
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 128847.794834
+Exit: 0

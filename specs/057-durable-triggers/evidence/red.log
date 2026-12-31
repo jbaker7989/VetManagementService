@@ -1,0 +1,487 @@
+# Red run against the unmodified implementation (base 82cb302b62e2b5167c8085db40531cc64363b864); only the two new test files exist.
+# PostgreSQL: throwaway postgres:16 container (16.15), credentials redacted.
+$ VET_PG_TEST_URL=<ephemeral> node --test test/ma15-durable-triggers.test.js test/ma15-durable-triggers-e2e.test.js
+{"ts":"2026-12-27T04:22:17.193Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T04:22:17.197Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:22:17.251Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-27T04:22:17.252Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:22:17.258Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:22:17.261Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"30ba235a-de05-4082-b634-6b35437259fa"}
+{"ts":"2026-12-27T04:22:18.566Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:22:18.580Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✖ end-to-end: closing a visit and booking a follow-up through staff approval drafts once per (event, agent), tagged, and Re-run supersedes (AC1, AC2, AC3, AC5) (1625.022083ms)
+{"ts":"2026-12-27T04:22:19.006Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-27T04:22:19.011Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:22:19.075Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-27T04:22:19.078Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T04:22:19.082Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-27T04:22:19.085Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"61b4a964-6599-4b17-8779-4d2951cfd2bf"}
+{"ts":"2026-12-27T04:22:19.095Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:22:19.107Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:22:19.111Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:22:19.132Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:22:19.133Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:22:19.144Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-27T04:22:19.147Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+✖ end-to-end: a failing agent is retried with backoff, shows failed after three audited attempts, and Re-run recovers (AC3, AC4) (562.700542ms)
+✖ unit: jobKey is a pure (event, trigger, agent) key and refuses anything else (AC1) (0.400834ms)
+✖ unit: a claim of a job whose worker died names the abandoned attempt; retries back off and stop at three (AC2, AC4) (0.824041ms)
+✖ unit: the visit shows each agent's latest run, 'draft failed — re-run', a switched-off agent, and the event on a draft (AC3, AC4, AC5) (0.143459ms)
+✖ integration (SQLite): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (21.729083ms)
+✖ integration (SQLite): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (1193.751709ms)
+✖ integration (SQLite): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (17.058375ms)
+✖ integration (SQLite): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (75.926333ms)
+✖ integration (SQLite): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (56.813708ms)
+✖ integration (SQLite): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (10.269084ms)
+✖ integration (PostgreSQL): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (457.749834ms)
+✖ integration (PostgreSQL): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (422.843041ms)
+✖ integration (PostgreSQL): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (530.748458ms)
+✖ integration (PostgreSQL): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (476.931875ms)
+✖ integration (PostgreSQL): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (594.489ms)
+✖ integration (PostgreSQL): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (235.994916ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 0
+ℹ fail 17
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4216.017084
+
+✖ failing tests:
+
+test at test/ma15-durable-triggers-e2e.test.js:67:1
+✖ end-to-end: closing a visit and booking a follow-up through staff approval drafts once per (event, agent), tagged, and Re-run supersedes (AC1, AC2, AC3, AC5) (1625.022083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'owner-reminder',
+  +     undefined
+  -     'followup.scheduled'
+      ],
+      [
+        'visit-summary',
+  +     undefined
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers-e2e.test.js:72:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'owner-reminder', undefined ], [ 'visit-summary', undefined ] ],
+    expected: [ [ 'owner-reminder', 'followup.scheduled' ], [ 'visit-summary', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers-e2e.test.js:86:1
+✖ end-to-end: a failing agent is retried with backoff, shows failed after three audited attempts, and Re-run recovers (AC3, AC4) (562.700542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'failure',
+        1,
+        'agent_error',
+  +     undefined
+  -     'visit.closed'
+      ],
+      [
+        'failure',
+        2,
+        'agent_error',
+  +     undefined
+  -     'visit.closed'
+      ],
+      [
+        'failure',
+        3,
+        'agent_error',
+  +     undefined
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers-e2e.test.js:98:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'failure', 1, 'agent_error', undefined ], [ 'failure', 2, 'agent_error', undefined ], [ 'failure', 3, 'agent_error', undefined ] ],
+    expected: [ [ 'failure', 1, 'agent_error', 'visit.closed' ], [ 'failure', 2, 'agent_error', 'visit.closed' ], [ 'failure', 3, 'agent_error', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:29:1
+✖ unit: jobKey is a pure (event, trigger, agent) key and refuses anything else (AC1) (0.400834ms)
+  TypeError: events.jobKey is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:30:22)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/ma15-durable-triggers.test.js:40:1
+✖ unit: a claim of a job whose worker died names the abandoned attempt; retries back off and stop at three (AC2, AC4) (0.824041ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      'running',
+      2,
+  +   undefined,
+  -   1,
+      110
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:44:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'running', 2, undefined, 110 ],
+    expected: [ 'running', 2, 1, 110 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:54:1
+✖ unit: the visit shows each agent's latest run, 'draft failed — re-run', a switched-off agent, and the event on a draft (AC3, AC4, AC5) (0.143459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'Bill: failed'
+  - 'Bill: draft failed — re-run'
+           ^
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:55:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Bill: failed',
+    expected: 'Bill: draft failed — re-run',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:112:3
+✖ integration (SQLite): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (21.729083ms)
+  TypeError: events.jobKey is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:128:33)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/ma15-durable-triggers.test.js:135:3
+✖ integration (SQLite): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (1193.751709ms)
+  AssertionError [ERR_ASSERTION]: the recovered job adopts the stored draft instead of asking the model again
+  + actual - expected
+
+    [
+      'visit-summary',
+  +   'visit-summary'
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:161:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'visit-summary', 'visit-summary' ],
+    expected: [ 'visit-summary' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:170:3
+✖ integration (SQLite): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (17.058375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'visit-summary',
+  +     undefined
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:181:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'visit-summary', undefined ] ],
+    expected: [ [ 'visit-summary', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:185:3
+✖ integration (SQLite): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (75.926333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'owner-reminder',
+  +     undefined
+  -     'followup.scheduled'
+      ],
+      [
+        'visit-summary',
+  +     undefined
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:190:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'owner-reminder', undefined ], [ 'visit-summary', undefined ] ],
+    expected: [ [ 'owner-reminder', 'followup.scheduled' ], [ 'visit-summary', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:205:3
+✖ integration (SQLite): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (56.813708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'failure',
+        'visit-summary',
+        1,
+        'agent_error',
+  +     null
+  -     'visit.closed'
+      ],
+      [
+        'failure',
+        'visit-summary',
+        2,
+        'agent_error',
+  +     null
+  -     'visit.closed'
+      ],
+      [
+        'failure',
+        'visit-summary',
+        3,
+        'agent_error',
+  +     null
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:222:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'failure', 'visit-summary', 1, 'agent_error', null ], [ 'failure', 'visit-summary', 2, 'agent_error', null ], [ 'failure', 'visit-summary', 3, 'agent_error', null ] ],
+    expected: [ [ 'failure', 'visit-summary', 1, 'agent_error', 'visit.closed' ], [ 'failure', 'visit-summary', 2, 'agent_error', 'visit.closed' ], [ 'failure', 'visit-summary', 3, 'agent_error', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:231:3
+✖ integration (SQLite): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (10.269084ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   'Bill: not run',
+  +   'Owner reminder: not run',
+  +   'Visit summary: not run'
+  -   'Bill: not run — switched off',
+  -   'Owner reminder: not run — switched off',
+  -   'Visit summary: not run — switched off'
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:240:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Bill: not run', 'Owner reminder: not run', 'Visit summary: not run' ],
+    expected: [ 'Bill: not run — switched off', 'Owner reminder: not run — switched off', 'Visit summary: not run — switched off' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:112:3
+✖ integration (PostgreSQL): a close and a booked follow-up commit one job per (event, agent) with the change; a rolled-back change and a replayed request add none (AC1, AC5) (457.749834ms)
+  TypeError: events.jobKey is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:128:33)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+
+test at test/ma15-durable-triggers.test.js:135:3
+✖ integration (PostgreSQL): two processes never run one job at once, and a worker that died after storing its draft is recovered with no second model call or proposal (AC2, AC4) (422.843041ms)
+  AssertionError [ERR_ASSERTION]: the recovered job adopts the stored draft instead of asking the model again
+  + actual - expected
+
+    [
+      'visit-summary',
+  +   'visit-summary'
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:161:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'visit-summary', 'visit-summary' ],
+    expected: [ 'visit-summary' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:170:3
+✖ integration (PostgreSQL): a worker that dies before its draft is stored is audited, and the next worker drafts once (AC2, AC4) (530.748458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'visit-summary',
+  +     undefined
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:181:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'visit-summary', undefined ] ],
+    expected: [ [ 'visit-summary', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:185:3
+✖ integration (PostgreSQL): a re-run supersedes only that agent's pending draft and is tagged as a staff re-run (AC2, AC3) (476.931875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'owner-reminder',
+  +     undefined
+  -     'followup.scheduled'
+      ],
+      [
+        'visit-summary',
+  +     undefined
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:190:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'owner-reminder', undefined ], [ 'visit-summary', undefined ] ],
+    expected: [ [ 'owner-reminder', 'followup.scheduled' ], [ 'visit-summary', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:205:3
+✖ integration (PostgreSQL): failures back off 1 and 5 minutes, stop after three audited attempts, and a re-run recovers (AC3, AC4) (594.489ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        'failure',
+        'visit-summary',
+        1,
+        'agent_error',
+  +     null
+  -     'visit.closed'
+      ],
+      [
+        'failure',
+        'visit-summary',
+        2,
+        'agent_error',
+  +     null
+  -     'visit.closed'
+      ],
+      [
+        'failure',
+        'visit-summary',
+        3,
+        'agent_error',
+  +     null
+  -     'visit.closed'
+      ]
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:222:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 'failure', 'visit-summary', 1, 'agent_error', null ], [ 'failure', 'visit-summary', 2, 'agent_error', null ], [ 'failure', 'visit-summary', 3, 'agent_error', null ] ],
+    expected: [ [ 'failure', 'visit-summary', 1, 'agent_error', 'visit.closed' ], [ 'failure', 'visit-summary', 2, 'agent_error', 'visit.closed' ], [ 'failure', 'visit-summary', 3, 'agent_error', 'visit.closed' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/ma15-durable-triggers.test.js:231:3
+✖ integration (PostgreSQL): a switched-off agent's events are kept as skipped, nothing runs, and a re-run is refused (AC5) (235.994916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   'Bill: not run',
+  +   'Owner reminder: not run',
+  +   'Visit summary: not run'
+  -   'Bill: not run — switched off',
+  -   'Owner reminder: not run — switched off',
+  -   'Visit summary: not run — switched off'
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/ma15-durable-triggers.test.js:240:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Bill: not run', 'Owner reminder: not run', 'Visit summary: not run' ],
+    expected: [ 'Bill: not run — switched off', 'Owner reminder: not run — switched off', 'Visit summary: not run — switched off' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

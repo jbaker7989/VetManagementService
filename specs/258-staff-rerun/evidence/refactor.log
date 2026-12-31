@@ -1,0 +1,24 @@
+# #258 refactor and regressions
+
+Tested production and test revision 8018e90dce1c8b32836a2287d67ac3f655fcbaee.
+The final readability edit at the request call site used a named audit event.
+Node v24.20.0, npm 12.1.0, Spec Kit 1.0.13. The SQLite and PostgreSQL
+cases ran with VET_PG_TEST_URL and VET_PG_TEST_CONTAINER pointing to the
+disposable PostgreSQL 16.15 fixture with TLS enabled. VET_EVAL_API_KEY
+was empty. All test models were scripted.
+
+node --test --test-name-pattern='#258 AC' test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js
+Exit 0. 8 passed, 0 failed, 0 skipped, 0 cancelled.
+
+node --test test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js test/ma-autonomy-e2e.test.js test/ha09-provider-outage-unit.test.js test/ha09-provider-outage-integration.test.js test/ha09-provider-outage-e2e.test.js
+Exit 0. 89 passed, 0 failed, 0 skipped, 0 cancelled. Includes all 8 focused cases.
+Duration 125.05 seconds, including the existing 120-second specialist timeout in crash fixtures.
+
+node --test test/ma16-switch-paging-unit.test.js test/ma16-switch-paging-integration.test.js test/ma16-switch-paging-e2e.test.js test/ma16-switches-unit.test.js test/ma16-switches-integration.test.js test/ma16-switches-e2e.test.js test/ma16-switches-teardown.test.js test/ma16-ma15-integration.test.js
+Exit 0. 46 passed, 0 failed, 0 skipped, 0 cancelled.
+
+node --test test/storage-contract.test.js test/postgres-authority.test.js test/durable-state-unit.test.js test/durable-state-integration.test.js test/durable-state-replicas-e2e.test.js
+Exit 0. 89 passed, 0 failed, 0 skipped, 0 cancelled.
+
+git diff --check 2f8887c HEAD
+Exit 0.

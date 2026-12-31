@@ -1,0 +1,20 @@
+Runtime: Node v24.20.0, npm 12.1.0; PostgreSQL 16.15 and SQLite.
+The local fixture URL is omitted. VET_PG_TEST_URL pointed to the disposable loopback PostgreSQL container.
+
+Historical replay
+Implementation and tests: da5398a6cf02304ccb3ca9cfbe967d74f09b6db3
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test test/ma15-recovery.test.js test/ma15-durable-triggers.test.js test/ma15-durable-triggers-e2e.test.js
+Exit 0. Total 38, pass 38, fail 0, skip 0, cancelled 0.
+Unit 6; SQLite integration 13; PostgreSQL integration 13; E2E 6.
+
+Candidate green
+Implementation: e9661d4b0995e66e8096ca04aed2f1cf1f07840c
+Tests: e99379facea0d512b317a34498c6f37bf4abf962
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test test/ma15-recovery.test.js test/ma15-durable-triggers.test.js test/ma15-durable-triggers-e2e.test.js
+Exit 0. Total 45, pass 45, fail 0, skip 0, cancelled 0.
+Unit 7; SQLite integration 16; PostgreSQL integration 16; E2E 6.
+Both authorities kept the original proposal ID and run after a rejected append, lost insert acknowledgement or a failed job update after a durable success audit. The last attempt was recoverable, a stale worker could not update its recovered job, and a run without a proposal allowed one genuine new attempt.
+
+Lost insert acknowledgement replay on e9661d4b0995e66e8096ca04aed2f1cf1f07840c
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test --test-name-pattern='losing acknowledgement of the proposal insert' test/ma15-recovery.test.js
+Exit 0. Total 2, pass 2, fail 0, skip 0, cancelled 0.

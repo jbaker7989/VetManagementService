@@ -1,0 +1,42 @@
+#255 red-first evidence
+Base: ea6a8b47b040fc4ed9f3f0a5d467e31d0773a0b2
+Tests-only checkpoint: 934913eb31871b903ec9b769439f2156b850d53b
+Node v24.20.0, npm 12.1.0, PostgreSQL 16.15 (TLS on), SQLite from Node
+Environment and archive setup are recorded in ../converge.md.
+
+Command for both red runs:
+node --test --test-name-pattern='^255 (unit|integration|e2e)' test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js
+
+Pinned candidate with checkpoint tests, exit 1
+Unit: 7 passed, 0 failed, 0 skipped
+SQLite integration: 6 passed, 4 failed including the containing suite, 0 skipped
+PostgreSQL integration: 6 passed, 4 failed including the containing suite, 0 skipped
+E2E: 2 passed, 1 failed, 0 skipped
+Node totals: tests 30, pass 21, fail 9, cancelled 0, skipped 0
+
+SQLite and PostgreSQL stored-missing: AssertionError [ERR_ASSERTION]: Missing expected rejection.
+  Expected { code: 'HANDOFF_REFUSED', reason: 'clinic_mismatch' }.
+SQLite and PostgreSQL stored-foreign and stale-config:
+  Actual { code: 'HANDOFF_FAILED', reason: 'log_unavailable' }.
+  Cause: AuditValidationError: Audit identity does not match the clinic storage binding.
+  Expected { code: 'HANDOFF_REFUSED', reason: 'clinic_mismatch' }.
+Missing-clinic E2E after staff HTTP approval:
+  AssertionError [ERR_ASSERTION]: a worker without the bound clinic never invokes a model
+  Actual [ [ 'visit-summary', 1 ] ]. Expected [].
+Configured missing and foreign staff, empty and malformed root actors, same-clinic staff and service,
+and the foreign and matching worker entry cases passed as candidate controls.
+
+Historical guard replay on the same checkpoint, exit 1
+Only the clinicMatches predicate in the isolated archive was restored to the truthiness guard from 619361f.
+The integrated #254 snapshot stayed in place.
+Unit: 3 passed, 4 failed, 0 skipped
+SQLite integration: 5 passed, 5 failed including the containing suite, 0 skipped
+PostgreSQL integration: 5 passed, 5 failed including the containing suite, 0 skipped
+E2E: 2 passed, 1 failed, 0 skipped
+Node totals: tests 30, pass 15, fail 15, cancelled 0, skipped 0
+
+Absent, null, and empty unit fixture staff and the null-clinic service check:
+  Actual { ok: true, depth: 1 }. Expected { ok: false, reason: 'clinic_mismatch' }.
+Configured-missing integration on both stores: AssertionError [ERR_ASSERTION]: Missing expected rejection.
+Configured-foreign still passed on both datastores, consistent with the old check for explicit mismatches.
+The pinned candidate's stored-binding failures repeated in the historical replay.
