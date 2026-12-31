@@ -56,8 +56,8 @@ const PRIOR_ADVISORIES = [
   ["brace-expansion", "GHSA-q2hr-2g5m-vwhr", ">=4.0.0 <=5.0.11"],
   ["protobufjs", "GHSA-vr58-973w-rrxh", "<=7.6.5"],
 ];
-// Pinned exactly (semver: "7.8.5") by every @earendil-works/pi-coding-agent release in ^1.11.0 (and 1.10.x),
-// including the latest 1.11.0; the only audit "fix" is --force to pi 0.79.3, a breaking downgrade. Follow-up, not #67.
+// This residual applies only while pi-coding-agent pins semver 7.8.5 exactly. A compatible pi update can
+// remove the residual, so the dependency guard must follow the lockfile instead of freezing that old version.
 const RESIDUAL = [["node_modules/semver", "GHSA-rfgr-cjwv-66j6"]];
 export const ADVISORIES = [...CURRENT_ADVISORIES, ...PRIOR_ADVISORIES, ["semver", "GHSA-rfgr-cjwv-66j6", ">=7.0.0 <7.8.6"]];
 
@@ -131,6 +131,11 @@ export function affectedNodes(nodes, advisories = ADVISORIES) {
   return found;
 }
 
+export function documentedResiduals({ piPin, resolvedVersion }) {
+  return piPin === "7.8.5" && resolvedVersion === "7.8.5" ?
+    ["node_modules/semver@7.8.5 GHSA-rfgr-cjwv-66j6"] : [];
+}
+
 const unexpected = (affected) => affected.filter(({ location, id }) => !RESIDUAL.some(([where, which]) => where === location && which === id));
 const describe = (affected) => affected.map(({ location, version, id }) => `${location}@${version} ${id}`);
 
@@ -165,15 +170,27 @@ test("67 unit: advisory range matching is exact at boundaries, prereleases and n
     "nested and aliased production copies are found; dev-only and linked nodes are not production");
 });
 
+test("67 unit: the semver residual disappears when pi-coding-agent releases its exact 7.8.5 pin", () => {
+  const residual = ["node_modules/semver@7.8.5 GHSA-rfgr-cjwv-66j6"];
+  assert.deepEqual(documentedResiduals({ piPin: "7.8.5", resolvedVersion: "7.8.5" }), residual);
+  assert.deepEqual(documentedResiduals({ piPin: "7.8.5", resolvedVersion: "7.8.6" }), []);
+  assert.deepEqual(documentedResiduals({ piPin: "7.8.6", resolvedVersion: "7.8.6" }), []);
+  assert.deepEqual(documentedResiduals({ piPin: "7.8.5", resolvedVersion: "7.9.0" }), []);
+});
+
 test("67 unit AC1/AC2: the locked production graph resolves no version affected by a compatibly fixable advisory", () => {
   assert.equal(lock.lockfileVersion, 3);
   const nodes = productionNodes(lock.packages);
   for (const [name] of ADVISORIES) assert.ok(nodes.some((node) => node.name === name), `${name} is still in the production graph`);
   assert.deepEqual(describe(unexpected(affectedNodes(nodes))), [], "every compatibly fixable advisory is resolved in package-lock.json");
   const residual = describe(affectedNodes(nodes).filter((node) => !unexpected([node]).length));
-  assert.ok(residual.every((entry) => entry.startsWith("node_modules/semver@7.8.5 ")), `only the documented residual remains: ${residual}`);
-  assert.equal(lock.packages["node_modules/@earendil-works/pi-coding-agent"].dependencies.semver, "7.8.5",
-    "the residual exists only while pi-coding-agent pins it exactly; drop RESIDUAL once it does not");
+  const piPin = lock.packages["node_modules/@earendil-works/pi-coding-agent"].dependencies.semver;
+  const resolvedVersion = lock.packages["node_modules/semver"]?.version;
+  assert.deepEqual(residual, documentedResiduals({ piPin, resolvedVersion }),
+    `only the residual represented by pi-coding-agent's exact pin and the installed lockfile version may remain: ${residual}`);
+  assert.deepEqual(RESIDUAL.length ? affectedNodes(nodes).filter(({ location, id }) =>
+    RESIDUAL.some(([where, which]) => where === location && which === id)).map(({ location, version, id }) =>
+    `${location}@${version} ${id}`) : [], residual);
 });
 
 test("67 unit AC1: dependency inventory guard allows version bumps but rejects added or removed direct dependencies", () => {
