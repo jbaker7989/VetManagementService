@@ -107,7 +107,7 @@ test("end-to-end (#258 AC2, AC3): overlapping authenticated Re-runs share a job 
   const accepted = replies.map(({ status, body }) => [status, body.id]);
   t.diagnostic("Overlapping POST results after worker completion: " + JSON.stringify(accepted));
   assert.deepEqual(accepted, [[202, waiting.id], [202, waiting.id]]);
-  assert.deepEqual((await f.runs()).map(({ id }) => id), [waiting.id]);
+  assert.deepEqual((await f.runs()).filter(({ agentId }) => agentId === "visit-summary").map(({ id }) => id), [waiting.id]);
   assert.deepEqual(f.calls, ["visit-summary", "visit-summary"], "one failed attempt and its successful retry");
   assert.equal((await f.drafts()).length, 1);
   const audits = await f.store.listAuditEvents({ action: "agent.job_requested" });

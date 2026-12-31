@@ -703,6 +703,7 @@ export function createApp({
       }));
     } catch (err) {
       if (err.code === "agent_disabled") { const { status, body } = AGENT_DISABLED(err.agentId, err.state); return rejectRequest(res, status, body, "permission_denied"); }
+      if (err.status === 503) return unavailable(res);
       if (err.expose) return rejectRequest(res, err.status, { error: err.message }, err.status === 404 ? "not_found" : "permission_denied");
       return unavailable(res);
     }

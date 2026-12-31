@@ -9,11 +9,12 @@ import * as jobs from "../lib/agents/jobs.js";
 import * as events from "../lib/agents/events.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createMemoryState } from "../lib/durableState.js";
-import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import * as records from "../lib/agents/jobRecords.js";
 import * as ui from "../public/agents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { ANSWERS, clinicOver, crashAfterDraft, failingAtRequestRow, FOLLOW_UP, processOver } from "./helpers/ma15.js";
+
+const { JOBS_TABLE } = records;
 
 // --- unit ---------------------------------------------------------------------------------------------------------
 test("unit (#258 AC2, AC3): a Re-run receipt covers the fixed ingress window of one staff sign-in and target", () => {
