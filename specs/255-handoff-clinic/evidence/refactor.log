@@ -1,0 +1,15 @@
+#255 handoff and migration regressions
+Tested commit: 14010765d79daa80c4b4ce9adf2c245b1b524cbd
+Node v24.20.0, npm 12.1.0, PostgreSQL 16.15 (TLS on), SQLite from Node
+Environment and archive setup are recorded in ../converge.md.
+
+node --test test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js test/pg-migration-order.test.js
+Exit 0. Node totals: tests 58, pass 58, fail 0, cancelled 0, skipped 0.
+The #254 snapshot and durable attribution checks passed on both backends and through the worker entry.
+The fresh and upgrade migration order, legacy hop-row compatibility, and PostgreSQL migration and archive checks passed.
+The 30 #255 cases above are included in the 58-test total. No refactor was needed.
+
+Supplementary run before the coordinator narrowed the task, using Node v26.15.1:
+node --test --test-concurrency=1 test/multi-agent-rx.test.js test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js test/ma-autonomy-e2e.test.js test/ma16-switches-e2e.test.js test/ma16-ma15-integration.test.js
+Exited 1 after SIGTERM to the runner and its active child. Node reported 49 passed, 0 assertion failures and 4 cancelled.
+The partial run is excluded from the #255 completion evidence.

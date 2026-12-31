@@ -111,7 +111,7 @@ if (pg) {
   test("HA-02 contract (PostgreSQL): a job leased by one host is not claimed by the other before the database-time lease ends", async (t) => {
     const { slow, fast } = await twoClients(t);
     await slow.run(async () => {
-      await slow.store.setAgentSwitch("visit-summary", true, { actor: ADMIN });
+      await slow.store.setAgentState("visit-summary", "on", { actor: ADMIN, reason: "testing" });
       const { id: patientId, ...patient } = PATIENT;
       const created = await slow.store.upsertPatient(patient, { source: "ui", actor: DESK });
       const { id: visitId, ...visit } = VISIT;

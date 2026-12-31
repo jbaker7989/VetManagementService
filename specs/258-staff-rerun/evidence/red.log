@@ -1,0 +1,33 @@
+# #258 red
+
+Node v24.20.0, npm 12.1.0, Spec Kit 1.0.13. The pinned base was
+2f8887c5d65d66a645d4c6cce8f16e89c7c9c449. The tests-only checkpoint
+was d417f138b4678090b432faae9ce8e33e4d20fda8. VET_PG_TEST_URL and
+VET_PG_TEST_CONTAINER identified a disposable TLS-enabled PostgreSQL 16
+container. VET_EVAL_API_KEY was empty. Tests used scripted models.
+
+Command on tests-only checkpoint:
+node --test --test-name-pattern='#258 AC' test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js
+
+Exit 1. 8 tests, 5 passed, 3 failed, 0 skipped.
+Unit 1 pass. SQLite 1 pass and 1 fail. PostgreSQL 1 pass and 1 fail.
+HTTP 2 pass and 1 fail.
+
+HTTP Off race: after authenticated admin PUT Off completed, the blocked
+staff POST returned [202, undefined, 1, 1] for [status, state, open jobs,
+request audits]. Expected [409, "off", 0, 0]. On both authorities, two
+first clicks returned different job IDs and left two job rows and two
+request audit events. Expected the same ID and one row with two audits.
+The deferred scheduling and disabled controls passed on the pinned base.
+
+Historical scheduling reproduction in a detached worktree at the tests-only
+checkpoint: replaced the waiting branch with `if (waiting) return { id: waiting.id };`
+to restore the reuse behavior from 3d5faf9. All other behavior stayed on the
+dispatched base, including #257's running-job guard.
+
+node --test --test-name-pattern='concurrent Re-runs advance a deferred|duplicate staff clicks advance a deferred' test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js
+
+Exit 1. 3 tests, 0 passed, 3 failed, 0 skipped. The HTTP check found the original
+deadline still in the future. SQLite and PostgreSQL each observed
+[false, true, 0, false] for [due, before old deadline, processed jobs,
+replacement draft]. Expected [true, true, 1, true].

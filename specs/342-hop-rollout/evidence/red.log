@@ -1,0 +1,121 @@
+✖ #342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy readers before a real worker writes hops (2390.608333ms)
+✖ #342 PostgreSQL integration AC1–AC3: prior reader verifies first (2649.852ms)
+✖ #342 PostgreSQL integration AC1–AC3: current reader verifies first (1796.600625ms)
+✖ #342 unit AC1/AC3: ledger accepts the explicit bridge floor and refuses a legacy or incoherent reader (1.399ms)
+✔ #342 unit AC3: old hashes remain stable and both hop fields remain verified in storage and archive (1.637333ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4571.695958
+
+✖ failing tests:
+
+test at test/remediation-342-e2e.test.js:17:1
+✖ #342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy readers before a real worker writes hops (2390.608333ms)
+  AssertionError [ERR_ASSERTION]: overlap must refuse a hop before a serving legacy reader can see it
+  + actual - expected
+
+    {
+  +   current: {
+  +     count: 2,
+  +     ok: true
+  +   },
+  +   depth: 1,
+  +   old: {
+  +     brokenAt: 2,
+  +     ok: false,
+  +     reason: 'message hash does not match its content'
+  +   }
+  -   code: 'AGENT_HOP_ROLLOUT_PENDING'
+    }
+
+      at Object.assertOverlap (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/test/helpers/hopRollout.js:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/test/remediation-342-e2e.test.js:27:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { depth: 1, old: { ok: false, brokenAt: 2, reason: 'message hash does not match its content' }, current: { ok: true, count: 2 } },
+    expected: { code: 'AGENT_HOP_ROLLOUT_PENDING' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-342-integration.test.js:7:3
+✖ #342 PostgreSQL integration AC1–AC3: prior reader verifies first (2649.852ms)
+  AssertionError [ERR_ASSERTION]: overlap must refuse a hop before a serving legacy reader can see it
+  + actual - expected
+
+    {
+  +   current: {
+  +     count: 2,
+  +     ok: true
+  +   },
+  +   depth: 1,
+  +   old: {
+  +     brokenAt: 2,
+  +     ok: false,
+  +     reason: 'message hash does not match its content'
+  +   }
+  -   code: 'AGENT_HOP_ROLLOUT_PENDING'
+    }
+
+      at Object.assertOverlap (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/test/helpers/hopRollout.js:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/test/remediation-342-integration.test.js:21:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { depth: 1, old: { ok: false, brokenAt: 2, reason: 'message hash does not match its content' }, current: { ok: true, count: 2 } },
+    expected: { code: 'AGENT_HOP_ROLLOUT_PENDING' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-342-integration.test.js:7:3
+✖ #342 PostgreSQL integration AC1–AC3: current reader verifies first (1796.600625ms)
+  AssertionError [ERR_ASSERTION]: overlap must refuse a hop before a serving legacy reader can see it
+  + actual - expected
+
+    {
+  +   current: {
+  +     count: 2,
+  +     ok: true
+  +   },
+  +   depth: 1,
+  +   old: {
+  +     brokenAt: 2,
+  +     ok: false,
+  +     reason: 'message hash does not match its content'
+  +   }
+  -   code: 'AGENT_HOP_ROLLOUT_PENDING'
+    }
+
+      at Object.assertOverlap (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/test/helpers/hopRollout.js:146:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/test/remediation-342-integration.test.js:21:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { depth: 1, old: { ok: false, brokenAt: 2, reason: 'message hash does not match its content' }, current: { ok: true, count: 2 } },
+    expected: { code: 'AGENT_HOP_ROLLOUT_PENDING' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-342-unit.test.js:11:1
+✖ #342 unit AC1/AC3: ledger accepts the explicit bridge floor and refuses a legacy or incoherent reader (1.399ms)
+  Error: PostgreSQL migration compatibility metadata mismatch
+      at verifyLedger (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/lib/storage/migrationCompatibility.js:94:13)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-342-hop-rollout/test/remediation-342-unit.test.js:15:16)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
