@@ -413,7 +413,17 @@ export function authorityContract(name, factory) {
 
   contract('durable state rows expire, list in order by owner, update in place and take once', async ({ authority, make }) => {
     const { STATE_TABLES } = await import('../../lib/storage/authorityPort.js');
-    assert.deepEqual([...STATE_TABLES].sort(), ['agent_jobs', 'chat_sessions', 'chat_transcripts', 'oidc_states', 'pending_approvals', 'pending_intakes', 'proposal_outcomes', 'staff_sessions']);
+    assert.deepEqual([...STATE_TABLES].sort(), [
+      'agent_jobs',
+      'agent_rerun_receipts',
+      'chat_sessions',
+      'chat_transcripts',
+      'oidc_states',
+      'pending_approvals',
+      'pending_intakes',
+      'proposal_outcomes',
+      'staff_sessions',
+    ]);
     await authority.write(async tx => {
       for (const table of STATE_TABLES) {
         await tx.putState(table, { id: 'x', owner: null, data: { table }, expiresAt: 2000 });
