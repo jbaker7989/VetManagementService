@@ -9,7 +9,7 @@
 
 ## Overlapping Re-run correction
 
-- [ ] T007 (AC2, AC3) Commit the deterministic authenticated backoff race first in `test/ma15-durable-triggers-e2e.test.js`. Verify results through the staff run history and review queue. Check a later intentional request and an independent sign-in.
-- [ ] T008 (AC2, AC3) Add the writer barrier with independent connections in `test/ma15-recovery.test.js` on real SQLite and PostgreSQL. Assert the selected job, single draft, separate audited clicks and absence of runnable duplicate work. Unit-test the scope and fixed deadline in `test/ma15-durable-triggers.test.js`.
-- [ ] T009 (AC2, AC3) Run the new tests in red on the integrated tip plus the tests-only commit. Implement request correlation, durable receipts and expiry, then run green.
-- [ ] T010 (AC1–AC3) Verify the #258 backoff and switches, both #340/#341 focused suites, and migration/order coverage. Run Spec Kit converge and record commands, SHAs, versions, and outcomes.
+- [x] T007 (AC2, AC3) Commit the deterministic authenticated backoff race first in `test/ma15-durable-triggers-e2e.test.js`. Verify results through the staff run history and review queue. Check a later intentional request and an independent sign-in.
+- [x] T008 (AC2, AC3) Add the writer barrier with independent connections in `test/ma15-recovery.test.js` on real SQLite and PostgreSQL. Assert the selected job, single draft, separate audited clicks and absence of runnable duplicate work. Unit-test the scope and fixed deadline in `test/ma15-durable-triggers.test.js`.
+- [x] T009 (AC2, AC3) Run the new tests in red on the integrated tip plus the tests-only commit. Implement request correlation, durable receipts and expiry, then run green.
+- [x] T010 (AC1–AC3) Verify the #258 backoff and switches, both #340/#341 focused suites, and migration/order coverage. Run Spec Kit converge and record commands, SHAs, versions, and outcomes. [Overlapping Re-run verification](converge.md#overlapping-re-run-verification)
