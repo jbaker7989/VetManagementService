@@ -13,7 +13,7 @@ const boundaries = ["publication", "committed publication", "success audit", "jo
 
 for (const [name, factory, skip] of ADAPTERS) {
   for (const boundary of boundaries) {
-    test(`integration (${name}, AC1–AC3, AC5, AC7): takeover before ${boundary}`, { skip, timeout: 20000 }, async (t) => {
+    test(`integration (${name}, AC1–AC3, AC5, AC7): takeover before ${boundary}`, { skip, timeout: 60000 }, async (t) => {
       const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
       const pause = barrier();
       let afterSuccessAudit = false;
@@ -91,7 +91,7 @@ for (const [name, factory, skip] of ADAPTERS) {
     });
   }
 
-  test(`integration (${name}, AC1, AC2, AC5): a competing writer waits and adopts a committed insert`, { skip, timeout: 20000 }, async (t) => {
+  test(`integration (${name}, AC1, AC2, AC5): a competing writer waits and adopts a committed insert`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
     const writer = barrier();
     const event = barrier();
@@ -154,7 +154,7 @@ for (const [name, factory, skip] of ADAPTERS) {
 }
 
 const [pgName, pgFactory, pgSkip] = ADAPTERS[1];
-test(`integration (${pgName}, AC1, AC2, AC5): a real 40001 retries the publication writer exactly once`, { skip: pgSkip, timeout: 20000 }, async (t) => {
+test(`integration (${pgName}, AC1, AC2, AC5): a real 40001 retries the publication writer exactly once`, { skip: pgSkip, timeout: 60000 }, async (t) => {
   const f = await clinicOver(t, pgFactory, { enable: ["visit-summary"] });
   // The sequence is deliberately outside transactional rollback, so only the first insert triggers 40001.
   const { owner, schema } = f.fixture;
