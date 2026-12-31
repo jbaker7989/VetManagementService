@@ -70,10 +70,15 @@ for (const first of ["prior", "current"]) {
     await f.owner.query("CREATE SCHEMA fresh");
     await migratePostgres({ pool: f.owner, schema: "fresh", appRole: f.roles.legacy, archiveReaderRole: null });
     const upgraded = await f.ledger();
-    assert.deepEqual((await f.ledger("fresh")).map(({ version, checksum }) => ({ version, checksum })),
+    const fresh = await f.ledger("fresh");
+    assert.deepEqual(fresh.map(({ version, checksum }) => ({ version, checksum })),
       upgraded.map(({ version, checksum }) => ({ version, checksum })));
-    assert.equal(upgraded.at(-1).min_app_version, "1.1.0");
-    assert.equal((await f.ledger("fresh")).at(-1).min_app_version, "1.0.0");
+    const hopFloor = "011-agent-hop-reader-floor.sql";
+    const rerunReceipts = "012-agent-rerun-receipts.sql";
+    assert.equal(upgraded.find(({ version }) => version === hopFloor)?.min_app_version, "1.1.0", "activation raises the hop reader floor");
+    assert.equal(fresh.find(({ version }) => version === hopFloor)?.min_app_version, "1.0.0", "fresh schema starts at the legacy hop reader floor");
+    assert.equal(upgraded.find(({ version }) => version === rerunReceipts)?.min_app_version, "1.0.0", "activation preserves the receipt migration floor");
+    assert.equal(fresh.find(({ version }) => version === rerunReceipts)?.min_app_version, "1.0.0", "fresh schema preserves the receipt migration floor");
   });
 }
 
