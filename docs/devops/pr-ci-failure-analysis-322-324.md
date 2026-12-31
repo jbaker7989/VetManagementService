@@ -67,6 +67,8 @@ The first CI run for this report branch, [52979473151](https://github.com/jbaker
 
 The test now observes worker fork order directly. `test/helpers/eval-worker-fork-trace.mjs` records how many cases completed when each worker was forked. The integration and end-to-end assertions verify that spares start before their assigned cases, that the cold path forks only after prior cases finish, and that both paths produce the same scored report. This checks the behavior under test without depending on machine timing. The focused suite passes all 8 tests with `node --test test/eval-worker-pool.test.js`.
 
+After this change, PR #346's fresh run [52981565871](https://github.com/jbaker7989/VetManagementService/actions/runs/52981565871) passed `audit`, `docker`, `eval`, and `test`. The live model evaluation steps were skipped; the deterministic evaluation checks passed.
+
 ## Prevention
 
 - Keep the `57P01` suppression conditional on both the exact PostgreSQL code and `pool.ending`; do not broaden it to all pool errors or active pools.
