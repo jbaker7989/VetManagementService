@@ -1,0 +1,35 @@
+$ node --test test/obs01-metrics-integration.test.js test/eval-replay.test.js
+✔ 29 integration: replay uses real tool, approval, SQLite and office-charge calculation (5054.81475ms)
+✔ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (173686.461209ms)
+✔ 29 integration: malformed cases and unknown recording tools fail closed (2642.409083ms)
+✔ 29 end-to-end: fabricated reference write produces a failing CLI exit and report (5279.621083ms)
+{"ts":"2026-12-27T05:04:05.373Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-27T05:04:05.877Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-27T05:04:06.242Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T05:04:06.244Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T05:04:06.246Z","level":"info","event":"api_activity","action":"patient_contact_read","outcome":"success","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http","recordId":"SYN-PATIENT-7781"}
+{"ts":"2026-12-27T05:04:06.248Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-27T05:04:06.254Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+2026-12-27T05:04:06.256Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T05:04:06.257Z","level":"alert","event":"api_activity","action":"metrics.read","outcome":"denied","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"metrics"}
+{"ts":"2026-12-27T05:04:06.259Z","level":"alert","event":"api_activity","action":"request_guard","outcome":"denied","actor":{"type":"integration","id":"reader","clinicId":"north","role":"integration","scopes":["contact","read"]},"source":"http"}
+{"ts":"2026-12-27T05:04:06.260Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+{"ts":"2026-12-27T05:04:06.383Z","level":"alert","event":"api_activity","action":"api_access","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+2026-12-27T05:04:06.386Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-27T05:04:06.386Z","level":"alert","event":"api_activity","action":"request_rejected","outcome":"denied","actor":{"type":"integration","id":"scraper","clinicId":"north","role":"integration","scopes":["metrics-read"]},"source":"http"}
+✔ OBS-01 integration AC1/AC2: HTTP, queue, job and provider activity is scraped by operators only, with bounded labels (2340.608958ms)
+2026-12-27T05:04:06.608Z audit: durable append failed for machine_authentication request 45ef47d6-c690-4b30-9ec1-51d422610143
+{"ts":"2026-12-27T05:04:06.608Z","level":"alert","event":"api_activity","action":"machine_authentication","outcome":"denied","actor":{"type":"anonymous","id":null,"clinicId":"north","role":null},"source":"http"}
+✔ OBS-01 integration AC1: during a storage outage the scrape credential still sees process counters and down sources; staff stay fail closed; slow scrapes do not queue queries (134.256834ms)
+✔ OBS-01 integration AC1/AC2: a volume bound to another clinic serves process counters only, never its durable counts (571.053584ms)
+✔ OBS-01 integration AC1: a hanging clinic binding check is bounded and coalesced across scrapes (273.204417ms)
+﹣ OBS-01 integration AC1 (PostgreSQL 16): stateStats aggregates, pool state and retry counters from the real authority (0.0975ms) # VET_PG_TEST_URL not set
+ℹ tests 9
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 187661.304709
+exit 0

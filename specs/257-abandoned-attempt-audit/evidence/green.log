@@ -1,0 +1,13 @@
+# #257 green evidence
+Tested code and tests: 181518c18fd4cc4ff52d417357885f03634b816b.
+Node v24.20.0, npm 12.1.0, SQLite and disposable PostgreSQL 16.15.
+VET_PG_TEST_URL pointed to the disposable loopback fixture.
+
+$ node --test --test-name-pattern='#257 AC1–AC3|a last attempt whose worker died' test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js
+Exit 0. 12 passed, 0 failed, 0 skipped (1 unit, 5 SQLite integration, 5 PostgreSQL integration, 1 HTTP/background-worker E2E).
+
+Both backends passed overlapping recoverers, repeated pre-commit faults, lost acknowledgement after commit,
+stale recovery completion, interruption between audit confirmation and admission, exhausted attempts with
+and without a stored proposal, overdue Re-run, and unrelated audit identity conflicts. The background worker
+case passed using a clinic attribution rejection and a scoped append outage, then verified audit-before-run
+ordering and durable proposal identity. The last-attempt case extended an existing check on each backend.

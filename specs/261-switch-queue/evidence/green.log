@@ -1,0 +1,13 @@
+# Historical green
+Production and tests at 5f91340. Command in ../converge.md.
+Exit 0. 157 tests: 157 pass, 0 fail, 0 skip or cancel.
+SQLite and PostgreSQL integration and cursor contract cases passed.
+
+# Candidate green
+Production and tests at 852c9de7e09010ad7f68c4a5e1cd726c3e7b91be.
+Same candidate red/green command in ../converge.md.
+Exit 0. 18 tests: 18 pass, 0 fail, 0 skip or cancel.
+Unit: 3 pass. HTTP E2E: 1 pass. SQLite integration: 7 pass. PostgreSQL integration: 7 pass.
+Off before claim moved 1 job. Off across a reservation recorded no start and no model call on either authority.
+Off after the committed start preserved one model call and an off-marked draft on each authority.
+A retry finished as held with its deadline preserved. A late deferral finished as skipped.

@@ -1,0 +1,884 @@
+Baseline: a0219e537af959d9d4b8be30bc8cf96654fa99a0
+Tested SHA: df1881e33cb4f2afd33d863287df6a27a9e91ed1
+Runner: Darwin arm64, Node v24.20.0, npm 12.1.0, SQLite 3.53.4, PostgreSQL 16.15, Specify 1.0.13
+Fixture: VET_PG_TEST_URL set for local disposable PostgreSQL; VET_PG_TEST_CONTAINER=vet-remediation-341-pg
+Command: node --test test/remediation-341-{unit,integration,e2e}.test.js
+Exit: 1
+
+{"ts":"2026-12-30T15:46:22.555Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:46:22.558Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:46:22.567Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http","recordId":"c1fb41e1-ac99-4a71-9b39-9a9177a4e8c8"}
+{"ts":"2026-12-30T15:46:22.984Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T15:46:22.987Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http","recordId":"v-0001"}
+{"ts":"2026-12-30T15:46:22.992Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"http"}
+✖ end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result after the stale worker resumes (534.096709ms)
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before insert (379.210375ms)
+ℹ A parked at insert; B completed draft.f5bbaf43-4fa5-4dde-bfbe-db689c7ee679 / f5bbaf43-4fa5-4dde-bfbe-db689c7ee679; A resumed with durable draft IDs: draft.f5bbaf43-4fa5-4dde-bfbe-db689c7ee679, draft.889ceeca-a291-4061-a9f7-af4ff32c7e3e
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before cancellation (33.131208ms)
+ℹ A parked at cancellation; B completed draft.3d18cbb8-7e6e-4882-9020-f52d4824bfea / 3d18cbb8-7e6e-4882-9020-f52d4824bfea; A resumed with durable draft IDs: draft.2a969669-d8a7-40bd-89ba-4dcf8d2771bb
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before proposal event (21.434125ms)
+ℹ A parked at proposal event; B completed draft.7922a32e-de99-4e62-9dd6-8e4adca8b3e6 / 7922a32e-de99-4e62-9dd6-8e4adca8b3e6; A resumed with durable draft IDs: draft.7922a32e-de99-4e62-9dd6-8e4adca8b3e6
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before proposal marker (16.923541ms)
+ℹ A parked at proposal marker; B completed draft.aa792ed4-071e-4542-8ed2-149d0e779670 / aa792ed4-071e-4542-8ed2-149d0e779670; A resumed with durable draft IDs: draft.aa792ed4-071e-4542-8ed2-149d0e779670
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before success audit (17.205542ms)
+ℹ A parked at success audit; B completed draft.17d284fe-602a-4ae2-8ba7-12293f43e571 / 17d284fe-602a-4ae2-8ba7-12293f43e571; A resumed with durable draft IDs: draft.17d284fe-602a-4ae2-8ba7-12293f43e571
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before job update (12.720917ms)
+ℹ A parked at job update; B completed draft.acc6ba60-d801-4db6-9037-e97cd116e044 / acc6ba60-d801-4db6-9037-e97cd116e044; A resumed with durable draft IDs: draft.acc6ba60-d801-4db6-9037-e97cd116e044
+✖ integration (SQLite, AC1, AC2, AC5): a competing writer waits and adopts a committed insert (41.458458ms)
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before insert (1451.039167ms)
+ℹ A parked at insert; B completed draft.f1746771-4cc3-4466-980d-176b0abb396d / f1746771-4cc3-4466-980d-176b0abb396d; A resumed with durable draft IDs: draft.f1746771-4cc3-4466-980d-176b0abb396d, draft.14151af8-501c-445f-8176-20f1ce9b0d23
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before cancellation (845.811833ms)
+ℹ A parked at cancellation; B completed draft.6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2 / 6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2; A resumed with durable draft IDs: draft.2935bd75-08b3-403b-a309-a3c1bf123250
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before proposal event (824.814875ms)
+ℹ A parked at proposal event; B completed draft.8fec9cbe-194d-4c50-b7b7-1341baa78ee8 / 8fec9cbe-194d-4c50-b7b7-1341baa78ee8; A resumed with durable draft IDs: draft.8fec9cbe-194d-4c50-b7b7-1341baa78ee8
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before proposal marker (971.48825ms)
+ℹ A parked at proposal marker; B completed draft.bb1b80b6-2f8f-41f8-bb88-a171e987dfa1 / bb1b80b6-2f8f-41f8-bb88-a171e987dfa1; A resumed with durable draft IDs: draft.bb1b80b6-2f8f-41f8-bb88-a171e987dfa1
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before success audit (694.790583ms)
+ℹ A parked at success audit; B completed draft.d3ba75a3-5ceb-472f-9bb7-2345da6b98f5 / d3ba75a3-5ceb-472f-9bb7-2345da6b98f5; A resumed with durable draft IDs: draft.d3ba75a3-5ceb-472f-9bb7-2345da6b98f5
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before job update (838.5095ms)
+ℹ A parked at job update; B completed draft.b7f91035-1ad1-47cc-a342-ee5e6151afa6 / b7f91035-1ad1-47cc-a342-ee5e6151afa6; A resumed with durable draft IDs: draft.b7f91035-1ad1-47cc-a342-ee5e6151afa6
+✖ integration (PostgreSQL, AC1, AC2, AC5): a competing writer waits and adopts a committed insert (659.399791ms)
+✖ integration (PostgreSQL, AC1, AC2, AC5): a real 40001 retries the publication writer exactly once (840.463125ms)
+✖ unit (AC1–AC4): taken over at the proposal insert after real cancellation (2.434291ms)
+✖ unit (AC1–AC4): expired at the proposal insert after real cancellation (0.238958ms)
+✖ unit (AC1–AC4): wrong run at the proposal insert after real cancellation (0.194875ms)
+✖ unit (AC1–AC4): wrong visit at the proposal insert after real cancellation (0.298625ms)
+✖ unit (AC1–AC4): wrong trigger at the proposal insert after real cancellation (0.224917ms)
+✔ unit (AC1–AC4): current at the proposal insert after real cancellation (0.203917ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 1
+ℹ fail 21
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8382.3705
+
+✖ failing tests:
+
+test at test/remediation-341-e2e.test.js:16:1
+✖ end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result after the stale worker resumes (534.096709ms)
+  AssertionError [ERR_ASSERTION]: staff must not see a second draft from the released worker
+  + actual - expected
+  ... Skipped lines
+
+    [
+      {
+        agent: 'visit-summary',
+        approvalMessage: 'Needs approval by a veterinarian',
+        canApprove: false,
+  ...
+      },
+  +   {
+  +     agent: 'visit-summary',
+  +     approvalMessage: 'Needs approval by a veterinarian',
+  +     canApprove: false,
+  +     changes: [
+  +       {
+  +         after: 'Rex was limping.',
+  +         appended: false,
+  +         before: null,
+  +         field: 'visitSummary.reason',
+  +         highRisk: false
+  +       },
+  +       {
+  +         after: 'The vet found a sore leg.',
+  +         appended: false,
+  +         before: null,
+  +         field: 'visitSummary.findings',
+  +         highRisk: false
+  +       },
+  +       {
+  +         after: 'Rex had a full exam.',
+  +         appended: false,
+  +         before: null,
+  +         field: 'visitSummary.treatment',
+  +         highRisk: false
+  +       },
+  +       {
+  +         after: 'Call us if Rex seems worse.',
+  +         appended: false,
+  +         before: null,
+  +         field: 'visitSummary.whenToCall',
+  +         highRisk: false
+  +       },
+  +       {
+  +         after: [],
+  +         appended: false,
+  +         before: null,
+  +         field: 'visitSummary.medications',
+  +         highRisk: false
+  +       }
+  +     ],
+  +     event: 'visit.closed',
+  +     id: 'draft.10f509f8-1be8-47d7-95f1-9aecd93cf53d',
+  +     notes: [],
+  +     prescribedBy: null,
+  +     prescriberOnly: false,
+  +     source: 'agent',
+  +     summary: 'Update visit (v-0001)',
+  +     tool: 'upsert_visit'
+  +   }
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-e2e.test.js:85:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { id: 'draft.25d90d9f-a778-4b8a-860a-0cf7d2fa2d3b', tool: 'upsert_visit', summary: 'Update visit (v-0001)', changes: [Array], source: 'agent', agent: 'visit-summary', notes: [], event: 'visit.closed', prescriberOnly: false, prescribedBy: null, canApprove: false, approvalMessage: 'Needs approval by a veterinarian' }, { id: 'draft.10f509f8-1be8-47d7-95f1-9aecd93cf53d', tool: 'upsert_visit', summary: 'Update visit (v-0001)', changes: [Array], source: 'agent', agent: 'visit-summary', notes: [], event: 'visit.closed', prescriberOnly: false, prescribedBy: null, canApprove: false, approvalMessage: 'Needs approval by a veterinarian' } ],
+    expected: [ { id: 'draft.25d90d9f-a778-4b8a-860a-0cf7d2fa2d3b', tool: 'upsert_visit', summary: 'Update visit (v-0001)', changes: [Array], source: 'agent', agent: 'visit-summary', notes: [], event: 'visit.closed', prescriberOnly: false, prescribedBy: null, canApprove: false, approvalMessage: 'Needs approval by a veterinarian' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before insert (379.210375ms)
+  AssertionError [ERR_ASSERTION]: A must not publish a second draft after B finishes
+
+  2 !== 1
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:75:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before cancellation (33.131208ms)
+  AssertionError [ERR_ASSERTION]: A may not mutate the winner's row, audit, or job link
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+        },
+  +     {
+  +       action: 'workflow.proposal',
+  +       actor: {
+  +         clinicId: null,
+  +         id: 'agent',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       causationId: 'draft.2a969669-d8a7-40bd-89ba-4dcf8d2771bb',
+  +       clinicId: null,
+  +       eventId: '3adf6ea3-5ff1-4960-b07e-887b530b8228',
+  +       initiator: {
+  +         clinicId: null,
+  +         id: 'agent-workflow',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       metadata: {
+  +         fieldCount: 5,
+  +         fields: [
+  +           'visitSummary.findings',
+  +           'visitSummary.medications',
+  +           'visitSummary.reason',
+  +           'visitSummary.treatment',
+  +           'visitSummary.whenToCall'
+  +         ],
+  +         source: 'workflow',
+  +         tool: 'upsert_visit'
+  +       },
+  +       outcome: 'success',
+  +       requestId: 'draft.2a969669-d8a7-40bd-89ba-4dcf8d2771bb',
+  +       runId: '2a969669-d8a7-40bd-89ba-4dcf8d2771bb',
+  +       schemaVersion: 1,
+  +       sequence: 18,
+  +       target: {
+  +         id: 'draft.2a969669-d8a7-40bd-89ba-4dcf8d2771bb',
+  +         type: 'approval_action'
+  +       },
+  +       timestamp: '2026-12-30T15:46:22.805Z'
+  +     }
+      ],
+      job: {
+        abandonedAttempt: 1,
+        agentId: 'visit-summary',
+        attempts: 2,
+  ...
+            },
+  +         id: 'draft.2a969669-d8a7-40bd-89ba-4dcf8d2771bb',
+  -         id: 'draft.3d18cbb8-7e6e-4882-9020-f52d4824bfea',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+  ...
+            },
+  +         proposalEventId: '3adf6ea3-5ff1-4960-b07e-887b530b8228',
+  +         proposedAt: 1798645582804,
+  -         proposalEventId: 'f64e9eb8-3367-4a9d-b4c5-19426f2e0c48',
+  -         proposedAt: 1798645582802,
+            run: {
+              executor: {
+                clinicId: null,
+                id: 'agent',
+                role: 'service',
+  ...
+              },
+  +           runId: '2a969669-d8a7-40bd-89ba-4dcf8d2771bb',
+  -           runId: '3d18cbb8-7e6e-4882-9020-f52d4824bfea',
+              source: 'workflow',
+  +           startEventId: 'fa5dcd66-d4bb-4fc3-a5b9-8a58fecdfd15'
+  -           startEventId: 'aa44cc85-5ad4-4770-a91f-e87c973ee023'
+            },
+            sessionId: 'agent:visit-summary:v-0001',
+            source: 'workflow',
+            tool: 'upsert_visit',
+            trigger: {
+  ...
+          },
+  +       expiresAt: 1799250382804,
+  +       id: 'draft.2a969669-d8a7-40bd-89ba-4dcf8d2771bb',
+  -       expiresAt: 1799250382802,
+  -       id: 'draft.3d18cbb8-7e6e-4882-9020-f52d4824bfea',
+          owner: 'agent:visit-summary:v-0001'
+        }
+      ],
+  +   terminals: [
+  +     {
+  +       action: 'workflow.proposal_terminal',
+  +       actor: {
+  +         clinicId: null,
+  +         id: 'agent',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       causationId: 'f64e9eb8-3367-4a9d-b4c5-19426f2e0c48',
+  +       clinicId: null,
+  +       eventId: '004f76da-513a-4dc9-8eee-89be0e59bcf0',
+  +       initiator: {
+  +         clinicId: null,
+  +         id: 'agent-workflow',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       metadata: {
+  +         reason: 'cancelled',
+  +         source: 'workflow',
+  +         terminal: 'cancelled'
+  +       },
+  +       outcome: 'failure',
+  +       requestId: 'draft.3d18cbb8-7e6e-4882-9020-f52d4824bfea',
+  +       runId: '3d18cbb8-7e6e-4882-9020-f52d4824bfea',
+  +       schemaVersion: 1,
+  +       sequence: 17,
+  +       target: {
+  +         id: 'draft.3d18cbb8-7e6e-4882-9020-f52d4824bfea',
+  +         type: 'approval_action'
+  +       },
+  +       timestamp: '2026-12-30T15:46:22.804Z'
+  +     }
+  +   ]
+  -   terminals: []
+    }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:76:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582795, nextAt: 1798645582795, causationId: '71a2066e-2f87-4f95-be3e-a010ffc0d949', claim: null, leaseUntil: null, runId: '3d18cbb8-7e6e-4882-9020-f52d4824bfea', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.803Z', proposalId: 'draft.3d18cbb8-7e6e-4882-9020-f52d4824bfea' }, rows: [ [Object] ], created: [ [Object], [Object] ], terminals: [ [Object] ], attempts: [ [Object], [Object] ] },
+    expected: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582795, nextAt: 1798645582795, causationId: '71a2066e-2f87-4f95-be3e-a010ffc0d949', claim: null, leaseUntil: null, runId: '3d18cbb8-7e6e-4882-9020-f52d4824bfea', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.803Z', proposalId: 'draft.3d18cbb8-7e6e-4882-9020-f52d4824bfea' }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before proposal event (21.434125ms)
+  AssertionError [ERR_ASSERTION]: A may not mutate the winner's row, audit, or job link
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+            },
+  +         id: 'draft.7922a32e-de99-4e62-9dd6-8e4adca8b3e6',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:76:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582830, nextAt: 1798645582830, causationId: '2c8c1822-44d3-44c6-a088-d723d41c3c78', claim: null, leaseUntil: null, runId: '7922a32e-de99-4e62-9dd6-8e4adca8b3e6', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.837Z', proposalId: 'draft.7922a32e-de99-4e62-9dd6-8e4adca8b3e6' }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    expected: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582830, nextAt: 1798645582830, causationId: '2c8c1822-44d3-44c6-a088-d723d41c3c78', claim: null, leaseUntil: null, runId: '7922a32e-de99-4e62-9dd6-8e4adca8b3e6', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.837Z', proposalId: 'draft.7922a32e-de99-4e62-9dd6-8e4adca8b3e6' }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before proposal marker (16.923541ms)
+  AssertionError [ERR_ASSERTION]: A may not mutate the winner's row, audit, or job link
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+            },
+  +         id: 'draft.aa792ed4-071e-4542-8ed2-149d0e779670',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:76:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582850, nextAt: 1798645582850, causationId: '41301807-91ac-4018-b722-075d612008be', claim: null, leaseUntil: null, runId: 'aa792ed4-071e-4542-8ed2-149d0e779670', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.856Z', proposalId: 'draft.aa792ed4-071e-4542-8ed2-149d0e779670' }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    expected: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582850, nextAt: 1798645582850, causationId: '41301807-91ac-4018-b722-075d612008be', claim: null, leaseUntil: null, runId: 'aa792ed4-071e-4542-8ed2-149d0e779670', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.856Z', proposalId: 'draft.aa792ed4-071e-4542-8ed2-149d0e779670' }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before success audit (17.205542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   undefined
+  -   '17d284fe-602a-4ae2-8ba7-12293f43e571'
+    ]
+
+      at assertPublished (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/helpers/remediation341.js:47:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:79:25)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ undefined ],
+    expected: [ '17d284fe-602a-4ae2-8ba7-12293f43e571' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (SQLite, AC1–AC3, AC5, AC7): takeover before job update (12.720917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        1,
+        'success',
+        null
+      ],
+  +   [
+  +     2,
+  +     'success',
+  +     null
+  +   ]
+    ]
+
+      at assertPublished (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/helpers/remediation341.js:46:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:79:25)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 1, 'success', null ], [ 2, 'success', null ] ],
+    expected: [ [ 1, 'success', null ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:92:3
+✖ integration (SQLite, AC1, AC2, AC5): a competing writer waits and adopts a committed insert (41.458458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+            },
+  +         id: 'draft.934b330e-f14c-4af9-9153-cfd95fed85a9',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:136:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582895, nextAt: 1798645582895, causationId: 'cfc4ca64-33fe-414a-9110-d8c779e96c2f', claim: null, leaseUntil: null, runId: '934b330e-f14c-4af9-9153-cfd95fed85a9', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.928Z', proposalId: 'draft.934b330e-f14c-4af9-9153-cfd95fed85a9' }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    expected: { job: { agentId: 'visit-summary', event: 'visit.closed', visitId: 'v-0001', status: 'drafted', attempts: 2, queuedAt: 1798645582895, nextAt: 1798645582895, causationId: 'cfc4ca64-33fe-414a-9110-d8c779e96c2f', claim: null, leaseUntil: null, runId: '934b330e-f14c-4af9-9153-cfd95fed85a9', owedAudit: null, abandonedAttempt: 1, finishedAt: '2026-12-30T15:46:22.928Z', proposalId: 'draft.934b330e-f14c-4af9-9153-cfd95fed85a9' }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before insert (1451.039167ms)
+  AssertionError [ERR_ASSERTION]: A must not publish a second draft after B finishes
+
+  2 !== 1
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:75:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before cancellation (845.811833ms)
+  AssertionError [ERR_ASSERTION]: A may not mutate the winner's row, audit, or job link
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+        },
+  +     {
+  +       action: 'workflow.proposal',
+  +       actor: {
+  +         clinicId: null,
+  +         id: 'agent',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       causationId: 'draft.2935bd75-08b3-403b-a309-a3c1bf123250',
+  +       clinicId: null,
+  +       eventId: '60539e1a-2f62-4d7f-a849-83b0b13b4bd8',
+  +       initiator: {
+  +         clinicId: null,
+  +         id: 'agent-workflow',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       metadata: {
+  +         fieldCount: 5,
+  +         fields: [
+  +           'visitSummary.findings',
+  +           'visitSummary.medications',
+  +           'visitSummary.reason',
+  +           'visitSummary.treatment',
+  +           'visitSummary.whenToCall'
+  +         ],
+  +         source: 'workflow',
+  +         tool: 'upsert_visit'
+  +       },
+  +       outcome: 'success',
+  +       requestId: 'draft.2935bd75-08b3-403b-a309-a3c1bf123250',
+  +       runId: '2935bd75-08b3-403b-a309-a3c1bf123250',
+  +       schemaVersion: 1,
+  +       sequence: 18,
+  +       target: {
+  +         id: 'draft.2935bd75-08b3-403b-a309-a3c1bf123250',
+  +         type: 'approval_action'
+  +       },
+  +       timestamp: '2026-12-30T15:46:24.896Z'
+  +     }
+      ],
+      job: {
+        abandonedAttempt: 1,
+        agentId: 'visit-summary',
+        attempts: 2,
+  ...
+            },
+  +         id: 'draft.2935bd75-08b3-403b-a309-a3c1bf123250',
+  -         id: 'draft.6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+  ...
+            },
+  +         proposalEventId: '60539e1a-2f62-4d7f-a849-83b0b13b4bd8',
+  +         proposedAt: 1798645584891,
+  -         proposalEventId: '63ba49fe-8b69-4e10-9d4b-61d37c712e96',
+  -         proposedAt: 1798645584861,
+            run: {
+              executor: {
+                clinicId: null,
+                id: 'agent',
+                role: 'service',
+  ...
+              },
+  +           runId: '2935bd75-08b3-403b-a309-a3c1bf123250',
+  -           runId: '6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2',
+              source: 'workflow',
+  +           startEventId: '676a69b9-aade-429c-9f8f-39f84066905c'
+  -           startEventId: '3fd9aec0-2706-4678-ad63-fee14a84a3c4'
+            },
+            sessionId: 'agent:visit-summary:v-0001',
+            source: 'workflow',
+            tool: 'upsert_visit',
+            trigger: {
+  ...
+          },
+  +       expiresAt: 1799250384890,
+  +       id: 'draft.2935bd75-08b3-403b-a309-a3c1bf123250',
+  -       expiresAt: 1799250384861,
+  -       id: 'draft.6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2',
+          owner: 'agent:visit-summary:v-0001'
+        }
+      ],
+  +   terminals: [
+  +     {
+  +       action: 'workflow.proposal_terminal',
+  +       actor: {
+  +         clinicId: null,
+  +         id: 'agent',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       causationId: '63ba49fe-8b69-4e10-9d4b-61d37c712e96',
+  +       clinicId: null,
+  +       eventId: '580ffe1d-8aaa-4f76-8205-c4efe3d7f1a4',
+  +       initiator: {
+  +         clinicId: null,
+  +         id: 'agent-workflow',
+  +         role: 'service',
+  +         type: 'system'
+  +       },
+  +       metadata: {
+  +         reason: 'cancelled',
+  +         source: 'workflow',
+  +         terminal: 'cancelled'
+  +       },
+  +       outcome: 'failure',
+  +       requestId: 'draft.6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2',
+  +       runId: '6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2',
+  +       schemaVersion: 1,
+  +       sequence: 17,
+  +       target: {
+  +         id: 'draft.6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2',
+  +         type: 'approval_action'
+  +       },
+  +       timestamp: '2026-12-30T15:46:24.889Z'
+  +     }
+  +   ]
+  -   terminals: []
+    }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { job: { claim: null, event: 'visit.closed', runId: '6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2', nextAt: 1798645584778, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645584778, owedAudit: null, finishedAt: '2026-12-30T15:46:24.875Z', leaseUntil: null, proposalId: 'draft.6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2', causationId: '5997cc92-c703-4d56-80a3-008cb94f93c2', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object], [Object] ], terminals: [ [Object] ], attempts: [ [Object], [Object] ] },
+    expected: { job: { claim: null, event: 'visit.closed', runId: '6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2', nextAt: 1798645584778, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645584778, owedAudit: null, finishedAt: '2026-12-30T15:46:24.875Z', leaseUntil: null, proposalId: 'draft.6c62fbf2-c181-4f7d-ab63-2cc8c47eafb2', causationId: '5997cc92-c703-4d56-80a3-008cb94f93c2', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before proposal event (824.814875ms)
+  AssertionError [ERR_ASSERTION]: A may not mutate the winner's row, audit, or job link
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+            },
+  +         id: 'draft.8fec9cbe-194d-4c50-b7b7-1341baa78ee8',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { job: { claim: null, event: 'visit.closed', runId: '8fec9cbe-194d-4c50-b7b7-1341baa78ee8', nextAt: 1798645585711, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645585711, owedAudit: null, finishedAt: '2026-12-30T15:46:25.780Z', leaseUntil: null, proposalId: 'draft.8fec9cbe-194d-4c50-b7b7-1341baa78ee8', causationId: '78fcbe59-d7d7-4579-bd31-4fb0551969f8', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    expected: { job: { claim: null, event: 'visit.closed', runId: '8fec9cbe-194d-4c50-b7b7-1341baa78ee8', nextAt: 1798645585711, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645585711, owedAudit: null, finishedAt: '2026-12-30T15:46:25.780Z', leaseUntil: null, proposalId: 'draft.8fec9cbe-194d-4c50-b7b7-1341baa78ee8', causationId: '78fcbe59-d7d7-4579-bd31-4fb0551969f8', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before proposal marker (971.48825ms)
+  AssertionError [ERR_ASSERTION]: A may not mutate the winner's row, audit, or job link
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+            },
+  +         id: 'draft.bb1b80b6-2f8f-41f8-bb88-a171e987dfa1',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:76:16)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { job: { claim: null, event: 'visit.closed', runId: 'bb1b80b6-2f8f-41f8-bb88-a171e987dfa1', nextAt: 1798645586499, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645586499, owedAudit: null, finishedAt: '2026-12-30T15:46:26.573Z', leaseUntil: null, proposalId: 'draft.bb1b80b6-2f8f-41f8-bb88-a171e987dfa1', causationId: 'd9fcc706-956f-4503-975f-1558f9a29eb0', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    expected: { job: { claim: null, event: 'visit.closed', runId: 'bb1b80b6-2f8f-41f8-bb88-a171e987dfa1', nextAt: 1798645586499, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645586499, owedAudit: null, finishedAt: '2026-12-30T15:46:26.573Z', leaseUntil: null, proposalId: 'draft.bb1b80b6-2f8f-41f8-bb88-a171e987dfa1', causationId: 'd9fcc706-956f-4503-975f-1558f9a29eb0', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before success audit (694.790583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   undefined
+  -   'd3ba75a3-5ceb-472f-9bb7-2345da6b98f5'
+    ]
+
+      at assertPublished (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/helpers/remediation341.js:47:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:79:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ undefined ],
+    expected: [ 'd3ba75a3-5ceb-472f-9bb7-2345da6b98f5' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:14:5
+✖ integration (PostgreSQL, AC1–AC3, AC5, AC7): takeover before job update (838.5095ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+        1,
+        'success',
+        null
+      ],
+  +   [
+  +     2,
+  +     'success',
+  +     null
+  +   ]
+    ]
+
+      at assertPublished (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/helpers/remediation341.js:46:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:79:25)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ [ 1, 'success', null ], [ 2, 'success', null ] ],
+    expected: [ [ 1, 'success', null ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:92:3
+✖ integration (PostgreSQL, AC1, AC2, AC5): a competing writer waits and adopts a committed insert (659.399791ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+
+    {
+      attempts: [
+        {
+          action: 'agent.job',
+          actor: {
+  ...
+            },
+  +         id: 'draft.d5ab7e04-4cbf-4873-a7a3-19431ce8efb5',
+            initiator: {
+              clinicId: null,
+              id: 'agent-workflow',
+              role: 'service',
+              type: 'system'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:136:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { job: { claim: null, event: 'visit.closed', runId: 'd5ab7e04-4cbf-4873-a7a3-19431ce8efb5', nextAt: 1798645588920, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645588920, owedAudit: null, finishedAt: '2026-12-30T15:46:28.985Z', leaseUntil: null, proposalId: 'draft.d5ab7e04-4cbf-4873-a7a3-19431ce8efb5', causationId: '947b73c3-9ed7-4e3c-a35c-00064340b1d9', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    expected: { job: { claim: null, event: 'visit.closed', runId: 'd5ab7e04-4cbf-4873-a7a3-19431ce8efb5', nextAt: 1798645588920, status: 'drafted', agentId: 'visit-summary', visitId: 'v-0001', attempts: 2, queuedAt: 1798645588920, owedAudit: null, finishedAt: '2026-12-30T15:46:28.985Z', leaseUntil: null, proposalId: 'draft.d5ab7e04-4cbf-4873-a7a3-19431ce8efb5', causationId: '947b73c3-9ed7-4e3c-a35c-00064340b1d9', abandonedAttempt: 1 }, rows: [ [Object] ], created: [ [Object] ], terminals: [], attempts: [ [Object], [Object] ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-integration.test.js:153:1
+✖ integration (PostgreSQL, AC1, AC2, AC5): a real 40001 retries the publication writer exactly once (840.463125ms)
+  AssertionError [ERR_ASSERTION]: both transaction callbacks check the current claim
+
+  0 !== 2
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-integration.test.js:184:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-unit.test.js:10:3
+✖ unit (AC1–AC4): taken over at the proposal insert after real cancellation (2.434291ms)
+  AssertionError [ERR_ASSERTION]: only the matching live claim can persist a draft
+  + actual - expected
+
+    [
+      'draft.run-b',
+  +   'draft.run-a'
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-unit.test.js:60:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'draft.run-b', 'draft.run-a' ],
+    expected: [ 'draft.run-b' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-unit.test.js:10:3
+✖ unit (AC1–AC4): expired at the proposal insert after real cancellation (0.238958ms)
+  AssertionError [ERR_ASSERTION]: only the matching live claim can persist a draft
+  + actual - expected
+
+  + [
+  +   'draft.run-a'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-unit.test.js:60:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'draft.run-a' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-unit.test.js:10:3
+✖ unit (AC1–AC4): wrong run at the proposal insert after real cancellation (0.194875ms)
+  AssertionError [ERR_ASSERTION]: only the matching live claim can persist a draft
+  + actual - expected
+
+  + [
+  +   'draft.run-a'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-unit.test.js:60:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'draft.run-a' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-unit.test.js:10:3
+✖ unit (AC1–AC4): wrong visit at the proposal insert after real cancellation (0.298625ms)
+  AssertionError [ERR_ASSERTION]: only the matching live claim can persist a draft
+  + actual - expected
+
+  + [
+  +   'draft.run-a'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-unit.test.js:60:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'draft.run-a' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-341-unit.test.js:10:3
+✖ unit (AC1–AC4): wrong trigger at the proposal insert after real cancellation (0.224917ms)
+  AssertionError [ERR_ASSERTION]: only the matching live claim can persist a draft
+  + actual - expected
+
+  + [
+  +   'draft.run-a'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-341-fence/test/remediation-341-unit.test.js:60:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'draft.run-a' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

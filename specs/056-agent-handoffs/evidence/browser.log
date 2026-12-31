@@ -1,0 +1,19 @@
+# Browser viewer suite under host load, 2026-12-27T05:01:39Z. uptime:  0:01  up 12:40, 47 users, load averages: 256.06 256.53 216.31
+$ QA_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test test/browser/conversation-viewer.browser.test.js
+Earlier pass, 2026-12-26 ~23:20 local, same public/app.js and styles.css as committed: 4 passed, 0 failed (pre-existing 3 + new hop-tree test), as shown in the session transcript:
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (6056ms)
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (22521ms)
+✔ Chromium veterinarian cannot open the admin conversation tab (1091ms)
+✔ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (21000ms)
+
+Reruns at load average ~245 (other round-17 workers running full suites): every test, including the 3 pre-existing ones, fails identically: Chrome --dump-dom launch exceeds the 30 s execFile timeout (known flake #243).
+
+## Rerun after commit 6d41f1d, 2026-12-27T05:03:55Z, uptime:  0:03  up 12:42, 47 users, load averages: 134.76 209.93 203.51
+$ QA_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node --test test/browser/conversation-viewer.browser.test.js
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (2117.942833ms)
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (1602.640292ms)
+✔ Chromium veterinarian cannot open the admin conversation tab (2113.908583ms)
+✔ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (2303.800625ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
