@@ -185,8 +185,11 @@ if (url) {
     await outcomesMatchClaims("the shutdown snapshot never took a scheduled claim", orphanable);
     const rows = await observer.backups.listSnapshots();
     assert.equal(rows.filter((row) => row.trigger === "shutdown").length, 1, "safety snapshots are pruned by count");
-    assert.equal(rows.filter((row) => row.trigger === "scheduled").length, scheduled.length,
-      "every successful scheduled snapshot stays inside its age retention window");
+    const scheduledWrites = scheduled.filter((event) => event.metadata.recordCount === 1);
+    assert.ok(scheduled.every((event) => [0, 1].includes(event.metadata.recordCount)),
+      "successful scheduled events say whether they wrote a snapshot");
+    assert.equal(rows.filter((row) => row.trigger === "scheduled").length, scheduledWrites.length,
+      "every successful scheduled write stays inside its age retention window");
     for (const replica of replicas) assert.doesNotMatch(replica.output, new RegExp(name), "no connection details in the log");
   });
 } else {
