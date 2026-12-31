@@ -1,0 +1,108 @@
+Exact commands and counts by verification phase appear in README.md.
+
+Planned regressions, provisional green
+ℹ tests 217
+ℹ pass 217
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+Final planned regression rerun
+ℹ tests 217
+ℹ pass 216
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff named different jobs.
+
+Planned regressions, final implementation
+✖ 56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity (19055.315542ms)
+✖ HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion (69449.049708ms)
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (1425.894958ms)
+ℹ tests 217
+ℹ pass 214
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+✖ failing tests:
+✖ 56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity (19055.315542ms)
+✖ HA-06 AC1/AC2: the previous-release gate rehearses both ref types and rejects a destructive expansion (69449.049708ms)
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (1425.894958ms)
+
+Isolated rerun of those regressions
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (509.824167ms)
+ℹ tests 16
+ℹ pass 15
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+✖ failing tests:
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (509.824167ms)
+
+SQLite import, PostgreSQL connections and metrics, HA-05 rollout
+ℹ tests 43
+ℹ pass 43
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+Scheduled work and storage-guard E2E with PostgreSQL TLS
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+Storage guard before enabling PostgreSQL TLS
+✖ 298 end-to-end: the replay CLI uses the host rule when VET_EVAL_PREWARM is unset and reports the chosen depth (70403.04325ms)
+﹣ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (0.374583ms) # set VET_EVAL_LOAD_LOOPS to run case 29 under busy loops
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (144948.394417ms)
+✖ round 25 V3 integration: forks never wait for a running build; source workers, spares included, are used until the bundle is ready (32302.967541ms)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (31283.144916ms)
+✔ #342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy readers before a real worker writes hops (7684.0925ms)
+✔ #342 PostgreSQL integration AC1–AC3: prior reader verifies first (5812.622209ms)
+✔ #342 PostgreSQL integration AC1–AC3: current reader verifies first (3776.602791ms)
+✔ #342 PostgreSQL integration AC1/AC3: importing existing SQLite hops obeys the same reader floor (1173.110541ms)
+✔ #342 unit AC1/AC3: ledger accepts the explicit bridge floor and refuses a legacy or incoherent reader (1.605084ms)
+✔ #342 unit AC3: old hashes remain stable and both hop fields remain verified in storage and archive (1.381584ms)
+✖ Storage guard e2e (postgres) (60842.661333ms)
+ℹ tests 2341
+ℹ pass 2334
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 1
+✖ failing tests:
+✖ 298 end-to-end: the replay CLI uses the host rule when VET_EVAL_PREWARM is unset and reports the chosen depth (70403.04325ms)
+✖ 29 end-to-end: CLI replays every golden case and emits deterministic scored reports (144948.394417ms)
+✖ round 25 V3 integration: forks never wait for a running build; source workers, spares included, are used until the bundle is ready (32302.967541ms)
+✖ HA-03 e2e (PostgreSQL): three replicas take one scheduled snapshot per interval and hand over on holder loss (31283.144916ms)
+✖ AC2 scripted session persists sign-in, approvals, intake and a shutdown snapshot (60642.747083ms)
+Storage write check passed (117747 records).
+
+Storage guard with CI PostgreSQL TLS
+﹣ 251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS) (0.327125ms) # set VET_EVAL_LOAD_LOOPS to run case 29 under busy loops
+✖ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (8087.74225ms)
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (412.672375ms)
+✔ #342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy readers before a real worker writes hops (5689.5815ms)
+✔ #342 PostgreSQL integration AC1–AC3: prior reader verifies first (4651.635584ms)
+✔ #342 PostgreSQL integration AC1–AC3: current reader verifies first (4378.012792ms)
+✔ #342 PostgreSQL integration AC1/AC3: importing existing SQLite hops obeys the same reader floor (1384.552291ms)
+✔ #342 unit AC1/AC3: ledger accepts the explicit bridge floor and refuses a legacy or incoherent reader (1.802042ms)
+✔ #342 unit AC3: old hashes remain stable and both hop fields remain verified in storage and archive (0.670667ms)
+ℹ tests 2342
+ℹ pass 2339
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 1
+✖ failing tests:
+✖ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (8087.74225ms)
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (412.672375ms)
+Storage write check passed (117706 records).
+
+Isolated HA-04 rerun
+✔ HA-04 e2e (PostgreSQL + nginx): a replica is killed mid-conversation; the next message is answered by another replica with the approval intact (22223.768708ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0

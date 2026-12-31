@@ -1,6 +1,6 @@
 // #67 unit: the committed production dependency graph (package-lock.json) must exclude every version
 // affected by the advisories that a compatible `npm audit fix` (no --force) resolves, package.json ranges
-// match fetched current main 87c31e0, and every direct dependency still resolves inside its declared range.
+// stay aligned with the lockfile, and every direct dependency still resolves inside its declared range.
 //
 // CURRENT_ADVISORIES are the exact per-advisory vulnerable ranges reported by `npm audit --omit=dev --json`
 // on current main 0a342a7 (specs/batch-37-40-67/evidence/baseline-audit.json). PRIOR_ADVISORIES were fixed
@@ -8,6 +8,7 @@
 // only advisory left without a compatible fix; it may disappear, but no new residual may appear.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,30 +61,20 @@ const PRIOR_ADVISORIES = [
 const RESIDUAL = [["node_modules/semver", "GHSA-rfgr-cjwv-66j6"]];
 export const ADVISORIES = [...CURRENT_ADVISORIES, ...PRIOR_ADVISORIES, ["semver", "GHSA-rfgr-cjwv-66j6", ">=7.0.0 <7.8.6"]];
 
-// package.json ranges on fetched current main 87c31e0. #67 itself changed no range (its fix on 0a342a7 was
-// lock-only); Dependabot #122/#123, merged upstream by another actor, raised pi to ^1.11.0 and the MCP SDK to
-// ^1.32.3 with a production lock identical to #67's. Any further range change must update this guard (AC1).
-const BASELINE_RANGES = {
-  dependencies: {
-    "@aws-sdk/client-s3": "3.1189.0",
-    "@earendil-works/pi-coding-agent": "^1.11.0",
-    "@modelcontextprotocol/sdk": "^1.32.3",
-    dotenv: "^18.0.10",
-    express: "^5.3.0",
-    "openid-client": "6.9.1",
-    pg: "8.23.1", // #135 DB-02 PostgreSQL adapter: exact pin, approved by the round 8 coordinator
-    typebox: "^1.4.10",
-    zod: "^4.6.7",
-  },
-  devDependencies: {
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.4.0",
-    acorn: "8.19.2", // #144 DB-11 source inventory parser, test use only
-    esbuild: "0.28.2", // #297 eval replay worker bundle (lib/eval/workerBundle.js), dev only, MIT; already installed through tsx
-    tsx: "^4.23.12",
-    typescript: "^7.0.2",
-  },
+// Direct dependency inventory established by #67 and later approved updates. Keep the names stable while
+// allowing Dependabot to advance versions; lockfile synchronization and semver compatibility are checked below.
+const EXPECTED_DIRECT_DEPENDENCIES = {
+  dependencies: [
+    "@aws-sdk/client-s3", "@earendil-works/pi-coding-agent", "@modelcontextprotocol/sdk", "dotenv",
+    "express", "openid-client", "pg", "typebox", "zod",
+  ],
+  devDependencies: ["@types/express", "@types/node", "acorn", "esbuild", "tsx", "typescript"],
 };
+
+function sameDependencyNames(actual, expected) {
+  return ["dependencies", "devDependencies"].every((kind) =>
+    JSON.stringify(Object.keys(actual[kind] ?? {}).sort()) === JSON.stringify(expected[kind].toSorted()));
+}
 
 export function parseVersion(version) {
   const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/.exec(String(version));
@@ -185,9 +176,16 @@ test("67 unit AC1/AC2: the locked production graph resolves no version affected 
     "the residual exists only while pi-coding-agent pins it exactly; drop RESIDUAL once it does not");
 });
 
-test("67 unit AC1: package.json ranges are preserved and every direct dependency resolves inside its declared range", () => {
-  assert.deepEqual(pkg.dependencies, BASELINE_RANGES.dependencies);
-  assert.deepEqual(pkg.devDependencies, BASELINE_RANGES.devDependencies);
+test("67 unit AC1: dependency inventory guard allows version bumps but rejects added or removed direct dependencies", () => {
+  const baseline = { dependencies: ["app", "fixed"], devDependencies: ["ts"] };
+  const bumped = { dependencies: { app: "^2.0.0", fixed: "2.0.0" }, devDependencies: { ts: "^6.0.0" } };
+  assert.equal(sameDependencyNames(bumped, baseline), true);
+  assert.equal(sameDependencyNames({ ...bumped, dependencies: { app: "^2.0.0" } }, baseline), false);
+  assert.equal(sameDependencyNames({ ...bumped, dependencies: { ...bumped.dependencies, extra: "^1.0.0" } }, baseline), false);
+});
+
+test("67 integration AC1: package manifest and lockfile stay synchronized across direct dependency updates", () => {
+  assert.equal(sameDependencyNames(pkg, EXPECTED_DIRECT_DEPENDENCIES), true, "direct dependency inventory stays controlled while versions may be updated");
   const root = lock.packages[""];
   assert.deepEqual(root.dependencies, pkg.dependencies, "lockfile root is in sync with package.json");
   assert.deepEqual(root.devDependencies, pkg.devDependencies);
@@ -201,5 +199,14 @@ test("67 unit AC1: package.json ranges are preserved and every direct dependency
     if (location === "" || node.link) continue;
     assert.match(node.resolved ?? "", /^https:\/\/registry\.npmjs\.org\//, `${location} resolves from the public registry`);
     assert.match(node.integrity ?? "", /^sha512-/, `${location} carries a sha512 integrity hash`);
+  }
+});
+
+test("67 end-to-end AC1: installed direct dependency versions satisfy package.json ranges", () => {
+  const installed = JSON.parse(execFileSync("npm", ["ls", "--json", "--depth=0"], { cwd: ROOT, encoding: "utf8" }));
+  for (const [name, range] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {
+    const version = installed.dependencies?.[name]?.version;
+    assert.ok(version, `${name} is installed`);
+    assert.ok(satisfiesRange(version, range), `${name}@${version} satisfies ${range}`);
   }
 });

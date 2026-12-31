@@ -1163,7 +1163,7 @@ function renderPendingActions(actions, cardSession, generation) {
       )
       .join("");
     card.innerHTML = `
-      <div class="pending-title">${action.agent ? `Automatic · ${escapeHtml(draftTitle(action.agent))}` : action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
+      <div class="pending-title">${action.agent ? `Automatic · ${escapeHtml(draftTitle(action.agent, action.event))}${action.disabledAgent ? " · from a disabled agent" : ""}` : action.source === "integration" ? "Integration agent proposes" : "Agent proposes"}: ${escapeHtml(action.summary)}</div>
       ${(action.notes ?? []).map((note) => `<div class="draft-note">${escapeHtml(note)}</div>`).join("")}
       ${(action.changes ?? []).filter((c) => c.field === "medications" && Array.isArray(c.after)).flatMap((c) => c.after)
         .filter((medication) => extraLabelBadge(medication))
@@ -1368,9 +1368,14 @@ async function openConversation(id, more = false) {
     conversationChain(page.chain);
     for (const row of page.items) {
       const article = document.createElement("article");
+      article.dataset.messageId = row.messageId;
+      // #56 MA-14 hop tree: indented by depth with the parent message. Rows written before hops existed have neither.
+      const hop = Number.isInteger(row.depth) && row.depth >= 1 && row.depth <= 2;
+      if (hop) { article.dataset.depth = String(row.depth); article.classList.add(`hop-depth-${row.depth}`); }
       const heading = document.createElement("h3"); heading.textContent = `${row.seq} · ${row.kind} · ${row.fromAgent} → ${row.toAgent}`;
       const identifiers = document.createElement("pre");
-      identifiers.textContent = `Message ID: ${row.messageId}\nHash: ${row.hash}\nPrevious hash: ${row.prevHash}`;
+      identifiers.textContent = `Message ID: ${row.messageId}\nHash: ${row.hash}\nPrevious hash: ${row.prevHash}`
+        + (hop ? `\nHop depth ${row.depth} · Parent message: ${row.parentMessageId ?? "none (started by the clinic system)"}` : "");
       const text = document.createElement("pre"); text.textContent = row.content;
       article.append(heading, identifiers, text); conversationMessages.append(article);
     }

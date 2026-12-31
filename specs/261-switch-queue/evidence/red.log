@@ -1,0 +1,20 @@
+# Historical red
+Production 5d0c721, test files from 5f91340. Exact commands in ../converge.md.
+Original command: exit 1, 44 tests, 37 pass, 7 fail, 0 skip.
+With the PostgreSQL authority contract: exit 1, 88 tests, 80 pass, 8 fail, 0 skip.
+Both authorities moved 1 target job instead of 5, missed the second-page fault, and returned no cursor.
+HTTP showed [queued, queued] where [held, held] was expected.
+The pager unit file could not import statePages.js at this SHA. The integration and HTTP assertions establish the behavioral failure.
+
+# Candidate red
+Production e2a83dcfe0152d313acc00b8fd73c0ccb9194bf8.
+Tests-only checkpoint 176721082008a0c34444fe76dd67603e264c4dd3.
+Candidate red/green command in ../converge.md.
+Exit 1. 18 tests: 10 pass, 8 fail, 0 skip or cancel.
+Unit: 3 pass. HTTP E2E: 1 pass. SQLite integration: 3 pass, 4 fail. PostgreSQL integration: 3 pass, 4 fail.
+The same four assertions failed on each authority:
+- Off across reservation: actual 1 run-start event, expected 0.
+- Off after admission: actual model calls [], expected [visit-summary].
+- Pause as a failed attempt finishes: actual queued, expected held.
+- Off as a provider deferral finishes: actual deferred, expected skipped.
+Both before-claim tests, both multipage tests and both rollback tests passed as controls.

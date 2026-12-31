@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createStore } from '../../lib/store.js';
 import { createPostgresAuthority, migratePostgres, APPEND_ONLY_TABLES } from '../../lib/storage/postgresAuthority.js';
+import { AGENT_HOP_FLOOR_MIGRATION, AGENT_HOP_READER_FLOOR } from '../../lib/storage/migrationCompatibility.js';
 
 export async function postgresFactory(t) {
   const suffix = randomUUID().replaceAll('-', '');
@@ -34,6 +35,10 @@ export async function postgresFactory(t) {
     await admin.end(); await rm(directory, { recursive: true, force: true });
   });
   await migratePostgres({ pool: migrator, schema, appRole });
+  // Single-version contract fixtures start in the activated state. The mixed-version suite owns
+  // a disposable database with real logins and exercises the operator command instead.
+  await migrator.query(`UPDATE ${schema}.schema_migrations SET min_app_version = $1 WHERE version = $2`,
+    [AGENT_HOP_READER_FLOOR, AGENT_HOP_FLOOR_MIGRATION]);
   await authority.ready();
   return {
     // #232: owner is the schema owner's connection, for fixture-only fault triggers (never adapter traffic).

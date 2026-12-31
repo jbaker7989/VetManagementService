@@ -1,0 +1,16 @@
+# #261 green, 2026-12-27T05:27:45Z, node v24.20.0, PostgreSQL 16 throwaway container (first run had a test-seam bug: the read clamp also capped the test's own row read; seam now clamps write transactions only)
+$ VET_PG_TEST_URL=<pg> node --test test/ma16-switch-paging-*.test.js test/storage-contract/*.test.js test/postgres-authority.test.js test/ma16-switches-*.test.js test/ma-autonomy.test.js test/ma-autonomy-e2e.test.js test/durable-state-*.test.js test/ha02-db-clock-unit.test.js
+✔ #261 end-to-end: PUT /api/agents/:id holds and cancels every open job when they span several pages (935.184875ms)
+✔ #261 integration (SQLite): pause, resume and off reach every job across pages; other agents are untouched (234.697292ms)
+✔ #261 integration (SQLite): a failure on a later page rolls back the whole switch, its audit event and every earlier page (83.856417ms)
+✔ #261 integration (PostgreSQL): pause, resume and off reach every job across pages; other agents are untouched (1046.4375ms)
+✔ #261 integration (PostgreSQL): a failure on a later page rolls back the whole switch, its audit event and every earlier page (631.559917ms)
+✔ #261 unit: eachStateRow visits every row across capped pages and stops on an empty page (15.844292ms)
+✔ #261 unit: eachStateRow fails closed when an adapter returns no cursor or does not advance (1.126584ms)
+✔ PostgreSQL contract: durable state lists page by seq after a cursor, in order, within one transaction (298.044459ms)
+✔ SQLite contract: durable state lists page by seq after a cursor, in order, within one transaction (38.551625ms)
+ℹ tests 157
+ℹ pass 157
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0

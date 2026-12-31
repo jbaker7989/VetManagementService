@@ -1,0 +1,55 @@
+Historical review red, e2a83dc with 619361f handoff engine, exit 1.
+✖ 56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row (38.131125ms)
+✖ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (17.767084ms)
+✔ 56 review integration AC3: never-opened pre-#56 bytes have no hop columns and archive read-only with NULL hop fields and unchanged hashes (2.947542ms)
+✔ 56 review integration AC3 (PostgreSQL): sqlite->pg migration of never-opened pre-#56 bytes keeps NULL hop fields, chains and archive hashes (844.318208ms)
+✖ 56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization (19.554125ms)
+✖ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (11.165625ms)
+ℹ tests 6
+ℹ pass 2
+ℹ fail 4
+ℹ skipped 0
+✖ 56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row (38.131125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 'rx ran', 'lines' ],
+    expected: [ 'initiator_not_permitted', 'lines' ],
+✖ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (17.767084ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    actual: undefined,
+✖ 56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization (19.554125ms)
+  AssertionError [ERR_ASSERTION]: a copy, not the caller's object
+    actual: { type: 'staff', id: 'desk-1', clinicId: 'north', role: 'staff', scopes: [ 'chat' ] },
+    expected: { type: 'staff', id: 'desk-1', clinicId: 'north', role: 'staff', scopes: [ 'chat' ] },
+✖ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (11.165625ms)
+  AssertionError [ERR_ASSERTION]: {"type":"staff","id":"vet-1","clinicId":null,"role":"veterinarian"}
+    actual: true,
+    expected: false,
+
+Historical E2E control, same pre-fix engine, exit 0.
+✔ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (2530.42325ms)
+✔ 56 e2e #255: through the job worker, a clinic-bound run with another clinic's identity fails closed; the same run with its own clinic drafts (33.644375ms)
+ℹ tests 2
+ℹ pass 2
+ℹ fail 0
+ℹ skipped 0
+
+#254 red, e2a83dc plus 331a4ca tests, root retains caller identity, exit 1.
+✔ 56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity (2545.761875ms)
+✖ 254 integration AC1/AC3 (SQLite): a caller mutation leaves permitted and refused hops attributed to the root (34.426917ms)
+✖ 254 integration AC1/AC3 (PostgreSQL): a caller mutation leaves permitted and refused hops attributed to the root (569.143667ms)
+✖ 254 unit AC1/AC2: changing the caller's identity leaves the root snapshot and refusal intact (34.871167ms)
+ℹ tests 4
+ℹ pass 1
+ℹ fail 3
+ℹ skipped 0
+✖ 254 integration AC1/AC3 (SQLite): a caller mutation leaves permitted and refused hops attributed to the root (34.426917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 'rx ran', 'clinic_mismatch' ],
+    expected: [ 'initiator_not_permitted', 'lines' ],
+✖ 254 integration AC1/AC3 (PostgreSQL): a caller mutation leaves permitted and refused hops attributed to the root (569.143667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ 'rx ran', 'clinic_mismatch' ],
+    expected: [ 'initiator_not_permitted', 'lines' ],
+✖ 254 unit AC1/AC2: changing the caller's identity leaves the root snapshot and refusal intact (34.871167ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    actual: undefined,

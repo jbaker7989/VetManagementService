@@ -31,6 +31,6 @@ if [[ "${VET_COMPAT_REUSE_NODE_MODULES:-}" == 1 ]]; then
   node "$root/scripts/lock-tree-match.js" "$previous/package-lock.json" "$root/package-lock.json"
   ln -s "$root/node_modules" "$previous/node_modules"
 else
-  npm ci --prefix "$previous" --no-audit --no-fund
+  (cd "$previous" && npm ci --no-audit --no-fund)
 fi
 node "$root/scripts/compat-release-check.js" "$previous" "$migrations" "$temp"

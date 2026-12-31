@@ -1,0 +1,39 @@
+# #56 review red run, 2026-12-27T05:09:43Z, HEAD 619361f + new tests only; PostgreSQL 16.15 throwaway container (VET_PG_TEST_URL=postgres://postgres:<redacted>@127.0.0.1:<random port>/postgres)
+$ node --test --test-name-pattern="56 review" test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js
+✖ 56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row (168.2105ms)
+✖ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (93.620416ms)
+✔ 56 review integration AC3: never-opened pre-#56 bytes have no hop columns and archive read-only with NULL hop fields and unchanged hashes (4.47275ms)
+✔ 56 review integration AC3 (PostgreSQL): sqlite->pg migration of never-opened pre-#56 bytes keeps NULL hop fields, chains and archive hashes (1053.407041ms)
+✖ 56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization (16.128917ms)
+✖ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (8.994292ms)
+ℹ tests 6
+ℹ pass 2
+ℹ fail 4
+ℹ skipped 0
+✖ failing tests:
+✖ 56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row (168.2105ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  +   'rx ran',
+  -   'initiator_not_permitted',
+    actual: [ 'rx ran', 'lines' ],
+    expected: [ 'initiator_not_permitted', 'lines' ],
+✖ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (93.620416ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    actual: undefined,
+✖ 56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization (16.128917ms)
+  AssertionError [ERR_ASSERTION]: a copy, not the caller's object
+    actual: { type: 'staff', id: 'desk-1', clinicId: 'north', role: 'staff', scopes: [ 'chat' ] },
+    expected: { type: 'staff', id: 'desk-1', clinicId: 'north', role: 'staff', scopes: [ 'chat' ] },
+✖ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (8.994292ms)
+  AssertionError [ERR_ASSERTION]: {"type":"staff","id":"vet-1","clinicId":null,"role":"veterinarian"}
+    actual: true,
+    expected: false,
+
+# E2E additions for #254/#255 run against the PRE-FIX lib/agents/handoff.js (619361f), 2026-12-27T05:18:41Z
+$ git show 619361f:lib/agents/handoff.js > lib/agents/handoff.js && node --test test/agent-handoff-e2e.test.js
+✔ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (4120.935541ms)
+✔ 56 e2e #255: through the job worker, a clinic-bound run with another clinic's identity fails closed; the same run with its own clinic drafts (126.739917ms)
+ℹ tests 2
+ℹ pass 2
+ℹ fail 0

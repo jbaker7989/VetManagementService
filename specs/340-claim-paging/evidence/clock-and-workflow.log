@@ -1,0 +1,110 @@
+Phase: clock-and-workflow
+Tested commit: bc4d1c5977d8dca887363b90c93f59ddace786fa
+Darwin arm64
+v24.20.0
+12.1.0
+SQLite 3.53.4
+PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+Environment: VET_PG_TEST_URL points to disposable PostgreSQL, VET_PG_TEST_CONTAINER=vet-remediation-340-pg
+Command: node --test test/storage-contract/clock-skew.test.js test/cycle2-lease.test.js test/agent-workflow-*.test.js test/ha09-provider-outage-*.test.js
+2026-12-30T15:48:54.359Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:54.380Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-30T15:48:54.394Z","level":"info","event":"tool_call","tool":"find_patient","fields":["id"],"fieldCount":1,"unreviewedFieldCount":0,"sessionId":"e8f1a98da81b9f852fea1025c97ba377","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-30T15:48:54.395Z","level":"info","event":"tool_call","tool":"upsert_patient","fields":["id","name"],"fieldCount":2,"unreviewedFieldCount":0,"sessionId":"e8f1a98da81b9f852fea1025c97ba377","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-30T15:48:54.403Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:48:54.409Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"e6ec1ae8-5934-4688-95fd-832ca52817e1"}
+{"ts":"2026-12-30T15:48:54.428Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-30T15:48:54.431Z","level":"info","event":"tool_call","tool":"upsert_patient","fields":["id","name"],"fieldCount":2,"unreviewedFieldCount":0,"sessionId":"e8f1a98da81b9f852fea1025c97ba377","ip":"127.0.0.1","source":"chat","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+{"ts":"2026-12-30T15:48:54.434Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http"}
+{"ts":"2026-12-30T15:48:54.440Z","level":"info","event":"api_activity","action":"approval_reject","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"http","recordId":"bd339f68-9e6d-4da6-9489-5fca98f5059a"}
+{"ts":"2026-12-30T15:48:54.441Z","level":"alert","event":"approval_rejected","sessionId":"e8f1a98da81b9f852fea1025c97ba377","ip":"127.0.0.1","actionId":"bd339f68-9e6d-4da6-9489-5fca98f5059a","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null}}
+✔ 17 e2e AC1/AC3: an HTTP chat turn through real tool wrappers and HTTP approve/reject produces one durable causal graph (249.148208ms)
+✔ 17 e2e AC2: the real MCP SDK stdio server durably records its run, disclosures and mutations while stdout carries only protocol frames (402.908042ms)
+✔ 17 e2e AC2 (+#25 guard): the MCP server refuses a bound volume when VET_CLINIC_ID is missing, before any protocol data (154.974417ms)
+✔ 17 e2e AC2/AC3: the real server process records restart recovery, scheduled snapshots and shutdown under system principals (652.889625ms)
+✔ 17 integration AC1: an approved agent change links run, tool start, disclosure, proposal, decision and committed mutation in SQLite (136.936583ms)
+✔ 17 integration AC3 (#233 AC1): reject, cancellation and expiry each settle once with a durable terminal and no mutation (57.648541ms)
+✔ 17 integration AC3 (#233 AC2): approve before expiry and expiry before approve each settle once, and the losing decision changes nothing (60.539375ms)
+2026-12-30T15:48:54.509Z approval: terminal approved not recorded (audit_unavailable)
+✔ 17 integration AC1: audit outage withholds disclosed data, blocks proposals from ever mutating and never hangs an approval (53.490709ms)
+✔ 17 integration AC3: tool failures are durable closed-code outcomes without raw error text (47.405ms)
+✔ 17 integration AC2/AC3: delivery intent is durable before the side effect, partial completion retries only unresolved recipients and duplicates dedupe (48.516833ms)
+✔ 17 integration AC2/AC3: a crashed process leaves explicit unknown delivery and restart recovery closes its run and proposal exactly once (410.166542ms)
+✔ 17 unit AC1: a run carries a server runId, the stable agent executor and a separate initiator; tool operation ids are stable (3.125292ms)
+✔ 17 unit AC3: terminal latch settles a proposal exactly once and refuses unknown terminal states (0.172917ms)
+✔ 17 unit AC2: workflow metadata vocabulary is closed and never carries free text (0.175375ms)
+✔ 17 unit AC1: disclosure commits the actual bounded scope before returning data and withholds data on audit outage (1.372ms)
+✔ 17 unit AC3: delivery planning retries only unresolved recipients and never reports unknown as delivered (0.43375ms)
+✔ C2L unit: lease status and delivery-claim decisions (live, expired, released, recovered; busy, attempt, done) (0.908167ms)
+✔ C2L integration: an expired lease cannot be renewed or written under; recovery claims it exactly once even when raced (1123.874958ms)
+✔ C2L integration: per-source recovery progress never hides MCP work, and only expired MCP leases are recovered (604.916916ms)
+✔ C2L integration: concurrent processes contend for one delivery; only the claim owner calls the transport (1625.248708ms)
+✔ C2L integration: SIGKILL after the claim leaves the attempt owned until expiry, then unknown is recorded before one keyed retry of unresolved recipients (1086.277667ms)
+✔ C2L e2e: MCP heartbeats keep a connection open; a SIGKILLed connection is recovered by the next MCP start once its lease expires; a stalled one is fenced (1981.009583ms)
+{"ts":"2026-12-30T15:48:54.357Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:48:54.364Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:54.419Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:48:54.421Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:54.476Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:48:54.483Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:54.499Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:54.502Z","level":"info","event":"api_activity","action":"patient_list_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:48:54.605Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:54.608Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:48:55.060Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:48:55.061Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:55.062Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"http","recordId":"draft.dfe4b988-3639-4cf2-b751-bb332f6a418b"}
+✔ HA-09 end-to-end AC1/AC2: a visit closed during an outage drafts by itself once the provider is back, and the banner status follows (869.114625ms)
+✔ HA-09 integration AC2 (SQLite): a job closed during an outage is deferred without using an attempt, then resumes and drafts (513.381542ms)
+✔ HA-09 integration AC2 (SQLite): a deferred job whose source visit changes goes stale instead of drafting (42.174792ms)
+✔ HA-09 integration AC2 (SQLite): a 25-hour outage ends with the job stale, never run late (14.4745ms)
+✔ HA-09 integration AC2 (SQLite): an outage found mid-run (the model call itself) also defers, and re-checks later (26.401458ms)
+✔ HA-09 integration AC2 (PostgreSQL): a job closed during an outage is deferred without using an attempt, then resumes and drafts (625.442292ms)
+✔ HA-09 integration AC2 (PostgreSQL): a deferred job whose source visit changes goes stale instead of drafting (397.419125ms)
+✔ HA-09 integration AC2 (PostgreSQL): a 25-hour outage ends with the job stale, never run late (458.3395ms)
+✔ HA-09 integration AC2 (PostgreSQL): an outage found mid-run (the model call itself) also defers, and re-checks later (395.047291ms)
+✔ HA-09 integration AC3 (K1 stub): a draft agent with evalSuite "none" never uses the secondary provider (8.064792ms)
+✔ HA-09 integration AC3 (#214 provider pool): a draft agent with evalSuite "none" never uses the secondary provider (32.115834ms)
+2026-12-30T15:48:56.734Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:56.745Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-30T15:48:56.748Z","level":"info","event":"api_activity","action":"agent.provider_unavailable","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+{"ts":"2026-12-30T15:48:56.760Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+{"ts":"2026-12-30T15:48:56.763Z","level":"info","event":"api_activity","action":"agent.provider_unavailable","outcome":"failure","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"intake"}
+2026-12-30T15:48:56.769Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:56.771Z","level":"info","event":"api_activity","action":"agent_turn","outcome":"success","actor":{"type":"anonymous","id":null,"clinicId":null,"role":null},"source":"chat"}
+2026-12-30T15:48:56.772Z agent turn failed: hidden from client (io_error) class=Error correlationId=fd3c330d-0ffc-444c-a915-7bdd79227386
+✔ HA-09 integration AC1: chat and text intake show the unavailable message with its code, and audit the outage value-free (64.800875ms)
+{"ts":"2026-12-30T15:48:56.844Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:48:56.845Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:56.847Z","level":"info","event":"api_activity","action":"rx_consultation","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:56.851Z","level":"info","event":"api_activity","action":"agent.provider_unavailable","outcome":"failure","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"ui","recordId":"v-1"}
+✔ HA-09 integration AC1: Ask Rx returns 503 with the unavailable message and code, and audits the outage (73.086708ms)
+{"ts":"2026-12-30T15:48:56.889Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2026-12-30T15:48:56.924Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:48:56.927Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-30T15:48:56.928Z catalog flags: missing or mismatched catalog diff; no version recorded
+2026-12-30T15:48:56.934Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ HA-09 integration AC1: GET /api/agents/status reports the pool value-free; staff see no reasons, admins do (85.983292ms)
+✔ HA-09 unit AC2: a queued job is claimed during an outage (so it can be deferred), a deferred one waits for a provider (0.535292ms)
+✔ HA-09 unit AC2: deferring gives the attempt back, keeps the first deferral time and source digest (0.877042ms)
+✔ HA-09 unit AC2: a deferred job past 24 hours is claimed even while providers are down, so it can be closed as stale (0.134208ms)
+✔ HA-09 unit AC1: the outage error is public, value-free and recognised by its code (0.457209ms)
+✔ HA-09 unit: the K1 stub hands draft agents only the first model and reports value-free status (1.962ms)
+✔ HA-09 unit: the outage audit events and reason are accepted by the closed vocabulary (0.373ms)
+✔ HA-09 unit AC1: GET /api/agents/status is in the route inventory, open to staff, never a disclosure (0.070208ms)
+✔ HA-09 unit AC1: the Ask Rx page shows the outage message for a PROVIDER_UNAVAILABLE 503, and log outages keep theirs (3.308334ms)
+✔ HA-02 contract (PostgreSQL): t.now() is the database clock, ignores the host clock, and a retried transaction reads it again (892.976625ms)
+✔ HA-02 contract (PostgreSQL): leases never have two holders across -5 and +5 minute hosts (463.765375ms)
+✔ HA-02 contract (PostgreSQL): a session created on one host is not expired early by the other (301.788834ms)
+✔ HA-02 contract (PostgreSQL): a job leased by one host is not claimed by the other before the database-time lease ends (477.925292ms)
+✔ HA-02 contract (PostgreSQL): approval expiry follows database time (1614.858291ms)
+✔ HA-02 contract (SQLite): one host by design, so the host clock is still used (6.030042ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 122989.755542
+Exit: 0

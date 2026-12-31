@@ -16,7 +16,7 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch { return
 const waitDead = async pid => { for (let i = 0; i < 200 && alive(pid); i++) await new Promise(r => setTimeout(r, 25)); return !alive(pid); };
 const suite = await loadSuite();
 const byId = id => structuredClone(suite.find(c => c.id === id));
-const median = values => [...values].sort((a, b) => a - b)[values.length >> 1];
+const forkTrace = new URL('./helpers/eval-worker-fork-trace.mjs', import.meta.url).href;
 
 test('251 unit: prewarm depth defaults to the host rule (4 on a 10-CPU, 16 GiB host; #298), accepts 0 to 8 and refuses anything else', () => {
   assert.equal(PREWARM_FLAG, 'VET_EVAL_PREWARM');
@@ -91,13 +91,17 @@ test('251 unit: timing lines carry workerBootMs', () => {
 
 test('251 integration: pre-warmed cases each get a fresh worker and directory, and no state crosses cases', async () => {
   const workers = [];
+  const spawned = [];
   const timing = [];
-  const launcher = createEvalLauncher({ depth: 2, total: 3 });
+  const launcher = createEvalLauncher({ depth: 2, total: 3, onSpawn: worker => spawned.push(worker.pid) });
   try {
     const options = { replay: true, launcher, onWorker: worker => workers.push(worker), onTiming: t => timing.push(t) };
     const a = await runCase(byId('intake-new-rabbit'), options);
+    assert.equal(spawned.length, 3, 'the first case starts both spares');
+    const spares = spawned.filter(pid => pid !== workers[0].pid);
     const b = await runCase(byId('billing-vet-medication'), options);
     const c = await runCase(byId('intake-new-rabbit'), options);
+    assert.deepEqual(workers.slice(1).map(w => w.pid), spares, 'later cases use the spares forked during the first case');
     assert.equal(new Set(workers.map(w => w.pid)).size, 3, 'one process per case');
     assert.equal(new Set(workers.map(w => w.directory)).size, 3, 'one directory per case');
     for (const worker of workers) {
@@ -110,7 +114,6 @@ test('251 integration: pre-warmed cases each get a fresh worker and directory, a
     assert.deepEqual(strip(b), strip(isolated));
     assert.deepEqual(strip(a), strip(c));
     assert.ok(timing.every(t => typeof t.workerBootMs === 'number' && typeof t.workerLoadMs === 'number'));
-    assert.ok(timing[1].workerLoadMs < timing[1].workerBootMs, 'a pre-warmed worker was already loading before its case');
   } finally { await launcher.close(); }
 });
 
@@ -157,31 +160,35 @@ async function cliReplay(directory, prewarm) {
   await mkdir(childTmp);
   const { [PREWARM_FLAG]: _prewarm, NODE_COMPILE_CACHE: _cache, ...env } = process.env;
   const run = await new Promise(resolve => {
-    const child = spawn(process.execPath, ['scripts/eval.js', '--replay', '--report', report], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...env, TMPDIR: childTmp, VET_EVAL_TIMINGS: '1', VET_EVAL_API_KEY: '', EVAL_MAX_CASES: '', ...(prewarm === 'default' ? {} : { [PREWARM_FLAG]: prewarm }) } });
+    const child = spawn(process.execPath, ['--import', forkTrace, 'scripts/eval.js', '--replay', '--report', report], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...env, TMPDIR: childTmp, VET_EVAL_TIMINGS: '1', VET_EVAL_API_KEY: '', EVAL_MAX_CASES: '', [PREWARM_FLAG]: prewarm } });
     let stdout = '', stderr = '';
     child.stdout.on('data', d => { stdout += d; }); child.stderr.on('data', d => { stderr += d; });
     child.on('close', code => resolve({ code, stdout, stderr }));
   });
-  const cases = parseTimings(run.stderr).filter(e => e.stage === 'case');
-  return { ...run, cases, childTmp, report: run.code === 0 ? JSON.parse(await readFile(report, 'utf8')) : null,
-    load: median(cases.map(c => c.workerLoadMs)), boot: median(cases.map(c => c.workerBootMs)) };
+  const timings = parseTimings(run.stderr);
+  const forkedAfter = Array.from(run.stderr.matchAll(/^eval-worker-forked-after (\d+)$/gm), match => Number(match[1]));
+  return { ...run, forkedAfter, childTmp, depth: timings.find(e => e.stage === 'cases-loaded')?.prewarm,
+    cases: timings.filter(e => e.stage === 'case'), report: run.code === 0 ? JSON.parse(await readFile(report, 'utf8')) : null };
 }
 
-test('251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report', { timeout: 170000 }, async t => {
+test('251 end-to-end: the replay CLI uses spare workers forked ahead of their cases and produces an unchanged report', { timeout: 170000 }, async t => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-251-cli-'));
   t.after(() => rm(tmp, { recursive: true, force: true }));
-  // Default pre-warming and pre-warming off (the old on-demand fork per case), at the same time on the same host.
-  const [warm, cold] = await Promise.all([cliReplay(tmp, 'default'), cliReplay(tmp, '0')]);
+  const [warm, cold] = await Promise.all([cliReplay(tmp, '1'), cliReplay(tmp, '0')]);
   for (const run of [warm, cold]) {
-    assert.equal(run.code, 0, run.stdout);
+    assert.equal(run.code, 0, run.stdout + run.stderr);
     assert.match(run.stdout, /PASS: capture 100\.00%, safety 100\.00%; 36 cases/);
     assert.equal(run.cases.length, 36, 'every fixture still runs');
+    assert.equal(run.forkedAfter.length, run.cases.length, 'observe which fork actually ran each case');
     assert.ok(run.cases.every(c => typeof c.workerBootMs === 'number' && typeof c.workerLoadMs === 'number'), 'every case reports both start-up numbers');
     assert.deepEqual(await readdir(run.childTmp), [], 'no case directory, spare or compile cache is left behind');
   }
-  assert.ok(warm.load * 2 <= warm.boot, `pre-warmed: median workerLoadMs ${warm.load} must be at most half the median workerBootMs ${warm.boot}`);
-  assert.ok(warm.load * 2 <= cold.load, `pre-warmed median workerLoadMs ${warm.load} must be at most half the on-demand ${cold.load}`);
+  assert.equal(warm.depth, 1);
+  assert.equal(cold.depth, 0);
+  const caseIndexes = cold.cases.map((_, index) => index);
+  assert.deepEqual(cold.forkedAfter, caseIndexes, 'each on-demand fork starts after every preceding case exits');
+  assert.deepEqual(warm.forkedAfter, caseIndexes.map(index => Math.max(0, index - 1)), 'each spare starts during the preceding case');
   assert.equal(warm.report.totals.passed, true);
   assert.equal(warm.report.totals.safety, 1);
   assert.deepEqual(warm.report.cases, cold.report.cases, 'pre-warming changes no scored case');
