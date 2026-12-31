@@ -8,7 +8,15 @@ const TERMINAL = "workflow.proposal_terminal";
 
 // remove() is a no-op unless install() ran and was not yet undone (safe in t.after after the fixture is gone).
 export function sqliteTerminalFault(file) {
-  const exec = (sql) => { const db = new DatabaseSync(file); try { db.exec(sql); } finally { db.close(); } };
+  const exec = (sql) => {
+    const db = new DatabaseSync(file);
+    try {
+      // The server can still be finishing the expiry transaction when the fixture installs or removes its trigger.
+      // Wait for that short writer lock instead of making the full suite depend on SQLite scheduling.
+      db.exec("PRAGMA busy_timeout = 5000");
+      db.exec(sql);
+    } finally { db.close(); }
+  };
   let installed = false;
   return {
     async install() {
