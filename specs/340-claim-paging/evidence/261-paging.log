@@ -1,0 +1,56 @@
+Phase: 261-paging
+Tested commit: bc4d1c5977d8dca887363b90c93f59ddace786fa
+Darwin arm64
+v24.20.0
+12.1.0
+SQLite 3.53.4
+PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+Environment: VET_PG_TEST_URL points to disposable PostgreSQL, VET_PG_TEST_CONTAINER=vet-remediation-340-pg
+Command: node --test test/ma16-switch-paging-*.test.js
+{"ts":"2026-12-30T15:48:30.053Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:48:30.056Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:30.102Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:48:30.103Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:30.140Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:48:30.141Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:48:30.147Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:30.147Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:48:30.149Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:30.150Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:48:30.151Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:30.151Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:48:30.152Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:30.152Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:48:30.173Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:30.173Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+{"ts":"2026-12-30T15:48:30.174Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:48:30.174Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-2"}
+✔ #261 end-to-end: PUT /api/agents/:id holds and cancels every open job when they span several pages (236.967458ms)
+✔ #261 integration (SQLite): pause, resume and off reach every job across pages; other agents are untouched (20.817083ms)
+✔ #261 integration (SQLite): a failure on a later page rolls back the whole switch, its audit event and every earlier page (13.416292ms)
+✔ #261 integration (SQLite): off commits before claim (9.689959ms)
+✔ #261 integration (SQLite): off commits with an unadmitted reservation (8.000917ms)
+✔ #261 integration (SQLite): off commits after admission (395.563875ms)
+✔ #261 integration (SQLite): paused wins over a late retry (14.540125ms)
+✔ #261 integration (SQLite): off wins over a late deferral (10.197375ms)
+✔ #261 integration (SQLite): an expired reservation cannot admit a run before another worker claims it (11.641625ms)
+✔ #261 integration (PostgreSQL): pause, resume and off reach every job across pages; other agents are untouched (491.050125ms)
+✔ #261 integration (PostgreSQL): a failure on a later page rolls back the whole switch, its audit event and every earlier page (312.891875ms)
+✔ #261 integration (PostgreSQL): off commits before claim (250.635583ms)
+✔ #261 integration (PostgreSQL): off commits with an unadmitted reservation (263.417208ms)
+✔ #261 integration (PostgreSQL): off commits after admission (283.776375ms)
+✔ #261 integration (PostgreSQL): paused wins over a late retry (246.200292ms)
+✔ #261 integration (PostgreSQL): off wins over a late deferral (241.162292ms)
+✔ #261 integration (PostgreSQL): an expired reservation cannot admit a run before another worker claims it (306.648125ms)
+✔ #261 unit: eachStateRow visits every row across capped pages and stops on an empty page (0.713ms)
+✔ #261 unit: eachStateRow fails closed when an adapter returns no cursor or does not advance (0.212708ms)
+✔ #261 unit: an empty listing and an exact final page stop after one empty response (0.620875ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3538.831
+Exit: 0

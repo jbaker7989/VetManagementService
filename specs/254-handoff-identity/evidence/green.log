@@ -1,0 +1,21 @@
+Historical green, e2a83dc with PostgreSQL, exit 0.
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+ℹ skipped 0
+
+Historical adjacent green, e2a83dc with PostgreSQL, exit 0.
+ℹ tests 81
+ℹ pass 81
+ℹ fail 0
+ℹ skipped 0
+
+#254 green, 331a4ca with PostgreSQL, exit 0.
+✔ 56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity (2514.992416ms)
+✔ 254 integration AC1/AC3 (SQLite): a caller mutation leaves permitted and refused hops attributed to the root (30.837167ms)
+✔ 254 integration AC1/AC3 (PostgreSQL): a caller mutation leaves permitted and refused hops attributed to the root (569.361875ms)
+✔ 254 unit AC1/AC2: changing the caller's identity leaves the root snapshot and refusal intact (13.921125ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0

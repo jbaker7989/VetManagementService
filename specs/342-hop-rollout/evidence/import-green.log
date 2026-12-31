@@ -1,0 +1,10 @@
+✔ #342 PostgreSQL integration AC1/AC3: importing existing SQLite hops obeys the same reader floor (1993.883292ms)
+ℹ reader process 97902 · 4ad06d6af691e439556fb37fe8e2b1b78d682fcf · v24.20.0
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2759.906792

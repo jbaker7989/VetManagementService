@@ -1,0 +1,39 @@
+{"ts":"2026-12-30T19:37:24.775Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T19:37:24.819Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T19:37:24.972Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T19:37:25.011Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http","recordId":"aa16a4d0-cb8c-44f7-83ed-77919968b856"}
+{"ts":"2026-12-30T19:37:28.907Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T19:37:29.086Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http"}
+✔ #342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy readers before a real worker writes hops (12450.593125ms)
+ℹ reader process 53575 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+ℹ reader process 53662 · 4ad06d6af691e439556fb37fe8e2b1b78d682fcf · v24.20.0
+ℹ reader process 53720 · b8c7fe1d69d6a618179dce0552ff41f645fda382 · v24.20.0
+ℹ reader process 53731 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+ℹ reader process 54028 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+ℹ reader process 54043 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+✔ #342 PostgreSQL integration AC1–AC3: prior reader verifies first (8215.980417ms)
+ℹ reader process 53576 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+ℹ reader process 53650 · 4ad06d6af691e439556fb37fe8e2b1b78d682fcf · v24.20.0
+ℹ reader process 53713 · b8c7fe1d69d6a618179dce0552ff41f645fda382 · v24.20.0
+ℹ reader process 53751 · b8c7fe1d69d6a618179dce0552ff41f645fda382 · v24.20.0
+ℹ reader process 53768 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+ℹ reader process 53876 · b8c7fe1d69d6a618179dce0552ff41f645fda382 · v24.20.0
+✔ #342 PostgreSQL integration AC1–AC3: current reader verifies first (6963.482583ms)
+ℹ reader process 54137 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+ℹ reader process 54182 · 4ad06d6af691e439556fb37fe8e2b1b78d682fcf · v24.20.0
+ℹ reader process 54409 · b8c7fe1d69d6a618179dce0552ff41f645fda382 · v24.20.0
+ℹ reader process 54824 · b8c7fe1d69d6a618179dce0552ff41f645fda382 · v24.20.0
+ℹ reader process 55022 · 08ca72e3388fd606c8bd02f3ac3e059b96d646b4 · v24.20.0
+ℹ reader process 55083 · b8c7fe1d69d6a618179dce0552ff41f645fda382 · v24.20.0
+✔ #342 PostgreSQL integration AC1/AC3: importing existing SQLite hops obeys the same reader floor (2283.988791ms)
+ℹ reader process 55306 · 4ad06d6af691e439556fb37fe8e2b1b78d682fcf · v24.20.0
+✔ #342 unit AC1/AC3: ledger accepts the explicit bridge floor and refuses a legacy or incoherent reader (1.017583ms)
+✔ #342 unit AC3: old hashes remain stable and both hop fields remain verified in storage and archive (0.72025ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18607.880833

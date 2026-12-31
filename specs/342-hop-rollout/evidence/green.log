@@ -1,0 +1,19 @@
+{"ts":"2026-12-30T19:28:45.775Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T19:28:45.795Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T19:28:45.851Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T19:28:45.859Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http","recordId":"159dcbc2-f4b0-4a97-be08-153233d0de75"}
+{"ts":"2026-12-30T19:28:46.536Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http"}
+{"ts":"2026-12-30T19:28:46.556Z","level":"info","event":"api_activity","action":"agent_messages_read","outcome":"success","actor":{"type":"staff","id":"admin-342","clinicId":"north","role":"admin"},"source":"http"}
+✔ #342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy readers before a real worker writes hops (5085.329792ms)
+✔ #342 PostgreSQL integration AC1–AC3: prior reader verifies first (4636.8105ms)
+✔ #342 PostgreSQL integration AC1–AC3: current reader verifies first (3169.755291ms)
+✔ #342 unit AC1/AC3: ledger accepts the explicit bridge floor and refuses a legacy or incoherent reader (0.851916ms)
+✔ #342 unit AC3: old hashes remain stable and both hop fields remain verified in storage and archive (0.822667ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7933.146375

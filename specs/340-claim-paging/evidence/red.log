@@ -1,0 +1,350 @@
+Phase: red
+Code base: a0219e537af959d9d4b8be30bc8cf96654fa99a0
+Tested commit: 5a43fc882d6811cf40586f44cf23eeff1c5b5001
+Darwin arm64
+v24.20.0
+12.1.0
+SQLite 3.53.4
+PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+Environment: VET_PG_TEST_URL points to disposable PostgreSQL, VET_PG_TEST_CONTAINER=vet-remediation-340-pg
+Command: node --test test/remediation-340-{unit,integration,e2e}.test.js
+{"ts":"2026-12-30T15:45:11.309Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:45:11.318Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:45:11.380Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:45:11.381Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:45:11.417Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:45:11.418Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:45:12.276Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:45:12.278Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"34782eda-f0ed-4dbe-8e5c-40b3d2d4c2c1"}
+{"ts":"2026-12-30T15:45:12.308Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:45:12.311Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✖ #340 E2E AC1/AC4/AC5: authenticated visit close drafts once beyond 10,001 older jobs (1270.016792ms)
+✖ #340 integration SQLite AC1/AC3/AC5: two workers race for a later queued job (1069.290875ms)
+✖ #340 integration SQLite AC1/AC3/AC5: two workers race for a later expired running job (799.681375ms)
+✖ #340 integration SQLite AC3/AC5: an owner change waits behind the scan at a page boundary (32.64875ms)
+✖ #340 integration PostgreSQL AC1/AC3/AC5: two workers race for a later queued job (5642.604208ms)
+✖ #340 integration PostgreSQL AC1/AC3/AC5: two workers race for a later expired running job (5049.843916ms)
+✖ #340 integration PostgreSQL AC3/AC5: an owner change waits behind the scan at a page boundary (629.486542ms)
+✖ #340 unit AC1/AC2/AC5: claim row 10,001 with one clock and preserve first eligible order (9.741833ms)
+✖ #340 unit AC1/AC5: short capped page still advances to the first due row (0.21875ms)
+✖ #340 unit AC1/AC5: empty-page termination after 0 held rows (13.053375ms)
+✖ #340 unit AC1/AC5: empty-page termination after 1000 held rows (0.319625ms)
+✖ #340 unit AC1/AC5: empty-page termination after 10000 held rows (1.072125ms)
+✖ #340 unit AC1/AC5: reject a missing cursor before updating a due row (0.177375ms)
+✖ #340 unit AC1/AC5: reject a unsafe cursor before updating a due row (0.058208ms)
+✖ #340 unit AC1/AC5: reject a repeated cursor before updating a due row (0.056167ms)
+✖ #340 unit AC1/AC5: reject a backwards cursor before updating a due row (0.07925ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 0
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14000.40875
+
+✖ failing tests:
+
+test at test/remediation-340-e2e.test.js:9:1
+✖ #340 E2E AC1/AC4/AC5: authenticated visit close drafts once beyond 10,001 older jobs (1270.016792ms)
+  AssertionError [ERR_ASSERTION]: one worker pass must find the due job, draft and audit
+  + actual - expected
+
+    [
+  +   false,
+  +   0,
+  +   0
+  -   true,
+  -   1,
+  -   1
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-e2e.test.js:36:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ false, 0, 0 ],
+    expected: [ true, 1, 1 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-integration.test.js:55:5
+✖ #340 integration SQLite AC1/AC3/AC5: two workers race for a later queued job (1069.290875ms)
+  AssertionError [ERR_ASSERTION]: exactly one worker claims the later queued job (actual status: queued)
+  + actual - expected
+
+    [
+  -   true,
+      false,
+  +   false
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-integration.test.js:81:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ false, false ],
+    expected: [ true, false ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-integration.test.js:55:5
+✖ #340 integration SQLite AC1/AC3/AC5: two workers race for a later expired running job (799.681375ms)
+  AssertionError [ERR_ASSERTION]: exactly one worker claims the later expired running job (actual status: running)
+  + actual - expected
+
+    [
+  -   true,
+      false,
+  +   false
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-integration.test.js:81:14)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ false, false ],
+    expected: [ true, false ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-integration.test.js:101:3
+✖ #340 integration SQLite AC3/AC5: an owner change waits behind the scan at a page boundary (32.64875ms)
+  AssertionError [ERR_ASSERTION]: the scan cannot see another writer's owner change mid-transaction
+  + actual - expected
+
+  + undefined
+  - 'later-due'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-integration.test.js:121:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'later-due',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-integration.test.js:55:5
+✖ #340 integration PostgreSQL AC1/AC3/AC5: two workers race for a later queued job (5642.604208ms)
+  AssertionError [ERR_ASSERTION]: exactly one worker claims the later queued job (actual status: queued)
+  + actual - expected
+
+    [
+  -   true,
+      false,
+  +   false
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-integration.test.js:81:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ false, false ],
+    expected: [ true, false ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-integration.test.js:55:5
+✖ #340 integration PostgreSQL AC1/AC3/AC5: two workers race for a later expired running job (5049.843916ms)
+  AssertionError [ERR_ASSERTION]: exactly one worker claims the later expired running job (actual status: running)
+  + actual - expected
+
+    [
+  -   true,
+      false,
+  +   false
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-integration.test.js:81:14)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ false, false ],
+    expected: [ true, false ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-integration.test.js:101:3
+✖ #340 integration PostgreSQL AC3/AC5: an owner change waits behind the scan at a page boundary (629.486542ms)
+  AssertionError [ERR_ASSERTION]: the scan cannot see another writer's owner change mid-transaction
+  + actual - expected
+
+  + undefined
+  - 'later-due'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-integration.test.js:121:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'later-due',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:50:1
+✖ #340 unit AC1/AC2/AC5: claim row 10,001 with one clock and preserve first eligible order (9.741833ms)
+  AssertionError [ERR_ASSERTION]: the first due job is beyond the capped page
+  + actual - expected
+
+  + undefined
+  - 'job-10001'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:54:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'job-10001',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:66:1
+✖ #340 unit AC1/AC5: short capped page still advances to the first due row (0.21875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + undefined
+  - 'job-8'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:68:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'job-8',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:74:3
+✖ #340 unit AC1/AC5: empty-page termination after 0 held rows (13.053375ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(requests.every(({ limit, count, now, owner }) =>
+
+      at checkPages (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:45:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:78:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:74:3
+✖ #340 unit AC1/AC5: empty-page termination after 1000 held rows (0.319625ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(requests.every(({ limit, count, now, owner }) =>
+
+      at checkPages (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:45:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:78:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:74:3
+✖ #340 unit AC1/AC5: empty-page termination after 10000 held rows (1.072125ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+    assert.ok(requests.every(({ limit, count, now, owner }) =>
+
+      at checkPages (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:45:10)
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:78:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:84:3
+✖ #340 unit AC1/AC5: reject a missing cursor before updating a due row (0.177375ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:89:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Durable state listing did not advance its cursor/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:84:3
+✖ #340 unit AC1/AC5: reject a unsafe cursor before updating a due row (0.058208ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:89:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Durable state listing did not advance its cursor/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:84:3
+✖ #340 unit AC1/AC5: reject a repeated cursor before updating a due row (0.056167ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:89:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Durable state listing did not advance its cursor/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/remediation-340-unit.test.js:84:3
+✖ #340 unit AC1/AC5: reject a backwards cursor before updating a due row (0.07925ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/remediation-340/test/remediation-340-unit.test.js:89:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Durable state listing did not advance its cursor/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+Exit: 1

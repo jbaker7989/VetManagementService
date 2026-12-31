@@ -388,10 +388,42 @@ export function authorityContract(name, factory) {
     }
   });
 
-  // #139 (K5): every durable-state table has expires_at; takes are single use; rate windows are one atomic upsert.
+  // #261: keyset paging. With afterSeq, rows carry their list position (seq) and only rows after it are returned, so a
+  // caller can read every row however small the page, even while it moves rows to another owner in the same transaction.
+  contract('durable state lists page by seq after a cursor, in order, within one transaction', async ({ authority }) => {
+    await authority.write(async tx => {
+      for (const n of [1, 2, 3, 4, 5]) await tx.putState('agent_jobs', { id: `j${n}`, owner: n === 3 ? 'other' : 'open', data: { n }, expiresAt: 9000 });
+      const seen = [];
+      let cursor = 0;
+      for (;;) {
+        const page = await tx.listState('agent_jobs', { now: 1000, owner: 'open', limit: 2, afterSeq: cursor });
+        if (!page.length) break;
+        assert.ok(page.every(row => Number.isSafeInteger(row.seq) && row.seq > cursor), 'each paged row has a seq after the cursor');
+        for (const row of page) {
+          seen.push(row.id);
+          await tx.putState('agent_jobs', { id: row.id, owner: 'moved', data: row.data, expiresAt: row.expiresAt }); // leaves the listed owner
+        }
+        cursor = page.at(-1).seq;
+      }
+      assert.deepEqual(seen, ['j1', 'j2', 'j4', 'j5']);
+      assert.equal(await tx.countState('agent_jobs', { now: 1000, owner: 'moved' }), 4);
+      assert.equal('seq' in (await tx.listState('agent_jobs', { now: 1000 }))[0], false, 'without afterSeq the row shape is unchanged');
+    });
+  });
+
   contract('durable state rows expire, list in order by owner, update in place and take once', async ({ authority, make }) => {
     const { STATE_TABLES } = await import('../../lib/storage/authorityPort.js');
-    assert.deepEqual([...STATE_TABLES].sort(), ['agent_jobs', 'chat_sessions', 'chat_transcripts', 'oidc_states', 'pending_approvals', 'pending_intakes', 'proposal_outcomes', 'staff_sessions']);
+    assert.deepEqual([...STATE_TABLES].sort(), [
+      'agent_jobs',
+      'agent_rerun_receipts',
+      'chat_sessions',
+      'chat_transcripts',
+      'oidc_states',
+      'pending_approvals',
+      'pending_intakes',
+      'proposal_outcomes',
+      'staff_sessions',
+    ]);
     await authority.write(async tx => {
       for (const table of STATE_TABLES) {
         await tx.putState(table, { id: 'x', owner: null, data: { table }, expiresAt: 2000 });

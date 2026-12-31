@@ -1,0 +1,12 @@
+#255 green evidence
+Tested commit: 14010765d79daa80c4b4ce9adf2c245b1b524cbd
+Node v24.20.0, npm 12.1.0, PostgreSQL 16.15 (TLS on), SQLite from Node
+Environment and archive setup are recorded in ../converge.md.
+
+node --test --test-name-pattern='^255 (unit|integration|e2e)' test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js
+Exit 0. Node totals: tests 30, pass 30, fail 0, cancelled 0, skipped 0.
+Unit: 7 passed covering absent, null, empty, malformed, non-string, and foreign clinic IDs, plus service and unbound controls.
+SQLite and PostgreSQL integration: each 9 scenarios passed plus the parent test, covering configured missing and foreign,
+stored missing and foreign, stale config, empty and malformed input, same-clinic staff, and same-clinic service.
+E2E: 3 passed. The missing worker clinic wrote a durable refusal and made zero model calls. The foreign worker made
+zero model calls and preserved its owed audit at run admission. The same-clinic worker called once and drafted once.

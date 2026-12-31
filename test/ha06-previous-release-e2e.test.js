@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
-import { cp, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { installedTreeDifference } from "../scripts/lock-tree-match.js";
 
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -35,8 +36,21 @@ test("HA-06 AC1/AC2: the previous-release gate rehearses both ref types and reje
   await repo("fetch", "--quiet", "--depth=1", root, legacyRef);
   await repo("checkout", "--quiet", "--detach", "FETCH_HEAD");
   await symlink(path.join(root, "node_modules"), path.join(directory, "node_modules"));
-  const gateEnv = { VET_COMPAT_REUSE_NODE_MODULES: "1" };
-  const legacy = await run("bash", [gate, "HEAD"], directory, gateEnv);
+  const candidateLock = JSON.parse(await readFile(path.join(root, "package-lock.json"), "utf8"));
+  const legacyLock = JSON.parse(await readFile(path.join(directory, "package-lock.json"), "utf8"));
+  // Reusing candidate node_modules is a speed optimization only. A Dependabot update can change the
+  // installed tree, in which case the compatibility gate must install the legacy release's own lock.
+  const legacyGateEnv = { VET_COMPAT_REUSE_NODE_MODULES: installedTreeDifference(legacyLock, candidateLock) === null ? "1" : "0" };
+  const candidateGateEnv = { VET_COMPAT_REUSE_NODE_MODULES: "1" };
+  const shipped = path.join(root, "lib/storage/migrations/pg");
+  // The legacy exception applies only to the bridge itself. Later expansions are tested against the bridged release below.
+  const migrations = (await readdir(shipped)).sort();
+  const bridgeIndex = migrations.findIndex((name) => /^\d{3}-migration-compatibility\.sql$/.test(name));
+  assert.ok(bridgeIndex >= 0, "the candidate ships the migration compatibility bridge");
+  const bootstrapDir = path.join(directory, "bootstrap-migrations");
+  await mkdir(bootstrapDir);
+  for (const name of migrations.slice(0, bridgeIndex + 1)) await cp(path.join(shipped, name), path.join(bootstrapDir, name));
+  const legacy = await run("bash", [gate, "HEAD"], directory, { ...legacyGateEnv, VET_COMPAT_MIGRATIONS_DIR: bootstrapDir });
   assert.match(legacy.stdout, /legacy bootstrap readiness exception exercised/);
   assert.match(legacy.stdout, /previous PostgreSQL HTTP readiness passed/);
   for (const item of ["lib", "test", "scripts", "server.js", "package.json", "package-lock.json", ".npmrc"]) {
@@ -45,10 +59,10 @@ test("HA-06 AC1/AC2: the previous-release gate rehearses both ref types and reje
   await repo("add", "lib", "test", "scripts", "server.js", "package.json", "package-lock.json", ".npmrc");
   await repo("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid", "commit", "--quiet", "-m", "Synthetic bridge release");
   const migrationsDir = path.join(directory, "candidate-migrations");
-  await cp(path.join(root, "lib/storage/migrations/pg"), migrationsDir, { recursive: true });
+  await cp(shipped, migrationsDir, { recursive: true });
   const expansion = path.join(migrationsDir, "990-expand.sql");
   await writeFile(expansion, "-- min-app-version: 1.0.0\nCREATE TABLE synthetic_expand (id text);\n");
-  const bridgeEnv = { ...gateEnv, VET_COMPAT_MIGRATIONS_DIR: migrationsDir };
+  const bridgeEnv = { ...candidateGateEnv, VET_COMPAT_MIGRATIONS_DIR: migrationsDir };
   const bridge = await run("bash", [gate, "HEAD"], directory, bridgeEnv);
   assert.match(bridge.stdout, /previous PostgreSQL HTTP readiness passed/);
   assert.doesNotMatch(bridge.stdout, /legacy bootstrap readiness exception exercised/);
@@ -57,9 +71,7 @@ test("HA-06 AC1/AC2: the previous-release gate rehearses both ref types and reje
   packageInfo.version = "1.0.0-rc.1";
   await writeFile(packageFile, JSON.stringify(packageInfo));
   const previousMigrations = path.join(directory, "lib/storage/migrations/pg");
-  for (const file of await readdir(previousMigrations)) {
-    if (file.endsWith("-migration-compatibility.sql")) await rm(path.join(previousMigrations, file));
-  }
+  for (const name of migrations.slice(bridgeIndex)) await rm(path.join(previousMigrations, name));
   await repo("add", "lib", "package.json");
   await repo("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid", "commit", "--quiet", "-m", "Synthetic older bridge release");
   await assert.rejects(run("bash", [gate, "HEAD"], directory, bridgeEnv),

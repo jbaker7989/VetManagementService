@@ -1,0 +1,16 @@
+No post-green refactor was needed. The focused suites used e9661d4b0995e66e8096ca04aed2f1cf1f07840c.
+Runtime: Node v24.20.0, npm 12.1.0; PostgreSQL 16.15 and SQLite. Scripted models only.
+The local fixture URL is omitted. VET_PG_TEST_URL pointed to the disposable loopback PostgreSQL container.
+
+Round-plan proposal, audit, Re-run and outage regressions
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js test/ma-autonomy-e2e.test.js test/ha09-provider-outage-unit.test.js test/ha09-provider-outage-integration.test.js test/ha09-provider-outage-e2e.test.js
+Exit 0. Total 71, pass 71, fail 0, skip 0, cancelled 0.
+
+Shared approval, switch and handoff regressions
+Command: env -i PATH="$PATH" node --test test/approval-gate-rx.test.js test/approval-expiry-recovery-unit.test.js test/approval-expiry-recovery-integration.test.js test/approval-expiry-recovery-e2e.test.js test/ma16-ma15-integration.test.js test/agent-handoff-e2e.test.js
+Exit 0. Total 24, pass 18, fail 0, skip 6 (PostgreSQL-only), cancelled 0.
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test test/approval-gate-rx.test.js test/approval-expiry-recovery-unit.test.js test/approval-expiry-recovery-integration.test.js test/approval-expiry-recovery-e2e.test.js test/ma16-ma15-integration.test.js test/agent-handoff-e2e.test.js
+Exit 0. Total 24, pass 24, fail 0, skip 0, cancelled 0.
+
+Command: git diff --check e2a83dcfe0152d313acc00b8fd73c0ccb9194bf8 HEAD
+Exit 0.

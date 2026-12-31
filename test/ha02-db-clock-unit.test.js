@@ -12,8 +12,12 @@ function fakeAuthority({ clockSource, dbNow, rows = [] }) {
     get: (_, name) => async (...args) => {
       if (name === "now") return dbNow();
       calls.push([name, ...args]);
-      if (name === "listState") return rows;
-      if (name === "getState") return rows[0] ?? null;
+      if (name === "listState") {
+        const { afterSeq } = args[1];
+        // Cap keyset reads at one row so the claim has to advance across a short page.
+        return afterSeq === undefined ? rows : rows.filter((row) => row.seq > afterSeq).slice(0, 1);
+      }
+      if (name === "getState") return rows.find((row) => row.id === args[1]) ?? null;
       if (name === "countState") return 0;
       if (name === "hitRateWindow") return { count: 1, resetAt: 0 };
       return null;
@@ -46,13 +50,22 @@ test("HA-02 unit: a caller deadline keeps its remaining time when stored on data
 });
 
 test("HA-02 unit: claim and transition hand the transaction time to their decisions; clock() reads it", async () => {
-  const row = { id: "j", owner: "open", data: { n: 1 }, expiresAt: 1e13 };
-  const authority = fakeAuthority({ clockSource: "database", dbNow: () => 7_777, rows: [row] });
+  const held = { id: "held", owner: "open", data: { n: 0 }, expiresAt: 1e13, seq: 2 };
+  const row = { id: "j", owner: "open", data: { n: 1 }, expiresAt: 1e13, seq: 5 };
+  const authority = fakeAuthority({ clockSource: "database", dbNow: () => 7_777, rows: [held, row] });
   const state = createDurableState({ authority, now: () => 1 });
   const seen = [];
-  const claimed = await state.claim("agent_jobs", "open", (data, at) => { seen.push(at); return { ...data, n: 2 }; });
+  const claimed = await state.claim("agent_jobs", "open", (data, at) => {
+    seen.push(at);
+    return data.n === 1 ? { ...data, n: 2 } : null;
+  });
   await state.transition("agent_jobs", "j", (data, at) => { seen.push(at); return null; });
-  assert.deepEqual(seen, [7_777, 7_777]);
+  assert.deepEqual(authority.calls.filter(([name]) => name === "listState"), [
+    ["listState", "agent_jobs", { owner: "open", now: 7_777, limit: 1_000, afterSeq: 0 }],
+    ["listState", "agent_jobs", { owner: "open", now: 7_777, limit: 1_000, afterSeq: held.seq }],
+  ]);
+  assert.deepEqual(seen, [7_777, 7_777, 7_777]);
+  assert.equal(claimed.id, row.id);
   assert.equal(claimed.now, 7_777);
   assert.equal(await state.clock(), 7_777);
 });

@@ -1,0 +1,27 @@
+# #257 red evidence
+Node v24.20.0, npm 12.1.0, SQLite and disposable PostgreSQL 16.15.
+Pinned production base: ea6a8b47b040fc4ed9f3f0a5d467e31d0773a0b2.
+Tests-only checkpoint: 5568679c23d059f10034ce4e0b315b68eeb0e0de.
+VET_PG_TEST_URL pointed to the disposable loopback fixture.
+
+$ node --test --test-name-pattern='#257 AC1–AC3|a last attempt whose worker died' test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js
+Exit 1. 12 tests, 1 passed, 11 failed, 0 skipped.
+
+Unit (1 failed): the first recovery claim stored no owedAudit instead of the original attempt-3 obligation.
+SQLite (5 failed) and PostgreSQL (5 failed), with the same behavior on both:
+- A recovery worker's expired lease replaced owed attempt 1 with attempt 2.
+- Losing the worker after it confirmed attempt 1 recorded a phantom abandoned attempt 2, then ran attempt 3.
+- Re-run after the 24-hour freshness window returned a newly created job ID while the original debt remained open.
+- A conflicting request ID from an unrelated visit led to model execution and a drafted job.
+- Adopting the last attempt's stored draft reported four attempts instead of three.
+HTTP/background-worker E2E (1 passed): baseline control for a single recovery worker that waited through failed appends.
+
+In a temporary archive of 181518c18fd4cc4ff52d417357885f03634b816b, replaced the recovery guard
+    if (!await recordAttempt(row, owed)) return void await release(row, owed);
+with the historical best-effort behavior
+    await recordAttempt(row, owed);
+The change reproduces the swallowed append in 3d5faf9 using the normal-entry fixture and current dependencies.
+
+$ env -u VET_PG_TEST_URL -u VET_PG_TEST_CONTAINER node --test --test-name-pattern='#257 AC1–AC3' test/ma15-durable-triggers-e2e.test.js
+Exit 1. 1 test failed, 0 skipped. Assertion “an unconfirmed audit blocks the abandoned job”
+observed [drafted, 2, undefined] instead of [running, 1, 1].

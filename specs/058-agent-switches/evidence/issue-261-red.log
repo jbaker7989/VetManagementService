@@ -1,0 +1,52 @@
+# #261 red on 5d0c721 (unchanged lib), 2026-12-27T05:26:24Z, node v24.20.0, PostgreSQL 16 throwaway container
+$ VET_PG_TEST_URL=<pg> node --test test/ma16-switch-paging-unit.test.js test/ma16-switch-paging-integration.test.js test/ma16-switch-paging-e2e.test.js test/storage-contract/*.test.js
+    actual: [],
+    actual: 1,
+    actual: false,
+    actual: undefined,
+    expected: [ 'queued', 'queued' ],
+    expected: /injected page failure/,
+    expected: 5,
+    expected: true,
+    throw new ERR_MODULE_NOT_FOUND(
+  AssertionError [ERR_ASSERTION]: each paged row has a seq after the cursor
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+  code: 'ERR_MODULE_NOT_FOUND',
+✖ #261 end-to-end: PUT /api/agents/:id holds and cancels every open job when they span several pages (300.342042ms)
+✖ #261 integration (PostgreSQL): a failure on a later page rolls back the whole switch, its audit event and every earlier page (701.631291ms)
+✖ #261 integration (PostgreSQL): pause, resume and off reach every job across pages; other agents are untouched (997.950333ms)
+✖ #261 integration (SQLite): a failure on a later page rolls back the whole switch, its audit event and every earlier page (81.400333ms)
+✖ #261 integration (SQLite): pause, resume and off reach every job across pages; other agents are untouched (145.858083ms)
+ℹ fail 7
+✖ failing tests:
+ℹ pass 37
+ℹ skipped 0
+✖ SQLite contract: durable state lists page by seq after a cursor, in order, within one transaction (64.988666ms)
+✖ test/ma16-switch-paging-unit.test.js (116.559458ms)
+ℹ tests 44
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/r17-58/lib/storage/statePages.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/r17-58/test/ma16-switch-paging-unit.test.js
+
+# Rerun on 5d0c721 lib with the final tests (seam clamps write transactions only)
+    actual: [ 'queued', 'queued' ],
+    actual: 1,
+    actual: false,
+    actual: undefined,
+    expected: [ 'held', 'held' ],
+    expected: /injected page failure/,
+    expected: 5,
+    expected: true,
+✖ #261 end-to-end: PUT /api/agents/:id holds and cancels every open job when they span several pages (831.532833ms)
+✖ #261 integration (PostgreSQL): a failure on a later page rolls back the whole switch, its audit event and every earlier page (1165.74725ms)
+✖ #261 integration (PostgreSQL): pause, resume and off reach every job across pages; other agents are untouched (1671.472167ms)
+✖ #261 integration (SQLite): a failure on a later page rolls back the whole switch, its audit event and every earlier page (29.559792ms)
+✖ #261 integration (SQLite): pause, resume and off reach every job across pages; other agents are untouched (67.683583ms)
+ℹ fail 8
+✖ failing tests:
+ℹ pass 80
+✖ PostgreSQL contract: durable state lists page by seq after a cursor, in order, within one transaction (319.894333ms)
+ℹ skipped 0
+✖ SQLite contract: durable state lists page by seq after a cursor, in order, within one transaction (15.65875ms)
+✖ test/ma16-switch-paging-unit.test.js (194.330292ms)
+ℹ tests 88
