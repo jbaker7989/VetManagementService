@@ -180,6 +180,7 @@ test("end-to-end (#258 AC1–AC3): duplicate staff clicks advance a deferred Re-
   assert.equal((await set("on")).status, 200);
   assert.equal((await f.jobState.get(JOBS_TABLE, id)).data.nextAt, deadline);
   available = true;
+  f.clock.time += 2_000; // A new deliberate click, still well inside the original provider deferral.
   const clicks = await Promise.all([request(), request()]);
   assert.deepEqual(clicks.map((r) => [r.status, r.body.id]), [[202, id], [202, id]]);
   assert.ok((await f.jobState.get(JOBS_TABLE, id)).data.nextAt <= f.clock.time && f.clock.time < deadline, "the deferred job is due before its old deadline");

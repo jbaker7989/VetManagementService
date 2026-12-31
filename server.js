@@ -697,7 +697,10 @@ export function createApp({
       return rejectRequest(res, status, body, "permission_denied");
     }
     try {
-      return res.status(202).json(await agentJobs.request({ agentId: req.body.agentId, visitId: req.params.id, actor: actorFor(res) }));
+      return res.status(202).json(await agentJobs.request({
+        agentId: req.body.agentId, visitId: req.params.id, actor: actorFor(res),
+        requestId: res.locals.requestId, staffSessionId: res.locals.authSessionId,
+      }));
     } catch (err) {
       if (err.code === "agent_disabled") { const { status, body } = AGENT_DISABLED(err.agentId, err.state); return rejectRequest(res, status, body, "permission_denied"); }
       if (err.expose) return rejectRequest(res, err.status, { error: err.message }, err.status === 404 ? "not_found" : "permission_denied");
