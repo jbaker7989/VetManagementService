@@ -65,3 +65,11 @@ The new unit test requires a ready message before the gate resolves and verifies
 The red tests were committed in `b4cc137` before the harness change. In a disposable tree with spare creation disabled, the four-case CLI passed scoring at configured depth 1 and the regression failed at the missing early-spare readiness assertion. [Red evidence](evidence/329-red.log).
 
 `clinicalBehaviorDigest()` was `92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd` before and after.
+
+| Verification | Result |
+| --- | --- |
+| `node --test --test-concurrency=1 test/eval-worker-pool.test.js test/eval-prewarm-default-298-*.test.js test/eval-replay*.test.js test/eval-interrupt-cleanup.test.js test/eval-worker-bundle*.test.js` | 53 passed, one opt-in load test skipped. |
+| Linux `node:24-slim` with Node 24.24.0 and `--cpuset-cpus=2` or `--cpuset-cpus=0-1`, `node --test --test-concurrency=1 test/eval-worker-pool.test.js` | 11 passed at each affinity. `os.availableParallelism()` reported 1 and 2, respectively. Both runs included the full 36-case warm and cold comparison. An earlier bind-mounted run hit startup deadlines. The passing runs used a container-local volume. |
+| `npm run test:storage-guard` with a disposable TLS-enabled PostgreSQL 16 | 2,336 passed, 21 failed, 33 cancelled, one skipped under concurrent host load. The #329 tests and the 36-case #251 comparison passed. The storage write check passed. Failures elsewhere included eval, service deadline and storage contract checks. |
+| PostgreSQL rerun with `node --test --test-concurrency=4 test/*.test.js` | The #329 tests and the 36-case comparison passed again. The rerun was stopped after those results and unrelated failures including a stalled #25 server fixture. |
+| `git diff --check` | Passed. |
