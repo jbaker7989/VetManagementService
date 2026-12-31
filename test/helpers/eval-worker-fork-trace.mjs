@@ -42,6 +42,7 @@ if (process.send && process.env.VET_329_WARMUP_GATE) {
     const forkedAfter = completedCases;
     const hold = process.env.VET_329_CONTROL_WARMUP === '1' && dispatchedCases === 0;
     const child = fork(script, args, hold ? { ...options, env: { ...options.env, VET_329_WARMUP_GATE: 'release' } } : options);
+    process.stderr.write(`eval-worker-artifacts ${JSON.stringify([options.env.VET_DATA_DIR, options.env.NODE_COMPILE_CACHE])}\n`);
     if (hold) startingWorkers.push(child);
     const send = child.send;
     child.send = function (message, ...rest) {

@@ -166,7 +166,7 @@ function cliReplaySpec(directory, { cpus, depth, limit = '' }) {
   return { label, reportFile, tmpDir,
     deadlineMs: replayBudget({ testTimeoutMs: replayTimeoutMs, cleanupMarginMs: 10000 }),
     args: ['--import', forkTrace, path.join(ROOT, 'scripts/eval.js'), '--replay', '--report', reportFile],
-    env: { ...env, TEMP: tmpDir, TMP: tmpDir, VET_EVAL_API_KEY: '', EVAL_MAX_CASES: limit, [PREWARM_FLAG]: String(depth),
+    env: { ...env, TMPDIR: tmpDir, TEMP: tmpDir, TMP: tmpDir, VET_EVAL_API_KEY: '', EVAL_MAX_CASES: limit, [PREWARM_FLAG]: String(depth),
       VET_EVAL_BUNDLE: '1', VET_329_CPUS: String(cpus), VET_329_CONTROL_WARMUP: depth === 1 ? '1' : '' } };
 }
 
@@ -185,6 +185,17 @@ function assertControlledWarmup(run, cpus) {
   assert.equal(run.cases[1].workerLoadMs, 0, 'case two spends zero time waiting for a ready spare');
 }
 
+async function assertReplayCleanup(run) {
+  const artifacts = Array.from(run.stderr.matchAll(/^eval-worker-artifacts (.+)$/gm), match => JSON.parse(match[1]));
+  assert.equal(artifacts.length, run.cases.length, 'observe the case and cache directories at every fork');
+  for (const [directory, cache] of artifacts) {
+    assert.equal(path.dirname(directory), run.tmpDir, 'the case directory is created in the replay temp directory');
+    assert.ok(cache, 'the worker gets a per-run compile cache');
+    assert.equal(path.dirname(cache), run.tmpDir, 'the compile cache is created in the replay temp directory');
+  }
+  assert.deepEqual(await readdir(run.tmpDir), [], 'no case directory, spare or compile cache is left behind');
+}
+
 test('329 end-to-end: a replay on one emulated CPU hides controlled spare startup at depth one', { timeout: replayTimeoutMs }, async t => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-329-cli-'));
   t.after(() => rm(tmp, { recursive: true, force: true }));
@@ -194,7 +205,7 @@ test('329 end-to-end: a replay on one emulated CPU hides controlled spare startu
   assert.equal(warm.depth, 1);
   assert.equal(warm.cases.length, 4);
   assertControlledWarmup(warm, 1);
-  assert.deepEqual(await readdir(warm.tmpDir), [], 'the replay removes case, spare and cache directories');
+  await assertReplayCleanup(warm);
 });
 
 test('329 unit: releasing a spare waits for ready IPC and removes the listeners', async () => {
@@ -239,7 +250,7 @@ test('251 end-to-end: the replay CLI uses spare workers forked ahead of their ca
     assert.equal(run.cases.length, 36, 'every fixture still runs');
     assert.equal(run.forkedAfter.length, run.cases.length, 'observe which fork actually ran each case');
     assert.ok(run.cases.every(c => typeof c.workerBootMs === 'number' && typeof c.workerLoadMs === 'number'), 'every case reports both start-up numbers');
-    assert.deepEqual(await readdir(run.tmpDir), [], 'no case directory, spare or compile cache is left behind');
+    await assertReplayCleanup(run);
   }
   assert.equal(warm.depth, 1);
   assert.equal(cold.depth, 0);

@@ -73,3 +73,11 @@ The red tests were committed in `b4cc137` before the harness change. In a dispos
 | `npm run test:storage-guard` with a disposable TLS-enabled PostgreSQL 16 | 2,336 passed, 21 failed, 33 cancelled, one skipped under concurrent host load. The #329 tests and the 36-case #251 comparison passed. The storage write check passed. Failures elsewhere included eval, service deadline and storage contract checks. |
 | PostgreSQL rerun with `node --test --test-concurrency=4 test/*.test.js` | The #329 tests and the 36-case comparison passed again. The rerun was stopped after those results and unrelated failures including a stalled #25 server fixture. |
 | `git diff --check` | Passed. |
+
+### Temp-directory cleanup review
+
+The shared `runReplay()` runner overrides inherited `TMPDIR` when it builds the child environment. A direct probe with a conflicting inherited value confirmed that the child saw the fixture path. The replay spec now also sets `TMPDIR` explicitly alongside `TEMP` and `TMP`. The fork trace records the actual case and compile-cache paths, and the tests require every fork to put both under the directory checked for leftovers.
+
+The strengthened four-case check failed before the artifact trace was added. In a disposable copy, deliberately redirecting the child's `TMPDIR` to the fixture's parent then failed the directory-ownership assertion after the replay scored successfully.
+
+The focused eval command above passed 53 tests and skipped the opt-in load test after this change. The Linux worker-pool command passed all 11 tests on each CPU affinity with inherited `TMPDIR=/var/tmp`. Both Linux runs passed the 36-case warm and cold cleanup checks. `git diff --check` passed.
