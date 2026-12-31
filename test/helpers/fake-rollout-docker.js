@@ -5,7 +5,7 @@
 // Use createFakeDocker(state) as an in-process runner, or run this file as the docker CLI with
 // FAKE_DOCKER_STATE set.
 import { execFile } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
@@ -86,6 +86,19 @@ export function createFakeDocker(state, { stopMs = Number(process.env.FAKE_DOCKE
       writeFileSync(path.join(state, "pool"), command.slice(3).join(" "));
       event(`pool ${command.slice(3).join(" ")}`);
       return { stdout: "", stderr: "" };
+    }
+    // Make concurrency tests contend at the atomic lock operation, independent of CI process
+    // startup/scheduling order. Each fake Docker process records arrival, then waits for its peers.
+    if (command[0] === "sh" && command[1] === "-c" && command[2]?.includes('mkdir "$1"')) {
+      const contenders = Number(process.env.FAKE_DOCKER_LOCK_CONTENDERS ?? 0);
+      if (contenders > 1) {
+        const arrivals = path.join(state, "lock-arrivals");
+        mkdirSync(arrivals, { recursive: true });
+        writeFileSync(path.join(arrivals, String(process.pid)), "");
+        const deadline = Date.now() + 10_000;
+        while (readdirSync(arrivals).length < contenders && Date.now() < deadline) await delay(5);
+        if (readdirSync(arrivals).length < contenders) throw failure("timed out waiting for lock contenders");
+      }
     }
     // Everything else (the rollout lock) runs as a real process against the mapped volume.
     const [file, ...args] = command.map((word) => word.replaceAll("/var/lib/vet-routing", routing));

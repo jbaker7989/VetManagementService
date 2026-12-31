@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const script = path.join(root, "scripts/rolling-deploy.js");
 const REFUSED = /^Another rollout command holds the lock \((drain|add|roll|rollback) \S+ on .+, pid \d+, since \d{4}-\d\d-\d\dT[\d:.]+Z\); wait for it to finish, or follow the runbook's stale-lock steps for \/var\/lib\/vet-routing\/roll\.lock$/;
 
-function stack(t, stopMs = 700) {
+function stack(t, stopMs = 700, lockContenders = 0) {
   const dir = mkdtempSync(path.join(realpathSync(os.tmpdir()), "vet-277-int-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const state = path.join(dir, "state");
@@ -23,7 +23,8 @@ function stack(t, stopMs = 700) {
     `#!/bin/sh\nexec "${process.execPath}" "${path.join(root, "test/helpers/fake-rollout-docker.js")}" "$@"\n`);
   chmodSync(path.join(dir, "docker"), 0o755);
   const env = { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_DOCKER_STATE: state,
-    FAKE_DOCKER_STOP_MS: String(stopMs), VET_ROLL_READY_MS: "5000" };
+    FAKE_DOCKER_STOP_MS: String(stopMs), FAKE_DOCKER_LOCK_CONTENDERS: String(lockContenders),
+    VET_ROLL_READY_MS: "5000" };
   return { state, env, lockDir: path.join(state, "vet-routing", "roll.lock") };
 }
 
@@ -33,7 +34,9 @@ const cli = (args, env) => new Promise((resolve) => {
 });
 
 test("#277 AC2 integration: two drains at once, exactly one goes ahead and the pool keeps a ready replica", async (t) => {
-  const s = stack(t);
+  // Hold both processes immediately before the real atomic mkdir lock acquisition. Without this
+  // barrier, slow CI scheduling can let one complete before the other has reached the lock.
+  const s = stack(t, 700, 2);
   const results = await Promise.all([cli(["drain", "app1"], s.env), cli(["drain", "app2"], s.env)]);
   const won = results.filter(({ code }) => code === 0);
   const lost = results.filter(({ code }) => code !== 0);
