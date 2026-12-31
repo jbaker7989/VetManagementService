@@ -137,9 +137,10 @@ test('251 integration: a worker killed mid-case is reported as worker_failed and
   } finally { await launcher.close(); }
 });
 
-test('251 integration: closing the launcher kills spare workers and removes their directories and the compile cache, never writing to the repository', async () => {
+test('251 integration: closing the launcher kills spare workers and removes their directories and the compile cache, never writing to the repository', async t => {
   const spawned = [];
   const launcher = createEvalLauncher({ depth: 3, total: 10, compileCache: true, onSpawn: s => spawned.push(s) });
+  t.after(() => launcher.close());
   const result = await runCase(byId('intake-new-rabbit'), { replay: true, launcher });
   assert.equal(result.safetyPassed, true);
   assert.equal(spawned.length, 4, 'the case worker and three spares');

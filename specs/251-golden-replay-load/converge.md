@@ -55,3 +55,13 @@ eval also gets a larger share of the CPU, because it has more runnable processes
 | F1 | Nit (pre-existing, #265 F2) | When `scripts/eval.js` is killed by SIGTERM, the running case's `vetscribe-eval-*` directory (synthetic data) still stays behind. New with #251: the run's `vetscribe-eval-cache-*` directory stays too, and so can at most one empty directory created just before the kill. Spares now remove their own directories. Proposed: "The eval CLI cleans up its case worker, directories and compile cache on SIGTERM". |
 | F2 | Nit | Pre-warming hides start-up; it does not remove it. Each case worker still spends about 330 ms of CPU loading 2,339 modules. Removing that needs a lighter import in `lib/tools.js` (a digest input, so it needs a new live clinical report) or a reused worker (which would mean changing the documented one-process-per-case isolation). Proposed: "Eval case workers load the full agent SDK for replay". |
 | F3 | Nit | Up to 4 extra worker processes per replay (8 for case 29) load at the same time as the case that is running. On a small CI runner this briefly adds memory (about 100 MB per loading worker). `VET_EVAL_PREWARM` can lower it. |
+
+## #329 convergence
+
+The two-CPU CLI regression runs all 36 cases at depths 1 and 0. It checks which fork actually serves each case, preserves both start-up timing fields, compares scored cases and totals, and checks cleanup. The one-CPU check independently verifies that the controlled spare boots before its case and that its `workerLoadMs` is zero.
+
+The new unit test requires a ready message before the gate resolves and verifies listener cleanup. The integration test parks a real worker before module loading, verifies it is parked, then exercises its readiness deadline and checks that the process and case directory are removed. The success-path CLI tests reuse #265's named 160-second subprocess deadline within the 170-second test timeout.
+
+The red tests were committed in `b4cc137` before the harness change. In a disposable tree with spare creation disabled, the four-case CLI passed scoring at configured depth 1 and the regression failed at the missing early-spare readiness assertion. [Red evidence](evidence/329-red.log).
+
+`clinicalBehaviorDigest()` was `92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd` before and after.
