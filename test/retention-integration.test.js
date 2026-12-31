@@ -91,6 +91,19 @@ test("retention-integration: every retained table that exists blocks UPDATE and 
   assert.equal((await temp.store.listAgentMessages()).length, 1);
 });
 
+test("retention-integration: pre-hop SQLite records are readable and missing required columns fail closed", async (t) => {
+  const { file } = await clinicWithRetainedRows(t, { messages: 1, controlled: 0 });
+  const db = new DatabaseSync(file);
+  t.after(() => db.close());
+  db.exec("ALTER TABLE agent_messages DROP COLUMN parent_message_id; ALTER TABLE agent_messages DROP COLUMN depth");
+  const source = openRetainedSource({ file });
+  t.after(() => source.close());
+  const [row] = source.listRows("agent_messages");
+  assert.deepEqual([row.content, row.parent_message_id, row.depth], ["Synthetic agent message 1", null, null]);
+  db.exec("ALTER TABLE agent_messages RENAME COLUMN content TO unavailable_content");
+  assert.throws(() => source.listRows("agent_messages"), { code: "ARCHIVE_SOURCE_UNAVAILABLE" });
+});
+
 test("retention-integration: no code path deletes, updates, drops or alters a retained table (grep guard)", () => {
   const roots = ["lib", "scripts", "server.js", "mcp", "bin"].map((p) => path.join(repo, p));
   const files = [];
@@ -112,7 +125,23 @@ test("retention-integration: no code path deletes, updates, drops or alters a re
     "ALTER TABLE ONLY controlled_substance_log DISABLE TRIGGER append_only", 'UPDATE "agent_messages" SET content = \'\'']) assert.match(planted, forbidden);
   for (const planted of ["GRANT DELETE ON agent_messages TO vetscribe_app", "GRANT ALL PRIVILEGES ON TABLE vetscribe.controlled_substance_log TO x"]) assert.match(planted, grant);
   assert.deepEqual(files.filter((file) => grant.test(readFileSync(file, "utf8"))).map((file) => path.relative(repo, file)), []);
-  const offenders = files.filter((file) => forbidden.test(readFileSync(file, "utf8"))).map((file) => path.relative(repo, file));
+  // #56: only the two reviewed nullable additions are allowed, in their SQLite and PostgreSQL upgrade sites.
+  const hopAdditions = {
+    "lib/storage/sqliteAuthority.js": [
+      `db.exec("ALTER TABLE agent_messages ADD COLUMN parent_message_id TEXT")`,
+      `db.exec("ALTER TABLE agent_messages ADD COLUMN depth INTEGER")`,
+    ],
+    "lib/storage/migrations/pg/010-agent-hops.sql": [
+      "ALTER TABLE agent_messages ADD COLUMN parent_message_id text;",
+      "ALTER TABLE agent_messages ADD COLUMN depth integer;",
+    ],
+  };
+  const offenders = files.filter((file) => {
+    const allowed = hopAdditions[path.relative(repo, file)] ?? [];
+    let source = readFileSync(file, "utf8");
+    for (const statement of allowed) source = source.replace(statement, "");
+    return forbidden.test(source);
+  }).map((file) => path.relative(repo, file));
   assert.deepEqual(offenders, []);
   // And no purge or retention job targets them: the only references outside storage are read-only.
   const purge = new RegExp(`(purge|prune|vacuum)[^\\n]{0,80}(${names})`, "i");

@@ -60,17 +60,20 @@ test("#140 e2e (SQLite): restore CLI imports legacy snapshot files, lists them f
 test("#140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in PostgreSQL", { timeout: 60000, skip: process.env.VET_PG_TEST_URL ? false : "set VET_PG_TEST_URL to run against PostgreSQL 16" }, async (t) => {
   const database = `vet_db07_${randomUUID().replaceAll("-", "")}`;
   const admin = new pg.Pool({ connectionString: process.env.VET_PG_TEST_URL, max: 1 });
-  await admin.query(`CREATE DATABASE ${database}`);
   const url = new URL(process.env.VET_PG_TEST_URL);
   url.pathname = `/${database}`;
   const pool = new pg.Pool({ connectionString: url.toString(), max: 2 });
   const dataDir = await mkdtemp(path.join(os.tmpdir(), "db07-e2e-pg-"));
   t.after(async () => {
-    await pool.end().catch(() => {});
-    await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
-    await admin.end();
-    await rm(dataDir, { recursive: true, force: true });
+    try {
+      await pool.end();
+      // pg-pool can resolve end() before PostgreSQL finishes closing its sessions.
+      await admin.query(`DROP DATABASE IF EXISTS ${database}`);
+    } finally {
+      await rm(dataDir, { recursive: true, force: true }).finally(() => admin.end());
+    }
   });
+  await admin.query(`CREATE DATABASE ${database}`);
   await pool.query("CREATE SCHEMA vetscribe");
   const { rows: [{ name }] } = await pool.query("SELECT current_user AS name");
   await migratePostgres({ pool, schema: "vetscribe", appRole: name });
@@ -90,10 +93,16 @@ test("#140 e2e (PostgreSQL): restore CLI lists and restores snapshots kept in Po
   assert.match(listed.stdout, new RegExp(`^${first}  \\S+  scheduled  1 patients, 0 visits$`, "m"));
   const restored = await cli(["restore", first, "--data-dir", dataDir], env);
   assert.equal(restored.code, 0, restored.stderr);
-  assert.match(restored.stdout, /previous state saved as snapshot \S+/);
+  const result = restored.stdout.match(/^Restored snapshot (\S+); previous state saved as snapshot (\S+)/m);
+  assert.equal(result?.[1], first, restored.stdout);
+  const safety = result[2];
+  assert.notEqual(safety, first);
   const { rows } = await pool.query("SELECT data->>'name' AS id FROM vetscribe.records WHERE collection = 'patients' ORDER BY position");
   assert.deepEqual(rows.map((r) => r.id), ["p1"]);
-  const snapshots = await pool.query("SELECT trigger FROM vetscribe.snapshots ORDER BY id");
-  assert.deepEqual(snapshots.rows.map((r) => r.trigger), ["scheduled", "before-restore"]);
+  const snapshots = await pool.query("SELECT id, trigger, patients FROM vetscribe.snapshots ORDER BY trigger DESC");
+  assert.deepEqual(snapshots.rows, [
+    { id: first, trigger: "scheduled", patients: 1 },
+    { id: safety, trigger: "before-restore", patients: 2 },
+  ]);
   assert.deepEqual(await readdir(dataDir).then((n) => n.filter((x) => x !== "backups")), [], "no clinic files on PostgreSQL");
 });

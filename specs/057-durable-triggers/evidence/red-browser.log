@@ -1,0 +1,27 @@
+# Red for the browser test: public/agents.js and public/app.js at base 82cb302, new test file only
+$ QA_CHROME=<Chrome> node --test test/browser/ma15-visit-drafts.browser.test.js
+✖ Chromium: a failed draft reads 'draft failed — re-run' on the visit, with a Re-run button per enabled agent and the event on the review card (#57) (10427.707042ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10493.045459
+
+✖ failing tests:
+
+test at test/browser/ma15-visit-drafts.browser.test.js:71:1
+✖ Chromium: a failed draft reads 'draft failed — re-run' on the visit, with a Re-run button per enabled agent and the event on the review card (#57) (10427.707042ms)
+  AssertionError [ERR_ASSERTION]: seen without opening the panel
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r17-57/test/browser/ma15-visit-drafts.browser.test.js:75:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: ' Drafts and summary · v-1 ',
+    expected: /Drafts and summary · v-1 · draft failed — re-run/,
+    operator: 'match',
+    diff: 'simple'
+  }

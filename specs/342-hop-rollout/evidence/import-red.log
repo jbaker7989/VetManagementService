@@ -1,0 +1,325 @@
+✖ #342 PostgreSQL integration AC1/AC3: importing existing SQLite hops obeys the same reader floor (1074.643666ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1654.783458
+
+✖ failing tests:
+
+test at test/remediation-342-integration.test.js:80:1
+✖ #342 PostgreSQL integration AC1/AC3: importing existing SQLite hops obeys the same reader floor (1074.643666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   archive: 'skipped',
+  +   chains: {
+  +     agent_messages: 'ok',
+  +     audit_events: 'ok',
+  +     chain_heads: 'ok',
+  +     controlled_substance_log: 'ok'
+  +   },
+  +   clinicBinding: 'match',
+  +   dryRun: false,
+  +   ok: true,
+  +   problems: [],
+  +   status: 'migrated',
+  +   tables: [
+  +     {
+  +       checksum: 'match',
+  +       copied: 6,
+  +       count: 'match',
+  +       sourceRows: 6,
+  +       table: 'audit_events',
+  +       targetRows: 6
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 5,
+  +       count: 'match',
+  +       sourceRows: 5,
+  +       table: 'revisions',
+  +       targetRows: 5
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 4,
+  +       count: 'match',
+  +       sourceRows: 4,
+  +       table: 'records',
+  +       targetRows: 4
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 5,
+  +       count: 'match',
+  +       sourceRows: 5,
+  +       table: 'requests',
+  +       targetRows: 5
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'leases',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'legacy_import_rows',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'agent_messages',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'agent_conversations',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 2,
+  +       count: 'match',
+  +       sourceRows: 2,
+  +       table: 'controlled_substance_log',
+  +       targetRows: 2
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 2,
+  +       count: 'match',
+  +       sourceRows: 2,
+  +       table: 'catalog_flags',
+  +       targetRows: 2
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'catalog_flag_acks',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'snapshots',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'archive_checkpoints',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'alerts',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'oidc_states',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'staff_sessions',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'chat_sessions',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'pending_intakes',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'pending_approvals',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'proposal_outcomes',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 2,
+  +       count: 'match',
+  +       sourceRows: 2,
+  +       table: 'agent_jobs',
+  +       targetRows: 2
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'chat_transcripts',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 1,
+  +       count: 'match',
+  +       sourceRows: 1,
+  +       table: 'rate_windows',
+  +       targetRows: 1
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'veterinarians',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'catalog_versions',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'catalog_drugs',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'dea_controlled_names',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'extra_label_drugs',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'name_exclusions',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'catalog_activations',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 0,
+  +       count: 'match',
+  +       sourceRows: 0,
+  +       table: 'catalog_active',
+  +       targetRows: 0
+  +     },
+  +     {
+  +       checksum: 'match',
+  +       copied: 3,
+  +       count: 'match',
+  +       sourceRows: 3,
+  +       table: 'meta',
+  +       targetRows: 3
+  +     }
+  +   ]
+  -   code: 'AGENT_HOP_ROLLOUT_PENDING',
+  -   ok: false,
+  -   status: 'refused'
+    }
+
+      at TestContext.<anonymous> (file:///private/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/tmp.wCOxGqmFpG/red/test/remediation-342-integration.test.js:92:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: {
+      ok: true,
+      status: 'migrated',
+      dryRun: false,
+      tables: [
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object], [Object],
+        [Object], [Object]
+      ],
+      chains: { audit_events: 'ok', agent_messages: 'ok', controlled_substance_log: 'ok', chain_heads: 'ok' },
+      clinicBinding: 'match',
+      archive: 'skipped',
+      problems: []
+    },
+    expected: { ok: false, status: 'refused', code: 'AGENT_HOP_ROLLOUT_PENDING' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,22 @@
+# #58 teardown regression, red against 37eb127 (fixture unchanged), 2026-12-27T05:12:02Z, node v24.20.0
+$ node --test test/ma16-switches-teardown.test.js
+  TypeError: f.startWorker is not a function
+ℹ fail 1
+✖ failing tests:
+✖ MA-16 fixture teardown: a worker mid-job is stopped and awaited before the store is closed and its directory removed (141.809ms)
+ℹ pass 0
+ℹ tests 1
+
+# Reproduction of the original ordering (the e2e test's pattern on the unchanged fixture): same gate, worker stop hook registered after the fixture's teardown
+$ node --test <copy of the regression using startAgentWorker + fakeT.after(worker.stop)>
+    actual: [ 'store-closed', 'model-returned', 'worker-stopped' ],
+    expected: [ 'model-returned', 'worker-stopped', 'store-closed' ],
+  -   'store-closed'
+  +   'store-closed',
+  + actual - expected
+  AssertionError [ERR_ASSERTION]: every producer finished before the store closed
+ℹ fail 1
+✖ failing tests:
+✖ MA-16 fixture teardown: a worker mid-job is stopped and awaited before the store is closed and its directory removed (168.13875ms)
+ℹ pass 0
+ℹ tests 1

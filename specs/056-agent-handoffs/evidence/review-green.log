@@ -1,0 +1,97 @@
+# #56 review green run, 2026-12-27T05:10:34Z, fixes applied; PostgreSQL 16.15 throwaway container (VET_PG_TEST_URL=postgres://postgres:<redacted>@127.0.0.1:<random port>/postgres)
+# First green attempt: 22/23; the original unit test asserted reference identity (m.initiator === SERVICE), which the snapshot intentionally breaks; changed to the frozen root snapshot plus deepEqual to SERVICE.
+$ node --test test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js
+✔ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (5135.958625ms)
+✔ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (148.911459ms)
+✔ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (79.784375ms)
+✔ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (562.736291ms)
+✔ 56 integration AC5: a callee still running after its hop timed out cannot start another hop (152.885625ms)
+✔ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (27.358666ms)
+✔ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (30.772541ms)
+✔ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (105.947917ms)
+✔ 56 integration AC1/AC4: a callee switched off for the clinic (MA-16) cannot be reached by a hand-off (176.140042ms)
+✔ 56 integration AC3 (SQLite): hop parent and depth round-trip, verify and archive through the storage adapter (42.224041ms)
+✔ 56 integration AC3 (PostgreSQL): hop parent and depth round-trip, verify and archive through the storage adapter (460.314375ms)
+✔ 56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row (26.749167ms)
+✔ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (74.090625ms)
+✔ 56 review integration AC3: never-opened pre-#56 bytes have no hop columns and archive read-only with NULL hop fields and unchanged hashes (5.588625ms)
+✔ 56 review integration AC3 (PostgreSQL): sqlite->pg migration of never-opened pre-#56 bytes keeps NULL hop fields, chains and archive hashes (1104.981708ms)
+✔ 56 unit AC1: only a callee listed in the caller's registry definition is authorized (13.806541ms)
+✔ 56 unit AC2: depth 0/1/2 pass, depth 3 is refused, and any cycle is refused even when every pair is allowed (8.470667ms)
+✔ 56 unit AC4: a callee never runs with more permission than the original initiator (11.858416ms)
+✔ 56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop (10.466333ms)
+✔ 56 unit AC5: per-hop timeout is the callee's own limit capped by the run deadline; an exhausted run refuses (8.417958ms)
+✔ 56 unit AC3: hop fields are validated and hashed, while legacy rows hash exactly as before (0.62775ms)
+✔ 56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization (101.567041ms)
+✔ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (10.930708ms)
+ℹ tests 23
+ℹ pass 23
+ℹ fail 0
+ℹ skipped 0
+
+$ node --test --test-concurrency=1 test/migrate-sqlite-to-pg-integration.test.js test/migrate-sqlite-to-pg-e2e.test.js test/storage-contract/authority.test.js test/retention-integration.test.js test/retention-unit.test.js test/multi-agent-rx.test.js test/ma-autonomy.test.js test/ma-autonomy-e2e.test.js test/ha09-provider-outage-integration.test.js
+ℹ tests 81
+ℹ pass 81
+ℹ fail 0
+ℹ skipped 0
+
+# Rerun after adding the frozen/unchanged envelope identity assertions (coordinator msg_d5348cef8d46), 2026-12-27T05:13:30Z
+$ node --test test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js   # VET_PG_TEST_URL set
+✔ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (4325.475166ms)
+✔ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (181.86375ms)
+✔ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (97.223125ms)
+✔ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (479.265584ms)
+✔ 56 integration AC5: a callee still running after its hop timed out cannot start another hop (142.456667ms)
+✔ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (30.552083ms)
+✔ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (32.493959ms)
+✔ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (59.396084ms)
+✔ 56 integration AC1/AC4: a callee switched off for the clinic (MA-16) cannot be reached by a hand-off (22.5705ms)
+✔ 56 integration AC3 (SQLite): hop parent and depth round-trip, verify and archive through the storage adapter (71.10875ms)
+✔ 56 integration AC3 (PostgreSQL): hop parent and depth round-trip, verify and archive through the storage adapter (420.981834ms)
+✔ 56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row (40.506167ms)
+✔ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (75.404291ms)
+✔ 56 review integration AC3: never-opened pre-#56 bytes have no hop columns and archive read-only with NULL hop fields and unchanged hashes (3.122917ms)
+✔ 56 review integration AC3 (PostgreSQL): sqlite->pg migration of never-opened pre-#56 bytes keeps NULL hop fields, chains and archive hashes (466.274917ms)
+✔ 56 unit AC1: only a callee listed in the caller's registry definition is authorized (15.172ms)
+✔ 56 unit AC2: depth 0/1/2 pass, depth 3 is refused, and any cycle is refused even when every pair is allowed (65.323416ms)
+✔ 56 unit AC4: a callee never runs with more permission than the original initiator (11.172ms)
+✔ 56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop (11.961458ms)
+✔ 56 unit AC5: per-hop timeout is the callee's own limit capped by the run deadline; an exhausted run refuses (8.07625ms)
+✔ 56 unit AC3: hop fields are validated and hashed, while legacy rows hash exactly as before (0.677292ms)
+✔ 56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization (9.785583ms)
+✔ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (8.888334ms)
+ℹ tests 23
+ℹ pass 23
+ℹ fail 0
+ℹ skipped 0
+
+# Final focused rerun with #254/#255 E2E additions, fixes applied, 2026-12-27T05:18:56Z (VET_PG_TEST_URL set)
+$ node --test test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js
+✔ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (4923.007417ms)
+✔ 56 e2e #255: through the job worker, a clinic-bound run with another clinic's identity fails closed; the same run with its own clinic drafts (144.273875ms)
+✔ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (112.599292ms)
+✔ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (45.69425ms)
+✔ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (479.336ms)
+✔ 56 integration AC5: a callee still running after its hop timed out cannot start another hop (167.540625ms)
+✔ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (31.410083ms)
+✔ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (11.762625ms)
+✔ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (15.637208ms)
+✔ 56 integration AC1/AC4: a callee switched off for the clinic (MA-16) cannot be reached by a hand-off (18.616459ms)
+✔ 56 integration AC3 (SQLite): hop parent and depth round-trip, verify and archive through the storage adapter (29.415083ms)
+✔ 56 integration AC3 (PostgreSQL): hop parent and depth round-trip, verify and archive through the storage adapter (593.79925ms)
+✔ 56 review integration AC4: mutating the caller's initiator mid-chain changes neither authorization nor any logged row (24.944208ms)
+✔ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (20.370625ms)
+✔ 56 review integration AC3: never-opened pre-#56 bytes have no hop columns and archive read-only with NULL hop fields and unchanged hashes (3.280416ms)
+✔ 56 review integration AC3 (PostgreSQL): sqlite->pg migration of never-opened pre-#56 bytes keeps NULL hop fields, chains and archive hashes (715.679458ms)
+✔ 56 unit AC1: only a callee listed in the caller's registry definition is authorized (26.461958ms)
+✔ 56 unit AC2: depth 0/1/2 pass, depth 3 is refused, and any cycle is refused even when every pair is allowed (79.171958ms)
+✔ 56 unit AC4: a callee never runs with more permission than the original initiator (10.367667ms)
+✔ 56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop (140.291458ms)
+✔ 56 unit AC5: per-hop timeout is the callee's own limit capped by the run deadline; an exhausted run refuses (11.983875ms)
+✔ 56 unit AC3: hop fields are validated and hashed, while legacy rows hash exactly as before (0.765542ms)
+✔ 56 review unit AC4: root() snapshots the trusted identity; mutating the caller's initiator object cannot change authorization (11.466375ms)
+✔ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (11.155625ms)
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+ℹ skipped 0

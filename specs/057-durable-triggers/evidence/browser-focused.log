@@ -1,0 +1,16 @@
+$ QA_CHROME=<Chrome 159> node --test --test-concurrency=1 test/browser/ma15-visit-drafts.browser.test.js test/browser/provider-banner.browser.test.js test/browser/stale-proposal.browser.test.js
+ 0:07  up 12:46, 49 users, load averages: 126.14 163.73 184.25
+✔ Chromium: a failed draft reads 'draft failed — re-run' on the visit, with a Re-run button per enabled agent and the event on the review card (#57) (18109.259875ms)
+✔ Chromium: the unavailable banner shows while every provider is down (8583.139625ms)
+✔ Chromium: the banner shows, then clears when the provider comes back (6034.537959ms)
+✔ Chromium: no banner while providers serve (4302.043958ms)
+✔ stale proposal card: a conflicted approval shows the review-the-current-record message (4668.337875ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42308.217875
+exit 0

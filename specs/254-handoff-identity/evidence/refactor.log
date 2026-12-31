@@ -1,0 +1,34 @@
+Focused regression, 331a4ca with PostgreSQL, exit 0.
+✔ 56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity (2476.252334ms)
+✔ 56 e2e #255: through the job worker, a clinic-bound run with another clinic's identity fails closed; the same run with its own clinic drafts (39.94725ms)
+✔ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (26.898833ms)
+✔ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (15.754417ms)
+✔ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (471.117125ms)
+✔ 56 integration AC5: a callee still running after its hop timed out cannot start another hop (143.841042ms)
+✔ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (21.969666ms)
+✔ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (11.6605ms)
+✔ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (22.329625ms)
+✔ 56 integration AC1/AC4: a callee switched off for the clinic (MA-16) cannot be reached by a hand-off (16.190334ms)
+✔ 56 integration AC3 (SQLite): hop parent and depth round-trip, verify and archive through the storage adapter (15.258833ms)
+✔ 56 integration AC3 (PostgreSQL): hop parent and depth round-trip, verify and archive through the storage adapter (445.87675ms)
+✔ 254 integration AC1/AC3 (SQLite): a caller mutation leaves permitted and refused hops attributed to the root (15.015792ms)
+✔ 254 integration AC1/AC3 (PostgreSQL): a caller mutation leaves permitted and refused hops attributed to the root (386.661583ms)
+✔ 56 review integration AC4: a clinic-bound engine refuses and audits initiators with a missing or different clinic (15.8245ms)
+✔ 56 review integration AC3: never-opened pre-#56 bytes have no hop columns and archive read-only with NULL hop fields and unchanged hashes (6.773458ms)
+✔ 56 review integration AC3 (PostgreSQL): sqlite->pg migration of never-opened pre-#56 bytes keeps NULL hop fields, chains and archive hashes (419.23725ms)
+✔ 56 unit AC1: only a callee listed in the caller's registry definition is authorized (10.289791ms)
+✔ 56 unit AC2: depth 0/1/2 pass, depth 3 is refused, and any cycle is refused even when every pair is allowed (17.731375ms)
+✔ 56 unit AC4: a callee never runs with more permission than the original initiator (11.236584ms)
+✔ 56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop (10.904625ms)
+✔ 56 unit AC5: per-hop timeout is the callee's own limit capped by the run deadline; an exhausted run refuses (11.817083ms)
+✔ 56 unit AC3: hop fields are validated and hashed, while legacy rows hash exactly as before (0.921417ms)
+✔ 254 unit AC1/AC2: changing the caller's identity leaves the root snapshot and refusal intact (15.465125ms)
+✔ 56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's (12.38775ms)
+✔ migration order: the hop migration is 008-agent-hops.sql and every migration, with #253's 007, has a unique number (4.072666ms)
+✔ migration order (PostgreSQL): a fresh schema applies 007 chat transcripts then 008 agent hops, each exactly once across replays (570.442125ms)
+✔ migration order (PostgreSQL): #56 deployed first, then #253 adds 007 later; both are applied exactly once (259.207333ms)
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
