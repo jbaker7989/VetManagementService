@@ -29,7 +29,7 @@
     "migrate:legacy-json": "node scripts/migrate-legacy-json.js"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/client-s3": "3.1197.0",
     "@earendil-works/pi-coding-agent": "^1.11.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "dotenv": "^18.0.10",
@@ -41,10 +41,10 @@
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
-    "@types/node": "^26.4.0",
+    "@types/node": "^26.6.12",
     "acorn": "8.19.2",
     "esbuild": "0.28.2",
-    "tsx": "^4.23.12",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "overrides": {
