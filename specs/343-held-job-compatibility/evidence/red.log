@@ -1,0 +1,13 @@
+Base revision: 62835829481b1b6f5368b4ce9705cc4ed2ecfa70
+Pinned legacy worker: 87026260be40c646cbefa0ab0714e3fc517d3035
+Runtime: Node v24.20.0 and disposable PostgreSQL 16.15
+
+VET_PG_TEST_URL=postgres://postgres:postgres-test-only@127.0.0.1:59072/postgres node --test test/remediation-343-integration.test.js
+
+Exit status: 1
+Tests: 1. Passed: 0. Failed: 1. Skipped: 0.
+#343 PostgreSQL integration AC1/AC3: Pause cannot expose held work to the live legacy worker
+Assertion: [Pause result, old runOnce result, saved job status]
+Expected: ["AGENT_PAUSE_ROLLOUT_PENDING", false, "queued"]
+Actual: ["accepted", true, "skipped"]
+The current store accepted Pause and held the original job. The pinned worker's normal runOnce claimed it from the same PostgreSQL authority and persisted skipped.

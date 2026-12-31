@@ -69,12 +69,13 @@ function selectOf(className, label, labels, value) {
   }
   return select;
 }
-export function renderAgentSwitches(container, { deployed, killSwitch = false, agents }, { canChange, onChanged }) {
+export function renderAgentSwitches(container, { deployed, killSwitch = false, pauseAvailable = true, agents }, { canChange, onChanged }) {
   container.replaceChildren();
   container.hidden = !deployed;
   if (!deployed) return;
   container.append(element("h2", "Automatic drafts"), element("p", "Agents write these on their own. Nothing is saved or sent until staff approve it.", "empty-hint"));
   if (killSwitch) container.append(element("p", "All agents are stopped by the deployment kill switch. Clinic settings take effect again only after it is turned off.", "agent-kill-switch"));
+  if (canChange && !killSwitch && !pauseAvailable) container.append(element("p", "Pause is available after the database rollout is activated.", "empty-hint"));
   const status = element("p", "", "assign-status");
   status.setAttribute("role", "status");
   for (const agent of agents) {
@@ -88,6 +89,7 @@ export function renderAgentSwitches(container, { deployed, killSwitch = false, a
       continue;
     }
     const state = selectOf("agent-state", `State for ${name}`, STATE_LABELS, agent.clinicState ?? agent.state ?? "off");
+    state.querySelector('option[value="paused"]').disabled = !pauseAvailable;
     const reason = selectOf("agent-reason", `Reason for changing ${name}`, { "": "Reason…", ...REASON_LABELS }, "");
     const save = element("button", "Save", "ghost-btn agent-save");
     save.type = "button";

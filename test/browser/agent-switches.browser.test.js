@@ -32,10 +32,11 @@ async function page(t, harness) {
   return stdout;
 }
 
-const harness = ({ killSwitch }) => `
+const harness = ({ killSwitch, pauseAvailable }) => `
   const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
   const agent = (id, displayName, state) => ({ id, displayName, triggers: ["visit.closed"], state, clinicState: state, cause: killSwitch ? "kill_switch" : state === "on" ? null : "clinic", enabled: !killSwitch && state === "on" });
   const killSwitch = ${JSON.stringify(killSwitch)};
+  const pauseAvailable = ${JSON.stringify(pauseAvailable)};
   const agents = [agent("bill-draft", "Bill draft", "on"), agent("visit-summary", "Visit summary", "paused"), agent("triage", "Triage", "off"), agent("owner-reminder", "Owner reminder", "on")]
     .map((a) => killSwitch ? { ...a, state: "off" } : a);
   window.fetch = async (url, options = {}) => {
@@ -50,7 +51,7 @@ const harness = ({ killSwitch }) => `
     if (url === "/api/me") return reply({ role: "admin", capabilities: {} });
     if (url === "/api/session") return reply({ sessionId: "s" });
     if (url === "/api/config") return reply({ mode: "production" });
-    if (url === "/api/agents") return reply({ deployed: true, killSwitch, agents });
+    if (url === "/api/agents") return reply({ deployed: true, killSwitch, pauseAvailable, agents });
     if (url === "/api/agents/status") return reply({ available: true, providers: [] });
     if (url === "/api/rx/status") return reply({ enabled: false });
     if (url.startsWith("/api/patients")) return reply([{ id: "p-1", name: "Rex", species: "dog", ownerFirstName: "Sam" }]);
@@ -64,7 +65,7 @@ const harness = ({ killSwitch }) => `
   const timer = setInterval(() => {
     const row = document.querySelector('[data-agent="bill-draft"]');
     const state = row?.querySelector("select.agent-state");
-    if (!saved && state) {
+    if (!saved && state && !state.querySelector('option[value="paused"]').disabled) {
       saved = true;
       state.value = "paused";
       row.querySelector("select.agent-reason").value = "incident";
@@ -90,4 +91,11 @@ test("Chromium (MA-16): with the kill switch on, no state controls and no run bu
   assert.match(dom, /All agents are stopped by the deployment kill switch/);
   assert.doesNotMatch(dom, /class="agent-state"/);
   assert.doesNotMatch(dom, /<button[^>]*>Re-run [a-z ]+ draft<\/button>/);
+});
+
+test("Chromium (#343 AC1): Pause is disabled while PostgreSQL activation is pending", { timeout: 40000 }, async (t) => {
+  const dom = await page(t, harness({ killSwitch: false, pauseAvailable: false }));
+  assert.match(dom, /Pause is available after the database rollout is activated/);
+  assert.equal((dom.match(/<option value="paused" disabled="">/g) ?? []).length, 4);
+  assert.doesNotMatch(dom, /data-put=/);
 });

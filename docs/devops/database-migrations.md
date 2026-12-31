@@ -54,6 +54,10 @@ Migration 010 adds the nullable hop columns. Migration 011 starts with the
 During overlap, legacy-form messages remain writable, the agent worker leaves
 queued drafts unclaimed, and hop writes and hop-bearing SQLite imports return
 `AGENT_HOP_ROLLOUT_PENDING`. A ready bridge can serve legacy conversations.
+Pause for automatic drafts becomes available after activation (#343). Keep
+agent administration on the gated application during legacy overlap. A Pause
+request during overlap returns `AGENT_PAUSE_ROLLOUT_PENDING` without changing
+the switch or its queue.
 For a new database, provision the bridge identities, apply the migrations and
 run the same activation checks before enabling hop-dependent work.
 
