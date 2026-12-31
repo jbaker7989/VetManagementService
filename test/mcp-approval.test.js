@@ -40,9 +40,9 @@ function nodeFetch(url,{method='GET',headers={},body}={}) {
     req.on('error',reject);req.end(body);
   });
 }
-async function httpFixture(t, {timeoutMs=1000, permissions=['propose'], send=fetch}={}) {
+async function httpFixture(t, {timeoutMs=1000, permissions=['propose'], send=fetch, now=Date.now}={}) {
   const temp=await createTempStore({patients:[{id:'p',name:'Dog',species:'dog',owner:{name:'Owner'}}],visits:[{id:'v',patientId:'p',status:'checked-in',assignedVeterinarian:'Dr. Priya Nair'}]});
-  const gate=createApprovalGate({store:temp.store,timeoutMs});const sessions=createSessionRegistry({idleMs:60000});
+  const gate=createApprovalGate({store:temp.store,timeoutMs,now});const sessions=createSessionRegistry({idleMs:60000});
   const server=createApp({dataStore:temp.store,approvals:gate,sessions,env:{HOST:'127.0.0.1',VET_API_CLIENTS:clients(permissions)}}).listen(0,'127.0.0.1');await once(server,'listening');
   t.after(async()=>{await gate.cancelAll();server.closeAllConnections();await new Promise(r=>server.close(r));await temp.close();});
   const url=`http://127.0.0.1:${server.address().port}`;
@@ -69,8 +69,9 @@ const turn=()=>new Promise(r=>setImmediate(r));
 async function waitForTurns(fn){for(let n=0;n<2000;n++){const result=await fn();if(result)return result;await turn();}throw new Error('Timed out waiting for proposal');}
 for(const decision of ['approve','reject','expire'])test(`integration: medication proposal stays pending until ${decision}, isolated by creator`,async t=>{
   const expire=decision==='expire';
-  const f=await httpFixture(t,{timeoutMs:expire?EXPIRE_TTL_MS:2000,...(expire?{send:nodeFetch}:{})});
-  if(expire)t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.now()});
+  let clock=Date.now();
+  const f=await httpFixture(t,{timeoutMs:expire?EXPIRE_TTL_MS:2000,...(expire?{send:nodeFetch,now:()=>clock}:{})});
+  if(expire)t.mock.timers.enable({apis:['setTimeout'],now:clock});
   const response=await f.machine('/api/integrations/proposals',{tool:'upsert_visit',params:{id:'v',medications:[{name:'Routine medication',dosage:'1 tablet',frequency:'daily',route:'oral',quantity:'5 tablets',instructions:'With food'}]}});
   assert.equal(response.status,202);const {id}=await response.json();
   assert.equal(((await f.store.listVisits())[0].medications??[]).length,0);
@@ -79,9 +80,11 @@ for(const decision of ['approve','reject','expire'])test(`integration: medicatio
   const status=async()=>(await (await f.machine(`/api/integrations/proposals/${id}`)).json()).status;
   assert.equal(await status(),'pending');
   if(expire){
+    clock+=EXPIRE_TTL_MS-1;
     t.mock.timers.tick(EXPIRE_TTL_MS-1);
     assert.equal(await status(),'pending','still pending 1 ms before the TTL');
     assert.equal((await (await f.browser(`/api/actions?sessionId=${f.sessionId}`)).json()).some(a=>a.id===id),true,'still reviewable 1 ms before the TTL');
+    clock+=1;
     t.mock.timers.tick(1);
   }
   else assert.equal((await f.browser(`/api/actions/${id}/${decision}`,{sessionId:f.sessionId})).status,200);
