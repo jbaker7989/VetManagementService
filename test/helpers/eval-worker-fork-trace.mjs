@@ -1,6 +1,10 @@
 import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 
+export async function releaseSpareWarmup(spare) {
+  spare.send({ evalWarmupRelease: 1 });
+}
+
 // Observe the CLI only. Forked workers inherit the preload and have their own IPC channel.
 if (!process.send) {
   let completedCases = 0;

@@ -1,0 +1,14 @@
+Base: 8a38a5c, Node v24.20.0. Product and CLI behavior unchanged.
+
+$ node --test --test-name-pattern='^329 end-to-end' test/eval-worker-pool.test.js
+Exit 1. 0 passed, 1 failed.
+The four-case replay completed successfully and reported depth 1. It failed the
+first regression assertion, "the CLI must see the emulated host". The prior fork
+trace supplied neither CPU emulation nor a controlled readiness observation.
+
+$ node --test --test-name-pattern='^329 (unit|integration)' test/eval-worker-pool.test.js
+Exit 1. 0 passed, 2 failed, with the release-only IPC call.
+Unit: unrelated IPC cannot release the first case (settled was true).
+Integration: the held worker did not produce the expected readiness timeout.
+
+Clinical behavior digest: 92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd
