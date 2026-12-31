@@ -9,6 +9,7 @@ import { PROVIDER_UNAVAILABLE } from "../lib/agents/providerOutage.js";
 import { isToken } from "../lib/auditEvents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { ADMIN, clinicOver, crashAfterDraft, FOLLOW_UP, processOver } from "./helpers/ma15.js";
+import { overlappingReruns } from "./helpers/rerunBarrier.js";
 
 const APPROVALS = "pending_approvals";
 const never = () => new Promise(() => {});
@@ -400,6 +401,42 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.deepEqual((await f.first.listAuditEvents({ action: "agent.job_requested" })).map((event) => event.outcome), ["success", "success", "success"]);
     const later = await f.a.jobs.request(request);
     assert.notEqual(later.id, waiting.id, "a new request after completion starts a new job");
+  });
+
+  test(`integration (${name}, #258 AC2, AC3): overlapping Re-runs reuse the job completed between writers`, { skip, timeout: 60000 }, async (t) => {
+    const f = await clinicOver(t, factory, { model: (_agent, attempt) => {
+      if (attempt === 1) throw new Error("synthetic provider error");
+      return JSON.stringify({ reason: "Limping", findings: "Sore leg", treatment: "Full exam", whenToCall: "If worse" });
+    } });
+    const worker = processOver(f.second, { runModel: f.runModel });
+    await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
+    assert.equal(await worker.jobs.runOnce(), true);
+    const waiting = await f.row("visit-summary");
+    assert.ok(waiting.data.nextAt > await worker.state.clock(), "the first attempt left a real future backoff");
+
+    const barrier = overlappingReruns();
+    const first = processOver(f.first, { wrapStore: barrier.wrap });
+    const second = processOver(f.second, { wrapStore: barrier.wrap });
+    const request = { agentId: "visit-summary", visitId: f.visitId, actor: DESK, staffSessionId: "synthetic-sign-in" };
+    const requests = [first.jobs.request(request), second.jobs.request(request)];
+    let accepted;
+    try {
+      assert.equal(await Promise.race([barrier.bothAtWriter, ...requests]), undefined);
+      accepted = await Promise.race(requests);
+      assert.deepEqual(accepted, { id: waiting.id });
+      assert.equal(await worker.jobs.runOnce(), true);
+      assert.equal((await worker.state.get(JOBS_TABLE, waiting.id)).data.status, "drafted");
+    } finally {
+      barrier.release();
+    }
+    const ids = (await Promise.all(requests)).map(({ id }) => id);
+    t.diagnostic("Job IDs committed by the two requests: " + JSON.stringify(ids));
+    assert.deepEqual(ids, [waiting.id, waiting.id]);
+    assert.deepEqual((await f.rows()).filter(({ data }) => data.agentId === "visit-summary").map(({ id }) => id), [waiting.id]);
+    assert.equal(await worker.jobs.runOnce(), false, "no duplicate work is runnable");
+    assert.equal((await f.drafts(worker.gate)).length, 1);
+    assert.equal((await f.first.listAuditEvents({ action: "workflow.proposal" })).length, 1);
+    assert.equal((await f.first.listAuditEvents({ action: "agent.job_requested" })).length, 2);
   });
 
   test(`integration (${name}, #258 AC2, AC3): concurrent first clicks share one job and a running job keeps its audit debt`, { skip, timeout: 60000 }, async (t) => {

@@ -14,6 +14,7 @@ import { PROVIDER_UNAVAILABLE } from "../lib/agents/providerOutage.js";
 import { createTempStore } from "./helpers/app.js";
 import { call, clinicEnv, machine, serve, signIn, TOKENS } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
+import { overlappingReruns } from "./helpers/rerunBarrier.js";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const DESK = { type: "staff", id: "desk-1", clinicId: "north", role: "staff" };
@@ -74,6 +75,56 @@ async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => 
   };
   return { ...temp, people, desk, admin: people["admin-1"], calls, clock, drafts, runs, until, changeVisit, worker, runModel, now, jobState, state, workflow, roster, service };
 }
+
+test("end-to-end (#258 AC2, AC3): overlapping authenticated Re-runs share a job across worker completion", { timeout: 20000 }, async (t) => {
+  const barrier = overlappingReruns();
+  let healthy = false;
+  const f = await clinic(t, { wrapJobStore: barrier.wrap, model: (agentId) => {
+    if (!healthy) throw new Error("synthetic provider error");
+    return JSON.stringify(ANSWERS[agentId]);
+  } });
+  const path = "/api/visits/v-1/agent-runs";
+  const click = (client = f.desk) => client.send("POST", path, { agentId: "visit-summary" });
+  const drafted = (id) => f.until(async () => (await f.runs()).find((run) => run.id === id && run.status === "drafted"));
+  assert.equal((await f.admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
+  await f.changeVisit({ status: "closed" });
+  const waiting = await f.until(async () => (await f.runs()).find((run) =>
+    run.agentId === "visit-summary" && run.attempts === 1 && run.status === "queued"));
+  assert.ok((await f.jobState.get(JOBS_TABLE, waiting.id)).data.nextAt > f.clock.time);
+  healthy = true;
+  const requests = [click(), click()];
+  try {
+    assert.equal(await Promise.race([barrier.bothAtWriter, ...requests]), undefined);
+    const first = await Promise.race(requests);
+    assert.deepEqual([first.status, first.body.id], [202, waiting.id]);
+    assert.equal((await drafted(waiting.id)).attempts, 2);
+    // The second POST is already in flight. Cross the two-second window before it can enter the writer.
+    f.clock.time += 2_000;
+  } finally {
+    barrier.release();
+  }
+  const replies = await Promise.all(requests);
+  const accepted = replies.map(({ status, body }) => [status, body.id]);
+  t.diagnostic("Overlapping POST results after worker completion: " + JSON.stringify(accepted));
+  assert.deepEqual(accepted, [[202, waiting.id], [202, waiting.id]]);
+  assert.deepEqual((await f.runs()).map(({ id }) => id), [waiting.id]);
+  assert.deepEqual(f.calls, ["visit-summary", "visit-summary"], "one failed attempt and its successful retry");
+  assert.equal((await f.drafts()).length, 1);
+  const audits = await f.store.listAuditEvents({ action: "agent.job_requested" });
+  assert.deepEqual(audits.map(({ actor, outcome }) => [actor.id, outcome]), [["desk-1", "success"], ["desk-1", "success"]]);
+  assert.equal(new Set(audits.map(({ requestId }) => requestId)).size, 2);
+
+  const later = await click();
+  assert.equal(later.status, 202);
+  assert.notEqual(later.body.id, waiting.id, "the same sign-in can deliberately Re-run at the expiry boundary");
+  await drafted(later.body.id);
+
+  const independent = await click(f.admin);
+  assert.equal(independent.status, 202);
+  assert.notEqual(independent.body.id, later.body.id, "another actor can Re-run within the first actor's new window");
+  await drafted(independent.body.id);
+  assert.equal((await f.drafts()).length, 1, "intentional replacement keeps one pending draft");
+});
 
 test("end-to-end (#258 AC2, AC3): clinic Off committed at the staff request audit boundary wins", { timeout: 60000 }, async (t) => {
   const entered = Promise.withResolvers();

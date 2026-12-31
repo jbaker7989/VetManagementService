@@ -10,11 +10,28 @@ import * as events from "../lib/agents/events.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createMemoryState } from "../lib/durableState.js";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
+import * as records from "../lib/agents/jobRecords.js";
 import * as ui from "../public/agents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { ANSWERS, clinicOver, crashAfterDraft, failingAtRequestRow, FOLLOW_UP, processOver } from "./helpers/ma15.js";
 
 // --- unit ---------------------------------------------------------------------------------------------------------
+test("unit (#258 AC2, AC3): a Re-run receipt covers the fixed ingress window of one staff sign-in and target", () => {
+  const scope = { clinicId: "north", actorId: "desk-1", staffSessionId: "sign-in-1", visitId: "v-1", agentId: "visit-summary" };
+  const key = records.rerunReceiptScope(scope);
+  assert.equal(key, records.rerunReceiptScope({ ...scope }));
+  for (const field of Object.keys(scope)) {
+    assert.notEqual(key, records.rerunReceiptScope({ ...scope, [field]: "different" }), field);
+  }
+  assert.equal(records.rerunReceiptScope({ ...scope, staffSessionId: undefined }), null);
+  assert.equal(key.includes(scope.staffSessionId), false);
+
+  const acceptedAt = 5000;
+  assert.equal(records.matchesRerunReceipt(4999, acceptedAt), true, "the other handler was already waiting");
+  assert.equal(records.matchesRerunReceipt(6999, acceptedAt), true);
+  assert.equal(records.matchesRerunReceipt(7000, acceptedAt), false, "the deadline is exclusive and fixed");
+});
+
 test("unit (#258 AC1–AC3): Re-run advances waiting work with its evidence intact and still needs an available provider", () => {
   const at = 10_000;
   const waiting = { attempts: 2, queuedAt: at - 100, nextAt: at + 60_000, runId: "prior-run", owedAudit: null };
