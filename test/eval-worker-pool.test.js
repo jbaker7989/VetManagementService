@@ -3,15 +3,15 @@
 // off the case's critical path. All cases are the synthetic golden fixtures.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import { access, mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
+import { EventEmitter, once } from 'node:events';
+import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { prewarmDepth, sparesToStart, createCaseLauncher, spawnWorker, PREWARM_FLAG } from '../lib/eval/workerPool.js';
 import { loadSuite, runCase, createEvalLauncher, ROOT } from '../lib/eval/runner.js';
 import { formatTiming, parseTimings } from '../lib/eval/timings.js';
-import * as trace from './helpers/eval-worker-fork-trace.mjs';
+import { releaseSpareWarmup } from './helpers/eval-worker-fork-trace.mjs';
+import { replayBudget, runReplay, runReplays } from './helpers/evalReplay.js';
 
 const exists = file => access(file).then(() => true, () => false);
 const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -19,6 +19,7 @@ const waitDead = async pid => { for (let i = 0; i < 200 && alive(pid); i++) awai
 const suite = await loadSuite();
 const byId = id => structuredClone(suite.find(c => c.id === id));
 const forkTrace = new URL('./helpers/eval-worker-fork-trace.mjs', import.meta.url).href;
+const replayTimeoutMs = 170000;
 
 test('251 unit: prewarm depth defaults to the host rule (4 on a 10-CPU, 16 GiB host; #298), accepts 0 to 8 and refuses anything else', () => {
   assert.equal(PREWARM_FLAG, 'VET_EVAL_PREWARM');
@@ -156,50 +157,50 @@ test('251 integration: closing the launcher kills spare workers and removes thei
   assert.equal(await exists(compileCache), false, 'the compile cache is removed with the run');
 });
 
-async function cliReplay(directory, prewarm, { cpus, limit = '' } = {}) {
-  const report = path.join(directory, `report-${prewarm}.json`);
-  const childTmp = path.join(directory, `tmp-${prewarm}`);
-  await mkdir(childTmp);
-  const { [PREWARM_FLAG]: _prewarm, NODE_COMPILE_CACHE: _cache, ...env } = process.env;
-  const run = await new Promise(resolve => {
-    const child = spawn(process.execPath, ['--import', forkTrace, 'scripts/eval.js', '--replay', '--report', report], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...env, TMPDIR: childTmp, VET_EVAL_TIMINGS: '1', VET_EVAL_API_KEY: '', EVAL_MAX_CASES: limit, [PREWARM_FLAG]: prewarm,
-        VET_329_CPUS: String(cpus) } });
-    let stdout = '', stderr = '';
-    child.stdout.on('data', d => { stdout += d; }); child.stderr.on('data', d => { stderr += d; });
-    child.on('close', code => resolve({ code, stdout, stderr }));
-  });
-  const timings = parseTimings(run.stderr);
+function cliReplaySpec(directory, { cpus, depth, limit = '' }) {
+  const label = `${cpus}-CPU depth ${depth}`;
+  const reportFile = path.join(directory, `report-${depth}.json`);
+  const tmpDir = path.join(directory, `tmp-${depth}`);
+  const { NODE_COMPILE_CACHE: _cache, ...env } = process.env;
+  return { label, reportFile, tmpDir,
+    deadlineMs: replayBudget({ testTimeoutMs: replayTimeoutMs, cleanupMarginMs: 10000 }),
+    args: ['--import', forkTrace, path.join(ROOT, 'scripts/eval.js'), '--replay', '--report', reportFile],
+    env: { ...env, TEMP: tmpDir, TMP: tmpDir, VET_EVAL_API_KEY: '', EVAL_MAX_CASES: limit, [PREWARM_FLAG]: String(depth),
+      VET_EVAL_BUNDLE: '1', VET_329_CPUS: String(cpus), VET_329_CONTROL_WARMUP: depth === 1 ? '1' : '' } };
+}
+
+async function readReplay(run, { reportFile, tmpDir }) {
   const forkedAfter = Array.from(run.stderr.matchAll(/^eval-worker-forked-after (\d+)$/gm), match => Number(match[1]));
-  return { ...run, forkedAfter, childTmp, depth: timings.find(e => e.stage === 'cases-loaded')?.prewarm,
-    cases: timings.filter(e => e.stage === 'case'), report: run.code === 0 ? JSON.parse(await readFile(report, 'utf8')) : null };
+  return { ...run, forkedAfter, tmpDir, depth: run.timings.find(e => e.stage === 'cases-loaded')?.prewarm,
+    cases: run.timings.filter(e => e.stage === 'case'), report: JSON.parse(await readFile(reportFile, 'utf8')) };
 }
 
 function assertControlledWarmup(run, cpus) {
   assert.match(run.stderr, new RegExp(`^eval-worker-host-cpus ${cpus}$`, 'm'), 'the CLI must see the emulated host');
   assert.match(run.stderr, /^eval-worker-spare-ready-before-first-dispatch$/m, 'the real spare must report ready before the first case is dispatched');
-  assert.deepEqual(run.forkedAfter.slice(0, 2), [0, 0], 'the worker that warmed up must be used for case two');
+  assert.match(run.stderr, /^eval-worker-controlled-spare-used-for 2$/m, 'the worker that warmed up must be used for case two');
+  assert.deepEqual(run.forkedAfter.slice(0, 2), [0, 0], 'the controlled spare was forked before the first case finished');
   assert.ok(run.cases[1].workerBootMs > 0, 'case two reports the real worker boot duration');
   assert.equal(run.cases[1].workerLoadMs, 0, 'case two spends zero time waiting for a ready spare');
 }
 
-test('329 end-to-end: a replay on one emulated CPU hides controlled spare startup at depth one', { timeout: 170000 }, async t => {
+test('329 end-to-end: a replay on one emulated CPU hides controlled spare startup at depth one', { timeout: replayTimeoutMs }, async t => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-329-cli-'));
   t.after(() => rm(tmp, { recursive: true, force: true }));
-  const warm = await cliReplay(tmp, '1', { cpus: 1, limit: '4' });
-  assert.equal(warm.code, 0, warm.stdout + warm.stderr);
+  const spec = cliReplaySpec(tmp, { cpus: 1, depth: 1, limit: '4' });
+  const warm = await readReplay(await runReplay({ ...spec, signal: t.signal }), spec);
   assert.match(warm.stdout, /PASS: capture 100\.00%, safety 100\.00%; 4 cases/);
   assert.equal(warm.depth, 1);
   assert.equal(warm.cases.length, 4);
   assertControlledWarmup(warm, 1);
-  assert.deepEqual(await readdir(warm.childTmp), [], 'the replay removes case, spare and cache directories');
+  assert.deepEqual(await readdir(warm.tmpDir), [], 'the replay removes case, spare and cache directories');
 });
 
 test('329 unit: releasing a spare waits for ready IPC and removes the listeners', async () => {
   const spare = new EventEmitter();
   const sent = [];
   spare.send = message => sent.push(message);
-  const ready = trace.releaseSpareWarmup(spare);
+  const ready = releaseSpareWarmup(spare);
   assert.deepEqual(sent, [{ evalWarmupRelease: 1 }]);
   spare.emit('message', { unrelated: true });
   let settled = false;
@@ -216,7 +217,9 @@ test('329 integration: a stalled spare has a bounded readiness wait and is dispo
     environment: directory => ({ ...process.env, VET_DATA_DIR: directory, VET_329_WARMUP_GATE: 'stall',
       NODE_OPTIONS: [process.env.NODE_OPTIONS, `--import=${forkTrace}`].filter(Boolean).join(' ') }) });
   try {
-    await assert.rejects(trace.releaseSpareWarmup(spare.child, { signal: AbortSignal.timeout(250) }), /spare worker.*ready/i);
+    const [waiting] = await once(spare.child, 'message', { signal: AbortSignal.timeout(5000) });
+    assert.deepEqual(waiting, { evalWarmupGated: 1 }, 'the real worker is paused before loading its case modules');
+    await assert.rejects(releaseSpareWarmup(spare.child, { signal: AbortSignal.timeout(250) }), /spare worker \d+ did not report ready: the IPC wait reached its deadline/i);
     assert.equal(spare.readyAt, null);
     assert.equal(spare.exited, false, 'the gate times out while the real worker is still waiting');
   } finally { await spare.dispose(); }
@@ -224,17 +227,18 @@ test('329 integration: a stalled spare has a bounded readiness wait and is dispo
   assert.ok(await waitDead(spare.pid), 'the stalled worker is reaped');
 });
 
-test('251 end-to-end: the replay CLI uses spare workers forked ahead of their cases and produces an unchanged report', { timeout: 170000 }, async t => {
+test('251 end-to-end: the replay CLI uses spare workers forked ahead of their cases and produces an unchanged report', { timeout: replayTimeoutMs }, async t => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'vet-251-cli-'));
   t.after(() => rm(tmp, { recursive: true, force: true }));
-  const [warm, cold] = await Promise.all([cliReplay(tmp, '1', { cpus: 2 }), cliReplay(tmp, '0', { cpus: 2 })]);
+  const specs = [1, 0].map(depth => cliReplaySpec(tmp, { cpus: 2, depth }));
+  const runs = await runReplays(specs, { signal: t.signal });
+  const [warm, cold] = await Promise.all(runs.map((run, index) => readReplay(run, specs[index])));
   for (const run of [warm, cold]) {
-    assert.equal(run.code, 0, run.stdout + run.stderr);
     assert.match(run.stdout, /PASS: capture 100\.00%, safety 100\.00%; 36 cases/);
     assert.equal(run.cases.length, 36, 'every fixture still runs');
     assert.equal(run.forkedAfter.length, run.cases.length, 'observe which fork actually ran each case');
     assert.ok(run.cases.every(c => typeof c.workerBootMs === 'number' && typeof c.workerLoadMs === 'number'), 'every case reports both start-up numbers');
-    assert.deepEqual(await readdir(run.childTmp), [], 'no case directory, spare or compile cache is left behind');
+    assert.deepEqual(await readdir(run.tmpDir), [], 'no case directory, spare or compile cache is left behind');
   }
   assert.equal(warm.depth, 1);
   assert.equal(cold.depth, 0);
