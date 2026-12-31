@@ -61,10 +61,17 @@ PR #323's latest Actions run, [52391739454](https://github.com/jbaker7989/VetMan
 
 This confirms the merged fix and regression suite are green. The historical runs for #322 and #324 remain recorded as failed runs in GitHub; merging #323 does not rewrite those records. The fix is present on `main`, so future runs use the guarded teardown behavior.
 
+## Additional failure found while validating this report
+
+The first CI run for this report branch, [52979473151](https://github.com/jbaker7989/VetManagementService/actions/runs/52979473151), exposed a separate #251 test flake. The test asserted that pre-warmed workers had to meet a fixed wall-clock speed ratio. Under this runner's load, the measured warm median was 145 ms and the on-demand median was 243 ms, so the assertion requiring warm time to be at most half of on-demand time failed. The replay results were otherwise unchanged; elapsed time was an unreliable proxy for whether the worker was pre-warmed.
+
+The test now observes worker fork order directly. `test/helpers/eval-worker-fork-trace.mjs` records how many cases completed when each worker was forked. The integration and end-to-end assertions verify that spares start before their assigned cases, that the cold path forks only after prior cases finish, and that both paths produce the same scored report. This checks the behavior under test without depending on machine timing. The focused suite passes all 8 tests with `node --test test/eval-worker-pool.test.js`.
+
 ## Prevention
 
 - Keep the `57P01` suppression conditional on both the exact PostgreSQL code and `pool.ending`; do not broaden it to all pool errors or active pools.
 - Retain unit coverage for active-pool errors and unrelated teardown errors so the exception cannot silently hide real connection failures.
 - Keep the real PostgreSQL force-drop regression and HA-06 CLI end-to-end coverage in CI.
+- Assert worker pre-warming through fork and case ordering, not a fixed elapsed-time ratio that changes with runner contention.
 - For future database cleanup code, treat pool closure and server-side session termination as separate lifecycle events; make teardown idempotent and install narrow pool error handling before force-dropping disposable databases.
 - Use the full CI check set as the completion gate. Do not mark a change complete while any required check is red, even when the failing assertions appear unrelated to production code.
