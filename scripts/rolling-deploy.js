@@ -4,7 +4,7 @@ import os from "node:os";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
-import { compareAppVersions } from "../lib/storage/migrationCompatibility.js";
+import { AGENT_HOP_BRIDGE_LOGIN_PREFIX, AGENT_HOP_READER_SESSION, compareAppVersions } from "../lib/storage/migrationCompatibility.js";
 
 const exec = promisify(execFile);
 const REPLICAS = ["app1", "app2", "app3"];
@@ -19,9 +19,14 @@ export const RELEASE = 'if [ "$(cat "$1/holder" 2>/dev/null)" = "$2" ]; then rm 
   'else echo foreign; fi';
 export const STALE_STEPS = `follow the runbook's stale-lock steps for ${LOCK}`;
 const composeFile = fileURLToPath(new URL("../docker-compose.replicas.yml", import.meta.url));
-const schemaCheck = `
+export const releaseSchemaProbe = `
   import { existsSync } from "node:fs";
-  if (existsSync("./scripts/migration-status.js")) {
+  const login = decodeURIComponent(new URL(process.env.DATABASE_URL).username);
+  const { AGENT_HOP_READER_SESSION } = await import("./lib/storage/postgresAuthority.js");
+  if (login.startsWith(${JSON.stringify(AGENT_HOP_BRIDGE_LOGIN_PREFIX)}) &&
+      AGENT_HOP_READER_SESSION !== ${JSON.stringify(AGENT_HOP_READER_SESSION)}) {
+    console.log(JSON.stringify({ bridgeLoginRefused: true }));
+  } else if (existsSync("./scripts/migration-status.js")) {
     const { migrationStatus } = await import("./scripts/migration-status.js");
     console.log(JSON.stringify(await migrationStatus({ rolling: process.argv[1] === "roll" })));
   } else {
@@ -40,9 +45,13 @@ const runningRelease = `
 
 async function checkReleaseSchema({ compose, active, action }) {
   try {
-    const candidate = await compose(["run", "--rm", "--no-deps", "app1", "node", "--input-type=module", "-e", schemaCheck, action],
+    const candidate = await compose(["run", "--rm", "--no-deps", "app1", "node", "--input-type=module", "-e", releaseSchemaProbe, action],
       "Probe release schema");
-    const { pending } = JSON.parse(candidate.stdout.trim().split("\n").at(-1));
+    const { pending, bridgeLoginRefused } = JSON.parse(candidate.stdout.trim().split("\n").at(-1));
+    if (bridgeLoginRefused) {
+      throw Object.assign(new Error("The PostgreSQL bridge login requires a hop-capable image. Use the bridge image for rollback."),
+        { code: "AGENT_HOP_BRIDGE_LOGIN_REFUSED" });
+    }
     if (!pending.length) return;
     for (const replica of active) {
       const peer = await compose(["exec", "-T", replica, "node", "--input-type=module", "-e", runningRelease], "Probe running replica release");
@@ -51,7 +60,8 @@ async function checkReleaseSchema({ compose, active, action }) {
         throw new Error("A running replica cannot serve a pending migration");
       }
     }
-  } catch {
+  } catch (error) {
+    if (error.code === "AGENT_HOP_BRIDGE_LOGIN_REFUSED") throw error;
     throw new Error("Check release schema compatibility failed. Use the database cutover procedure in docs/devops/production-runbook.md.");
   }
 }

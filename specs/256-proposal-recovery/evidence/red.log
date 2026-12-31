@@ -1,0 +1,24 @@
+Runtime: Node v24.20.0, npm 12.1.0; PostgreSQL 16.15 and SQLite.
+The local fixture URL is omitted. VET_PG_TEST_URL pointed to the disposable loopback PostgreSQL container.
+
+Historical replay
+Implementation: 3d5faf9513db1f1d9009184bdb504aeed841ba60
+Test files copied from: da5398a6cf02304ccb3ca9cfbe967d74f09b6db3
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test test/ma15-recovery.test.js test/ma15-durable-triggers.test.js test/ma15-durable-triggers-e2e.test.js
+Exit 1. Total 38, pass 19, fail 19, skip 0, cancelled 0.
+Unit 3 pass / 3 fail; SQLite 7 / 6; PostgreSQL 7 / 6; E2E 2 / 4.
+The #256 pre-append and post-append crash cases failed on both authorities, including an observed second visit-summary model call. The original worker-entry E2E also failed on the second model call. The bundled historical run included #257/#258 failures.
+
+Candidate red
+Implementation: e2a83dcfe0152d313acc00b8fd73c0ccb9194bf8
+Tests-only checkpoint: 61db5f42af9439d3a40bb8388025f12ca724c62f
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test test/ma15-recovery.test.js test/ma15-durable-triggers.test.js test/ma15-durable-triggers-e2e.test.js
+Exit 1. Total 43, pass 38, fail 5, skip 0, cancelled 0.
+Unit 6 pass / 1 fail; SQLite 13 / 2; PostgreSQL 13 / 2; E2E 6 / 0.
+Unit returned null for the exact recovery identity. Both authorities deleted the pending row on a rejected append and ran the model a second time after the successful audit / failed job update / staff approval sequence. The original crash and updated normal-worker E2E passed as candidate controls.
+
+Lost insert acknowledgement red
+Implementation: e2a83dcfe0152d313acc00b8fd73c0ccb9194bf8
+Additional tests-only checkpoint, replayed in a detached worktree: e99379facea0d512b317a34498c6f37bf4abf962
+Command: env -i PATH="$PATH" VET_PG_TEST_URL="$VET_PG_TEST_URL" node --test --test-name-pattern='losing acknowledgement of the proposal insert' test/ma15-recovery.test.js
+Exit 1. Total 2, pass 0, fail 2, skip 0, cancelled 0. On both authorities the model ran twice after the committed insert lost its acknowledgement.

@@ -1,0 +1,50 @@
+Phase: green
+Tested commit: 576ccd5ab84e210fa0a71b5aabe9430d07641700
+Darwin arm64
+v24.20.0
+12.1.0
+SQLite 3.53.4
+PostgreSQL 16.15 (Debian 16.15-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+Environment: VET_PG_TEST_URL points to disposable PostgreSQL, VET_PG_TEST_CONTAINER=vet-remediation-340-pg
+Command: node --test test/remediation-340-{unit,integration,e2e}.test.js
+{"ts":"2026-12-30T15:45:47.898Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+2026-12-30T15:45:47.901Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:45:47.963Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2026-12-30T15:45:47.964Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:45:48.009Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"vet-1","clinicId":"north","role":"veterinarian"},"source":"oidc"}
+2026-12-30T15:45:48.010Z catalog flags: missing or mismatched catalog diff; no version recorded
+{"ts":"2026-12-30T15:45:48.820Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+{"ts":"2026-12-30T15:45:48.821Z","level":"info","event":"api_activity","action":"approval_approve","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"a45c350a-dab7-49d3-9a82-3a818d2d2687"}
+{"ts":"2026-12-30T15:45:49.228Z","level":"info","event":"api_activity","action":"agent_runs_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http","recordId":"v-1"}
+{"ts":"2026-12-30T15:45:49.231Z","level":"info","event":"api_activity","action":"approval_queue_read","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"http"}
+✔ #340 E2E AC1/AC4/AC5: authenticated visit close drafts once beyond 10,001 older jobs (1462.919333ms)
+ℹ Drafted 9c04ab7c-5352-4f60-81ab-5dcc877a5de7:visit.closed:visit-summary once, with one attempt and 10001 unchanged rows
+✔ #340 integration SQLite AC1/AC3/AC5: two workers race for a later queued job (1300.888542ms)
+ℹ First worker won 4e3bec35-37df-4a46-b685-aed03e4fc5af:visit.closed:visit-summary; page sizes 1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1; status drafted, proposals 1, attempts [[1,"success",null]], unchanged backlog 10000
+✔ #340 integration SQLite AC1/AC3/AC5: two workers race for a later expired running job (812.929375ms)
+ℹ First worker won b4091386-cc3b-4e19-8fc2-98fb71922ce8:visit.closed:visit-summary; page sizes 1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1; status drafted, proposals 1, attempts [[1,"failure","lease_expired"],[2,"success",null]], unchanged backlog 10000
+✔ #340 integration SQLite AC3/AC5: an owner change waits behind the scan at a page boundary (30.944208ms)
+✔ #340 integration PostgreSQL AC1/AC3/AC5: two workers race for a later queued job (5693.081334ms)
+ℹ First worker won 463eec6c-e24e-4409-b8a3-6fff89c78637:visit.closed:visit-summary; page sizes 1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1; status drafted, proposals 1, attempts [[1,"success",null]], unchanged backlog 10000
+✔ #340 integration PostgreSQL AC1/AC3/AC5: two workers race for a later expired running job (6360.333541ms)
+ℹ First worker won fd21a754-4510-4b97-80cb-90cf53ceff5e:visit.closed:visit-summary; page sizes 1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1; status drafted, proposals 1, attempts [[1,"failure","lease_expired"],[2,"success",null]], unchanged backlog 10000
+✔ #340 integration PostgreSQL AC3/AC5: an owner change waits behind the scan at a page boundary (1039.943667ms)
+✔ #340 unit AC1/AC2/AC5: claim row 10,001 with one clock and preserve first eligible order (12.380167ms)
+ℹ Claimed job-10001; returned page sizes 1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,2
+✔ #340 unit AC1/AC5: short capped page still advances to the first due row (0.13375ms)
+✔ #340 unit AC1/AC5: empty-page termination after 0 held rows (0.088958ms)
+✔ #340 unit AC1/AC5: empty-page termination after 1000 held rows (0.24775ms)
+✔ #340 unit AC1/AC5: empty-page termination after 10000 held rows (2.685375ms)
+✔ #340 unit AC1/AC5: reject a missing cursor before updating a due row (0.320958ms)
+✔ #340 unit AC1/AC5: reject a unsafe cursor before updating a due row (0.089459ms)
+✔ #340 unit AC1/AC5: reject a repeated cursor before updating a due row (0.054875ms)
+✔ #340 unit AC1/AC5: reject a backwards cursor before updating a due row (0.0675ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 16105.736959
+Exit: 0

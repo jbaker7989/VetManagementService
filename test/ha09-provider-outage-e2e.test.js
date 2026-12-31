@@ -47,7 +47,7 @@ test("HA-09 end-to-end AC1/AC2: a visit closed during an outage drafts by itself
   const { "admin-1": admin, "desk-1": desk, "vet-1": vet } = people;
   const runs = async () => (await desk.send("GET", "/api/visits/v-1/agent-runs")).body;
 
-  assert.equal((await admin.send("PUT", "/api/agents/visit-summary", { enabled: true })).status, 200);
+  assert.equal((await admin.send("PUT", "/api/agents/visit-summary", { state: "on", reason: "testing" })).status, 200);
   assert.deepEqual((await desk.send("GET", "/api/agents/status")).body.available, true, "no banner while a provider serves");
 
   pool.down();

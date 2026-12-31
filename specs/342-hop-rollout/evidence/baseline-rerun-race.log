@@ -1,0 +1,54 @@
+Baseline iteration 1
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Baseline iteration 2
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Baseline iteration 3
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Baseline iteration 4
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Baseline iteration 5
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Baseline iteration 6
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Baseline iteration 7
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Baseline iteration 8
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (699.594459ms)
+ℹ tests 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+✖ failing tests:
+✖ end-to-end (#258): duplicate Re-run clicks during a backoff name one job and one draft, and a paused agent's Re-run is refused and neither the refusal nor the resume ends the backoff (#58) (699.594459ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    actual: [ [ 202, '3192b80b-5808-413e-889a-b83e7d478f99:visit.closed:visit-summary' ], [ 202, '8e03ce5a-a61e-422d-9ed3-ad84a4d8ef9a' ] ],
+    expected: [ [ 202, '3192b80b-5808-413e-889a-b83e7d478f99:visit.closed:visit-summary' ], [ 202, '3192b80b-5808-413e-889a-b83e7d478f99:visit.closed:visit-summary' ] ],

@@ -1,0 +1,15 @@
+# #258 green
+
+Node v24.20.0. Same disposable PostgreSQL 16 and scripted fixtures as red.
+The green run used the production patch atop d417f138b4678090b432faae9ce8e33e4d20fda8,
+before the call-site readability edit in 8018e90dce1c8b32836a2287d67ac3f655fcbaee.
+
+node --test --test-name-pattern='#258 AC' test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js
+
+Exit 0. 8 tests, 8 passed, 0 failed, 0 skipped.
+Unit 1 pass. SQLite 2 pass. PostgreSQL 2 pass. Authenticated HTTP 3 pass.
+
+Off won the race with HTTP 409 and zero open jobs or successful request audits.
+Concurrent first clicks shared one job and recorded one success audit per
+accepted click on both databases. SQLite, PostgreSQL, and HTTP all demonstrated
+deferred-to-immediate scheduling and pending-draft replacement.

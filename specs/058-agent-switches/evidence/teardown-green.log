@@ -1,0 +1,10 @@
+# #58 teardown regression, green, 2026-12-27T05:12:25Z, node v24.20.0, PostgreSQL 16 throwaway container
+$ VET_PG_TEST_URL=<pg> node --test test/ma16-switches-teardown.test.js test/ma16-switches-unit.test.js test/ma16-switches-integration.test.js test/ma16-switches-e2e.test.js
+ℹ tests 20
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+# Stress: 20 consecutive runs of node --test test/ma16-switches-e2e.test.js test/ma16-switches-teardown.test.js (host load average 105.97 109.85 145.77)
+runs passed: 20, failed: 0
