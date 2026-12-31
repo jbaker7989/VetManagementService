@@ -270,7 +270,11 @@ test("end-to-end (#256 AC1, AC3): the normal worker recovers a stored proposal b
   await f.changeVisit({ status: "closed" });
   let resume;
   const stalled = new Promise((resolve) => { resume = resolve; });
-  const workflow = { ...f.workflow, proposal: async (input) => { await stalled; return f.workflow.proposal(input); } };
+  const workflow = { ...f.workflow, async proposal(input) {
+    const published = await f.workflow.proposal(input);
+    await stalled;
+    return published;
+  } };
   const approvals = createApprovalGate({ store: f.store, state: f.state, workflow, executor: f.service, diagnostics: () => {} });
   const replica = createAgentJobs({ store: f.store, state: f.jobState, approvals, workflow, roster: f.roster, clinicId: "north", env: {}, now: f.now, diagnostics: () => {}, runModel: f.runModel });
   const originalWorker = f.worker(replica);
@@ -278,7 +282,8 @@ test("end-to-end (#256 AC1, AC3): the normal worker recovers a stored proposal b
   let recovered;
   try {
     [stored] = await f.until(async () => { const d = await f.drafts(); return d.length && d; });
-    assert.deepEqual(await f.store.listAuditEvents({ requestId: stored.id }), [], "the draft row is visible before its proposal event");
+    assert.deepEqual((await f.store.listAuditEvents({ requestId: stored.id })).map(({ action }) => action),
+      ["workflow.proposal"], "the draft and its event commit while the original worker is stalled");
     f.clock.time += 60 * 60_000; // its lease runs out
     f.worker();
     recovered = await f.until(async () => (await f.runs()).find((run) => run.agentId === "visit-summary" && run.status === "drafted"));

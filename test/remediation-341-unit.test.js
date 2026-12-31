@@ -3,11 +3,12 @@ import test from "node:test";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createDurableState } from "../lib/durableState.js";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
+import { createStore } from "../lib/store.js";
 import { EXEC } from "./helpers/ma15.js";
 import { APPROVALS, barrier } from "./helpers/remediation341.js";
 
 for (const condition of ["taken over", "expired", "wrong run", "wrong visit", "wrong trigger", "current"]) {
-  test(`unit (AC1–AC4): ${condition} at the proposal insert after real cancellation`, { timeout: 5000 }, async () => {
+  test(`unit (AC1–AC4): ${condition} at the atomic publication boundary`, { timeout: 5000 }, async () => {
     let clock = 100;
     const now = () => clock;
     const session = "agent:visit-summary:visit-1";
@@ -16,22 +17,22 @@ for (const condition of ["taken over", "expired", "wrong run", "wrong visit", "w
       status: "running", visitId: scope.visitId, agentId: scope.agentId, event: scope.event, runId: "run-a", claim: "claim-a", leaseUntil: 110,
     } };
     const proposals = new Map();
+    const writes = [];
     const tx = {
-      now,
+      now, getMeta: () => null,
       getState: (table, id) => table === JOBS_TABLE && id === row.id ? structuredClone(row) : proposals.get(id),
-      listState: (table) => table === APPROVALS ? [...proposals.values()] : [],
-      countState: () => proposals.size,
+      listState: () => [],
       putState: (table, value) => { assert.equal(table, APPROVALS); proposals.set(value.id, value); },
       updateState: (table, id, data) => { assert.equal(table, APPROVALS); proposals.get(id).data = data; return true; },
+      findEventByRequest: () => null,
+      insertEvent(event) { writes.push(event.target.id); return event; },
     };
-    const authority = { read: (work) => work(tx), write: (work) => work(tx) };
+    const authority = { read: (work) => work(tx), write: (work) => work(tx), ready() {}, close() {}, probeWrite() {}, acquireLock() {} };
     const state = createDurableState({ authority, now });
-    const writes = [];
     const callbacks = [];
-    const workflow = { executor: EXEC, async proposal({ proposalId }) { writes.push(proposalId); return { eventId: proposalId + ".event" }; } };
-    const store = { listVisits: async () => [{ id: "visit-1" }] };
-    const A = createApprovalGate({ store, workflow, state, now, diagnostics: () => {} });
-    const B = createApprovalGate({ store, workflow, state, now, diagnostics: () => {} });
+    const store = { ...createStore({ authority, patientsPath: "unused.json" }), async findVersion() { return { record: { id: "visit-1" } }; } };
+    const A = createApprovalGate({ store, executor: EXEC, state, now, diagnostics: () => {} });
+    const B = createApprovalGate({ store, executor: EXEC, state, now, diagnostics: () => {} });
     const pause = barrier();
     const propose = (gate, claim, runId) => {
       const recorded = Promise.withResolvers();
@@ -43,7 +44,7 @@ for (const condition of ["taken over", "expired", "wrong run", "wrong visit", "w
       return Promise.race([recorded.promise, outcome]);
     };
 
-    const a = (async () => { await A.cancelSession(session); await pause.pause(); return propose(A, "claim-a", "run-a"); })();
+    const a = (async () => { await pause.pause(); return propose(A, "claim-a", "run-a"); })();
     const aOutcome = a.catch((error) => error.code);
     try {
       await pause.entered;

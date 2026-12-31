@@ -72,6 +72,21 @@ test("end-to-end (AC1, AC3, AC6, AC7): staff keep a reviewable draft during a fa
   assert.equal(await A.jobs.runOnce(), true);
   const [prior] = await queue();
   assert.ok(prior);
+
+  const { first: otherClinic } = await twoProcesses(t, sqliteFactory);
+  await otherClinic.bindClinic("south");
+  const otherState = createDurableState({ authority: otherClinic.authority });
+  const otherGate = createApprovalGate({ store: otherClinic, state: otherState });
+  const otherApp = await serve(createApp({ dataStore: otherClinic, state: otherState, approvals: otherGate, veterinarians: roster,
+    env: clinicEnv({ clinicId: "south", issuer: provider.issuer }), allowLoopbackOIDCForTests: true }));
+  t.after(() => otherApp.close());
+  const otherHeaders = { ...await signIn(otherApp.base, provider), "Content-Type": "application/json" };
+  const otherSession = JSON.parse((await call(otherApp.base, "/api/session", { method: "POST", headers: otherHeaders, body: {} })).body).sessionId;
+  const foreignDecision = await call(otherApp.base, `/api/actions/${prior.id}/reject`, {
+    method: "POST", headers: otherHeaders, body: { sessionId: otherSession },
+  });
+  assert.equal(foreignDecision.status, 404, "a signed-in staff member from another clinic cannot decide the draft");
+
   const rerun = await send("POST", runsPath, { agentId: "visit-summary" });
   assert.equal(rerun.status, 202);
   const restore = faultPublication(first.authority, (point) => {

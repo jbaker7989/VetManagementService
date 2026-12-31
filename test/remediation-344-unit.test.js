@@ -41,7 +41,11 @@ for (const failure of ["before insert", "after insert", "after event", "after te
         return result;
       },
     };
-    const store = { ...createStore({ authority, patientsPath: "unused.json" }), async findVersion() { return { record: { id: "visit-1" } }; } };
+    let applied;
+    const store = { ...createStore({ authority, patientsPath: "unused.json" }),
+      async findVersion() { return { record: { id: "visit-1" } }; },
+      async upsertVisit(params) { applied = params; return params; },
+    };
     const state = createDurableState({ authority, now });
     const gate = createApprovalGate({ store, state, now, executor: EXEC, diagnostics: () => {}, maxPending: 1 });
     const observed = [];
@@ -49,12 +53,13 @@ for (const failure of ["before insert", "after insert", "after event", "after te
       observed.push(point);
       if (point === failure) throw new Error(point);
     });
-    const recorded = Promise.withResolvers();
+    const propose = (reason, recorded) => gate.propose(sessionId, "upsert_visit", { id: "visit-1", visitSummary: { reason } }, "workflow", EXEC, {
+      ...body(publication.runId, publication.id, publication.event), jobPublication: publication,
+      onRecorded: ({ id }) => { observed.push("recorded"); recorded.resolve(id); },
+    });
     try {
-      const action = gate.propose(sessionId, "upsert_visit", { id: "visit-1", visitSummary: { reason: "limping" } }, "workflow", EXEC, {
-        ...body(publication.runId, publication.id, publication.event), jobPublication: publication,
-        onRecorded: ({ id }) => { observed.push("recorded"); recorded.resolve(id); },
-      });
+      const recorded = Promise.withResolvers();
+      const action = propose("limping", recorded);
       const outcome = await Promise.race([action, recorded.promise]).catch((error) => error.code);
       if (failure) {
         assert.equal(outcome, "DRAFT_RECORDING_PENDING");
@@ -69,6 +74,15 @@ for (const failure of ["before insert", "after insert", "after event", "after te
           [[outcome, "workflow.proposal"], [prior.id, "workflow.proposal"], [prior.id, "workflow.proposal_terminal"]]);
         assert.equal(committed.rows.get(outcome).data.proposalEventId, committed.events.get(`${outcome}:workflow.proposal`).event.eventId);
         assert.deepEqual(observed, ["before insert", "after insert", "after event", "after event", "after terminal", "after commit", "recorded"]);
+
+        const replay = Promise.withResolvers();
+        const replayed = propose("sore paw", replay);
+        assert.equal(await Promise.race([replayed, replay.promise]), outcome);
+        assert.equal(committed.events.size, 3, "a replay reuses the original events");
+        const reviewer = { type: "staff", id: "vet-1", clinicId: null, role: "veterinarian" };
+        assert.equal(await gate.approve(sessionId, outcome, reviewer), true);
+        assert.equal(applied.visitSummary.reason, "limping", "a replay cannot replace the recorded content in local review");
+        assert.equal((await action).approved, true);
       }
     } finally {
       restore();

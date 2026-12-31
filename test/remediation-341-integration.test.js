@@ -4,11 +4,12 @@ import test from "node:test";
 import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
 import { clinicOver, processOver } from "./helpers/ma15.js";
-import { APPROVALS, assertPublished, barrier, blockedAt, expireClaim, publication } from "./helpers/remediation341.js";
+import { assertPublished, barrier, blockedAt, expireClaim, publication } from "./helpers/remediation341.js";
+import { faultPublication } from "./helpers/remediation344.js";
 
 const ABANDONED = [1, "failure", "lease_expired"];
 const SUCCESS = [2, "success", null];
-const boundaries = ["insert", "cancellation", "proposal event", "proposal marker", "success audit", "job update"];
+const boundaries = ["publication", "committed publication", "success audit", "job update"];
 
 for (const [name, factory, skip] of ADAPTERS) {
   for (const boundary of boundaries) {
@@ -25,26 +26,24 @@ for (const [name, factory, skip] of ADAPTERS) {
       }
       const A = processOver(f.first, {
         runModel: f.runModel,
-        wrapGateState: (state) => ({ ...state,
-          addCapped(table, row, options) {
-            const insert = () => state.addCapped(table, row, options);
-            return table === APPROVALS ? atBoundary("insert", insert) : insert();
-          },
-          update(table, id, data, options) {
-            const update = () => state.update(table, id, data, options);
-            return table === APPROVALS ? atBoundary("proposal marker", update) : update();
-          },
-        }),
         wrapWorkflow: (workflow) => ({ ...workflow,
-          proposal: (input) => atBoundary("proposal event", () => workflow.proposal(input)),
+          async proposal(input) {
+            const result = await atBoundary("publication", () => workflow.proposal(input));
+            return atBoundary("committed publication", () => result);
+          },
         }),
         wrapStore: (store) => ({ ...store,
           async appendAuditEvent(input, options) {
             const success = input.action === "agent.job" && input.outcome === "success";
             const append = () => store.appendAuditEvent(input, options);
-            const event = await (success ? atBoundary("success audit", append) : append());
-            if (success) afterSuccessAudit = true;
-            return event;
+            try {
+              const event = await (success ? atBoundary("success audit", append) : append());
+              if (success) afterSuccessAudit = true;
+              return event;
+            } catch (error) {
+              if (success) refusal = error.code;
+              throw error;
+            }
           },
         }),
         wrapState: (state) => ({ ...state,
@@ -54,10 +53,6 @@ for (const [name, factory, skip] of ADAPTERS) {
           },
         }),
       });
-      if (boundary === "cancellation") {
-        const cancel = A.gate.cancelSession;
-        A.gate.cancelSession = (...args) => atBoundary("cancellation", () => cancel(...args));
-      }
       const B = processOver(f.second, { runModel: f.runModel });
       await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
       const { id } = await f.row("visit-summary");
@@ -75,7 +70,7 @@ for (const [name, factory, skip] of ADAPTERS) {
         pause.release();
         assert.equal(await running, true);
         const after = await publication(f.second, B.state, id);
-        const adopted = !["insert", "cancellation"].includes(boundary);
+        const adopted = boundary !== "publication";
         t.diagnostic(`A parked at ${boundary}; B completed ${won.job.proposalId} / ${won.job.runId}; A resumed with durable draft IDs: ${after.rows.map((row) => row.id).join(", ")}`);
         assert.equal(after.rows.length, 1, "A must not publish a second draft after B finishes");
         assert.deepEqual(after, won, "A may not mutate the winner's row, audit, or job link");
@@ -103,17 +98,11 @@ for (const [name, factory, skip] of ADAPTERS) {
     const begun = Promise.withResolvers();
     let waiting = false;
     let expiryUpdated = false;
-    const A = processOver(f.first, { runModel: f.runModel,
-      wrapGateState: (state) => ({ ...state, addCapped: (table, row, options) => state.addCapped(table, row, {
-        ...options, async guard(tx) {
-          await options.guard?.(tx);
-          await writer.pause();
-        },
-      }) }),
-      wrapWorkflow: (workflow) => ({ ...workflow,
-        async proposal(input) { await event.pause(); return workflow.proposal(input); },
-      }),
+    const restore = faultPublication(f.first.authority, (point) => {
+      if (point === "before insert") return writer.pause();
+      if (point === "after commit") return event.pause();
     });
+    const A = processOver(f.first, { runModel: f.runModel });
     const B = processOver(f.second, { runModel: f.runModel });
     const authority = f.second.authority;
     const write = authority.write.bind(authority);
@@ -157,6 +146,7 @@ for (const [name, factory, skip] of ADAPTERS) {
       event.release();
       await expire?.catch(() => {});
       await running.catch(() => {});
+      restore();
       await A.gate.releaseLocal();
       await B.gate.releaseLocal();
     }
@@ -181,13 +171,8 @@ test(`integration (${pgName}, AC1, AC2, AC5): a real 40001 retries the publicati
     CREATE TRIGGER retry_first_draft BEFORE INSERT ON pending_approvals FOR EACH ROW EXECUTE FUNCTION retry_first_draft();
   `);
   let checks = 0;
-  const A = processOver(f.first, { runModel: f.runModel, wrapGateState: (state) => ({ ...state,
-    addCapped: (table, row, options) => state.addCapped(table, row, {
-      ...options, async guard(tx) {
-        if (options.guard) { checks++; await options.guard(tx); }
-      },
-    }),
-  }) });
+  const restore = faultPublication(f.first.authority, (point) => { if (point === "before insert") checks++; });
+  const A = processOver(f.first, { runModel: f.runModel });
   try {
     await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
     const { id } = await f.row("visit-summary");
@@ -202,6 +187,7 @@ test(`integration (${pgName}, AC1, AC2, AC5): a real 40001 retries the publicati
     assert.deepEqual(f.calls, ["visit-summary"]);
     t.diagnostic(`40001 replay checked claim ${checks} times and published ${draftId}`);
   } finally {
+    restore();
     await A.gate.releaseLocal();
   }
 });
