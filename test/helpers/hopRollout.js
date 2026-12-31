@@ -21,6 +21,14 @@ const host = fileURLToPath(new URL("./hop-rollout-child.js", import.meta.url));
 const execute = promisify(execFile);
 const git = (args, cwd = root) => execute("git", args, { cwd, timeout: 30_000 });
 
+export function rolloutOwnerPool(connectionString) {
+  const pool = new pg.Pool({ connectionString, max: 2 });
+  // pg.Pool.end() can resolve before its closing idle backend exits. The forced database drop in the fixture may
+  // then terminate that backend and emit 57P01 on the ended pool. Ignore only this teardown race; active errors fail.
+  pool.on("error", (error) => { if (!pool.ending) throw error; });
+  return pool;
+}
+
 export async function rolloutFixture(t) {
   const scratch = await mkdtemp(path.join(os.tmpdir(), "vet-342-"));
   const suffix = randomUUID().replaceAll("-", "");
@@ -33,7 +41,7 @@ export async function rolloutFixture(t) {
   const admin = new pg.Pool({ connectionString: base.href, max: 1 });
   const url = new URL(base);
   url.pathname = "/" + db;
-  const owner = new pg.Pool({ connectionString: url.href, max: 2 });
+  const owner = rolloutOwnerPool(url.href);
   const processes = [];
   const checkouts = new Map();
   t.after(async () => {
