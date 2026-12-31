@@ -1,0 +1,14 @@
+# #257 final regressions
+Tested code and tests: 181518c18fd4cc4ff52d417357885f03634b816b.
+After the first green run, tightened recovery attempt accounting and reran the focused cases and these regressions.
+Node v24.20.0, npm 12.1.0, SQLite and disposable PostgreSQL 16.15.
+VET_PG_TEST_URL pointed to the disposable loopback fixture for both runs.
+
+$ node --test test/ma15-durable-triggers.test.js test/ma15-recovery.test.js test/ma15-durable-triggers-e2e.test.js test/ma-autonomy-e2e.test.js test/ha09-provider-outage-unit.test.js test/ha09-provider-outage-integration.test.js test/ha09-provider-outage-e2e.test.js test/ma16-switch-paging-integration.test.js test/ma16-switches-unit.test.js test/ma16-switches-integration.test.js test/ma16-switches-e2e.test.js test/ma16-ma15-integration.test.js
+Exit 0. 122 passed, 0 failed, 0 skipped, 0 cancelled. Duration 127.75 seconds. The existing crash fixtures wait for the 120-second specialist timeout.
+
+$ node --test test/ma16-switch-paging-unit.test.js test/ma16-switch-paging-e2e.test.js test/ma16-switches-teardown.test.js
+Exit 0. 5 passed, 0 failed, 0 skipped, 0 cancelled. Duration 1.26 seconds.
+
+$ git diff --check ea6a8b47b040fc4ed9f3f0a5d467e31d0773a0b2 HEAD
+Exit 0.

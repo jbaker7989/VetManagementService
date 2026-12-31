@@ -1,0 +1,33 @@
+# #56 migration renumber red run, 2026-12-27T05:24:29Z, HEAD 6f04dc0 (007-agent-hops.sql) + new test only; PostgreSQL 16.15 throwaway container (VET_PG_TEST_URL set to the test instance; value not recorded)
+$ node --test --test-concurrency=1 test/pg-migration-order.test.js test/batch138142-grants-integration.test.js
+✖ batch #138/#142: replay preserves all catalog/roster protections and excludes every unrelated registry table from the reader (395.233333ms)
+✔ batch #138/#142: invalid reader rolls back migration 004, its registry tables and all app grants on a fresh schema (538.318083ms)
+✖ migration order: the hop migration is 008-agent-hops.sql and every migration, with #253's 007, has a unique number (1.292208ms)
+✖ migration order (PostgreSQL): a fresh schema applies 007 chat transcripts then 008 agent hops, each exactly once across replays (283.121625ms)
+✖ migration order (PostgreSQL): #56 deployed first, then #253 adds 007 later; both are applied exactly once (309.031083ms)
+ℹ tests 5
+ℹ pass 1
+ℹ fail 4
+ℹ skipped 0
+✖ failing tests:
+✖ batch #138/#142: replay preserves all catalog/roster protections and excludes every unrelated registry table from the reader (395.233333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  + '007-agent-hops.sql'
+  - '006-revision-record-index.sql'
+    actual: '007-agent-hops.sql',
+    expected: '006-revision-record-index.sql',
+✖ migration order: the hop migration is 008-agent-hops.sql and every migration, with #253's 007, has a unique number (1.292208ms)
+  AssertionError [ERR_ASSERTION]: MA-14 ships as 008
+    actual: false,
+    expected: true,
+✖ migration order (PostgreSQL): a fresh schema applies 007 chat transcripts then 008 agent hops, each exactly once across replays (283.121625ms)
+  AssertionError [ERR_ASSERTION]: every migration once, in number order
+  + actual - expected
+  -   '007-chat-transcripts.sql'
+    actual: [ '001-authority.sql', '002-snapshots-archive-alerts.sql', '003-durable-state.sql', '004-roster-catalog.sql', '005-agent-jobs.sql', '006-revision-record-index.sql', '007-agent-hops.sql' ],
+    expected: [ '001-authority.sql', '002-snapshots-archive-alerts.sql', '003-durable-state.sql', '004-roster-catalog.sql', '005-agent-jobs.sql', '006-revision-record-index.sql', '007-agent-hops.sql', '007-chat-transcripts.sql' ],
+✖ migration order (PostgreSQL): #56 deployed first, then #253 adds 007 later; both are applied exactly once (309.031083ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+    actual: false,
+    expected: true,

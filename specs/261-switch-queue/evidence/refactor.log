@@ -1,0 +1,8 @@
+# Final focused regression
+Production and tests at 852c9de7e09010ad7f68c4a5e1cd726c3e7b91be.
+The initial fix passed without a separate refactor. Commands in ../converge.md.
+Candidate focused matrix exit 0. 240 tests: 240 pass, 0 fail, 0 skip or cancel.
+Both authority cursor contracts, proposal recovery, switch, handoff and provider-outage cases ran.
+Three existing crash/lease fixtures use a 120-second specialist timeout. The run completed in 128.3 seconds.
+Workflow audit, fencing and database-clock regressions exit 0. 28 tests: 28 pass, 0 fail, 0 skip or cancel.
+The PostgreSQL clock-skew fixture's specialist timeout brought that run to 121.6 seconds.

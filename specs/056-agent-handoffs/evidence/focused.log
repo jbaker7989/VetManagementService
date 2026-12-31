@@ -1,0 +1,29 @@
+# #56 focused green run, 2026-12-27T04:57:10Z
+$ node --test test/agent-handoff-unit.test.js test/agent-handoff-integration.test.js test/agent-handoff-e2e.test.js
+✔ 56 e2e AC1-AC5: a visit close drives a bounded, attributed hop tree that staff and admins can see (4121.132542ms)
+✔ 56 integration AC2/AC3/AC4: a two-hop chain persists as a parent/depth tree with the root initiator and run id (278.204042ms)
+✔ 56 integration AC1/AC2/AC4: unlisted, cyclic, too-deep and over-permission hops are refused, audited and never sent (86.092791ms)
+✔ 56 integration AC5: a hung callee times out on its own hop timer, is recorded, and its late answer is discarded (480.908292ms)
+✔ 56 integration AC5: a callee still running after its hop timed out cannot start another hop (147.431292ms)
+✔ 56 integration AC5: the whole chain shares the root run budget; once spent, the next hop is refused (28.199959ms)
+✔ 56 integration AC1: a log failure stops the hop before the callee runs; nothing unlogged is sent (20.952333ms)
+✔ 56 integration AC3: a pre-#56 authority upgrades in place; legacy and hop rows verify, archive and re-hash together (50.457917ms)
+✔ 56 integration AC1/AC4: a callee switched off for the clinic (MA-16) cannot be reached by a hand-off (66.528542ms)
+✔ 56 integration AC3 (SQLite): hop parent and depth round-trip, verify and archive through the storage adapter (20.493666ms)
+﹣ 56 integration AC3 (PostgreSQL): hop parent and depth round-trip, verify and archive through the storage adapter (0.06775ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+✔ 56 unit AC1: only a callee listed in the caller's registry definition is authorized (14.5115ms)
+✔ 56 unit AC2: depth 0/1/2 pass, depth 3 is refused, and any cycle is refused even when every pair is allowed (8.485208ms)
+✔ 56 unit AC4: a callee never runs with more permission than the original initiator (8.508458ms)
+✔ 56 unit AC4: envelopes are issued only by the engine, frozen, and carry the root initiator and run id to every hop (91.455167ms)
+✔ 56 unit AC5: per-hop timeout is the callee's own limit capped by the run deadline; an exhausted run refuses (85.608875ms)
+✔ 56 unit AC3: hop fields are validated and hashed, while legacy rows hash exactly as before (0.855375ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 6084.701167
+
+Browser suite: see browser.log (4/4 passed on the committed code; earlier load-induced Chrome launch timeouts recorded there).

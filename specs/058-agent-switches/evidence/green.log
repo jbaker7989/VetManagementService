@@ -1,0 +1,39 @@
+# #58 green run, 2026-12-27T05:00:57Z, node v24.20.0, PostgreSQL 16.15 (throwaway postgres:16 container)
+$ VET_PG_TEST_URL=<throwaway postgres:16> node --test test/ma16-switches-unit.test.js test/ma16-switches-integration.test.js test/ma16-switches-e2e.test.js test/ma-autonomy.test.js test/ma-autonomy-e2e.test.js test/ha09-provider-outage-*.test.js test/storage-contract/clock-skew.test.js
+✔ MA-16 integration: agents are off by default, events are kept but not run, and only an admin can switch (154.276208ms)
+✔ MA-16 integration: switching an agent off mid-run keeps the in-flight draft, marked as from a disabled agent (21.486625ms)
+✔ MA-16 end-to-end: an admin pauses, resumes and turns off an agent through the API; drafts, runs and 409s follow (4071.24025ms)
+✔ MA-16 end-to-end: a process started with VET_AGENTS_KILL_SWITCH=true has no agent worker and no Rx agent; a typo stops startup (6135.498208ms)
+✔ MA-16 integration: an admin sets each state with a reason; refusals change nothing and every attempt is audited (885.337458ms)
+✔ MA-16 integration: off cancels queued jobs in the switch transaction; paused holds them and new events, on resumes (3772.0725ms)
+✔ MA-16 integration: an in-flight run switched off finishes and its proposal is marked from a disabled agent (335.102208ms)
+✔ MA-16 integration: paused while claimed but not started returns the job to held without using an attempt (24.82725ms)
+✔ MA-16 integration: the kill switch overrides an on clinic setting for events, re-runs and the agent list (1495.998ms)
+✔ MA-16 integration: tenant isolation — another clinic's admin cannot switch, and one clinic's switch never touches another's jobs (113.643291ms)
+✔ MA-16 integration: every disabled state returns 409 agent disabled on the re-run API; on is accepted (849.451708ms)
+✔ MA-16 integration (SQLite): a switch in one process holds, resumes and cancels the jobs another process's worker sees (31.222917ms)
+✔ MA-16 integration (PostgreSQL): a switch in one process holds, resumes and cancels the jobs another process's worker sees (1568.941958ms)
+✔ MA-16 unit: readAgentState fails closed (15.277291ms)
+✔ MA-16 unit: validateSwitchChange requires a known state and a closed-vocabulary reason (21.609125ms)
+✔ MA-16 unit: the kill switch is strict (0.175083ms)
+✔ MA-16 unit: effective state precedence matrix — the kill switch beats every clinic setting (0.124291ms)
+✔ MA-16 unit: new events are queued, held or skipped by effective state (0.457708ms)
+✔ MA-16 unit: switchPatch cancels on off, holds on pause, resumes on on, and leaves running work alone (0.296417ms)
+✔ MA-16 unit: a held job is never claimed, however old or due (8.332834ms)
+✔ MA-16 unit: AGENT_DISABLED is the 409 'agent disabled' body, and switch audit metadata is value-free (0.357125ms)
+ℹ tests 70
+ℹ pass 70
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+$ QA_CHROME=<Chrome 159> node --test --test-concurrency=1 test/browser/agent-switches.browser.test.js test/browser/stale-proposal.browser.test.js test/browser/provider-banner.browser.test.js test/browser/prescriber-approval.browser.test.js
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
+
+# Full suites on this host (shared with other workers, load average 115-256):
+# npm test (no PostgreSQL): 1736 tests, 1692 pass, 0 fail, 43 skipped, 1 cancelled (eval-replay golden replay timeout, also on main 82cb302 alone; #251)
+# VET_PG_TEST_URL npm test: 1829 tests, 1826 pass, 2 fail (cycle2-lease C2L, cycle3-claude-review C3R; 15/15 pass rerun alone), 1 cancelled (#251)
+# npm run test:browser --test-concurrency=4: 65 tests, 20 pass, 45 fail; --test-concurrency=1: 65 tests, 36 pass, 29 fail.
+#   Every failure is the 18-30 s execFile Chrome timeout (killed: true) under host load, across files this change does not touch (#243).
