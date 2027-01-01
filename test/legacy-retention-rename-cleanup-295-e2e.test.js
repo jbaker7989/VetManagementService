@@ -35,7 +35,7 @@ test("#295 e2e AC1: migrate:legacy-json with an EIO after the rename exits 1, le
   await cp(FIXTURE, source, { recursive: true, filter: (src) => path.basename(src) !== "README.md" });
   const dataDir = await tempDir(t, "vet-295-dest-");
   const env = { VET_STORAGE: "sqlite", VET_DATA_DIR: dataDir, VET_CLINIC_ID: "synthetic-clinic" };
-  const faulty = { ...env, NODE_OPTIONS: `--import=${FAULT}`, VET_TEST_FAIL_DIRSYNC: "backup" };
+  const faulty = { ...env, NODE_OPTIONS: `--import=${FAULT}`, VET_TEST_FAIL_DIRSYNC: "backup", VET_TEST_FAIL_DIRSYNC_TIMES: "1" };
   const leaks = (text) => [source, dataDir, "legacy-import-", "backups/", "Synthetic Biscuit", "Synthetic Pepper", "Example Owner"].filter((value) => text.includes(value));
 
   for (const args of [["--source", source], ["--source", source, "--json"]]) {

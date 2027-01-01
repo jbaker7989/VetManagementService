@@ -27,7 +27,7 @@ const retainedLogs = async (backupDir) => (await discoverRetainedHistorySources(
 
 test("#295 unit AC1/AC2 (proven defect): an EIO on the backup directory sync after the rename leaves no legacy-import-* or staging directory", async (t) => {
   const { legacy, backupDir } = await setup(t);
-  const restore = failDirectorySync("backup");
+  const restore = failDirectorySync("backup", { times: 1 });
   let failure;
   try { failure = await retainLegacySources(legacy.files, backupDir, STAMP).then(() => null, (error) => error); } finally { restore(); }
   assert.equal(restore.state.failures, 1, "the injected sync failure happened (after the rename)");
@@ -40,7 +40,7 @@ test("#295 unit AC1/AC2 (proven defect): an EIO on the backup directory sync aft
 
 test("#295 unit AC1: a retry after the failed sync succeeds with exactly one legacy-import-* directory", async (t) => {
   const { legacy, backupDir } = await setup(t);
-  const restore = failDirectorySync("backup");
+  const restore = failDirectorySync("backup", { times: 1 });
   try { await assert.rejects(retainLegacySources(legacy.files, backupDir, STAMP), { code: "EIO" }); } finally { restore(); }
   const retained = await retainLegacySources(legacy.files, backupDir, STAMP);
   assert.deepEqual(await leftovers(backupDir), [path.basename(retained)]);

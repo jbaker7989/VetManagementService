@@ -97,10 +97,11 @@ npm run migrate:legacy-json -- --source <legacy data dir>             # import
   | Another import into this destination holds the import lock after a 6 s wait (a killed import's SQLite lease lapses within 5 s, so a rerun just waits) | `refused (IMPORT_IN_PROGRESS)`, nothing written or removed; run it again | 2 |
   | Malformed source file or marker | `refused (SOURCE_INVALID)` / `refused (SOURCE_MARKER_INVALID)` | 2 |
   | Usage or configuration error | usage text | 1 |
-  | Storage error, including a failed commit | `failed (<code>)`; this run's retained copy is removed and nothing is imported, so a retry starts clean | 1 |
+  | Storage error, including a failed commit or retention cleanup | `failed (<code>)`; check the diagnostics and retained-copy guidance below before retrying | 1 |
 
-- **Diagnostics.** One line (`legacy-json import: <outcome> patients=N visits=N changes=N`) or one JSON object with
-  `--json`. Never a path, record value, clinic identifier, connection string or driver message.
+- **Diagnostics.** The outcome line shows counts or a code. Text mode can add retention cleanup and stale staging
+  lines. `--json` includes the outcome and any diagnostics in one object. Output excludes paths, record values,
+  clinic identifiers, connection strings and driver messages.
 - **Stale staging directories (#293).** Retention stages copies in a hidden `backups/.legacy-import-staging-*`
   directory and renames it into place once verified, so an import killed mid-copy can leave one behind. Every run
   counts those older than 1 hour (by modification time). A non-dry run takes the destination's import lock
@@ -112,8 +113,16 @@ npm run migrate:legacy-json -- --source <legacy data dir>             # import
   minAgeMs }` in the JSON object. Younger ones are left for a later run, because an older build or a direct caller
   that does not take the lock could still be filling one.
 - **Retained copies** go into a directory each attempt creates exclusively (`legacy-import-<time>-<random digits>`).
-  After a known rollback the attempt removes only its own directory; if the commit happened or its outcome is
-  ambiguous (the ledger names the copy, or cannot be read), the copy is kept.
+  After a known rollback or when another import wins, the attempt removes its own published directory and syncs
+  the backup directory. The ledger's retained copy is kept. If the commit outcome cannot be read, the attempt's
+  copy is kept for recovery.
+- **Retention cleanup warning (#328).** `legacy-json import: a retained copy may remain; see the runbook` means
+  removal or the sync needed to persist removal failed. JSON mode reports the same message in `retentionCleanup`
+  and the command exits nonzero in either mode. Once no import is running, check the destination's
+  `migration_provenance` ledger and inspect its backup directory. Keep the directory named in the ledger and
+  reconcile any extra `legacy-import-*` copies before retrying or running the retained-history import. If the
+  ledger is unavailable, keep the copies until the commit outcome is known. A retry uses the ledger to decide
+  whether to import and the stale-staging sweep handles hidden staging directories only.
 - **Started the server first?** Its database is empty, so the import still runs. If staff already created records,
   the import refuses (`TARGET_NOT_EMPTY`); restore the empty volume or contact the release owner.
 

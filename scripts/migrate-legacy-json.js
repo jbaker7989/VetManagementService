@@ -2,8 +2,8 @@
 // #209 DEP-04: the one-time legacy JSON import, an operator step before the first start. Startup never reads
 // patients.json, visits.json, change logs or `.clinic-id`; this command does, from an explicit source directory, into
 // the configured destination (the same VET_STORAGE / DATABASE_URL / VET_DATA_DIR the server opens).
-// Output carries the outcome, closed codes and counts only: never paths, record values, clinic identifiers or
-// driver text. See docs/devops/storage-authority.md ("One-time legacy JSON import").
+// Output carries fixed diagnostics, outcome codes and counts without sensitive values.
+// See docs/devops/storage-authority.md ("One-time legacy JSON import").
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
@@ -133,25 +133,29 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     console.error(`legacy-json import: ${error.expose ? error.message : "invalid options"}\n${USAGE}`);
     process.exit(1);
   }
-  // #293: stale staging counts ride in the one JSON object, or as one extra closed line after the outcome line.
-  const print = (result, stream, staleStaging = result.staleStaging) => {
-    if (options.json) return stream(JSON.stringify(staleStaging ? { ...result, staleStaging } : result));
+  const print = (result, stream) => {
+    if (options.json) return stream(JSON.stringify(result));
     stream(legacyImportReport(result));
-    const line = staleStagingReport(staleStaging);
+    if (result.retentionCleanup) stream(`legacy-json import: ${result.retentionCleanup}`);
+    const line = staleStagingReport(result.staleStaging);
     if (line) stream(line);
   };
   try {
     print(await migrateLegacyJson(options), console.log);
   } catch (error) {
+    const diagnostics = {
+      ...(error?.retentionCleanup ? { retentionCleanup: "a retained copy may remain; see the runbook" } : {}),
+      ...(error?.staleStaging ? { staleStaging: error.staleStaging } : {}),
+    };
     if (error instanceof LegacyImportRefusal || error?.code === "LEGACY_INVALID" || error?.code === "CLINIC_BINDING_INVALID") {
-      print({ outcome: "refused", code: error instanceof LegacyImportRefusal ? error.code : error.code === "LEGACY_INVALID" ? "SOURCE_INVALID" : "SOURCE_MARKER_INVALID" }, console.error, error.staleStaging);
+      print({ outcome: "refused", code: error instanceof LegacyImportRefusal ? error.code : error.code === "LEGACY_INVALID" ? "SOURCE_INVALID" : "SOURCE_MARKER_INVALID", ...diagnostics }, console.error);
       process.exitCode = 2;
     } else if (error instanceof UsageError) {
       console.error(`legacy-json import: ${error.message}`);
       process.exitCode = 1;
     } else {
       // Storage or driver errors can carry a connection string or path: only a closed code is printed.
-      print({ outcome: "failed", code: typeof error?.code === "string" && /^[A-Z_]{1,40}$/.test(error.code) ? error.code : "STORAGE_ERROR" }, console.error, error?.staleStaging);
+      print({ outcome: "failed", code: typeof error?.code === "string" && /^[A-Z_]{1,40}$/.test(error.code) ? error.code : "STORAGE_ERROR", ...diagnostics }, console.error);
       process.exitCode = 1;
     }
   }
