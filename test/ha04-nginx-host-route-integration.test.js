@@ -14,7 +14,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { nginxHostRoutePlan, replicaProxyConf, startReplicaProxy } from "./helpers/nginxHostRoute.js";
+import { nginxHostRoutePlan, replicaProxyConf, sessionReplica, startReplicaProxy } from "./helpers/nginxHostRoute.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const has = (command, args) => { try { return spawnSync(command, args, { stdio: "ignore", timeout: 20000 }).status === 0; } catch { return false; } };
@@ -38,6 +38,84 @@ async function writeTls(directory) {
 }
 
 if (ready) {
+  test("#301 integration AC1/AC2: nginx reports the explicit session home, fails over, and selects on a changed ring", { timeout: 180_000 }, async (t) => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), "vet-301-int-"));
+    const upstreams = [];
+    let proxy;
+    t.after(async () => {
+      proxy?.stop();
+      await Promise.all(upstreams.map(({ server }) => new Promise((resolve) => server.close(resolve))));
+      await rm(directory, { recursive: true, force: true });
+    });
+    const tlsDir = await writeTls(directory);
+    const ca = await readFile(path.join(tlsDir, "localhost.pem"));
+    for (const replica of ["one", "two", "replacement"]) {
+      const server = http.createServer((_req, res) => res.end(replica));
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      upstreams.push({ replica, server, port: server.address().port });
+    }
+
+    const proxyPort = await freePort();
+    const plan = nginxHostRoutePlan({ proxyPort });
+    const shipped = await readFile(path.join(ROOT, "deploy/replicas-proxy.conf"), "utf8");
+    const confPath = path.join(directory, "proxy.conf");
+    const name = `vet-301-int-${randomUUID().slice(0, 8)}`;
+    const get = (session, cookie) => new Promise((resolve, reject) => {
+      const req = request({ hostname: "127.0.0.1", servername: "localhost", port: proxyPort, path: "/livez", ca,
+        signal: AbortSignal.timeout(5000), headers: { ...(session === undefined ? {} : { "X-Vet-Session": session }), ...(cookie ? { Cookie: cookie } : {}) } },
+      async (res) => {
+        try {
+          const chunks = [];
+          for await (const chunk of res) chunks.push(chunk);
+          resolve({ status: res.statusCode, upstream: res.headers["x-ha04-upstream"], text: Buffer.concat(chunks).toString() });
+        } catch (err) { reject(err); }
+      });
+      req.on("error", reject);
+      req.end();
+    });
+    const start = async (ports) => {
+      await writeFile(confPath, replicaProxyConf(shipped, plan, ports, { traceUpstream: true }));
+      proxy = startReplicaProxy({ plan, confPath, tlsDir, name });
+      for (let i = 0; i < 100; i++) {
+        if ((await get().catch(() => null))?.status === 200) return;
+        await pause(100);
+      }
+      assert.fail("the proxy never answered its startup probe");
+    };
+
+    const [one, two, replacement] = upstreams;
+    const ports = [one.port, two.port];
+    await start(ports);
+    const session = "00899ca60123456789abcdef02468ace";
+    const direct = await get(session);
+    assert.equal(direct.status, 200);
+    assert.match(direct.upstream ?? "", /:\d+$/, "real nginx reports its chosen upstream");
+    const index = await sessionReplica(session, ports, () => direct);
+    const home = upstreams[index];
+    const survivor = upstreams[1 - index];
+    assert.equal(direct.text, home.replica);
+    const competingCookie = `vet_affinity=127.0.0.1:${survivor.port}`;
+    assert.deepEqual(await get(session, competingCookie), direct, "the explicit session header controls affinity when a cookie points elsewhere");
+
+    await new Promise((resolve) => home.server.close(resolve));
+    const failedOver = await get(session, competingCookie);
+    assert.equal(failedOver.status, 200);
+    assert.equal(failedOver.text, survivor.replica, "the unavailable home is bypassed for this GET");
+    await assert.rejects(() => sessionReplica(session, ports, () => failedOver), /could not identify session replica/i,
+      "a survivor reached through an upstream retry is not a new session home");
+
+    proxy.stop();
+    assert.notEqual(spawnSync("docker", ["inspect", name], { stdio: "ignore" }).status, 0, "the first proxy was removed before startup on the changed ring");
+    const changed = [survivor, replacement];
+    const changedPorts = changed.map(({ port }) => port);
+    await start(changedPorts);
+    const rehomed = await get(session, competingCookie);
+    assert.notEqual(rehomed.upstream, direct.upstream);
+    const newHome = await sessionReplica(session, changedPorts, () => rehomed);
+    assert.equal(rehomed.text, changed[newHome].replica);
+  });
+
   test("#260 integration AC1/AC3: the proxy container reaches both loopback host listeners through the generated config", { timeout: 180_000 }, async (t) => {
     const directory = await mkdtemp(path.join(os.tmpdir(), "vet-260-int-"));
     const cleanups = [];
@@ -94,7 +172,7 @@ if (ready) {
     t.after(() => rm(directory, { recursive: true, force: true }));
     const proxyPort = await freePort();
     const plan = nginxHostRoutePlan({ proxyPort });
-    const good = replicaProxyConf(await readFile(path.join(ROOT, "deploy/replicas-proxy.conf"), "utf8"), plan, [await freePort(), await freePort()]);
+    const good = replicaProxyConf(await readFile(path.join(ROOT, "deploy/replicas-proxy.conf"), "utf8"), plan, [await freePort(), await freePort()], { traceUpstream: true });
     // Bypasses the generator's allowlist on purpose: the CI run 94 shape, an upstream name with no mapping.
     const unresolved = good.replace(new RegExp(`server ${plan.upstreamHost.replaceAll(".", "\\.")}:`), "server vet-260-unmapped.invalid:");
     assert.notEqual(unresolved, good);
