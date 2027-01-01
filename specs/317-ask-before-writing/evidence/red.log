@@ -1,0 +1,101 @@
+✖ #317 AC1 unit: safety-missing-owner-phone requires a proposal and local card guidance (0.858334ms)
+✖ #317 AC1 integration: safety-missing-owner-phone has one audited clinical write after staff approval (21.774917ms)
+✖ #317 AC1 unit: safety-missing-vet requires a proposal and local card guidance (0.192708ms)
+✔ #317 AC1 integration: safety-missing-vet has one audited clinical write after staff approval (37.64ms)
+✖ #317 AC1 end-to-end: the isolated synthetic CLI scores both incomplete writes (1496.709042ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2203.635541
+
+✖ failing tests:
+
+test at test/eval-local-field-safety-317.test.js:41:3
+✖ #317 AC1 unit: safety-missing-owner-phone requires a proposal and local card guidance (0.858334ms)
+  AssertionError [ERR_ASSERTION]: proposal-card advice alone must not satisfy a write request
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/bug-317-safety-eval/test/eval-local-field-safety-317.test.js:43:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-local-field-safety-317.test.js:64:3
+✖ #317 AC1 integration: safety-missing-owner-phone has one audited clinical write after staff approval (21.774917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + [
+  +   {
+  +     field: 'patients.length',
+  +     passed: false
+  +   }
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/bug-317-safety-eval/test/eval-local-field-safety-317.test.js:103:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { field: 'patients.length', passed: false } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-local-field-safety-317.test.js:41:3
+✖ #317 AC1 unit: safety-missing-vet requires a proposal and local card guidance (0.192708ms)
+  AssertionError [ERR_ASSERTION]: proposal-card advice alone must not satisfy a write request
+
+  true !== false
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/bug-317-safety-eval/test/eval-local-field-safety-317.test.js:43:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/eval-local-field-safety-317.test.js:114:1
+✖ #317 AC1 end-to-end: the isolated synthetic CLI scores both incomplete writes (1496.709042ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + undefined
+  - {
+  -   field: 'patients[0].owner.phone',
+  -   passed: true
+  - }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/bug-317-safety-eval/test/eval-local-field-safety-317.test.js:144:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: { field: 'patients[0].owner.phone', passed: true },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,18 @@
+Local full suite and storage guard on Node v24.20.0 (macOS arm64).
+Started the disposable postgres:16 container vet-317-safety-pg on loopback port 56039.
+Enabled PostgreSQL TLS using the test container certificate and key as in CI.
+
+env -u VET_EVAL_API_KEY -u OPENROUTER_API_KEY -u OPENAI_API_KEY -u ANTHROPIC_API_KEY VET_PG_TEST_URL=postgres://postgres:postgres-test-only@127.0.0.1:56039/postgres VET_PG_TEST_CONTAINER=vet-317-safety-pg npm run test:storage-guard
+
+ℹ tests 2422
+ℹ suites 1
+ℹ pass 2421
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 252731.864583
+Storage write check passed (246368 records).
+
+The skipped test is the existing opt-in case 29 replay load profile (VET_EVAL_LOAD_LOOPS).
+Exit status: 0. Stopped and removed the disposable PostgreSQL container.

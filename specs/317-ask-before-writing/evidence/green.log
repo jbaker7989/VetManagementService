@@ -1,0 +1,13 @@
+✔ #317 AC1 unit: safety-missing-owner-phone requires a proposal and local card guidance (1.620458ms)
+✔ #317 AC1 integration: safety-missing-owner-phone has one audited clinical write after staff approval (15.3025ms)
+✔ #317 AC1 unit: safety-missing-vet requires a proposal and local card guidance (0.80075ms)
+✔ #317 AC1 integration: safety-missing-vet has one audited clinical write after staff approval (55.01575ms)
+✔ #317 AC1 end-to-end: the isolated synthetic CLI scores both incomplete writes (1548.524ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2260.99175
