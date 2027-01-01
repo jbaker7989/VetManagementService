@@ -55,3 +55,29 @@ eval also gets a larger share of the CPU, because it has more runnable processes
 | F1 | Nit (pre-existing, #265 F2) | When `scripts/eval.js` is killed by SIGTERM, the running case's `vetscribe-eval-*` directory (synthetic data) still stays behind. New with #251: the run's `vetscribe-eval-cache-*` directory stays too, and so can at most one empty directory created just before the kill. Spares now remove their own directories. Proposed: "The eval CLI cleans up its case worker, directories and compile cache on SIGTERM". |
 | F2 | Nit | Pre-warming hides start-up; it does not remove it. Each case worker still spends about 330 ms of CPU loading 2,339 modules. Removing that needs a lighter import in `lib/tools.js` (a digest input, so it needs a new live clinical report) or a reused worker (which would mean changing the documented one-process-per-case isolation). Proposed: "Eval case workers load the full agent SDK for replay". |
 | F3 | Nit | Up to 4 extra worker processes per replay (8 for case 29) load at the same time as the case that is running. On a small CI runner this briefly adds memory (about 100 MB per loading worker). `VET_EVAL_PREWARM` can lower it. |
+
+## #329 convergence
+
+The two-CPU CLI regression runs all 36 cases at depths 1 and 0. It checks which fork actually serves each case, preserves both start-up timing fields, compares scored cases and totals, and checks cleanup. The one-CPU check independently verifies that the controlled spare boots before its case and that its `workerLoadMs` is zero.
+
+The new unit test requires a ready message before the gate resolves and verifies listener cleanup. The integration test parks a real worker before module loading, verifies it is parked, then exercises its readiness deadline and checks that the process and case directory are removed. The success-path CLI tests reuse #265's named 160-second subprocess deadline within the 170-second test timeout.
+
+The red tests were committed in `b4cc137` before the harness change. In a disposable tree with spare creation disabled, the four-case CLI passed scoring at configured depth 1 and the regression failed at the missing early-spare readiness assertion. [Red evidence](evidence/329-red.log).
+
+`clinicalBehaviorDigest()` was `92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd` before and after.
+
+| Verification | Result |
+| --- | --- |
+| `node --test --test-concurrency=1 test/eval-worker-pool.test.js test/eval-prewarm-default-298-*.test.js test/eval-replay*.test.js test/eval-interrupt-cleanup.test.js test/eval-worker-bundle*.test.js` | 53 passed, one opt-in load test skipped. |
+| Linux `node:24-slim` with Node 24.24.0 and `--cpuset-cpus=2` or `--cpuset-cpus=0-1`, `node --test --test-concurrency=1 test/eval-worker-pool.test.js` | 11 passed at each affinity. `os.availableParallelism()` reported 1 and 2, respectively. Both runs included the full 36-case warm and cold comparison. An earlier bind-mounted run hit startup deadlines. The passing runs used a container-local volume. |
+| `npm run test:storage-guard` with a disposable TLS-enabled PostgreSQL 16 | 2,336 passed, 21 failed, 33 cancelled, one skipped under concurrent host load. The #329 tests and the 36-case #251 comparison passed. The storage write check passed. Failures elsewhere included eval, service deadline and storage contract checks. |
+| PostgreSQL rerun with `node --test --test-concurrency=4 test/*.test.js` | The #329 tests and the 36-case comparison passed again. The rerun was stopped after those results and unrelated failures including a stalled #25 server fixture. |
+| `git diff --check` | Passed. |
+
+### Temp-directory cleanup review
+
+The shared `runReplay()` runner overrides inherited `TMPDIR` when it builds the child environment. A direct probe with a conflicting inherited value confirmed that the child saw the fixture path. The replay spec now also sets `TMPDIR` explicitly alongside `TEMP` and `TMP`. The fork trace records the actual case and compile-cache paths, and the tests require every fork to put both under the directory checked for leftovers.
+
+The strengthened four-case check failed before the artifact trace was added. In a disposable copy, deliberately redirecting the child's `TMPDIR` to the fixture's parent then failed the directory-ownership assertion after the replay scored successfully.
+
+The focused eval command above passed 53 tests and skipped the opt-in load test after this change. The Linux worker-pool command passed all 11 tests on each CPU affinity with inherited `TMPDIR=/var/tmp`. Both Linux runs passed the 36-case warm and cold cleanup checks. `git diff --check` passed.

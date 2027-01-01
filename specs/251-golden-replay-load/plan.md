@@ -32,3 +32,9 @@
 | Integration | same | `251 integration: closing the launcher kills spare workers and removes their directories and the compile cache, never writing to the repository` |
 | End-to-end | same | `251 end-to-end: the replay CLI hides worker start-up behind pre-warmed workers (median workerLoadMs at most half of workerBootMs) with an unchanged report` |
 | End-to-end | `test/eval-replay-load.test.js` | `251 end-to-end: case 29 passes under the documented load profile (opt-in: VET_EVAL_LOAD_LOOPS)` |
+
+## #329 verification design
+
+Keep PR #345's explicit one-spare and on-demand runs, fork-order checks and full report comparison. Emulate `os.availableParallelism()` at two CPUs for the full comparison and at one CPU for a short replay. In the warm scenario, a preload pauses both early workers before they load their eval modules. It identifies the spare when the CLI assigns the first case, releases both workers, then waits for real ready messages before forwarding that case. The second case must use the spare, report positive `workerBootMs`, and report `workerLoadMs` of zero. This proves the overlap at depth 1 with a scheduler-independent event order. The opt-in #251 load test continues to enforce the overall replay budget.
+
+Put the controller and resource stubs in test helpers. Bound the IPC gate, reuse the #265 replay process-group runner and keep the inner replay deadline below the test deadline. A stalled gate identifies the spare and failed wait, and the tests verify worker, temp directory and cache cleanup. Production code, host default selection, clinical digest inputs and recordings are outside the change.

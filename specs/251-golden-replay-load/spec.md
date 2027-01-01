@@ -30,3 +30,11 @@ Added from round 21 validation V2 (comment on #251, adopted by the round 22 plan
 | AC3 | Unit, integration and end-to-end tests for the budget and runner. | Tests for the new pool decisions, pool clean-up and the load profile run. |
 | AC4 | - | All of it. |
 | AC5 | - | All of it. |
+
+## #329 small-host regression
+
+[Issue #329](https://github.com/jbaker7989/VetManagementService/issues/329) follows #298's host-dependent default and round 25 finding V10. At one or two CPUs, a single spare may still be loading when the next case needs it. PR #345 already replaced the scheduler-sensitive median comparison with a fork-order check. The regression also needs to prove that an early fork can finish warming in time to serve its case with no start-up wait.
+
+- **329-AC1.** #251's e2e pins its own pre-warm depth (for example `VET_EVAL_PREWARM=4`), or asserts a rule that holds at depth 1.
+- **329-AC2.** The test passes on a host with 2 CPUs (emulated through `availableParallelism`).
+- **Regression checks.** Cover one CPU as well. Compare all 36 scored cases and totals at explicit depths 1 and 0. At depth 1, prove the next worker was forked early, complete its controlled warm-up during the first case, and assert zero measured start-up wait in its own case. Preserve per-case boot and load timings, subprocess deadlines, cleanup and failure attribution.

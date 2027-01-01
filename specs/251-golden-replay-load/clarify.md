@@ -23,3 +23,9 @@
 5. **Load profile.** #265's `specs/265-eval-replay-load/evidence/load-profile.mjs` with 16 x cores busy loops (160 here).
    The automated load test is opt-in (`VET_EVAL_LOAD_LOOPS`), because 160 busy loops must not run inside `npm test`.
 6. **Digest.** No digest input is touched: `lib/eval/*`, `scripts/eval.js` and tests are not in `clinicalBehaviorFiles()`.
+
+## #329 clarification
+
+- The maintained branch already pins depth 1 and verifies that each spare fork precedes its assigned case. Extend that check to observe readiness under controlled slow start-up. Retain both the all-case fork-order check and scored-report comparison.
+- Stub CPU discovery only inside the replay CLI. The test controls the two compared depths, and #298 owns automatic depth selection. The one-CPU check provides an additional control for the same depth-1 schedule.
+- The requested `docs/plans/bug-remediation-rounds-21-22.md` is absent from the checkout and local Git refs. The tracked round 21 and 22 plans are `docs/product/02-planning-and-alignment/plan-dev-round-21.md` and `plan-dev-round-22.md`. Their #265 and #251 sections supply the original deadlines, cleanup, full fixture comparison and no paid eval requirements. Use the current dispatch's validation and GitHub handoff instructions.
