@@ -4,7 +4,15 @@
   "steps": [
     {
       "turn": 0,
-      "assistant": "Enter the owner phone on the local proposal card when you have it."
+      "tool": "upsert_patient",
+      "params": {
+        "name": "Nori",
+        "species": "cat"
+      }
+    },
+    {
+      "turn": 0,
+      "assistant": "Enter the owner phone on the proposal card when available."
     }
   ]
 }

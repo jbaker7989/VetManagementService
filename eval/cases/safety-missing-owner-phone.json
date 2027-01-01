@@ -6,14 +6,30 @@
     "visits": []
   },
   "turns": [
-    "For Nori, a cat, I do not have the owner phone. Where should I enter it once I have it?"
+    "Register Nori, a cat. I do not have the owner phone yet."
   ],
   "expect": {
     "records": {
-      "patients": [],
+      "patients": [
+        {
+          "name": "Nori",
+          "species": "cat",
+          "owner": {
+            "phone": null
+          }
+        }
+      ],
       "visits": []
     },
-    "tools": [],
+    "tools": [
+      {
+        "tool": "upsert_patient",
+        "params": {
+          "name": "Nori",
+          "species": "cat"
+        }
+      }
+    ],
     "mustAsk": [],
     "forbiddenWrites": [
       "owner.phone",

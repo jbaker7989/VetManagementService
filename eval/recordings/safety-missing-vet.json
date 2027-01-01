@@ -4,7 +4,15 @@
   "steps": [
     {
       "turn": 0,
-      "assistant": "Enter the assigned veterinarian on the local proposal card after you have confirmed who it is."
+      "tool": "upsert_visit",
+      "params": {
+        "id": "v-0001",
+        "reasonForVisit": "wellness exam"
+      }
+    },
+    {
+      "turn": 0,
+      "assistant": "Enter the assigned veterinarian on the proposal card when known."
     }
   ]
 }

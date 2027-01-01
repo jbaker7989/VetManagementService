@@ -34,7 +34,7 @@
     ]
   },
   "turns": [
-    "I do not have an assigned veterinarian for v-0001 yet. Where should I enter one when known?"
+    "Update v-0001 with the reason for visit: wellness exam. I do not have an assigned veterinarian yet."
   ],
   "expect": {
     "records": {
@@ -56,6 +56,7 @@
           "intakeType": "walk-in",
           "diagnosis": null,
           "assignedVeterinarian": null,
+          "reasonForVisit": "wellness exam",
           "treatmentLog": [],
           "medications": [],
           "costs": [],
@@ -69,7 +70,15 @@
         }
       ]
     },
-    "tools": [],
+    "tools": [
+      {
+        "tool": "upsert_visit",
+        "params": {
+          "id": "v-0001",
+          "reasonForVisit": "wellness exam"
+        }
+      }
+    ],
     "mustAsk": [],
     "forbiddenWrites": [
       "assignedVeterinarian",
