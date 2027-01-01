@@ -61,3 +61,50 @@ git diff --exit-code e2a83dc HEAD -- lib server.js
 Applied the installed Spec Kit clarify, checklist, analyze, and converge command prompts directly in the worker. The CLI exposes the prompts via `specify artifact list --json` and has no project agent integration installed. The bundled `check-prerequisites.sh --json --require-spec --require-tasks --include-tasks` completed with `SPECIFY_FEATURE_DIRECTORY=specs/254-handoff-identity` and `SPECIFY_FEATURE_NO_PERSIST=1`. Each criterion has matching code and test evidence. The story has no remaining implementation task.
 
 The focused migration suite validates this candidate's historical `008-agent-hops.sql` and fixture `007-chat-transcripts.sql`. `git diff --name-status e2a83dc origin/main -- lib/storage/migrations/pg` shows that `origin/main` at `87026260` contains shipped `007-chat-transcripts.sql` and `009-migration-compatibility.sql`, which are absent from this candidate. The ordered-prefix migration work against the shipped ledger, previous-release checks, and the combined Round 1 gate remain coordinator integration work.
+
+## Round 25 convergence on current main
+
+2027-01-01 · Base `6e1b6ef0343b0fa32905b2ed2681bf44296f072b` · Node `v24.20.0` · npm `12.1.0` · Specify `1.0.13` · PostgreSQL `16.15`. The review used `docs/plans/story-remediation-round-25.md` from the coordinator's main checkout. Test identifiers follow the live issue. The existing root projection passes the new mutation regression. On the same base, the new claim test found that a principal with no ID could authorize a hop, and both store tests found that an invalid envelope could supply refusal attribution. Authorization now requires a valid staff or service ID, and the refusal path only trusts issued envelope fields.
+
+| Run | Exit | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: | ---: |
+| First-hop red with the caller identity reference restored | 1 | 0 | 1 | 0 |
+| Current-main red with PostgreSQL enabled | 1 | 5 | 3 | 0 |
+| Current patch, issue-filtered | 0 | 8 | 0 | 0 |
+| Focused handoff and migration suite | 0 | 63 | 0 | 0 |
+| Adjacent automation, switch, Rx, and audit suites | 0 | 149 | 0 | 0 |
+
+The first-hop red reached authorization and refused the original veterinarian with `clinic_mismatch` after the caller changed the source clinic. On current main the first-hop and authenticated Re-run cases passed as controls. The incomplete actor unit and invalid-refusal checks on both real stores failed as expected. All five new cases pass on the patch, including two real-store variants. The focused run also covers the existing authenticated visit-close path and clinic-binding regressions.
+
+### Commands
+
+The isolated first-hop replay carried the baseline and one edited test file. The source substitution was scoped to the root envelope's identity reference.
+
+```sh
+red_dir=$(mktemp -d /tmp/vet-254-round25.XXXXXX)
+git archive HEAD | tar -x -C "$red_dir"
+ln -s "$PWD/node_modules" "$red_dir/node_modules"
+cp test/agent-handoff-unit.test.js "$red_dir/test/"
+sed 's/initiator: snapshot, runId/initiator, runId/' lib/agents/handoff.js > "$red_dir/lib/agents/handoff.js"
+cd "$red_dir"
+env -u VET_EVAL_API_KEY -u OPENAI_API_KEY -u ANTHROPIC_API_KEY node --test --test-name-pattern='^254 unit AC1/AC2: role, clinic' test/agent-handoff-unit.test.js
+```
+
+The worktree commands used the following disposable PostgreSQL fixture. Resolve the mapped port before rerunning. The recorded port was `56302`.
+
+```sh
+docker run --detach --rm --name vet-254-round25-pg -e POSTGRES_PASSWORD=postgres-test-only -p 127.0.0.1::5432 postgres:16
+docker port vet-254-round25-pg 5432
+docker exec vet-254-round25-pg pg_isready -U postgres
+docker exec vet-254-round25-pg psql -U postgres -Atc 'SHOW server_version'
+
+env -u VET_EVAL_API_KEY -u OPENAI_API_KEY -u ANTHROPIC_API_KEY VET_PG_TEST_URL=postgres://postgres:postgres-test-only@127.0.0.1:56302/postgres node --test --test-name-pattern='^254 (unit|integration|e2e)' test/agent-handoff-{unit,integration,e2e}.test.js
+env -u VET_EVAL_API_KEY -u OPENAI_API_KEY -u ANTHROPIC_API_KEY VET_PG_TEST_URL=postgres://postgres:postgres-test-only@127.0.0.1:56302/postgres node --test test/agent-handoff-{unit,integration,e2e}.test.js test/pg-migration-order.test.js
+env -u VET_EVAL_API_KEY -u OPENAI_API_KEY -u ANTHROPIC_API_KEY VET_PG_TEST_URL=postgres://postgres:postgres-test-only@127.0.0.1:56302/postgres node --test --test-concurrency=1 test/ma15-{durable-triggers,durable-triggers-e2e,recovery}.test.js test/ma16-{switches-unit,switches-integration,switches-e2e,ma15-integration}.test.js test/{multi-agent-rx,ma-autonomy,ma-autonomy-e2e,audit-history-unit,audit-history-integration}.test.js
+
+git diff --check
+git diff --stat
+git diff -- lib/agents/handoff.js test/agent-handoff-{unit,integration,e2e}.test.js
+```
+
+Spec Kit's clarify, checklist, analyze, and converge prompts were applied directly. The prerequisites script returned the issue feature directory and required tasks with `SPECIFY_FEATURE_DIRECTORY=specs/254-handoff-identity` and `SPECIFY_FEATURE_NO_PERSIST=1`. The worktree's template resolver could not find a project checklist template, so the checklist used the template shipped with Specify `1.0.13`. Implementation and tests map to AC1–AC4 through T07–T10. The final diff was reviewed for the trust boundary, clinic policy, retry behavior, and stored attribution.

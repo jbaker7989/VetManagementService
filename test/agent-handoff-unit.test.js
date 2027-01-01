@@ -183,6 +183,51 @@ test("254 unit AC1/AC2: changing the caller's identity leaves the root snapshot 
   assert.throws(() => engine.root({ caller: "workflow", agentId: "visit-summary", runId: "r", conversationId: "c", initiator: { type: "staff", id: "x", role: "staff", clinicId: "north", get evil() { return 1; } } }), /initiator/);
 });
 
+test("254 unit AC1/AC2: role, clinic and ID changes before the first hop and reuse across roots preserve each snapshot", async (t) => {
+  const store = { appendAgentMessage: async (row) => ({ ...row, messageId: "m-1" }), appendAuditEvent: async () => {} };
+  const engine = createHandoffs({ store, registry: handoffRegistry(t), executor: SERVICE, clinicId: "north" });
+  const source = { ...VET, scopes: ["chat"] };
+  const root = (runId) => engine.root({ caller: "ask-rx", agentId: "rx-recommendation", runId, conversationId: runId, initiator: source });
+  const first = root("run-first");
+  Object.assign(source, DESK);
+  const second = root("run-second");
+  source.clinicId = "south";
+  source.id = "later";
+  source.scopes.push("read");
+
+  const run = async ({ envelope }) => {
+    assert.equal(envelope.initiator, first.initiator);
+    return "ran as the original veterinarian";
+  };
+  assert.equal((await engine.hop(first, { callee: "rx-recommendation", content: "x", run })).text, "ran as the original veterinarian");
+  await assert.rejects(engine.hop(second, { callee: "rx-recommendation", content: "x", run }), { reason: "initiator_not_permitted" });
+  assert.deepEqual(first.initiator, VET);
+  assert.deepEqual(second.initiator, DESK);
+  assert.ok(Object.isFrozen(first.initiator) && Object.isFrozen(second.initiator));
+  assert.equal(Object.isFrozen(source.scopes), false);
+});
+
+test("254 unit AC1/AC2: incomplete principals and malformed claims cannot authorize a hop", async (t) => {
+  const registry = handoffRegistry(t);
+  const store = { appendAuditEvent: async () => {} };
+  const engine = createHandoffs({ store, registry, executor: SERVICE, clinicId: "north" });
+  const root = (initiator) => engine.root({ caller: "workflow", agentId: "visit-summary", runId: "run-claims", conversationId: "c-claims", initiator });
+  for (const source of [undefined, {}, [], { ...VET, id: { value: "vet-1" } }, { ...VET, role: ["veterinarian"] },
+    { ...VET, clinicId: "north/south" }, { ...VET, clientClaims: { role: "veterinarian" } }]) {
+    assert.throws(() => root(source), /trusted initiator/);
+  }
+
+  const withoutId = { ...VET };
+  delete withoutId.id;
+  for (const [source, callee] of [[withoutId, "rx-recommendation"], [{ ...SERVICE, id: null }, "visit-summary"],
+    [{ ...VET, role: undefined }, "rx-recommendation"], [{ ...VET, role: "unsupported" }, "rx-recommendation"]]) {
+    const envelope = root(source);
+    assert.equal(initiatorMayUse(envelope.initiator, registry.get(callee), { clinicId: "north" }), false);
+    await assert.rejects(engine.hop(envelope, { callee, content: "x", run: async () => assert.fail("incomplete actor reached runner") }),
+      { reason: "initiator_not_permitted" });
+  }
+});
+
 test("56 review unit AC4: a clinic-bound engine fails closed for an initiator with no clinic identity or another clinic's", (t) => {
   const registry = handoffRegistry(t);
   const summary = registry.get("visit-summary");

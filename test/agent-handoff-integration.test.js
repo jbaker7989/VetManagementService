@@ -277,6 +277,45 @@ for (const [name, factory, skip] of ADAPTERS) {
 }
 
 for (const [name, factory, skip] of ADAPTERS) {
+  test(`254 integration AC1/AC3 (${name}): retries retain the issued identity and invalid envelopes have no attribution`, { skip }, async (t) => {
+    const { makeStore } = await factory(t);
+    const store = makeStore();
+    await store.bindClinic("north");
+    const executor = { ...EXEC, clinicId: "north" };
+    const expected = { ...SERVICE, clinicId: "north" };
+    const source = { ...expected, scopes: ["chat"] };
+    const engine = handoff.createHandoffs({ store, registry: handoffRegistry(t), executor });
+    const runId = "run-254-retry", conversationId = "c-254-retry";
+    const root = engine.root({ caller: "workflow", agentId: "visit-summary", runId, conversationId, initiator: source });
+    Object.assign(source, { id: "changed", clinicId: "south", role: "staff" });
+    const hop = (envelope, run) => engine.hop(envelope, { callee: "visit-summary", content: "summarize", run });
+    await assert.rejects(hop(root, async () => { throw new Error("synthetic failure"); }), { reason: "agent_error", logged: true });
+
+    delete source.role;
+    source.scopes.push("read");
+    assert.equal((await hop(root, async () => "summary")).text, "summary");
+
+    const restored = JSON.parse(JSON.stringify(root));
+    await assert.rejects(hop(restored, async () => assert.fail("unissued envelope reached runner")), { reason: "invalid" });
+    const [refusal, ...others] = await store.listAuditEvents({ action: "agent.handoff_refused" });
+    assert.deepEqual(others, []);
+    assert.deepEqual([refusal.outcome, refusal.actor, refusal.initiator, refusal.runId, refusal.metadata],
+      ["denied", executor, undefined, undefined, { reason: "invalid", toAgent: "visit-summary" }]);
+
+    const rows = await store.listAgentMessages({ conversationId });
+    assert.deepEqual(rows.map(({ kind, initiator, runId: messageRunId }) => [kind, initiator, messageRunId]),
+      ["request", "error", "request", "response"].map((kind) => [kind, expected, runId]));
+    const events = await store.listAuditEvents({ action: "agent.message" });
+    const byId = new Map(events.map((event) => [event.eventId, event]));
+    assert.equal(events.length, rows.length);
+    for (const { eventId, messageId } of rows) {
+      const { actor, initiator, runId: eventRunId, target } = byId.get(eventId);
+      assert.deepEqual([actor, initiator, eventRunId, target.id], [executor, expected, runId, messageId]);
+    }
+  });
+}
+
+for (const [name, factory, skip] of ADAPTERS) {
   test(`255 integration AC1–AC3 (${name}): the stored clinic governs handoff authorization and attribution`, { skip }, async (t) => {
     const store = (await factory(t)).makeStore();
     await store.bindClinic("north");
