@@ -37,6 +37,14 @@ export function authorityContract(name, factory) {
     finally { await reopened.close(); }
   });
 
+  contract('#343 agent hop readiness agrees across the authority and its transactions', async ({ authority }) => {
+    const readiness = tx => tx.agentHopWritesReady();
+    // PostgreSQL contract fixtures start activated. SQLite has no rollout gate.
+    assert.equal(await authority.read(readiness), true);
+    assert.equal(await authority.write(readiness), true);
+    assert.equal(await authority.agentHopWritesReady(), true);
+  });
+
   contract('every transaction operation returns a promise', async ({ authority }) => {
     await authority.write(async tx => {
       const calls = {
@@ -46,7 +54,7 @@ export function authorityContract(name, factory) {
         getRequest: ['r1'], putRequest: [{ requestId: 'r1', fingerprint: 'fp', result: {}, eventId: 'e1', createdAt: stamp }],
         getLease: ['run', 'key'], putLease: [{ kind: 'run', key: 'key', owner: 'a', fence: 1, expiresAt: 1, state: 'held' }], listLeases: [{ kind: 'run', state: 'held', expiresAtOrBefore: 2 }],
         getImportRow: ['row'], putImportRow: [{ rowKey: 'row', payloadHash: 'fp', eventId: 'e1', batchId: 'batch', sourceRef: 'synthetic', importedAt: stamp }], importRowCount: [],
-        insertAgentMessage: [agent(1)], lastAgentMessageHash: [], listAgentMessages: [],
+        agentHopWritesReady: [], insertAgentMessage: [agent(1)], lastAgentMessageHash: [], listAgentMessages: [],
         listFilteredAgentMessages: [{ filters: { agent: 'a' } }], agentConversationContext: ['run'],
         upsertAgentConversation: [conversation(1)], agentConversationsNeedRebuild: [], listAgentConversations: [],
         insertControlledSubstance: [controlled(1)], lastControlledSubstanceHash: [], listControlledSubstances: [], findControlledSubstances: [['cs1']],

@@ -655,7 +655,8 @@ export function createApp({
   get("/agents", [], async (_req, res) => {
     res.set("Cache-Control", "no-store");
     try {
-      return res.json({ deployed: agentJobs !== null || killSwitch, killSwitch, agents: await Promise.all(triggered.map(async ({ id, displayName, triggers }) =>
+      const pauseAvailable = await dataStore.agentPauseAvailable?.() ?? true;
+      return res.json({ deployed: agentJobs !== null || killSwitch, killSwitch, pauseAvailable, agents: await Promise.all(triggered.map(async ({ id, displayName, triggers }) =>
         ({ id, displayName, triggers, ...agentView(id, await dataStore.getAgentState(id)) }))) });
     } catch { return unavailable(res); }
   });
@@ -679,7 +680,7 @@ export function createApp({
       const { previousState } = await dataStore.setAgentState(req.params.id, change.state, { actor: actorFor(res), reason: change.reason, requestId: res.locals.requestId });
       return res.json({ id: req.params.id, previousState, ...agentView(req.params.id, change.state) });
     } catch (err) {
-      if (err.expose) return res.status(err.status).json({ error: err.message });
+      if (err.expose) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
       return unavailable(res);
     }
   });

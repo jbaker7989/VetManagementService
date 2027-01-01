@@ -28,6 +28,17 @@ const commands = {
   audits: () => store.listAuditEvents({ action: "agent.message" }),
   head: () => authority.read((tx) => tx.lastAgentMessageHash()),
   pid: async () => (await pool.query("SELECT pg_backend_pid() AS pid")).rows[0].pid,
+  async runJob(clinicId) {
+    const [{ createAgentJobs }, { createDurableState }, { createWorkflowAudit }] = await Promise.all([
+      fromRelease("lib/agents/jobs.js"), fromRelease("lib/durableState.js"), fromRelease("lib/workflowAudit.js"),
+    ]);
+    const executor = { type: "system", id: "worker-343", role: "service", clinicId };
+    const jobs = createAgentJobs({
+      store, state: createDurableState({ authority }), workflow: createWorkflowAudit({ dataStore: store, executor }),
+      env: {}, clinicId, runModel: () => { throw new Error("the compatibility probe must not reach a model"); },
+    });
+    return jobs.runOnce();
+  },
   async archive(clinicId) {
     if (!archive) {
       const { openArchiveReaderSource } = await fromRelease("lib/archive/archiveReader.js");
