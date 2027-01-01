@@ -27,6 +27,7 @@ test("#343 PostgreSQL integration AC1/AC3: Pause cannot expose held work to the 
 test("#343 PostgreSQL integration AC1–AC3/AC5: activation protects Pause, Off and one-time resume across worker versions", { skip: PG_SKIP, timeout: 90000 }, async (t) => {
   await withRollout(t, async (f) => {
     const { store, state } = f.current;
+    const readActivation = (tx) => tx.agentHopWritesReady();
     const verify = async (visitId, id, expected) => {
       const row = await f.rowFor(visitId);
       assert.deepEqual([row.id, row.data.status, row.data.attempts], [id, expected, expected === "drafted" ? 1 : 0]);
@@ -50,8 +51,14 @@ test("#343 PostgreSQL integration AC1–AC3/AC5: activation protects Pause, Off 
     const { id: heldId } = await f.rowFor(held.id);
     const deadline = await state.clock() + 15 * 60_000;
     await state.transition(JOBS_TABLE, blockerId, (job) => ({ data: { ...job, nextAt: deadline } }));
+    assert.equal(await store.authority.agentHopWritesReady(), false);
+    assert.equal(await store.authority.read(readActivation), false);
+    assert.equal(await store.authority.write(readActivation), false);
     assert.equal(await f.current.jobs.runOnce(), false, "the current worker waits for the #342 gate too");
     const bridge = await f.activateAfterDrain();
+    assert.equal(await store.authority.agentHopWritesReady(), true);
+    assert.equal(await store.authority.read(readActivation), true);
+    assert.equal(await store.authority.write(readActivation), true);
     assert.equal((await f.set("paused")).count, 2);
     assert.equal((await f.set("paused")).count, 0);
     const heldRow = await verify(held.id, heldId, "held");
