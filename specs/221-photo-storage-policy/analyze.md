@@ -1,0 +1,5 @@
+# speckit.analyze
+
+The specification preserves all six criteria in the original issue order. CHK1–CHK4 cover their content and CHK5 plus T02–T04 cover enforcement. The ADR is the canonical contract. The sample environment documents deployment-sensitive settings, and the deployment configuration check connects storage selection to the current app service. The integration test checks these inputs together and introduces drift to show the check fails. The CLI test checks the same published command and uses an isolated broken checkout for diagnostics.
+
+The follow-on stories need both a byte limit at ingress and a decoded size limit before processing oversized inputs. T05 will record both, along with a thumbnail budget. AC4 needs visit-level retention and an explicit deployment gate. A default retention period would imply approval that the repository does not contain. The estimate and throughput figures serve AC6 without treating measured clinic volumes or a successful production restore as available.
