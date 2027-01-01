@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as jobs from "../lib/agents/jobs.js";
-import { JOBS_TABLE } from "../lib/agents/jobRecords.js";
+import { JOBS_TABLE, draftSessionOf } from "../lib/agents/jobRecords.js";
 import { PROVIDER_UNAVAILABLE } from "../lib/agents/providerOutage.js";
 import { isToken } from "../lib/auditEvents.js";
 import { ADAPTERS, DESK } from "./helpers/durableAdapters.js";
@@ -16,6 +16,13 @@ const never = () => new Promise(() => {});
 const until = async (check) => { for (let i = 0; i < 500; i++) { const value = await check(); if (value) return value; await new Promise((r) => setTimeout(r, 10)); } throw new Error("timed out waiting"); };
 const proposalEvents = async (store, id) => (await store.listAuditEvents({ requestId: id })).filter((e) => e.action === "workflow.proposal");
 const allProposals = (store) => store.listAuditEvents({ action: "workflow.proposal" });
+
+async function seedLegacyDraft(f, { draft, proposalId }) {
+  const original = await f.row("visit-summary");
+  await f.a.state.put(APPROVALS, {
+    id: proposalId, owner: draftSessionOf(original.data), ttlMs: draft.ttlMs, data: draft.item,
+  });
+}
 
 // --- unit ---------------------------------------------------------------------------------------------------------
 test("unit: an attempt's audit request id is a valid token, the same for one (job, attempt) and different otherwise", () => {
@@ -38,8 +45,11 @@ for (const [name, factory, skip] of ADAPTERS) {
   // --- 1: the proposal-recording boundary ---------------------------------------------------------------------------
   test(`integration (${name}): a worker that died after storing its draft but before its proposal event is recorded is recovered with one proposal event, no model call, and an approvable draft`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
-    // Process A stores the draft row, then never records its proposal event (it died there).
-    const A = processOver(f.first, { runModel: f.runModel, wrapWorkflow: (w) => ({ ...w, proposal: never }) });
+    // Reproduce a legacy worker that stored its draft row and stopped before recording its proposal event.
+    const A = processOver(f.first, { runModel: f.runModel, wrapWorkflow: (w) => ({ ...w, async proposal(input) {
+      await seedLegacyDraft(f, input);
+      return never();
+    } }) });
     const B = processOver(f.second, { runModel: f.runModel });
     await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
     A.jobs.runOnce().catch(() => {});
@@ -63,8 +73,9 @@ for (const [name, factory, skip] of ADAPTERS) {
   test(`integration (${name}, #256 AC1–AC3): a rejected proposal append preserves the stored row for recovery`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
     let storedId;
-    const A = processOver(f.first, { runModel: f.runModel, wrapWorkflow: (w) => ({ ...w, proposal: async ({ proposalId }) => {
-      storedId = proposalId;
+    const A = processOver(f.first, { runModel: f.runModel, wrapWorkflow: (w) => ({ ...w, proposal: async (input) => {
+      storedId = input.proposalId;
+      await seedLegacyDraft(f, input);
       throw new Error("proposal append unavailable");
     } }) });
     await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
@@ -80,19 +91,18 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.equal((await f.row("visit-summary")).data.proposalId, storedId);
   });
 
-  test(`integration (${name}, #256 AC1–AC3): losing acknowledgement of the proposal insert still adopts the committed row`, { skip, timeout: 60000 }, async (t) => {
+  test(`integration (${name}, #256 AC1–AC3): losing acknowledgement of the atomic publication still adopts the committed row`, { skip, timeout: 60000 }, async (t) => {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
-    const A = processOver(f.first, { runModel: f.runModel, wrapGateState: (state) => ({ ...state,
-      async addCapped(table, row, options) {
-        const added = await state.addCapped(table, row, options);
-        if (table === APPROVALS && added) throw new Error("connection lost after proposal commit");
-        return added;
+    const A = processOver(f.first, { runModel: f.runModel, wrapWorkflow: (w) => ({ ...w,
+      async proposal(input) {
+        await w.proposal(input);
+        throw new Error("connection lost after proposal commit");
       },
     }) });
     await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
     await A.jobs.runOnce().catch(() => {});
     const [{ id }] = await f.a.state.list(APPROVALS, { anyAge: true });
-    assert.deepEqual(await allProposals(f.first), [], "no event was appended after the lost acknowledgement");
+    assert.deepEqual((await allProposals(f.first)).map((e) => e.target.id), [id], "the event was committed with the row");
     const job = await f.row("visit-summary");
     await f.due(job.id, { leaseUntil: 0, nextAt: 0 });
     const B = processOver(f.second, { runModel: f.runModel });
@@ -134,9 +144,14 @@ for (const [name, factory, skip] of ADAPTERS) {
     const f = await clinicOver(t, factory, { enable: ["visit-summary"] });
     let recorded;
     const wait = new Promise((resolve) => { recorded = resolve; });
-    // Process A records the event, then dies before the stored row is updated with it (and before the job is finished).
+    // A legacy worker recorded the event but died before marking the row or finishing the job.
     const A = processOver(f.first, { runModel: f.runModel,
-      wrapWorkflow: (w) => ({ ...w, proposal: async (input) => { await w.proposal(input); recorded(); return never(); } }) });
+      wrapWorkflow: (w) => ({ ...w, async proposal(input) {
+        await seedLegacyDraft(f, input);
+        await w.proposal({ ...input, draft: undefined });
+        recorded();
+        return never();
+      } }) });
     const B = processOver(f.second, { runModel: f.runModel });
     await f.first.upsertVisit({ id: f.visitId, status: "closed" }, { source: "ui", actor: DESK });
     A.jobs.runOnce().catch(() => {});

@@ -10,7 +10,7 @@ import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { twoProcesses } from "./helpers/durableAdapters.js";
 import { ADMIN, ANSWERS, EXEC, PATIENT, VISIT } from "./helpers/ma15.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
-import { APPROVALS, assertPublished, barrier, blockedAt, expireClaim, publication } from "./helpers/remediation341.js";
+import { assertPublished, barrier, blockedAt, expireClaim, publication } from "./helpers/remediation341.js";
 import { sqliteFactory } from "./storage-contract/sqliteFactory.js";
 
 test("end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result after the stale worker resumes", { timeout: 20000 }, async (t) => {
@@ -31,11 +31,12 @@ test("end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result
   const make = (store, worker) => {
     const state = createDurableState({ authority: store.authority });
     const workflow = createWorkflowAudit({ dataStore: store, executor });
-    const approvalState = worker === "A" ? { ...state, async addCapped(table, row, options) {
-      if (table === APPROVALS && row.data.trigger) await pause.pause();
-      return state.addCapped(table, row, options);
-    } } : state;
-    const gate = createApprovalGate({ store, state: approvalState, workflow, executor, diagnostics: () => {} });
+    const propose = workflow.proposal;
+    workflow.proposal = async (input) => {
+      if (worker === "A" && input.jobPublication) await pause.pause();
+      return propose(input);
+    };
+    const gate = createApprovalGate({ store, state, workflow, executor, diagnostics: () => {} });
     const jobs = createAgentJobs({ store, state, workflow, approvals: gate, clinicId, roster, env: {}, runModel: runModel(worker) });
     return { state, workflow, gate, jobs };
   };
