@@ -62,6 +62,10 @@ export function authorityContract(name, factory) {
         getMeta: ['key'], setMeta: ['key', 'value'], quickCheck: [],
         // #140 snapshots, archive checkpoints and the alerts outbox.
         insertSnapshot: [snapshotRow('s1')], listSnapshots: [], getSnapshot: ['s1'], quarantineSnapshot: ['s1'], deleteSnapshot: ['s1'],
+        insertPhotoBlob: ['north', { sha256: 'b'.repeat(64), bytes: Buffer.from([1]), size: 1, mimeType: 'image/webp', width: 1, height: 1 }],
+        getPhotoBlob: ['north', 'b'.repeat(64)],
+        insertPhotoAttachment: ['north', { id: 'photo', patientId: 'p', visitId: null, mainHash: 'b'.repeat(64), thumbnailHash: 'b'.repeat(64), addedBy: 'staff', addedAt: stamp, addedEventId: 'e1' }],
+        setPhotoAttachmentActive: ['north', 'photo', true], getPhotoAttachment: ['north', 'photo'], listPhotoAttachments: ['north'],
         getArchiveCheckpoint: ['audit', 'north'], putArchiveCheckpoint: [{ scope: 'audit', clinicId: 'north', state: { lastSequence: 0 }, updatedAt: stamp }],
         putArchivePendingBody: [{ scope: 'audit', clinicId: 'north', body: null, sha256: null, updatedAt: stamp }],
         insertAlert: [alertRow()], listAlerts: [], updateAlertDelivery: [1, { delivery: 'delivered', attempts: 1, lastAttemptAt: stamp }],
