@@ -100,7 +100,7 @@ function openSource(file) {
     if (after) { where.push(`${tuple(entry.sqliteOrder)} > (${entry.sqliteOrder.map(() => "?").join(", ")})`); args.push(...after); }
     if (through) { where.push(`${tuple(entry.sqliteOrder)} <= (${entry.sqliteOrder.map(() => "?").join(", ")})`); args.push(...through); }
     return db.prepare(`SELECT ${entry.sqliteSelect} FROM ${entry.name} ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY ${entry.sqliteOrder.join(", ")} LIMIT ?`).all(...args, limit).map((row) => entry.fromSqlite(row));
+      ORDER BY ${entry.sqliteOrder.join(", ")} LIMIT ?`).all(...args, Math.min(limit, entry.pageLimit)).map((row) => entry.fromSqlite(row));
   };
   const columns = new Set(db.prepare("PRAGMA table_info(agent_messages)").all().map(({ name }) => name));
   const hopFields = AGENT_HOP_COLUMNS.filter((name) => columns.has(name));
@@ -123,7 +123,7 @@ function targetReader(client) {
     const order = pgOrder(entry);
     if (after) { where.push(`(${order.join(", ")}) > (${placeholders(after.length, args.length)})`); args.push(...after); }
     if (through) { where.push(`(${order.join(", ")}) <= (${placeholders(through.length, args.length)})`); args.push(...through); }
-    args.push(limit);
+    args.push(Math.min(limit, entry.pageLimit));
     const { rows } = await client.query(`SELECT ${entry.columns.join(", ")} FROM ${entry.name} ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
       ORDER BY ${order.join(", ")} LIMIT $${args.length}`, args);
     return rows.map((row) => entry.fromPg(row));

@@ -141,7 +141,7 @@ Issue #317 AC2 requires new live recordings and a recorded live report. The user
 | Round/story | Spec and red evidence | Implementation/PR | Coordinator validation | Status |
 |---|---|---|---|---|
 | 1 #221 | [Spec and red/green evidence](../../specs/221-photo-storage-policy/converge.md) | [ADR and policy checker](../devops/adr-patient-photo-storage.md) | Review and final-head CI pending | Open for review |
-| 1 #222 | Not started; blocked on #221 | — | — | Open |
+| 1 #222 | [Spec and red/green evidence](../../specs/222-clinic-photo-storage/converge.md) | SQLite/PostgreSQL photo storage, audited links and verified snapshot restore | 12 story tests passed on the two adapters. Full guard had 2,436 passes, 0 failures and one opt-in skip. Coordinator review and final-head CI pending. | Open for review |
 | 1 #317 | Not started | — | Paid/live evaluation gate applies | Open |
 | 2 #223 | Not started; blocked on #222 | — | — | Open |
 | 2 #229 | Not started; blocked on #222 | — | — | Open |
