@@ -16,3 +16,9 @@ A handoff root accepts the server's trusted initiator. Changing the caller's obj
 - The handoff snapshot consists of four scalar fields. General actor validation accepts `scopes`, which the handoff snapshot drops. Root creation rejects unknown actor fields and malformed actor values through `normalizeActor`.
 - The clinic bind, pair allowlist, depth limit, switch, and budget still participate in decisions. Missing or mismatched clinic identity is tracked in [#255](https://github.com/jbaker7989/VetManagementService/issues/255).
 - For normal entry, a fixture supplies the clinic agent's visit-close proposal. The signed-in staff approval commits the close and the scheduled worker consumes its durable event. The scripted specialist exercises the same callback as the production runner.
+
+## Round 25 clarifications
+
+- Staff and service principals need a valid actor ID to authorize a hop. Missing and unsupported roles also deny permission. The existing actor validator rejects malformed and unknown claims. Local anonymous access and the existing clinic-binding rules still apply. [AC1, AC2]
+- Each root captures the source object independently. Retrying an issued root keeps its snapshot. A deserialized envelope is unissued. Its refusal records the executor, reason, and recognized target. [AC1, AC3]
+- An authenticated staff Re-run is a second normal entry. Its body accepts `agentId` only. The HTTP admission audit uses the signed-in staff actor. The worker uses its workflow identity for both validation attempts, nested hops, and refusals. [AC1, AC4]

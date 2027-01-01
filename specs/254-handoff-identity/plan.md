@@ -12,3 +12,17 @@ The candidate base is `e2a83dcfe0152d313acc00b8fd73c0ccb9194bf8` from `rounds-17
 | AC4 | Use the OIDC fixture and normal HTTP approval of a visit-close proposal. Start the scheduled worker with the scripted specialist. Set a forged identity and run ID on model-visible arguments, request a listed Rx hop, and verify the original permissions and persisted evidence after the real draft arrives. The normal entry can pass on the red baseline because the worker adapter keeps trusted context out of model arguments. |
 
 Reuse the parent fixtures and run the authoritative handoff and migration focused suite. Record red, green, and regression results in [converge.md](converge.md). No schema change is required for this story.
+
+## Round 25 follow-up
+
+Live `main` at `6e1b6ef0343b0fa32905b2ed2681bf44296f072b` already includes the historical snapshot. Replay the first-hop mutation regression with only the issued root's identity reference reverted in an isolated archive. Run the claim and refusal attribution tests against unmodified `main` before changing production.
+
+| Criterion | Verification |
+| --- | --- |
+| AC1, AC2 | Root-time role, clinic, and ID govern the first hop. A reused source provides independent snapshots with different decisions. Test omitted, malformed, and unsupported claims against actor validation and authorization. |
+| AC1, AC3 | Use clinic-bound SQLite and PostgreSQL. Read the failed and successful retry rows and their linked audits. Verify that the audit for an unissued round-tripped envelope records the executor and reason only, plus the known target. |
+| AC1, AC4 | Submit an authenticated HTTP Re-run with unexpected identity fields and assert refusal before queueing. Submit a valid request and start the scheduled worker. Force a validation retry and try replacing model-visible identity arguments. Assert the resulting draft and hop, refusal, and admission audit attribution. |
+
+### Spec Kit analysis
+
+The live issue defines AC1 for implementation and AC2–AC4 for unit, integration, and E2E coverage. T07 exercises first-hop authorization and snapshot ownership, T08 verifies durable attribution, and T09 uses the authenticated route and worker. T10 handles the gaps confirmed on the shipped base. See #255 for the clinic-binding policy.

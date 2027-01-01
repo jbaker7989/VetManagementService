@@ -128,6 +128,71 @@ test("56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bound
   assert.notEqual(conversation.runId, "forged");
 });
 
+test("254 e2e AC1/AC4: authenticated Re-run and worker validation retry preserve trusted attribution", { timeout: 60000 }, async (t) => {
+  const { store, close } = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee" } }],
+    visits: [{ id: "v-1", patientId: "p-1", status: "closed", reasonForVisit: "limping", diagnosis: "sore leg", treatmentLog: [{ performedBy: "x", note: "Full exam" }] }] });
+  const closers = [close];
+  t.after(async () => { for (const stop of closers.reverse()) await stop(); });
+  await store.bindClinic("north");
+  const admin = { type: "staff", id: "admin-1", clinicId: "north", role: "admin" };
+  for (const agentId of ["visit-summary", "bill-draft"]) await store.setAgentState(agentId, "on", { actor: admin, reason: "testing" });
+  const executor = { type: "system", id: "agent", clinicId: "north", role: "service" };
+  const state = createDurableState({ authority: store.authority });
+  const workflow = createWorkflowAudit({ dataStore: store, executor });
+  const approvals = createApprovalGate({ store, state, workflow, executor });
+  const roster = { list: async () => [], listSync: () => [] };
+  const clientIdentity = { type: "staff", id: "body-vet", role: "veterinarian", clinicId: "south" };
+  const calls = [];
+  const denials = [];
+  let summaries = 0;
+  const jobs = createAgentJobs({ store, state, approvals, workflow, roster, clinicId: "north", env: {}, registry: handoffRegistry(t),
+    runModel: async (args) => {
+      const { agentId, handoff, depth } = args;
+      calls.push([agentId, depth]);
+      if (agentId !== "visit-summary") return JSON.stringify(BILL);
+      Object.assign(args, { initiator: { ...clientIdentity, clinicId: "north" }, runId: "model-run" });
+      try { await handoff("rx-recommendation", "check a prescription"); }
+      catch (error) { denials.push(error.reason); }
+      if (++summaries === 1) return "retry validation";
+      await handoff("bill-draft", "list services");
+      return JSON.stringify(SUMMARY);
+    } });
+
+  const provider = await startOidcProvider({ subject: "oidc|desk-1" });
+  closers.push(() => provider.close());
+  const app = await serve(createApp({ dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
+    env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
+  closers.push(() => app.close(), () => approvals.cancelAll());
+  const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
+  const path = "/api/visits/v-1/agent-runs";
+  const request = (body) => call(app.base, path, { method: "POST", headers, body: { agentId: "visit-summary", ...body } });
+  assert.equal((await request({ initiator: clientIdentity, runId: "body-run" })).status, 400);
+  assert.deepEqual(await jobs.list("v-1"), []);
+  const accepted = await request({});
+  assert.equal(accepted.status, 202);
+  const { id } = JSON.parse(accepted.body);
+  const worker = startAgentWorker(jobs, { intervalMs: 10 });
+  closers.push(() => worker.stop());
+  await until(async () => (await jobs.list("v-1")).find((job) => job.id === id && job.status === "drafted"));
+
+  assert.deepEqual(calls, [["visit-summary", 1], ["visit-summary", 1], ["bill-draft", 2]]);
+  assert.deepEqual(denials, ["initiator_not_permitted", "initiator_not_permitted"]);
+  const rows = await store.listAgentMessages();
+  assert.deepEqual(rows.map(({ kind, depth }) => [kind, depth]), [["request", 1], ["response", 1], ["validation", 1],
+    ["request", 1], ["request", 2], ["response", 2], ["response", 1], ["validation", 1]]);
+  const [start] = (await store.listAuditEvents({ action: "workflow.run_start" })).filter(({ metadata }) => metadata.source === "workflow");
+  const runId = start.runId;
+  assert.ok(runId && !["body-run", "model-run"].includes(runId));
+  const messages = await store.listAuditEvents({ action: "agent.message" });
+  const refusals = await store.listAuditEvents({ action: "agent.handoff_refused" });
+  assert.equal(messages.length, rows.length);
+  assert.equal(refusals.length, 2);
+  const expected = { ...executor, id: "agent-workflow" };
+  for (const event of [start, ...rows, ...messages, ...refusals]) assert.deepEqual([event.initiator, event.runId], [expected, runId]);
+  const [admission] = await store.listAuditEvents({ action: "agent.job_requested" });
+  assert.deepEqual(admission.actor, { type: "staff", id: "desk-1", clinicId: "north", role: "staff" });
+});
+
 // One clinic bound to "north" with the summary agent on, and a job worker whose workflow identity carries workerClinic.
 async function boundWorker(t, workerClinic) {
   const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee" } }],
