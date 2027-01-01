@@ -186,6 +186,67 @@ test("Story 4/5/6/9: workflow jobs have time limits and least-privilege permissi
   assert.match(section(workflows.cd, "publish", 2), /^      packages: write$/m);
 });
 
+test("#360 unit AC1: the CI test job has a finite 30-minute budget", () => {
+  const job = section(workflows.ci, "test", 2);
+  assert.match(job, /^    timeout-minutes: 30$/m);
+});
+
+test("#360 integration AC1–AC3: CI runs both bounded checks with PostgreSQL 16", () => {
+  const job = section(workflows.ci, "test", 2);
+  const postgres = section(section(job, "services", 4), "postgres", 6);
+  const steps = section(job, "steps", 4);
+  assert.match(postgres, /^        image: postgres:16$/m);
+  assert.match(postgres, /--health-cmd "pg_isready -U postgres"/);
+  assert.match(section(job, "env", 4), /^      VET_PG_TEST_URL: postgres:\/\/\S+@localhost:5432\/postgres$/m);
+  assert.match(steps, /^          VET_PG_TEST_CONTAINER: \$\{\{ job\.services\.postgres\.id \}\}$/m);
+  assert.doesNotMatch(job, /^\s+(?:if|continue-on-error):/m);
+
+  const runs = [...steps.matchAll(/^\s+(?:- )?run: (.+)$/gm)].map(([, run]) => run);
+  assert.deepEqual(runs, [
+    "npm ci",
+    "|",
+    "timeout --verbose --kill-after=15s 22m npm run test:storage-guard",
+    "timeout --verbose --kill-after=15s 240 bash scripts/compat-previous-release.sh",
+  ]);
+  assert.match(steps, /ALTER SYSTEM SET ssl = 'on'/);
+});
+
+test("#360 end-to-end AC2/AC3: CI commands distinguish timeout, assertion failure, and success", async (t) => {
+  const job = section(workflows.ci, "test", 2);
+  const commands = [...job.matchAll(/^        run: (.*(?:npm run test:storage-guard|bash scripts\/compat-previous-release\.sh))$/gm)]
+    .map(([, run]) => run);
+  assert.equal(commands.length, 2);
+
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ci-test-budget-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, "scripts"));
+  const fixture = '#!/bin/sh\nif [ "$CHECK_RESULT" = hang ]; then exec sleep 30; fi\nexit "$CHECK_RESULT"\n';
+  await writeFile(path.join(dir, "npm"), fixture, { mode: 0o755 });
+  await writeFile(path.join(dir, "scripts", "compat-previous-release.sh"), fixture);
+
+  for (const command of commands) {
+    const run = (script, result) => spawnSync("bash", ["-e", "-o", "pipefail", "-c", script], {
+      cwd: dir,
+      env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}`, CHECK_RESULT: result },
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    const diagnostic = /timeout: sending signal term/i;
+    for (const code of [0, 1]) {
+      const completed = run(command, String(code));
+      assert.equal(completed.status, code, completed.stderr);
+      assert.doesNotMatch(completed.stderr, diagnostic);
+    }
+
+    // Shorten only the deadline. Exercise the workflow's real timeout and shell.
+    const short = command.replace(/^((?:timeout)(?: --\S+)*) \d+[ms]? /, (_, prefix) => `${prefix} 0.2s `);
+    assert.notEqual(short, command, "the workflow command needs its own deadline");
+    const exhausted = run(short, "hang");
+    assert.equal(exhausted.status, 124, exhausted.stderr);
+    assert.match(exhausted.stderr, diagnostic);
+  }
+});
+
 test("Story 5: CD publishes expected tags, uses GITHUB_TOKEN, and stages main only", async () => {
   const cd = workflows.cd;
   assert.match(section(cd, "on"), /^  push:\n    branches: \[main\]\n    tags: \["v\*"\]/m);

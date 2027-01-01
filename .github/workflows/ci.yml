@@ -85,7 +85,9 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # #360: PR #357's storage guard alone took 14 minutes. Leave room for
+    # setup, the compatibility check, and cleanup after the command deadlines.
+    timeout-minutes: 30
     # #135: the PostgreSQL contract suite runs inside npm test when VET_PG_TEST_URL is set. The service is
     # discarded with the job, so its password is a documented test-only value, never a deployment secret.
     services:
@@ -123,9 +125,10 @@ jobs:
         env:
           # #275's restore-point integration test runs pg_dump and psql in the service container.
           VET_PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
-        run: npm run test:storage-guard
+        # Report the timed-out command in the log and fail before the job cap.
+        run: timeout --verbose --kill-after=15s 22m npm run test:storage-guard
       - name: Check previous release against the candidate schema
-        run: timeout 240 bash scripts/compat-previous-release.sh
+        run: timeout --verbose --kill-after=15s 240 bash scripts/compat-previous-release.sh
 
   docker:
     runs-on: ubuntu-latest
