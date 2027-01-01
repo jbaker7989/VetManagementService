@@ -1,5 +1,5 @@
 // #180 HA-04 end-to-end: two real `node server.js` replicas on ONE throwaway PostgreSQL 16 database, behind the shipped
-// deploy/replicas-proxy.conf running in a real nginx container (only the upstream and listen addresses are rewritten;
+// deploy/replicas-proxy.conf running in a real nginx container (fixture addresses and an upstream trace are added;
 // #260 picks host networking on Linux Docker Engine and host.docker.internal on Docker Desktop), with stub
 // model providers on 127.0.0.1 (no network or paid model call; each replica's stub answers with its own name). The
 // browser's session header keeps a conversation on one replica. Chat proposes a patient (a pending approval) and the
@@ -23,7 +23,7 @@ import { migratePostgres } from "../lib/storage/postgresAuthority.js";
 import { devServerEnv } from "./helpers/serverEnv.js";
 import { startStubProvider, stubModelsJson } from "./helpers/stubProvider.js";
 import { passingClinicalReport } from "./helpers/clinicalReportFixture.js";
-import { nginxHostRoutePlan, replicaProxyConf, startReplicaProxy } from "./helpers/nginxHostRoute.js";
+import { nginxHostRoutePlan, replicaProxyConf, sessionReplica, startReplicaProxy } from "./helpers/nginxHostRoute.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pgUrl = process.env.VET_PG_TEST_URL;
@@ -60,38 +60,40 @@ if (ready) {
     // A throwaway database, migrated as the deploy step does.
     const name = `vet_ha04_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
     const admin = new pg.Pool({ connectionString: pgUrl, max: 1 });
+    cleanups.push(() => admin.end());
     await admin.query(`CREATE DATABASE ${name}`);
-    cleanups.push(async () => { await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await admin.end(); });
+    cleanups.push(() => admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`));
     const databaseUrl = new URL(pgUrl);
     databaseUrl.pathname = `/${name}`;
     const db = new pg.Pool({ connectionString: databaseUrl.href, max: 2 });
+    cleanups.push(() => db.end());
     await db.query("CREATE SCHEMA vetscribe");
     await migratePostgres({ pool: db, schema: "vetscribe", appRole: databaseUrl.username || "postgres" });
-    cleanups.push(() => db.end());
     const count = async (action) => Number((await db.query("SELECT count(*) AS n FROM vetscribe.audit_events WHERE action = $1", [action])).rows[0].n);
 
-    // One stub model per replica, each answering with its own name.
-    const stubs = {};
-    for (const id of ["A", "B", "A2"]) {
-      stubs[id] = await startStubProvider({ name: id, mode: { type: "text", text: `Answer from ${id}.` } });
-      cleanups.push(() => stubs[id].close());
+    // One stub model per process. The initial pair's roles are assigned after nginx routes the session.
+    const initial = ["one", "two"];
+    const providers = {};
+    for (const id of [...initial, "A2"]) {
+      providers[id] = await startStubProvider({ name: id, mode: { type: "text", text: `Answer from ${id}.` } });
+      cleanups.push(() => providers[id].close());
     }
     const proxyPort = await freePort();
     const origin = `https://localhost:${proxyPort}`;
-    const ports = { A: await freePort(), B: await freePort() };
+    const ports = [await freePort(), await freePort()];
     const baseEnv = (id) => devServerEnv({ ...cleanEnv(), VET_STORAGE: "postgres", DATABASE_URL: databaseUrl.href, VET_PG_SSL: "disable", VET_PG_POOL_MAX: "4",
       VET_DATA_DIR: path.join(directory, `memory-${id}`), HOST: "127.0.0.1", ALLOWED_ORIGINS: origin, SHUTDOWN_TIMEOUT_MS: "5000",
       PI_CODING_AGENT_DIR: path.join(directory, `pi-${id}`), VET_AGENT_MODELS: "openai/stub-failover", VET_AGENT_STALL_TIMEOUT_MS: "10000",
       APPROVAL_TIMEOUT_MS: "120000", VET_TURN_LEASE_MS: "2000" });
-    for (const id of ["A", "B", "A2"]) {
+    for (const id of [...initial, "A2"]) {
       await mkdir(path.join(directory, `memory-${id}`), { recursive: true });
       await mkdir(path.join(directory, `pi-${id}`), { recursive: true });
-      await writeFile(path.join(directory, `pi-${id}`, "models.json"), JSON.stringify(stubModelsJson({ primary: stubs[id], failover: stubs[id] })));
+      await writeFile(path.join(directory, `pi-${id}`, "models.json"), JSON.stringify(stubModelsJson({ primary: providers[id], failover: providers[id] })));
     }
     // The clinical report that lets the stub model serve, recorded once into the shared database by the trusted CLI.
     const reportFile = path.join(directory, "clinical-report.json");
     await writeFile(reportFile, JSON.stringify(await passingClinicalReport({ provider: "openai", id: "stub-failover" }), null, 2));
-    const recorded = spawnSync(process.execPath, [path.join(ROOT, "scripts/eval-record.js"), "--suite", "clinical", reportFile], { cwd: ROOT, env: baseEnv("A"), encoding: "utf8" });
+    const recorded = spawnSync(process.execPath, [path.join(ROOT, "scripts/eval-record.js"), "--suite", "clinical", reportFile], { cwd: ROOT, env: baseEnv(initial[0]), encoding: "utf8" });
     assert.equal(recorded.status, 0, `${recorded.stdout}\n${recorded.stderr}`);
 
     const replicas = {};
@@ -108,16 +110,14 @@ if (ready) {
       replicas[id] = replica;
       return replica;
     };
-    await boot("A", ports.A);
-    await boot("B", ports.B);
+    for (const [index, id] of initial.entries()) await boot(id, ports[index]);
 
-    // The shipped proxy definition, unchanged except for the upstream and listen addresses (#260: host networking with
-    // loopback upstreams on Linux Docker Engine, host.docker.internal on Docker Desktop); nginx's own parser checks it
-    // with the same network arguments before the proxy starts, so an unresolved upstream stops the test here.
+    // Use the shipped proxy definition with fixture addresses and a trace of nginx's own routing decision.
+    // nginx checks the config with the same network arguments before starting.
     const shipped = await readFile(path.join(ROOT, "deploy/replicas-proxy.conf"), "utf8");
     assert.ok(shipped.includes("server app1:3000 ") && shipped.includes("server app2:3000 "));
     const proxyRoute = nginxHostRoutePlan({ proxyPort });
-    const conf = replicaProxyConf(shipped, proxyRoute, [ports.A, ports.B]);
+    const conf = replicaProxyConf(shipped, proxyRoute, ports, { traceUpstream: true });
     const tls = path.join(directory, "tls");
     await mkdir(tls);
     await writeFile(path.join(tls, "openssl.cnf"), "[req]\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\n[ext]\nsubjectAltName=DNS:localhost\n");
@@ -135,7 +135,7 @@ if (ready) {
         headers: { Host: `localhost:${proxyPort}`, Origin: origin, "X-Requested-With": "vet-agent", ...(session ? { "X-Vet-Session": session } : {}),
           ...(payload ? { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) } : {}) } }, async (res) => {
         const chunks = [];
-        try { for await (const chunk of res) chunks.push(chunk); resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString(), complete: true }); }
+        try { for await (const chunk of res) chunks.push(chunk); resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString(), complete: true, upstream: res.headers["x-ha04-upstream"] }); }
         catch { resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString(), complete: false }); }
       });
       req.on("error", () => resolve({ status: 0, text: "", complete: false }));
@@ -148,17 +148,25 @@ if (ready) {
       if (response.status === 200) turns++;
       return { ...response, events: ndjson(response.text) };
     };
-    const newSession = async () => JSON.parse((await call("/api/session", { method: "POST", body: {} })).text).sessionId;
+    const newSession = async () => {
+      const response = await call("/api/session", { method: "POST", body: {} });
+      assert.equal(response.status, 200, response.text);
+      return JSON.parse(response.text).sessionId;
+    };
 
-    // Affinity: with its header a session's turns stay on one replica. Find a session homed on A.
-    let sessionId = null;
-    for (let i = 0; i < 6 && !sessionId; i++) {
-      const candidate = await newSession();
-      const first = await chat(candidate, "Synthetic hello");
+    // Issue one browser session. Its actual nginx home becomes A; the other running process becomes B.
+    const sessionId = await newSession();
+    const home = await sessionReplica(sessionId, ports, (session) => call("/livez", { session }));
+    const owner = initial[home];
+    const stubs = { A: providers[owner], B: providers[initial[1 - home]] };
+    stubs.A.set({ type: "text", text: "Answer from A." });
+    stubs.B.set({ type: "text", text: "Answer from B." });
+    await t.test("#301 e2e AC1: nginx identifies the browser session home and chat reaches it", async () => {
+      const first = await chat(sessionId, "Synthetic hello");
       assert.equal(first.events.at(-1)?.type, "done", `${first.status} ${first.complete} ${first.text}`);
-      if (textOf(first.events) === "Answer from A.") sessionId = candidate;
-    }
-    assert.ok(sessionId, "a session hashed to replica A");
+      assert.equal(textOf(first.events), "Answer from A.", "the first chat reaches the home chosen by nginx");
+      assert.deepEqual([stubs.A.requests, stubs.B.requests], [1, 0]);
+    });
     const again = await chat(sessionId, "Synthetic hello again");
     assert.equal(textOf(again.events), "Answer from A.", "the session header keeps the conversation on its replica");
     assert.equal(again.events.some((event) => event.type === "notice"), false);
@@ -175,8 +183,8 @@ if (ready) {
     const requestsBefore = { A: stubs.A.requests, B: stubs.B.requests };
 
     // Replica A dies mid-turn.
-    replicas.A.child.kill("SIGKILL");
-    await replicas.A.exited;
+    replicas[owner].child.kill("SIGKILL");
+    await replicas[owner].exited;
     const killed = await inFlight;
     assert.equal(killed.events.some((event) => event.type === "done"), false, "the killed turn never finished");
 
@@ -211,7 +219,7 @@ if (ready) {
 
     // A replacement replica comes up at A's address; after fail_timeout the ring sends the session back to it, and it
     // rebuilds the conversation too (it never served this session).
-    await boot("A2", ports.A);
+    await boot("A2", ports[home]);
     await pause(11_000);
     const back = await chat(sessionId, "Synthetic after replacement");
     assert.equal(textOf(back.events), "Answer from A2.", back.text);

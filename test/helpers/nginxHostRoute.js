@@ -6,17 +6,19 @@
 //   which cannot reach sockets bound to 127.0.0.1.
 // - "bridge" (default elsewhere, Docker Desktop): upstreams are host.docker.internal:<replica port>, mapped explicitly
 //   with host-gateway (Docker Desktop forwards it to host loopback); nginx listens on 8443 in the container, published
-//   on 127.0.0.1 only.
+//   on 127.0.0.1 only. Disable IPv6 in this IPv4-only fixture so a dual-stack gateway still gives nginx one address
+//   per replica. Otherwise an unreachable IPv6 address can consume an upstream attempt before nginx reaches IPv4.
 // Replicas stay on 127.0.0.1 in both modes. VET_HA04_PROXY_NETWORK=host|bridge overrides the mode (for example Docker
 // Desktop on Linux or rootless Docker, whose host network is not the runner's). Same split as OBS-03's
 // prometheusNetworkPlan (test/helpers/prometheus.js).
 import { spawnSync } from "node:child_process";
+import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
 
 export const NGINX_IMAGE = "nginx:stable-alpine";
 const RETRY_POLICY = fileURLToPath(new URL("../../deploy/replicas-retry.conf", import.meta.url));
 const UPSTREAM_HOST = { host: "127.0.0.1", bridge: "host.docker.internal" };
-const BRIDGE_MAPPING = ["--add-host", "host.docker.internal:host-gateway"];
+const BRIDGE_MAPPING = ["--add-host", "host.docker.internal:host-gateway", "--sysctl", "net.ipv6.conf.all.disable_ipv6=1"];
 
 const validPort = (port) => Number.isInteger(port) && port >= 1 && port <= 65535;
 
@@ -53,8 +55,8 @@ function assertSafePlan(plan) {
   }
 }
 
-// The shipped config with only the two upstream addresses and the listen address changed; every other line is kept.
-export function replicaProxyConf(shipped, plan, upstreamPorts) {
+// Rewrite the fixture addresses. The optional trace reports nginx's own upstream attempts for a read-only probe.
+export function replicaProxyConf(shipped, plan, upstreamPorts, { traceUpstream = false } = {}) {
   assertSafePlan(plan);
   if (!Array.isArray(upstreamPorts) || upstreamPorts.length !== 2 || !upstreamPorts.every(validPort)) {
     throw new Error("two upstream TCP ports from 1 to 65535 are required");
@@ -74,12 +76,28 @@ export function replicaProxyConf(shipped, plan, upstreamPorts) {
   }
   replace(/^\s*listen\s/, "listen", (line) => {
     if (!/^\s*listen 8443 ssl;$/.test(line)) throw new Error(`unexpected shipped listen line: ${line.trim()}`);
-    return line.replace("listen 8443 ssl;", `listen ${plan.listen} ssl;`);
+    const listen = line.replace("listen 8443 ssl;", `listen ${plan.listen} ssl;`);
+    return traceUpstream ? `${listen}\n    add_header X-HA04-Upstream $upstream_addr always;` : listen;
   });
   if (lines.some((line) => /^\s*server\s+[^\s{]+:\d+/.test(line) && !line.includes(`server ${plan.upstreamHost}:`))) {
     throw new Error("shipped proxy config has upstream servers this test does not rewrite");
   }
   return lines.join("\n");
+}
+
+// The app issues 32 lowercase hexadecimal characters. An empty header would use nginx's request-ID fallback.
+export async function sessionReplica(sessionId, upstreamPorts, probe) {
+  if (typeof sessionId !== "string" || sessionId.length !== 32 || /[^0-9a-f]/.test(sessionId)) {
+    throw new Error("invalid issued session ID");
+  }
+  const { status, upstream } = await probe(sessionId);
+  // $upstream_addr lists every attempt when nginx retries. Only a single known peer can establish affinity.
+  const address = typeof upstream === "string" && /^(?:(\d+(?:\.\d+){3})|\[([\da-f:]+)\]):(\d+)$/i.exec(upstream);
+  if (status === 200 && address && isIP(address[1] ?? address[2])) {
+    const index = upstreamPorts.indexOf(Number(address[3]));
+    if (index !== -1) return index;
+  }
+  throw new Error(`could not identify session replica (status ${status}, upstream ${JSON.stringify(upstream)})`);
 }
 
 // Parses the config with nginx itself, using the proxy's network arguments so upstream names resolve (or fail) exactly
