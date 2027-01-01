@@ -133,6 +133,8 @@ dev deploy keeps SQLite, and a production deploy without the setting stops with
 An existing SQLite clinic moves with the [cutover](#cutover-move-an-existing-sqlite-clinic-to-postgresql-141). The
 MCP server and the `restore`, `catalog`, `archive` and `eval:record` CLIs refuse SQLite in production the same way.
 
+See the [patient photo storage ADR](adr-patient-photo-storage.md) for the proposed policy, sizing and deployment gate.
+
 To use the bundled `postgres:16` service:
 
 1. Copy `deploy/postgres-init.sh` into `~/vet-agent/deploy/` next to the compose file. On first start it creates the
