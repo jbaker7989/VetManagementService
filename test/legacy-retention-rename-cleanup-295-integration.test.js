@@ -53,7 +53,7 @@ test("#295 integration AC1: an EIO on the backup directory sync after the rename
 
   // Two failing attempts on the same host: neither may leave a directory behind.
   for (const attempt of [1, 2]) {
-    const restore = failDirectorySync("backup");
+    const restore = failDirectorySync("backup", { times: 1 });
     try {
       await assert.rejects(migrateLegacyJson({ source, dataDir, clinicId: "synthetic-clinic" }, { env }), { code: "EIO" }, `attempt ${attempt} fails with the original error`);
     } finally { restore(); }
