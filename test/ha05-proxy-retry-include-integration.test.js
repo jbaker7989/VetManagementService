@@ -108,3 +108,58 @@ test("#304 integration AC1 and AC2: comments and multiline retry statements work
   assert.equal(status, 0, stderr);
   assert.ok(conf.includes(`${header}\r\n`));
 });
+
+test("#305 integration AC1: nested locations and an if proxy use their own direct includes", () => {
+  const input = reformat(base.replace("proxy_buffering off;", [
+    'add_header X-Braces "}; #{;"; # {',
+    "proxy_set_header X-Host ${http_host};",
+    "location /nested",
+    "{",
+    '    proxy_pass "http://vet_replicas/readyz";',
+    `    include "${RETRY_INCLUDE}";`,
+    "}",
+  ].join("\n        ")).replace("    location @vet_updating {", [
+    "    location = /conditional {",
+    "        if ($request_method = GET) { proxy_pass http://vet_replicas; }",
+    `        include ${RETRY_INCLUDE};`,
+    "    }",
+    "    location = /other { proxy_pass http://vet_replicas_other; }",
+    "    location @vet_updating {",
+  ].join("\n")), "tabs-crlf");
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 0, stderr);
+  assert.ok(conf.includes('add_header X-Braces "}; #{;"; # {\r\n'));
+  assert.ok(conf.includes(`include "${RETRY_INCLUDE}";\r\n`));
+  assert.ok(conf.includes("if ($request_method = GET) { proxy_pass http://vet_replicas; }\r\n"));
+});
+
+test("#305 integration AC1: a location proxying inside an if or to a URI still needs a direct include", async (t) => {
+  for (const [name, directive] of [
+    ["conditional proxy", "if ($request_method = GET) { proxy_pass http://vet_replicas; }"],
+    ["proxy with a URI", "proxy_pass\n            http://vet_replicas/readyz;"],
+  ]) {
+    await t.test(name, () => {
+      const input = base.replace("    location @vet_updating {", [
+        "    location = /uncovered {",
+        `        ${directive}`,
+        `        # include ${RETRY_INCLUDE};`,
+        "    }",
+        "    location @vet_updating {",
+      ].join("\n"));
+      const { status, stderr, conf } = renderManaged({ base: input });
+      assert.equal(status, 1, stderr);
+      assert.match(stderr, /^replicas-proxy-start: .*base\.conf: location 2\b.*exactly once \(found 0\)/m);
+      assert.equal(conf, null);
+    });
+  }
+});
+
+test("#305 integration AC2: catches two includes on one line in the second proxying location", () => {
+  const input = base.replace("    location @vet_updating {",
+    `    location = /duplicate { proxy_pass http://vet_replicas; include ${RETRY_INCLUDE}; include "${RETRY_INCLUDE}"; }\n    location @vet_updating {`);
+  const { status, stderr, conf, leftovers } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /^replicas-proxy-start: .*base\.conf: location 2\b.*exactly once \(found 2\)/m);
+  assert.equal(conf, null);
+  assert.deepEqual(leftovers, ["base.conf", "retry.conf"]);
+});

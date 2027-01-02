@@ -151,3 +151,67 @@ test("#304 unit AC2: accepts decimal tries of 2 and 3", () => {
     assert.equal(status, 0, stderr);
   }
 });
+
+function withSecondLocation(body) {
+  return base.replace("    location @vet_updating {",
+    `    location = /secondary {\n        ${body.join("\n        ")}\n    }\n\n    location @vet_updating {`);
+}
+
+const retryIncludeLine = `include ${RETRY_INCLUDE};`;
+
+test("#305 unit AC1: accepts two proxying locations with one include each", () => {
+  const { status, stderr, conf } = renderManaged({
+    base: withSecondLocation(["proxy_pass http://vet_replicas;", retryIncludeLine]),
+  });
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(directiveValues(conf, "include").filter((value) => value === RETRY_INCLUDE),
+    [RETRY_INCLUDE, RETRY_INCLUDE]);
+});
+
+for (const [count, ac] of [[0, "AC1"], [2, "AC2"]]) {
+  test(`#305 unit ${ac}: rejects a second proxying location with ${count} retry includes`, () => {
+    const { status, stderr, conf, leftovers } = renderManaged({
+      base: withSecondLocation(["proxy_pass http://vet_replicas;", ...Array(count).fill(retryIncludeLine)]),
+    });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, /^replicas-proxy-start: .*base\.conf: location 2\b/m);
+    assert.ok(stderr.includes(`exactly once (found ${count})`), stderr);
+    assert.equal(conf, null);
+    assert.deepEqual(leftovers, ["base.conf", "retry.conf"]);
+  });
+}
+
+test("#305 unit AC1: rejects a retry include in a location proxying to a different upstream", () => {
+  const { status, stderr, conf } = renderManaged({
+    base: withSecondLocation(["proxy_pass http://vet_replicas_other;", retryIncludeLine]),
+  });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /location 2\b.*retry include.*location that proxies to vet_replicas/);
+  assert.equal(conf, null);
+});
+
+test("#305 unit AC1: a server-level retry include cannot satisfy a location", () => {
+  const input = base.replace(retryIncludeLine, "").replace("server_name localhost;", `server_name localhost;\n    ${retryIncludeLine}`);
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /retry include is outside any location/);
+  assert.match(stderr, /location 1\b.*exactly once \(found 0\)/);
+  assert.equal(conf, null);
+});
+
+test("#305 unit AC1: a nested location does not inherit the parent's counted include", () => {
+  const input = base.replace("proxy_buffering off;",
+    'add_header X-Brace "} # {"; # }\n        location /nested { proxy_pass http://vet_replicas; }');
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /location 2\b.*exactly once \(found 0\)/);
+  assert.equal(conf, null);
+});
+
+test("#305 unit AC1: a retry include in a child if block cannot satisfy its location", () => {
+  const input = base.replace(retryIncludeLine, `if ($request_method = GET) {\n            ${retryIncludeLine}\n        }`);
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /location 1\b.*retry include must be directly inside/);
+  assert.equal(conf, null);
+});

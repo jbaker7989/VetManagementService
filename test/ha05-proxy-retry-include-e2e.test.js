@@ -106,6 +106,29 @@ function assertManaged(label, { files, conf, effective }) {
   assert.deepEqual(directiveValues(control, "proxy_next_upstream"), ["error timeout http_503"], `${label}: control listener`);
 }
 
+function twoProxyLocations(secondIncludes) {
+  return read("deploy/replicas-proxy.conf").replace("    location @vet_updating {", [
+    "    location = /secondary {",
+    "        proxy_pass http://vet_replicas/readyz;",
+    ...secondIncludes.map((include) => `        ${include}`),
+    "    }",
+    "    location @vet_updating {",
+  ].join("\n"));
+}
+
+function assertLocationPolicy(conf, files, location) {
+  const opening = `    location ${location} {\n`;
+  const start = conf.indexOf(opening);
+  assert.ok(start >= 0, `nginx -T lists location ${location}`);
+  const end = conf.indexOf("\n    }", start + opening.length);
+  assert.ok(end > start, `nginx -T lists the body of location ${location}`);
+  const body = conf.slice(start + opening.length, end);
+  assert.deepEqual(directiveValues(body, "include"), [RETRY_INCLUDE], location);
+  const effective = inlineIncludes(body, files);
+  assert.deepEqual(directiveValues(effective, "proxy_next_upstream"), ["error timeout http_503"], location);
+  assert.deepEqual(directiveValues(effective, "proxy_next_upstream_tries"), ["3"], location);
+}
+
 if (ready) {
   test("#286 e2e AC2: the Compose proxy's effective config retries a draining replica's 503 three times, never non-idempotent", { timeout: 240_000 }, async (t) => {
     const { compose } = await withProxyProject(t);
@@ -160,6 +183,27 @@ if (ready) {
       assert.equal(run.status, 1, `${run.stdout}\n${run.stderr}`);
       assert.match(run.stderr, /replicas-proxy-start: \/etc\/nginx\/vet\/replicas-retry\.conf: /);
       assert.match(run.stderr, message);
+      assert.doesNotMatch(`${run.stdout}${run.stderr}`, /start worker process/);
+    });
+  }
+
+  test("#305 e2e AC1: nginx -T shows the managed retry policy in each proxying location", { timeout: 240_000 }, async (t) => {
+    const base = twoProxyLocations([`include ${RETRY_INCLUDE};`]);
+    const { compose } = await withProxyProject(t, { base });
+    const { conf, files } = await runningDump(compose);
+    assertLocationPolicy(conf, files, "/");
+    assertLocationPolicy(conf, files, "= /secondary");
+    assertLocationPolicy(files["/etc/nginx/conf.d/replicas-control.conf"], files, "= /routed/readyz");
+  });
+
+  for (const [count, ac] of [[0, "AC1"], [2, "AC2"]]) {
+    test(`#305 e2e ${ac}: the Compose proxy stops when the second proxying location has ${count} includes`, { timeout: 120_000 }, async (t) => {
+      const base = twoProxyLocations(Array(count).fill(`include ${RETRY_INCLUDE};`));
+      const { compose } = await withProxyProject(t, { base });
+      const run = compose("run", "--rm", "--no-deps", "-T", "proxy", 20_000);
+      assert.equal(run.status, 1, `${run.stdout}\n${run.stderr}`);
+      assert.match(run.stderr, /replicas-proxy-start: \/etc\/nginx\/vet\/replicas-proxy\.conf: location 2\b/);
+      assert.ok(run.stderr.includes(`exactly once (found ${count})`), run.stderr);
       assert.doesNotMatch(`${run.stdout}${run.stderr}`, /start worker process/);
     });
   }
