@@ -1,0 +1,153 @@
+$ node --test $(cat /tmp/vet-r28-A-299-test-files)
+✖ #299 unit AC1/AC3: cap 1 keeps separate read and mutation windows (2.312166ms)
+✖ #299 unit AC2/AC3: evict the least recently alerting live window and preserve an at-threshold session (0.281667ms)
+✔ #299 unit AC2/AC3: expiry wins before alert recency at the exact cutoff (0.197959ms)
+✖ #299 unit AC2/AC3: bounded sweeps with budget 1 service both kinds (0.104917ms)
+✔ #249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded through session turnover and still alerts (5041.765459ms)
+✖ #299 e2e AC1/AC3: minimum cap preserves both alerts and the aggregate gauge (6869.675167ms)
+2027-01-02T00:15:30.550Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ #249 integration AC1/AC2: session turnover through real tool calls keeps the tracker bounded, and a heavy session still alerts (334.95575ms)
+2027-01-02T00:15:30.851Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ #299 integration AC1/AC3: interleaved chat tool calls retain both windows at cap 1 (365.854166ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 3
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12520.15225
+
+✖ failing tests:
+
+test at test/audit-tracker-cap-unit.test.js:20:1
+✖ #299 unit AC1/AC3: cap 1 keeps separate read and mutation windows (2.312166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   'bulk_reads',
+  -   'repeated_mutation_proposals'
+  - ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r28-A/test/audit-tracker-cap-unit.test.js:26:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ 'bulk_reads', 'repeated_mutation_proposals' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-cap-unit.test.js:34:1
+✖ #299 unit AC2/AC3: evict the least recently alerting live window and preserve an at-threshold session (0.281667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      'earlier-alert',
+      'later-alert',
+  -   'at-threshold',
+      'later-alert'
+    ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r28-A/test/audit-tracker-cap-unit.test.js:47:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'earlier-alert', 'later-alert', 'later-alert' ],
+    expected: [ 'earlier-alert', 'later-alert', 'at-threshold', 'later-alert' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-cap-unit.test.js:65:1
+✖ #299 unit AC2/AC3: bounded sweeps with budget 1 service both kinds (0.104917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  0 !== 1
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r28-A/test/audit-tracker-cap-unit.test.js:71:38)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-e2e.test.js:141:1
+✖ #299 e2e AC1/AC3: minimum cap preserves both alerts and the aggregate gauge (6869.675167ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   [
+  -     'repeated_mutation_proposals',
+  -     '1cd96ffa3f3e5dd5857c7776da1f3bca',
+  -     'alert'
+  -   ],
+  -   [
+  -     'bulk_reads',
+  -     '1cd96ffa3f3e5dd5857c7776da1f3bca',
+  -     'alert'
+  -   ]
+  - ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r28-A/test/audit-tracker-eviction-e2e.test.js:153:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ 'repeated_mutation_proposals', '1cd96ffa3f3e5dd5857c7776da1f3bca', 'alert' ], [ 'bulk_reads', '1cd96ffa3f3e5dd5857c7776da1f3bca', 'alert' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/audit-tracker-eviction-integration.test.js:93:1
+✖ #299 integration AC1/AC3: interleaved chat tool calls retain both windows at cap 1 (365.854166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+  + []
+  - [
+  -   [
+  -     'repeated_mutation_proposals',
+  -     'e6859bd2b9917bf56f7cb4f57b80752b'
+  -   ],
+  -   [
+  -     'bulk_reads',
+  -     'e6859bd2b9917bf56f7cb4f57b80752b'
+  -   ]
+  - ]
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r28-A/test/audit-tracker-eviction-integration.test.js:125:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ 'repeated_mutation_proposals', 'e6859bd2b9917bf56f7cb4f57b80752b' ], [ 'bulk_reads', 'e6859bd2b9917bf56f7cb4f57b80752b' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

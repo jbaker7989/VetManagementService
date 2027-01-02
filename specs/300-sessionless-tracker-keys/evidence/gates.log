@@ -1,0 +1,59 @@
+$ node --test $(cat /tmp/vet-r28-A-300-test-files)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 705.130334
+$ node --test $(cat /tmp/vet-r28-A-300-green-files)
+ℹ tests 120
+ℹ suites 0
+ℹ pass 119
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 13708.393542
+
+Targeted green file list
+test/audit-tracker-cap-unit.test.js
+test/audit-tracker-eviction-unit.test.js
+test/audit-tracker-eviction-integration.test.js
+test/audit-tracker-eviction-e2e.test.js
+test/approval-security.test.js
+test/phase3.test.js
+test/clinic-identity.test.js
+test/operational-log-unit.test.js
+test/audit-identity.test.js
+test/redteam.test.js
+test/operational-log-integration.test.js
+test/operational-log-e2e.test.js
+test/rx-scope.test.js
+test/obs01-metrics-unit.test.js
+test/obs01-metrics-integration.test.js
+test/obs01-metrics-e2e.test.js
+test/metrics-overlap-unit.test.js
+test/metrics-overlap-integration.test.js
+test/metrics-overlap-e2e.test.js
+test/strict-env.test.js
+test/audit-tracker-sessionless-unit.test.js
+test/audit-tracker-sessionless-integration.test.js
+test/audit-tracker-sessionless-e2e.test.js
+
+$ node scripts/audit-gate.js
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+Behaviour digest inputs: 39 paths compared with r28/plan, 0 changed.
+$ git diff --check r28/plan...HEAD
+PASS (exit 0).

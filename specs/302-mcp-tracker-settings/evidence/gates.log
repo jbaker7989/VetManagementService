@@ -1,0 +1,70 @@
+Targeted gates on implementation 89ddac0
+Node v24.20.0, SQLite fixtures.
+
+$ env -i PATH="$PATH" TMPDIR="$TMPDIR" node --test $(cat "$r302_test_list")
+test/agent-workflow-e2e.test.js
+test/ambiguous-patient-names-mcp-e2e.test.js
+test/approval-security.test.js
+test/audit-identity.test.js
+test/audit-tracker-eviction-e2e.test.js
+test/audit-tracker-eviction-integration.test.js
+test/audit-tracker-eviction-unit.test.js
+test/clinic-identity.test.js
+test/cycle2-lease.test.js
+test/cycle2-review.test.js
+test/dependency-entrypoints.test.js
+test/hidden-error-e2e.test.js
+test/legacy-json-import-e2e.test.js
+test/mcp-approval.test.js
+test/mcp-audit-tracker-e2e.test.js
+test/mcp-audit-tracker-integration.test.js
+test/mcp-audit-tracker-unit.test.js
+test/mcp-bulk-sensitive-updates.test.js
+test/mcp-direct-writes-removed.test.js
+test/operational-log-e2e.test.js
+test/operational-log-integration.test.js
+test/operational-log-unit.test.js
+test/phase3.test.js
+test/production-mode-integration.test.js
+test/public-error-e2e.test.js
+test/redteam.test.js
+test/registry-startup-diagnostic.test.js
+test/rx-scope.test.js
+test/security.test.js
+test/strict-env.test.js
+test/zod4-e2e.test.js
+ℹ tests 197
+ℹ suites 0
+ℹ pass 197
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12929.032417
+Exit status 0
+
+$ env -i PATH="$PATH" TMPDIR="$TMPDIR" node --test --test-name-pattern="the real MCP server" test/production-storage-integration.test.js
+✔ integration AC1: the real MCP server refuses SQLite in production, writes nothing and prints one line (213.509208ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 504.058625
+
+$ env -i PATH="$PATH" TMPDIR="$TMPDIR" node scripts/audit-gate.js
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+$ git diff --check r28/plan...HEAD
+Exit status 0
