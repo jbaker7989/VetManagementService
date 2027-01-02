@@ -1,0 +1,18 @@
+$ node --test $(cat "$r302_test_list")
+test/mcp-audit-tracker-unit.test.js
+test/mcp-audit-tracker-integration.test.js
+test/mcp-audit-tracker-e2e.test.js
+✔ #302 e2e AC1: the MCP process rejects invalid settings with one reviewed line (233.797917ms)
+✔ #302 e2e AC1/AC2: the real MCP tracker applies its cap and empties while idle (742.413292ms)
+✔ #302 integration AC1: MCP construction rejects invalid settings and enforces a valid cap (6.049584ms)
+✔ #302 integration AC2: each idle tick evicts one real batch at the expiry boundary (0.236833ms)
+✔ #302 unit AC1: MCP shares the web tracker's defaults and explicit settings (1.816ms)
+✔ #302 unit AC2: the timer is unref'd, runs one sweep per tick and clears on stop (0.571375ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1021.234042
