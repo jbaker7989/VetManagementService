@@ -27,3 +27,8 @@ Codex found a separate edge during review, and it is reproducible on `main`. The
 
 - Chrome virtual time and the shared browser runner belong to #262. The Chrome launch arguments, the virtual-time budget and the 30-second `execFile` limit stay unchanged.
 - Production store, authority and OIDC code do not change.
+
+## Integration-load revision (Codex, 48f2d29)
+
+- FR7: The test-only short deadline applies only to the controlled stall, and only from deterministic readiness, meaning when the stalled `/authorize` reaches the provider (`provider.whenHeld()` triggers `tighten(stallMs)`). Ordinary phases keep 10 s, Chrome keeps 35 s, and ordinary cleanup keeps 5 s per resource. `VET_TEST_CONVERSATION_FIXTURE_PHASE_MS` is replaced by `VET_TEST_CONVERSATION_FIXTURE_STALL_MS`, with a default of 2 s. `cleanupMsFor` shortens only the named, controlled resource.
+- FR8: The harness watchdogs (30 s for setup, 40 s for cleanup, 45 s for the e2e) exceed the fixture's own bounds, and a harness expiry is reported as a harness limit, not as a fixture result. The test asserts that the store-close seam was reached before it judges cleanup. A resource deferred after cleanup has begun is released at once.

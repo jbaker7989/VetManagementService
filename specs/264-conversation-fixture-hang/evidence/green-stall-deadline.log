@@ -1,0 +1,60 @@
+# Green under CPU load after the stall-deadline fix (working tree over 37d95c7); 16 busy-loop processes + concurrent sessions; 2027-01-02T05:52:57Z load { 63.67 83.07 73.11 }
+$ node --test --test-concurrency=4 test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 1, load { 65.06 83.03 73.16 })
+ℹ fail 0
+ℹ pass 14
+ℹ tests 14
+$ node --test --test-concurrency=4 test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 2, load { 69.70 83.20 73.39 })
+ℹ fail 0
+ℹ pass 14
+ℹ tests 14
+$ node --test --test-concurrency=4 test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 3, load { 72.50 83.17 73.55 })
+ℹ fail 0
+ℹ pass 14
+ℹ tests 14
+$ node --test --test-concurrency=4 test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 4, load { 71.91 82.69 73.50 })
+ℹ fail 0
+ℹ pass 14
+ℹ tests 14
+$ node --test --test-concurrency=4 test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 5, load { 78.65 83.63 73.99 })
+ℹ fail 0
+ℹ pass 14
+ℹ tests 14
+load end { 77.97 83.31 73.99 }
+
+# Without extra burners; load { 58.37 71.42 70.77 }
+$ node --test test/browser/conversation-viewer.browser.test.js   (normal real-Chrome success path)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+$ VET_TEST_CONVERSATION_FIXTURE_STALL=sign-in VET_TEST_CONVERSATION_FIXTURE_STALL_MS=500 QA_CHROME=/usr/bin/false node --test --test-name-pattern "broken chain" test/browser/conversation-viewer.browser.test.js
+ℹ conversation-viewer fixture phase "sign-in" did not settle within 500 ms of reaching its stalled step (phase ran 519 ms) (step: GET /authorize); completed: store 43 ms, oidc-provider 23 ms, app-server 6 ms
+ℹ pass 0
+ℹ fail 1
+ℹ duration_ms 2539.58675
+$ VET_TEST_CONVERSATION_FIXTURE_STALL=sign-in-truncated VET_TEST_CONVERSATION_FIXTURE_STALL_MS=500 QA_CHROME=/usr/bin/false node --test --test-name-pattern "broken chain" test/browser/conversation-viewer.browser.test.js
+ℹ conversation-viewer fixture phase "sign-in" failed after 26 ms: response closed before completion (4 of 40 bytes) for GET /authorize (step: GET /authorize); completed: store 89 ms, oidc-provider 66 ms, app-server 8 ms
+ℹ pass 0
+ℹ fail 1
+ℹ duration_ms 1267.764709
+$ node --test --test-concurrency=4 $(cat unit-consumers.txt)   (66 consumers of audit-history.js / oidc-provider.js)
+ℹ tests 506
+ℹ pass 494
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 12
+$ node --test test/browser/audit-history-order.browser.test.js test/browser/audit-history.browser.test.js test/browser/security-headers.browser.test.js test/browser/visit-history-date.browser.test.js
+✖ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (19521.44475ms)
+ℹ tests 7
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+✖ failing tests:
+✖ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (19521.44475ms)
+$ node scripts/audit-gate.js
+exit=0
+diff-check=0
+
+# audit-history.browser.test.js "pages 100 rows" failed once above (19.5 s, load ~58). Reruns: this branch 3/3 pass (3 tests each); origin/main 7b2336a 3/3 pass. Coordinator: legacy audit-history Chrome teardown is tracked in #381.
