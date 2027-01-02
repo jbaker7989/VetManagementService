@@ -1,0 +1,3 @@
+Plan base: 993d9ed
+#300: after 10 sessionless reads from mcp/synthetic-integration: 1 keys, alerts=[]
+#300: after 11 sessionless reads from job/synthetic-job: 1 keys, alerts=["bulk_reads"]

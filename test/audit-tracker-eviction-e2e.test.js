@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { devServerEnv } from "./helpers/serverEnv.js";
 import { startStubProvider, stubModelsJson } from "./helpers/stubProvider.js";
 import { passingClinicalReport } from "./helpers/clinicalReportFixture.js";
-import { FIND_BY_NAME, leakedValues } from "./helpers/operationalLogFixture.js";
+import { FIND_BY_NAME, SEED_PATIENT, leakedValues } from "./helpers/operationalLogFixture.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const METRICS_TOKEN = "trackerScrapeSynthetic_0123456789abcdef";
@@ -38,7 +38,7 @@ async function freePort() {
   return port;
 }
 
-test("#249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded through session turnover and still alerts", { timeout: 120_000 }, async (t) => {
+async function launchTrackerServer(t, { cap, windowMs, overrides = {} }) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "vet-249-e2e-"));
   const memory = path.join(directory, "memory");
   const piDir = path.join(directory, "pi");
@@ -52,7 +52,7 @@ test("#249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded 
     PI_CODING_AGENT_DIR: piDir, VET_AGENT_MODELS: "openai/stub-failover", VET_AGENT_STALL_TIMEOUT_MS: "5000",
     VET_METRICS_ENABLED: "true",
     VET_API_CLIENTS: JSON.stringify([{ id: "scraper", sha256: createHash("sha256").update(METRICS_TOKEN).digest("hex"), permissions: ["metrics-read"] }]),
-    VET_AUDIT_WINDOW_MS: String(WINDOW_MS), VET_AUDIT_TRACKER_MAX_KEYS: String(MAX_KEYS) });
+    VET_AUDIT_WINDOW_MS: String(windowMs), VET_AUDIT_TRACKER_MAX_KEYS: String(cap), ...overrides });
   const reportFile = path.join(directory, "clinical-report.json");
   await writeFile(reportFile, JSON.stringify(await passingClinicalReport({ provider: "openai", id: "stub-failover" }), null, 2));
   const recorded = spawnSync(process.execPath, [path.join(ROOT, "scripts/eval-record.js"), "--suite", "clinical", reportFile], { cwd: ROOT, env, encoding: "utf8" });
@@ -93,7 +93,11 @@ test("#249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded 
     assert.equal(events.at(-1).type, "done", JSON.stringify(events));
     return events;
   }
+  return { newSession, turn, scrape, output: () => output };
+}
 
+test("#249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded through session turnover and still alerts", { timeout: 120_000 }, async (t) => {
+  const { newSession, turn, scrape, output } = await launchTrackerServer(t, { cap: MAX_KEYS, windowMs: WINDOW_MS });
   // Session turnover: 12 synthetic chat sessions, one real find_patient call each, more than the cap of 8.
   const turnover = [];
   for (let i = 0; i < 12; i++) {
@@ -120,16 +124,37 @@ test("#249 e2e AC1/AC2/AC3: a running service keeps the anomaly tracker bounded 
   // A heavy session: 21 reads in one turn cross the bulk-read threshold (20); its alert line appears once.
   const heavy = await newSession();
   await turn(heavy, Array.from({ length: 21 }, () => find));
-  for (let i = 0; i < 100 && !jsonLines(output).some((entry) => entry.event === "bulk_reads"); i++) await pause(20);
-  const alerts = jsonLines(output).filter((entry) => entry.level === "alert" && entry.event === "bulk_reads");
+  for (let i = 0; i < 100 && !jsonLines(output()).some((entry) => entry.event === "bulk_reads"); i++) await pause(20);
+  const alerts = jsonLines(output()).filter((entry) => entry.level === "alert" && entry.event === "bulk_reads");
   assert.deepEqual(alerts.map(({ sessionId, threshold, windowMs, source }) => ({ sessionId, threshold, windowMs, source })),
     [{ sessionId: heavy, threshold: 20, windowMs: WINDOW_MS, source: "chat" }]);
   text = await scrape();
   assert.ok(sample(text, "vet_audit_tracker_keys") >= 1 && sample(text, "vet_audit_tracker_keys") <= MAX_KEYS);
-  assert.equal(jsonLines(output).filter((entry) => entry.event === "tool_call" && entry.tool === "find_patient").length, 12 + 21);
+  assert.equal(jsonLines(output()).filter((entry) => entry.event === "tool_call" && entry.tool === "find_patient").length, 12 + 21);
 
   // No record value in any service output line, and no session id or token in the exposition.
-  assert.deepEqual(leakedValues(output), [], `service output leaked values:\n${output.slice(-3000)}`);
+  assert.deepEqual(leakedValues(output()), [], `service output leaked values:\n${output().slice(-3000)}`);
   for (const sessionId of [...turnover, heavy]) assert.ok(!text.includes(sessionId), "the exposition carries no session id");
-  assert.doesNotMatch(output, /trackerScrapeSynthetic/);
+  assert.doesNotMatch(output(), /trackerScrapeSynthetic/);
+});
+
+test("#299 e2e AC1/AC3: minimum cap preserves both alerts and the aggregate gauge", { timeout: 45_000 }, async (t) => {
+  const { newSession, turn, scrape, output } = await launchTrackerServer(t, {
+    cap: 1, windowMs: 60_000, overrides: { APPROVAL_TIMEOUT_MS: "1000" },
+  });
+  const sessionId = await newSession();
+  const { name, species } = SEED_PATIENT;
+  const propose = { type: "tool", name: "upsert_patient", arguments: { name, species }, after: null };
+  const turns = [await turn(sessionId, Array(6).fill([find, propose]).flat()), await turn(sessionId, Array(15).fill(find))];
+  assert.deepEqual(turns.map((events) => events.filter(({ type }) => type === "tool_end").length), [12, 15]);
+  const text = await scrape();
+  const lines = jsonLines(output());
+  const alerts = lines.filter(({ event }) => ["bulk_reads", "repeated_mutation_proposals"].includes(event));
+  assert.deepEqual(alerts.map(({ event, sessionId: id, level }) => [event, id, level]),
+    [["repeated_mutation_proposals", sessionId, "alert"], ["bulk_reads", sessionId, "alert"]]);
+  assert.match(text, /^# TYPE vet_audit_tracker_keys gauge$/m);
+  assert.equal(sample(text, "vet_audit_tracker_keys"), 2);
+  assert.equal(sample(text, 'vet_audit_tracker_evictions_total{reason="capacity"}'), 0);
+  assert.ok(!text.includes(sessionId));
+  assert.deepEqual(leakedValues(output()), []);
 });

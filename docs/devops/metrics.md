@@ -65,8 +65,8 @@ That check is shared across scrapes and bounded by `VET_METRICS_SOURCE_TIMEOUT_M
 | `vet_archive_backlog_oldest_age_seconds` | gauge | | oldest unarchived audit event |
 | `vet_rx_catalog_age_days` | gauge | | active FDA catalog eCFR date (as `/health`) |
 | `vet_snapshot_age_seconds` | gauge | | newest snapshot |
-| `vet_audit_tracker_keys` (#249) | gauge | | session windows the tool anomaly tracker holds in this process (at most `VET_AUDIT_TRACKER_MAX_KEYS`, default 10,000) |
-| `vet_audit_tracker_evictions_total` (#249) | counter | `reason` = expired, capacity | tracker windows evicted after expiry, or over the key cap (oldest-touched first); a rising `capacity` count means more concurrently active sessions than the cap |
+| `vet_audit_tracker_keys` (#249, #299) | gauge | | windows held across both alert kinds in this process. Each kind holds at most `VET_AUDIT_TRACKER_MAX_KEYS` (default 10,000), so the total is at most twice the cap |
+| `vet_audit_tracker_evictions_total` (#249, #299) | counter | `reason` = expired, capacity | windows evicted across both kinds. When a kind reaches its cap, it reclaims expired windows first, then evicts the window with the earliest last alert, or the oldest touch when none has alerted |
 | `vet_metrics_source_up` | gauge | `source` = clinic_binding, database, approvals, jobs, snapshots, archive, catalog, models | this scrape |
 
 The tool anomaly tracker (#249) bounds its memory: each tool call evicts up to 32 expired windows from the
