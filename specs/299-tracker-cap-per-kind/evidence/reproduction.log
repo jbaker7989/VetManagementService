@@ -1,0 +1,5 @@
+Plan base: 993d9ed
+#299: 30 alternating reads and mutations, cap=1: 0 alerts (0 read, 0 mutation), 59 capacity evictions
+#299: 30 alternating reads and mutations, cap=10000: 35 alerts (10 read, 25 mutation), 0 capacity evictions
+#300: after 10 sessionless reads from mcp/synthetic-integration: 1 keys, alerts=[]
+#300: after 11 sessionless reads from job/synthetic-job: 1 keys, alerts=["bulk_reads"]

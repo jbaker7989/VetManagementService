@@ -1,6 +1,6 @@
 // #249 UNIT: the in-memory tool anomaly tracker in createAudit (lib/audit.js) keeps only live windows, with a
 // controlled clock. Expired keys are evicted by a bounded sweep (at most `sweepBatch` keys visited per touch or
-// sweepTracker() call), a hard cap evicts the oldest-touched key first, and each window keeps at most threshold + 1
+// sweepTracker() call), a hard cap evicts the oldest-touched key if none has alerted, and each window keeps at most threshold + 1
 // stamps. The read and mutation thresholds, the exact window boundary and the separation of kinds and sessions are
 // unchanged. Synthetic session ids only.
 import test from "node:test";
@@ -129,8 +129,8 @@ test("#249 unit AC1: the hard cap evicts the oldest-touched key first and counts
 
   const one = harness({ windowMs: 60_000, maxTrackedKeys: 1 });
   for (let i = 0; i < 10; i++) { one.read(`syn-one-${i}`); one.mutate(`syn-one-${i}`); }
-  assert.equal(one.stats().keys, 1, "a cap of 1 holds one key");
-  assert.equal(one.stats().evictions.capacity, 19);
+  assert.equal(one.stats().keys, 2, "a cap of 1 holds one key per kind");
+  assert.equal(one.stats().evictions.capacity, 18, "nine same-kind evictions for each tool kind");
 });
 
 test("#249 unit AC2: thresholds, kinds and sessions are unchanged, and each window holds at most threshold + 1 stamps", () => {
