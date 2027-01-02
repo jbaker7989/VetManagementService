@@ -1,0 +1,35 @@
+#305 targeted gates
+$ printf '%s\n' test/ha05-proxy-retry-include-{unit,integration,e2e}.test.js > /tmp/vet-r29-A-proxy-tests
+$ node --test $(cat /tmp/vet-r29-A-proxy-tests)
+Red: 56 tests, 41 passed, 15 failed, 0 skipped. All #286 and #304 tests passed.
+Green: 56 tests, 56 passed, 0 failed, 0 skipped. Includes the single replica-proxy Docker-backed test file.
+
+Portability image: node:24-slim with busybox and gawk installed using apt. mawk and dash ship in the base image.
+$ printf '%s\n' test/ha05-proxy-retry-include-integration.test.js > /tmp/vet-r29-A-integration-tests
+$ docker run --rm --mount "type=bind,src=$PWD/deploy,dst=/work/deploy,readonly" --mount "type=bind,src=$PWD/test,dst=/work/test,readonly" --mount "type=bind,src=/tmp/vet-r29-A-integration-tests,dst=/tests.list,readonly" --workdir /work --entrypoint /bin/dash vetscribe-r29-a-awk:local -ec 'for implementation in mawk busybox gawk; do
+  bindir=$(mktemp -d)
+  ln -s "$(command -v "$implementation")" "$bindir/awk"
+  printf "\n%s\n" "dash + $implementation"
+  test "$(readlink /bin/sh)" = dash || exit 1
+  PATH="$bindir:$PATH" node --test $(cat /tests.list) || exit 1
+  rm -r "$bindir"
+done'
+dash + mawk: 18 passed, 0 failed, 0 skipped.
+dash + BusyBox awk: 18 passed, 0 failed, 0 skipped.
+dash + GNU awk: 18 passed, 0 failed, 0 skipped.
+
+Shipped output and syntax verification:
+r29_a_compare=$(mktemp -d /tmp/vet-r29-a-compare.XXXXXX)
+trap 'rm "$r29_a_compare/plan.sh" "$r29_a_compare/plan.conf" "$r29_a_compare/fixed.conf"; rmdir "$r29_a_compare"' EXIT
+git show r29/plan:deploy/replicas-proxy-start.sh > "$r29_a_compare/plan.sh" &&
+  /bin/dash "$r29_a_compare/plan.sh" render deploy/replicas-proxy.conf "$r29_a_compare/plan.conf" deploy/replicas-retry-managed.conf &&
+  /bin/dash deploy/replicas-proxy-start.sh render deploy/replicas-proxy.conf "$r29_a_compare/fixed.conf" deploy/replicas-retry-managed.conf &&
+  cmp "$r29_a_compare/plan.conf" "$r29_a_compare/fixed.conf" &&
+  git diff --exit-code r29/plan -- deploy/replicas-proxy.conf deploy/replicas-control.conf &&
+  /bin/dash -n deploy/replicas-proxy-start.sh
+Exit 0. The rendered file matches the plan base byte for byte and neither shipped config changed.
+
+$ node scripts/audit-gate.js
+PASS: no unallowlisted high or critical advisories.
+$ git diff --check r29/plan...HEAD
+Exit 0.

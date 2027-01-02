@@ -10,14 +10,14 @@ set -eu
 #        replicas-proxy-start.sh render BASE OUT RETRY  render and validate only (tests)
 #
 # The render scans nginx statements, respecting quotes, escapes and comments. It prints kept
-# lines unchanged, including CRLF endings. It names the file and writes no OUT unless BASE has one closed
-# `upstream vet_replicas {` block (replaced by the managed pool include), includes the retry file
-# exactly once, and sets no retry directive itself, and RETRY has exactly one proxy_next_upstream
-# (with http_503 and without off) and one proxy_next_upstream_tries (2 or 3).
+# lines unchanged, including CRLF endings. BASE must have one closed `upstream vet_replicas {`
+# block (replaced by the managed pool include), include the retry file once per location proxying
+# to that pool, and set no retry directive itself. RETRY must have one proxy_next_upstream
+# (with http_503 and without off) and one proxy_next_upstream_tries (2 or 3). A failure names
+# the file and leaves OUT unwritten.
 # Neither file may name non_idempotent (#180).
 
 RETRY_INCLUDE=/etc/nginx/vet/replicas-retry.conf
-RETRY_PATTERN='/etc/nginx/vet/replicas-retry[.]conf'
 POOL_INCLUDE=/var/lib/vet-routing/active.conf
 
 # Both checks scan the same nginx tokens. Only unquoted delimiters end statements.
@@ -106,8 +106,17 @@ render() {
     ' "$retry" || return 1
 
     next="$out.next.$$"
-    if ! awk -v file="$base" -v retry_include="$RETRY_INCLUDE" -v retry_pattern="$RETRY_PATTERN" -v pool_include="$POOL_INCLUDE" "$scanner"'
-      function statement(end) {
+    if ! awk -v file="$base" -v retry_include="$RETRY_INCLUDE" -v pool_include="$POOL_INCLUDE" "$scanner"'
+      function location_label(id) {
+        return "location " id " (line " location_line[id] ")"
+      }
+      function check_location(id) {
+        if (proxying[id] && includes[id] != 1)
+          fail(location_label(id) ": expected `include " retry_include ";` exactly once (found " includes[id] + 0 ")")
+        else if (!proxying[id] && includes[id])
+          fail(location_label(id) ": retry include is only allowed in a location that proxies to vet_replicas")
+      }
+      function statement(end,    location) {
         if (pool) {
           if (end == "{" && !starts_pool) pool++
           if (end == "}") {
@@ -117,6 +126,31 @@ render() {
           return
         }
         if (argc && words[1] ~ /^proxy_next_upstream(_tries)?$/) inline = 1
+        location = block_location[depth]
+        if (end == "{") {
+          depth++
+          # A child block such as an if can contain proxy_pass. A nested location owns its own policy.
+          if (argc && words[1] == "location") {
+            location = ++locations
+            location_depth[location] = depth
+            location_line[location] = FNR
+          }
+          block_location[depth] = location
+        } else if (end == "}") {
+          if (!depth) fail("unexpected closing brace at line " FNR)
+          else {
+            delete block_location[depth]
+            depth--
+          }
+        } else if (argc == 2 && words[1] == "proxy_pass" && location &&
+                   tolower(words[2]) ~ /^http:\/\/vet_replicas([\/?]|$)/) {
+          proxying[location] = 1
+        } else if (argc == 2 && words[1] == "include" && words[2] == retry_include) {
+          if (!location) fail("retry include is outside any location at line " FNR)
+          else if (location_depth[location] != depth)
+            fail(location_label(location) ": retry include must be directly inside the location")
+          else includes[location]++
+        }
       }
       {
         line = $0
@@ -129,7 +163,6 @@ render() {
         skip = pool
         code = scan(line)
         if (skip) next
-        if (code ~ ("^[ \t]*include[ \t]+" retry_pattern "[ \t]*;[ \t]*$")) includes++
         if (tolower(code) ~ /non_idempotent/) unsafe = 1
         print
       }
@@ -137,7 +170,8 @@ render() {
         if (quote != "") fail("unterminated quoted string")
         if (pools != 1) fail("expected the `upstream vet_replicas {` line (the managed pool include'\''s anchor) exactly once (found " pools + 0 ")")
         if (pool) fail("the `upstream vet_replicas {` block is not closed by a `}` line")
-        if (includes != 1) fail("expected `include " retry_include ";` exactly once (found " includes + 0 ")")
+        if (depth) fail("unclosed block in the base configuration")
+        for (id = 1; id <= locations; id++) check_location(id)
         if (inline) fail("must not set proxy_next_upstream or proxy_next_upstream_tries; the retry policy comes from " retry_include)
         if (unsafe) fail("must not name non_idempotent: a POST that reached a replica is never resent (#180)")
         exit failed
