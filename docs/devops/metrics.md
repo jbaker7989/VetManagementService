@@ -71,7 +71,8 @@ That check is shared across scrapes and bounded by `VET_METRICS_SOURCE_TIMEOUT_M
 
 The tool anomaly tracker (#249) bounds its memory: each tool call evicts up to 32 expired windows from the
 oldest-touched end, and each scrape runs one more such sweep, so a quiet process drains too. A window keeps at most
-`threshold + 1` stamps. Session ids are never labels.
+`threshold + 1` stamps. Session ids are never labels. The MCP server has no scrape, so it reads the same `VET_AUDIT_*` settings and runs
+one such sweep per `VET_AUDIT_WINDOW_MS` on an unref'd timer (#302).
 
 The durable gauges are read on every scrape. Each source runs one read transaction and one aggregate (`count`/`min`
 with `GROUP BY`; rows are never listed into the process), and each has its own timeout. Scrape no more often than every
