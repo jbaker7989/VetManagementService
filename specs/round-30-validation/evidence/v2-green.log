@@ -1,0 +1,113 @@
+$ caffeinate -ims timeout 900 node --test --test-reporter=tap test/import-lock-busy-wait-309-e2e.test.js test/import-lock-busy-wait-309-integration.test.js test/import-lock-busy-wait-309-unit.test.js test/legacy-history-e2e.test.js test/legacy-history-integration.test.js test/legacy-history-unit.test.js test/legacy-json-import-e2e.test.js test/legacy-json-import-integration.test.js test/legacy-json-import-unit.test.js test/legacy-parser-cause-294-e2e.test.js test/legacy-parser-cause-294-integration.test.js test/legacy-parser-cause-294-unit.test.js test/legacy-retention-cleanup-sync-328-e2e.test.js test/legacy-retention-cleanup-sync-328-integration.test.js test/legacy-retention-cleanup-sync-328-unit.test.js test/legacy-retention-provenance-250-e2e.test.js test/legacy-retention-provenance-250-integration.test.js test/legacy-retention-provenance-250-unit.test.js test/legacy-retention-rename-cleanup-295-e2e.test.js test/legacy-retention-rename-cleanup-295-integration.test.js test/legacy-retention-rename-cleanup-295-unit.test.js test/legacy-stale-staging-293-e2e.test.js test/legacy-stale-staging-293-integration.test.js test/legacy-stale-staging-293-unit.test.js test/unreadable-backup-sweep-310-e2e.test.js test/unreadable-backup-sweep-310-integration.test.js test/unreadable-backup-sweep-310-unit.test.js  # V2 fix, no PostgreSQL
+ok 1 - \#309 e2e AC1/AC2: a second npm import refuses with exit 2 and one closed line while SQLite is busy
+ok 2 - \#309 integration AC2/AC3: overlapping imports outlast the SQLite busy timeout and keep the holder's fence
+ok 3 - \#309 unit AC1: two busy attempts can be followed by a successful lock
+ok 4 - \#309 unit AC1: persistent busy returns no lock at the deadline
+ok 5 - \#309 unit AC1: a different storage error propagates on the first attempt
+ok 6 - \#309 unit AC3: a write crossing lease expiry keeps its fence after commit
+ok 7 - \#309 unit AC3: a write crossing lease expiry keeps its fence after rollback
+ok 8 - \#309 V1 unit AC3: the pre-commit refresh keeps a held lease change made by the same write
+ok 9 - \#21 e2e: the migration CLI dry-runs, applies and re-applies; a signed-in admin sees imported provenance, cutoff and gaps in history and export
+ok 10 - \#21/\#209 e2e (R-3): the import refuses a non-token legacy ID, check-ids gives value-free repair guidance, and node server.js serves the repaired import
+ok 11 - \#21 integration: retained sources are inventoried by hash and count; dry-run writes nothing; apply, re-apply, restart and a renamed copy never duplicate
+ok 12 - \#21 integration: supplied logs and overlapping exports count malformed rows, tails and collisions; appended sources import only new rows
+ok 13 - \#21 integration: a real process crash after a committed batch and a rolled-back batch never duplicate or lose rows
+ok 14 - \#21 integration: large exports import in bounded batches; over-cap and mid-run-modified sources refuse before any write
+ok 15 - \#21 integration: the trusted import is unreachable through appendAuditEvent or forged batches; unbound or mismatched clinics refuse
+ok 16 - \#21 integration (R-3): a non-token legacy ID refuses cutover and readiness with value-free guidance; malformed collections still fail closed
+ok 17 - \#21 unit: a verified legacy change keeps its original time, allowlisted field names and recorded actor, never values
+ok 18 - \#21 unit: missing identity is explicit unknown and unverified claims are dropped; IP and session never become identity
+ok 19 - \#21 unit: malformed, unsupported, mistimed, foreign-clinic and non-referenceable rows are rejected with closed codes
+ok 20 - \#21 unit: tool calls keep only the closed tool name; arguments, IPs and sessions are never copied
+ok 21 - \#21 unit: row identity is stable across file names and key order, and repeats are distinguished by occurrence
+ok 22 - \#21 unit: coverage reports the cutoff, source intervals, gaps and closed uncertainty codes
+ok 23 - \#21 unit: accepted, rejected and duplicate counts must reconcile exactly to the source total
+ok 24 - \#21 unit: imported provenance is a closed vocabulary and ordinary audit input cannot forge server fields
+ok 25 - \#21 unit (R-3): a stored record ID that an audit scope cannot name is invalid with a value-free message
+ok 26 - \#21 unit: history projection marks imported provenance, legacy attribution and the run's cutoff and gaps
+ok 27 - \#209 e2e AC1: `node server.js` on an existing authority ignores legacy JSON files and a conflicting marker
+ok 28 - \#209 e2e AC1: the stdio MCP server starts on the same volume and lists only the database's records
+ok 29 - \#209 e2e AC1/AC2: `npm run migrate:legacy-json` imports a fresh volume once; a restarted server serves the records
+ok 30 - \#209 e2e AC2: clinic JSON is untracked and ignored; synthetic example input lives under test/fixtures
+ok 31 - \#209 integration AC1 (reported defect): opening a store on a directory holding legacy files and a marker reads none of them
+ok 32 - \#209 integration AC1/AC2: the import persists records, binds the clinic, retains the sources once and keeps one ledger and event
+ok 33 - \#209 integration AC1: refusals write nothing (different source, nonempty target, clinic mismatch, invalid source)
+ok 34 - \#209 integration AC1: a commit failure removes this run's retained copy and imports nothing; the retry succeeds
+ok 35 - \#209 integration AC1 (review): a failure after COMMIT keeps the committed retained copy the ledger names
+ok 36 - \#209 integration AC1 (review): concurrent attempts in the same millisecond retain into separate directories
+ok 37 - \#209 integration AC1 (provenance edge case): a source edited during the import leaves ledger and retained copy consistent
+ok 38 - \#209 integration AC1: --dry-run validates and decides without writing
+ok 39 - \#209 integration AC1 (PostgreSQL): the import writes the configured authority, never a SQLite file # SKIP set VET_PG_TEST_URL to run against PostgreSQL 16
+ok 40 - \#209 unit AC1: the import decision covers empty, nonempty, already imported and different targets
+ok 41 - \#209 unit AC1: a source without collection files is refused
+ok 42 - \#209 unit AC1: clinic identities must agree wherever present, and the agreed one is bound
+ok 43 - \#209 unit AC1: the explicit source reader validates every file and the marker before anything is written
+ok 44 - \#209 unit AC1 (provenance edge case): retained copies hold exactly the validated, hashed bytes
+ok 45 - \#209 unit AC1: the report carries the outcome, codes and counts only
+ok 46 - \#294 e2e AC1/AC2: the migrate command refuses bad JSON with a closed code and no source text
+ok 47 - \#294 e2e AC2: an uncaught legacy refusal printed by Node holds no source text
+ok 48 - \#294 integration AC1/AC2: each bad legacy source reaches the caller with no source text
+ok 49 - \#294 integration AC1: a positioned parse error names the file, line and column only
+ok 50 - \#294 integration AC2: an invalid clinic marker and the in-process import command stay value-free
+ok 51 - \#294 unit AC1/AC2: parseCollection drops a parser message that quotes the source
+ok 52 - \#294 unit AC1: parseCollection keeps the parser's position as numbers only
+ok 53 - \#294 unit AC1: position text inside a quoted snippet is never taken as the position
+ok 54 - \#294 unit AC1/AC2: truncated input and validator refusals hold no fixture value
+ok 55 - \#294 unit AC1/AC2: parseChanges keeps only the file and line number of a bad entry
+ok 56 - \#328 E1 AC1–AC3: the CLI reports failed cleanup sync in text and JSON, then a restart sweeps stale staging
+ok 57 - \#328 E2 AC2/AC3: failure to remove the duplicate attempt's copy exits nonzero after the competing import succeeds
+ok 58 - \#328 I1 AC1/AC3: a rollback removes the real retained copy, reports a failed cleanup sync and allows retry
+ok 59 - \#328 I2 AC1/AC3: a failed removal preserves the primary rollback error and keeps raw cleanup details private
+ok 60 - \#328 U1 AC1/AC3: a failed publish sync removes the renamed entry before syncing its parent again
+ok 61 - \#328 U2 AC1/AC3: a failed cleanup sync keeps the primary error and records only phase and code
+ok 62 - \#250 e2e AC1/AC2/AC3: an import killed during retention, then rerun, leaves ledger and retained copies agreeing
+ok 63 - \#250 integration AC1/AC3: a source replaced between the read and the retention is retained as the validated bytes
+ok 64 - \#250 integration AC1/AC2: a failed retention commits no records, binding or success audit event (SQLite); the retry succeeds
+ok 65 - \#250 integration AC1/AC2 (PostgreSQL): a failed retention commits nothing; the retry succeeds # SKIP set VET_PG_TEST_URL to run against PostgreSQL 16
+ok 66 - \#250 integration AC1/AC2 (proven defect): a retention killed mid-copy leaves nothing discoverable; the retry's ledger matches its only copy
+ok 67 - \#250 unit AC1/AC3: the retained copy is the validated two-byte [] even after a four-byte file replaces it
+ok 68 - \#250 unit AC1: a copy that does not match its ledger entry fails and leaves no retained or staged directory
+ok 69 - \#250 unit AC1/AC2 (proven defect): no legacy-import-* directory is visible until every copy is written and verified
+ok 70 - \#295 e2e AC1: migrate:legacy-json with an EIO after the rename exits 1, leaves no legacy-import-* directory, and a clean rerun keeps exactly one
+ok 71 - \#295 integration AC1: an EIO on the backup directory sync after the rename commits nothing and leaves nothing to discover; a retry retains exactly one
+ok 72 - \#295 integration: an EIO on the staging directory sync (before the rename) still commits nothing and leaves nothing
+ok 73 - \#295 unit AC1/AC2 (proven defect): an EIO on the backup directory sync after the rename leaves no legacy-import-* or staging directory
+ok 74 - \#295 unit AC1: a retry after the failed sync succeeds with exactly one legacy-import-* directory
+ok 75 - \#295 unit: an EIO on the staging directory sync (before the rename) behaves as before: staging removed, error propagates
+ok 76 - \#295 unit: a failing rename removes the staging directory and propagates the rename error
+ok 77 - \#295 unit AC1: a clean-up that fails after the rename does not hide the original error, and is recorded without a path
+ok 78 - \#293 e2e AC1: migrate:legacy-json reports and removes a stale staging directory as a count, with no paths
+ok 79 - \#293 integration AC1/AC2: an import holding the lock removes only the orphan older than the set age (SQLite)
+ok 80 - \#293 integration AC1/AC2: a dry run reports the old orphan and removes nothing (with and without a database)
+ok 81 - \#293 integration AC1/AC2: while another import holds the lock, the import refuses and leaves every orphan (SQLite)
+ok 82 - \#293 integration AC1: a run that finds the lock held waits, then proceeds once the holder releases it (SQLite)
+ok 83 - \#293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan # SKIP set VET_PG_TEST_URL to run against PostgreSQL 16
+ok 84 - \#293 integration AC1/AC2 (proven defect): the orphan a SIGKILLed import leaves is removed by a later run once it is old
+ok 85 - \#293 unit AC1: the set age is one hour and the prefix is the staging prefix retention uses
+ok 86 - \#293 unit AC1: the age filter keeps only real staging directories at least the set age old
+ok 87 - \#293 unit AC1: the sweep counts stale staging directories and removes them only when asked
+ok 88 - \#293 unit AC1: a missing backup directory has nothing stale
+ok 89 - \#293 unit AC1: the report gives a count and the age, never a path or directory name
+ok 90 - \#310 e2e AC1/AC2: npm dry run and rerun exit 0 with one value-free sweep notice
+ok 91 - \#310 e2e AC1/AC2: npm fresh import produces a closed refusal in both text and JSON on mode 0300
+ok 92 - \#310 V2 e2e: a missing backup directory prints no sweep notice and the fresh import succeeds
+ok 93 - \#310 integration AC1/AC2: a mode-0300 backup directory permits a dry run with a closed diagnostic
+ok 94 - \#310 integration AC1/AC2: an idempotent import on mode 0300 only adds the diagnostic
+ok 95 - \#310 integration AC1/AC2: a fresh import on mode 0300 refuses before creating or committing a copy
+ok 96 - \#310 V2 integration: a missing backup directory is a complete, empty sweep for a dry run and a fresh import
+ok 97 - \#310 V2 integration: a staging directory removed between readdir and lstat is skipped and the other stale one is removed
+ok 98 - \#310 unit AC1: readdir EACCES has the expected sweep outcome
+ok 99 - \#310 unit AC1: readdir EPERM has the expected sweep outcome
+ok 100 - \#310 unit AC1: readdir ENOENT has the expected sweep outcome
+ok 101 - \#310 unit AC1: readdir EIO has the expected sweep outcome
+ok 102 - \#310 unit AC1: lstat EACCES has the expected sweep outcome
+ok 103 - \#310 unit AC1: lstat EPERM has the expected sweep outcome
+ok 104 - \#310 unit AC1: lstat ENOENT has the expected sweep outcome
+ok 105 - \#310 unit AC1: lstat EIO has the expected sweep outcome
+ok 106 - \#310 unit AC1: the sweep leaves candidates alone when a later entry cannot be checked
+ok 107 - \#310 V2 unit: an entry that vanishes before lstat is skipped and the rest of the sweep continues
+# tests 113
+# pass 110
+# fail 0
+# skipped 3
+# duration_ms 9509.344417

@@ -114,8 +114,9 @@ npm run migrate:legacy-json -- --source <legacy data dir>             # import
   reports. The count is an extra line (`legacy-json import: removed N stale staging directories older than 1h`, or
   `found N ... (removed M)` when some could not be removed or this is a dry run) or `staleStaging: { found, removed,
   minAgeMs }` in the JSON object. Younger ones are left for a later run, because an older build or a direct caller
-  that does not take the lock could still be filling one. If a directory or entry is unreadable or missing, the command
-  reports `legacy import: could not check for stale staging directories` or
+  that does not take the lock could still be filling one. A missing `backups/` has nothing to check and adds no line,
+  and an entry removed while the sweep runs is skipped. If the directory or an entry cannot be read (permission
+  denied), the command reports `legacy import: could not check for stale staging directories` or
   `staleStaging: { checked: false, reason: "unreadable" }` in JSON and continues. The incomplete sweep leaves candidates
   for a later run. A dry run or a rerun of the same imported source can still succeed. Fresh retention requires opening
   and syncing its backup directory on filesystems that support directory sync.
