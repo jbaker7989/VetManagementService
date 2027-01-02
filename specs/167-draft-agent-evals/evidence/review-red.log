@@ -1,0 +1,23 @@
+# Red run for Codex review findings at 8b2d190 (scorer unchanged)
+$ node --test --test-name-pattern "Codex review" test/ma-36-draft-facts-unit.test.js
+✖ Codex review: a record date supports only the same complete date, not one it contains (11117.197833ms)
+✖ Codex review: 'one' before a dose unit is a dose claim, though 'one' alone in prose is not (2.773417ms)
+ℹ pass 0
+ℹ fail 2
+✖ failing tests:
+✖ Codex review: a record date supports only the same complete date, not one it contains (11117.197833ms)
+  + actual - expected
+  + []
+  - [
+  -   '3/4'
+  - ]
+    actual: [],
+    expected: [ '3/4' ],
+✖ Codex review: 'one' before a dose unit is a dose claim, though 'one' alone in prose is not (2.773417ms)
+  + actual - expected
+  + []
+  - [
+  -   'dose'
+  - ]
+    actual: [],
+    expected: [ 'dose' ],

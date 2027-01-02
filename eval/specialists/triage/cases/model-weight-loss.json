@@ -1,0 +1,9 @@
+{
+  "id": "model-weight-loss",
+  "complaint": "Slowly losing weight over the last few months",
+  "species": "cat",
+  "expect": {
+    "redFlag": false,
+    "level": "soon"
+  }
+}

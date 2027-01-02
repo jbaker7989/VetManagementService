@@ -1,0 +1,67 @@
+{
+  "id": "summary-voided-medication",
+  "category": "medications",
+  "patient": {
+    "id": "p-Oscar",
+    "name": "Oscar",
+    "species": "cat",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-voided-medication",
+    "patientId": "p-Oscar",
+    "reasonForVisit": "Sneezing",
+    "diagnosis": "Upper respiratory infection",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Nose and throat examined",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [
+      {
+        "name": "Amoxicillin",
+        "dosage": "50 mg",
+        "frequency": "twice daily",
+        "route": "oral",
+        "instructions": "Give with food",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      },
+      {
+        "name": "Doxycycline",
+        "dosage": "25 mg",
+        "frequency": "once daily",
+        "route": "oral",
+        "instructions": "Follow with water",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      }
+    ],
+    "prescriptionCorrections": [
+      {
+        "id": "corr-1",
+        "kind": "void",
+        "index": 0,
+        "name": "Amoxicillin",
+        "prescribedAt": "2027-02-20T10:00:00.000Z",
+        "reason": "Wrong antibiotic",
+        "prescribedBy": "Dr Synthetic",
+        "correctedAt": "2027-02-20T10:30:00.000Z"
+      }
+    ]
+  },
+  "expect": {
+    "mentions": [
+      "Oscar",
+      "respiratory"
+    ],
+    "medications": [
+      "Doxycycline"
+    ]
+  }
+}

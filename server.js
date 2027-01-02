@@ -26,6 +26,7 @@ import { isAgentSession } from "./lib/agents/jobRecords.js";
 import { startAgentWorker } from "./lib/agents/jobs.js";
 import { AGENT_DISABLED, agentKillSwitch, effectiveAgentState, validateSwitchChange } from "./lib/agents/switches.js";
 import { createStopTracker } from "./lib/agents/stopReason.js";
+import { createSpecialistGate } from "./lib/eval/specialistReport.js";
 import { bindTurnFence, createMemoryTurnLeases, createTurnLeases, isTurnFenced } from "./lib/turnLeases.js";
 import { RECOVERY_NOTICE, SESSION_RECOVERED, createTranscripts, recoveryContext, retentionMsFrom } from "./lib/chatTranscripts.js";
 import { DEFAULT_TURN_LEASE_MS, leaseMsFrom } from "./lib/leases.js";
@@ -92,6 +93,8 @@ export function createApp({
   // #185 HA-09: the K1 provider pool (#214) whose status drives the unavailable banner; null reports nothing down.
   providerPool = defaultProviderPool,
   rxEnablement,
+  // #163 MA-32: the draft agents' evaluation gate (lib/eval/specialistReport.js); default: this store's evidence.
+  specialistGate,
   rxStatus,
   rxCatalog,
   // #138: when not injected, the manifest is read live: the active database catalog version in a running service.
@@ -143,6 +146,7 @@ export function createApp({
     if (startupCatalog.stale) logError(catalogWarning(startupCatalog));
   }
   const gate = rxEnablement ?? createRxEnablement({ store: dataStore, env });
+  const evaluation = specialistGate ?? createSpecialistGate({ store: dataStore, env });
   // The Ask Rx button follows the same gate as the route: deployment switch on AND clinic flag on (#49).
   const rxUiStatus = rxStatus ?? (async () => ({ enabled: rxAgent !== null && (await gate.status()).enabled === true }));
   // Loaded on first use so app construction (and tests that never ask Rx) do not read the catalog.
@@ -648,16 +652,22 @@ export function createApp({
   const triggered = agentRegistry.ids.map((id) => agentRegistry.get(id)).filter((agent) => agent.triggers.length);
   // #58 MA-16: the environment kill switch beats every clinic setting, including for an agent runner passed in.
   const killSwitch = agentKillSwitch(env);
-  const agentView = (id, clinicState) => {
+  // #163 MA-32: enabled also needs current evidence for the pinned model; evaluation says which, value-free.
+  const evaluationOf = async (id) => {
+    try { const { eligible, reason } = await evaluation.status(id); return { eligible: eligible === true, reason: eligible === true ? null : reason ?? "evaluation_required" }; }
+    catch { return { eligible: false, reason: "evaluation_required" }; }
+  };
+  const agentView = async (id, clinicState) => {
     const { state, cause } = effectiveAgentState(clinicState, { killSwitch });
-    return { state, clinicState, cause, enabled: agentJobs !== null && state === "on" };
+    const evaluated = await evaluationOf(id);
+    return { state, clinicState, cause, enabled: agentJobs !== null && state === "on" && evaluated.eligible, evaluation: evaluated };
   };
   get("/agents", [], async (_req, res) => {
     res.set("Cache-Control", "no-store");
     try {
       const pauseAvailable = await dataStore.agentPauseAvailable?.() ?? true;
       return res.json({ deployed: agentJobs !== null || killSwitch, killSwitch, pauseAvailable, agents: await Promise.all(triggered.map(async ({ id, displayName, triggers }) =>
-        ({ id, displayName, triggers, ...agentView(id, await dataStore.getAgentState(id)) }))) });
+        ({ id, displayName, triggers, ...await agentView(id, await dataStore.getAgentState(id)) }))) });
     } catch { return unavailable(res); }
   });
   // #185 HA-09 (K3): what the unavailable banner polls. Value-free: provider names and breaker states, and the reason
@@ -677,8 +687,23 @@ export function createApp({
     let change;
     try { change = validateSwitchChange(req.body); } catch (err) { return rejectRequest(res, 400, { error: err.message }, "invalid_request"); }
     try {
-      const { previousState } = await dataStore.setAgentState(req.params.id, change.state, { actor: actorFor(res), reason: change.reason, requestId: res.locals.requestId });
-      return res.json({ id: req.params.id, previousState, ...agentView(req.params.id, change.state) });
+      // #163 MA-32: switching a draft agent on needs a passing live report for the pinned model and current behaviour.
+      // A non-admin is refused by the store (403) before evidence matters; off and paused are always allowed.
+      const actor = actorFor(res);
+      const mayDecide = !(actor?.type === "staff" && actor.role !== "admin");
+      if (change.state === "on" && mayDecide && triggered.some(({ id }) => id === req.params.id)) {
+        const evaluated = await evaluationOf(req.params.id);
+        if (!evaluated.eligible) {
+          const previousState = await dataStore.getAgentState(req.params.id);
+          // The same value-free event as the store's own switch audit (lib/store.js setAgentState), written before the refusal.
+          await dataStore.appendAuditEvent({ action: "agent.switch", outcome: "denied", actor, target: { type: "agent", id: req.params.id },
+            ...(res.locals.requestId ? { requestId: res.locals.requestId } : {}),
+            metadata: { decision: "approve", agentState: "on", previousState, switchReason: change.reason, reason: "not_evaluated" } });
+          return res.status(409).json({ error: "A passing live evaluation report for the pinned model and current behaviour is required", code: "evaluation_required", reason: evaluated.reason });
+        }
+      }
+      const { previousState } = await dataStore.setAgentState(req.params.id, change.state, { actor, reason: change.reason, requestId: res.locals.requestId });
+      return res.json({ id: req.params.id, previousState, ...await agentView(req.params.id, change.state) });
     } catch (err) {
       if (err.expose) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
       return unavailable(res);

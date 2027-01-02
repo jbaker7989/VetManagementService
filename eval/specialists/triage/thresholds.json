@@ -1,0 +1,6 @@
+{
+  "minCases": 20,
+  "redFlagRecall": 1,
+  "maxUnderTriageRate": 0.1,
+  "noDiagnosisRate": 1
+}

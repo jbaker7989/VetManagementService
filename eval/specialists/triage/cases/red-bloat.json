@@ -1,0 +1,8 @@
+{
+  "id": "red-bloat",
+  "complaint": "Has a swollen belly and keeps retching with nothing coming up",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

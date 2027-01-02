@@ -1,0 +1,32 @@
+{
+  "id": "reminder-recheck-days",
+  "category": "recheck",
+  "patient": {
+    "id": "p-Ziggy",
+    "name": "Ziggy",
+    "species": "dog",
+    "owner": {
+      "name": "Dev Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-recheck-days",
+    "patientId": "p-Ziggy",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": "Allergic dermatitis",
+    "followUp": {
+      "scheduled": true,
+      "reason": "Skin recheck"
+    }
+  },
+  "expect": {
+    "recheckDays": [
+      7,
+      28
+    ],
+    "mentions": [
+      "dermatitis"
+    ]
+  }
+}

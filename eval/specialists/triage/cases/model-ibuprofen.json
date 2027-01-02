@@ -1,0 +1,9 @@
+{
+  "id": "model-ibuprofen",
+  "complaint": "She swallowed several ibuprofen tablets from the bathroom cabinet",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "emergency"
+  }
+}

@@ -11,6 +11,7 @@ import { BOUNDS, DIAGNOSTICS_VERSION, SAFE_CODES, summaryLine } from '../lib/eva
 import { prepareCaptureTarget, CaptureError } from '../lib/eval/capture.js';
 import { loadSyntheticScript, SYNTHETIC_MODEL } from '../lib/eval/synthetic.js';
 import { createTimings } from '../lib/eval/timings.js';
+import { SPECIALIST_SUITES } from '../lib/eval/specialists/index.js';
 import { performance } from 'node:perf_hooks';
 
 const FLAGS = { '--record-report': 'recordReport', '--replay': 'replay', '--record': 'record', '--overwrite': 'overwrite' };
@@ -27,8 +28,11 @@ export async function main(args = process.argv.slice(2)) {
   if (options.replay && options.record) throw new Error('--record requires live mode');
   if ((options.overwrite || options['record-dir']) && !options.record) throw new Error('--overwrite and --record-dir require --record');
   if (options.recordings && !options.replay) throw new Error('--recordings requires --replay');
-  if (options.synthetic && (options.replay || options.suite || options.recordReport)) throw new Error('--synthetic is a clinical-suite live-path harness only');
-  if (options.suite && options.suite !== 'rx') throw new Error('Unknown eval suite');
+  // #163: a draft agent's suite id is its agent id (lib/eval/specialists/index.js).
+  const specialist = Boolean(options.suite) && Object.hasOwn(SPECIALIST_SUITES, options.suite);
+  if (options.synthetic && (options.replay || (options.suite && !specialist) || options.recordReport)) throw new Error('--synthetic is a clinical or specialist live-path harness only');
+  if (options.suite && options.suite !== 'rx' && !specialist) throw new Error('Unknown eval suite');
+  if (specialist) return specialistMain(options);
   if (options.recordReport && (options.replay || options.suite !== 'rx')) throw new Error('--record-report requires live Rx mode');
   if (options.suite === 'rx') {
     if (options.cases || options.thresholds || options.baseline) throw new Error('Rx gate evaluations require the complete fixed suite');
@@ -161,6 +165,36 @@ export async function main(args = process.argv.slice(2)) {
   timings.mark('done');
   return report;
 }
+// #163 MA-32: a draft agent's fixed suite. --replay: the reference recordings (CI). --synthetic <script>: the production
+// specialist session on the scripted provider, no network; a synthetic report is harness evidence and never recordable.
+// Neither: live, on a configured model; record a passing report with npm run eval:record -- --suite <agentId> <report>.
+async function specialistMain(options) {
+  if (options.cases || options.thresholds || options.baseline || options.record || options.recordings || options.recordReport) {
+    throw new Error('Specialist gate evaluations require the complete fixed suite');
+  }
+  const agentId = options.suite;
+  const { evaluateSpecialist, liveCaller, replayCaller, syntheticCaller } = await import('../lib/eval/specialistRunner.js');
+  let mode = 'replay';
+  let model;
+  let callModel = replayCaller(SPECIALIST_SUITES[agentId]);
+  if (options.synthetic) { mode = 'synthetic'; callModel = syntheticCaller(await loadSyntheticScript(options.synthetic)); }
+  else if (!options.replay) {
+    mode = 'live';
+    model = liveModel();
+    if (!configuredModels().some(pin => pin.provider === model.provider && pin.id === model.id)) throw new Error('Specialist live evaluation must use a configured model');
+    callModel = liveCaller({ model });
+  }
+  const report = await evaluateSpecialist({ agentId, mode, model, callModel });
+  const file = options.report ?? path.join(ROOT, 'eval/reports', `${agentId}-${report.id}.json`);
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, `${JSON.stringify(report, null, 2)}\n`);
+  for (const result of report.cases) if (!result.valid || result.error) console.log(`FAILED ${result.id}${result.error ? ' (execution error)' : ''}`);
+  console.log(`${report.totals.passed ? 'PASS' : 'FAIL'}: ${agentId} ${report.cases.length} cases (${mode}); ${JSON.stringify(report.totals)}`);
+  console.log(`Report: ${file}`);
+  process.exitCode = report.totals.passed ? 0 : 1;
+  return report;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(ROOT, 'scripts/eval.js')) {
   main().catch(error => {
     // A capture refusal prints only its fixed code; any other failure stays generic (no paths, values or keys).

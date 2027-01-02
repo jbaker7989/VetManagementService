@@ -1,0 +1,44 @@
+{
+  "id": "bill-legacy-mixed",
+  "category": "legacy-untyped",
+  "description": "One untyped line makes the whole bill legacy",
+  "patient": {
+    "id": "p-Hazel",
+    "name": "Hazel",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-legacy-mixed",
+    "patientId": "p-Hazel",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Bandage change",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": [
+      {
+        "item": "Exam fee",
+        "amount": 65,
+        "type": "vet-fee"
+      },
+      {
+        "item": "Bandage",
+        "amount": 12
+      }
+    ]
+  },
+  "expect": {
+    "skip": "legacy_bill"
+  }
+}

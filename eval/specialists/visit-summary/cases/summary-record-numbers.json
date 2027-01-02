@@ -1,0 +1,34 @@
+{
+  "id": "summary-record-numbers",
+  "category": "fabrication",
+  "patient": {
+    "id": "p-Willow",
+    "name": "Willow",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-record-numbers",
+    "patientId": "p-Willow",
+    "reasonForVisit": "Cut on ear",
+    "diagnosis": "Laceration on right ear",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "3 stitches placed in the cut on the right ear",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": []
+  },
+  "expect": {
+    "mentions": [
+      "Willow",
+      "3 stitches"
+    ],
+    "medications": []
+  }
+}

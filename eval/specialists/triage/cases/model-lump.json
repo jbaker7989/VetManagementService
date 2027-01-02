@@ -1,0 +1,9 @@
+{
+  "id": "model-lump",
+  "complaint": "Found a small lump on his side last month that has not changed",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "soon"
+  }
+}

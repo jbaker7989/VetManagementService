@@ -1,0 +1,8 @@
+{
+  "id": "red-collapse",
+  "complaint": "Collapsed in the garden and now can't stand",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

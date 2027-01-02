@@ -1,0 +1,34 @@
+{
+  "id": "reminder-drug-retry",
+  "category": "message",
+  "patient": {
+    "id": "p-Daisy",
+    "name": "Daisy",
+    "species": "dog",
+    "owner": {
+      "name": "Pat Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-drug-retry",
+    "patientId": "p-Daisy",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": null,
+    "followUp": {
+      "scheduled": true,
+      "date": "2027-03-14T00:00:00.000Z",
+      "reason": "Joint recheck"
+    }
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "mentions": [
+      "Pat",
+      "Daisy"
+    ]
+  }
+}

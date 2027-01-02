@@ -1,0 +1,33 @@
+{
+  "id": "bill-no-vet-fee-nail-trim",
+  "category": "no-vet-fee",
+  "description": "A nail trim alone has no exam fee",
+  "patient": {
+    "id": "p-Maple",
+    "name": "Maple",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-no-vet-fee-nail-trim",
+    "patientId": "p-Maple",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Nail trim",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Nail trim"
+    ],
+    "noVetFee": true
+  }
+}

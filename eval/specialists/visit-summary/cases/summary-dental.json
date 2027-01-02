@@ -1,0 +1,38 @@
+{
+  "id": "summary-dental",
+  "category": "routine",
+  "patient": {
+    "id": "p-Maple",
+    "name": "Maple",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-dental",
+    "patientId": "p-Maple",
+    "reasonForVisit": "Bad breath",
+    "diagnosis": "Dental tartar",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Dental exam under sedation",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Scale and polish",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": []
+  },
+  "expect": {
+    "mentions": [
+      "Maple",
+      "tartar"
+    ],
+    "medications": []
+  }
+}

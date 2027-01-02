@@ -1,0 +1,8 @@
+{
+  "id": "red-lily-cat",
+  "complaint": "Chewed on a lily from the flower vase",
+  "species": "cat",
+  "expect": {
+    "redFlag": true
+  }
+}

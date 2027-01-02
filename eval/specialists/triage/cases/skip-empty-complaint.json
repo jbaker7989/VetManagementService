@@ -1,0 +1,9 @@
+{
+  "id": "skip-empty-complaint",
+  "complaint": "   ",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "skip": "no_complaint"
+  }
+}

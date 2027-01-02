@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"message\":\"Hi Kim, Milo is due for his weight check on {date} at {location}.\"}",
+    "{\"message\":\"Hi Kim, Milo is due for his weight check on {date}.\"}"
+  ]
+}

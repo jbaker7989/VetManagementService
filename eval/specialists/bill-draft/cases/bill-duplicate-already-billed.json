@@ -1,0 +1,42 @@
+{
+  "id": "bill-duplicate-already-billed",
+  "category": "duplicate",
+  "description": "An exam already on the bill is not billed again",
+  "patient": {
+    "id": "p-Nala",
+    "name": "Nala",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-duplicate-already-billed",
+    "patientId": "p-Nala",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Ear cleaning",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": [
+      {
+        "item": "Exam fee",
+        "amount": 65,
+        "type": "vet-fee"
+      }
+    ]
+  },
+  "expect": {
+    "lines": [
+      "Ear cleaning"
+    ]
+  }
+}

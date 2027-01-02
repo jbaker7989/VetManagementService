@@ -1,0 +1,8 @@
+{
+  "id": "red-chocolate",
+  "complaint": "Ate a whole bar of dark chocolate an hour ago",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

@@ -16,7 +16,7 @@
     "followup.scheduled"
   ],
   "outputSchema": "owner-reminder",
-  "evalSuite": "none",
+  "evalSuite": "specialist",
   "timeoutMs": 120000,
   "budget": {
     "maxToolCalls": 1,

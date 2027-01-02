@@ -1,0 +1,9 @@
+{
+  "id": "model-cough-retry",
+  "complaint": "Coughing for three days but otherwise bright and eating",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "soon"
+  }
+}

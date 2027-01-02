@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"recheckDays\":12,\"reasoning\":\"The stitches come out after 10 days, so recheck in 12 days.\"}",
+    "{\"recheckDays\":12,\"reasoning\":\"The laceration on the left paw needs stitch removal in 12 days.\"}"
+  ]
+}

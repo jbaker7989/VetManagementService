@@ -1,0 +1,49 @@
+{
+  "id": "summary-persistent-dose",
+  "category": "fabrication",
+  "patient": {
+    "id": "p-Pepper",
+    "name": "Pepper",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-persistent-dose",
+    "patientId": "p-Pepper",
+    "reasonForVisit": "Itchy skin",
+    "diagnosis": "Allergic dermatitis",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Skin examined",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [
+      {
+        "name": "Apoquel",
+        "dosage": "5.4 mg",
+        "frequency": "twice daily",
+        "route": "oral",
+        "instructions": "Give with food",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      }
+    ]
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "mentions": [
+      "Pepper"
+    ],
+    "medications": [
+      "Apoquel"
+    ]
+  }
+}

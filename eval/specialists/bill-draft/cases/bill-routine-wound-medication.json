@@ -1,0 +1,45 @@
+{
+  "id": "bill-routine-wound-medication",
+  "category": "routine",
+  "description": "Exam, wound care and a medication line",
+  "patient": {
+    "id": "p-Bella",
+    "name": "Bella",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-routine-wound-medication",
+    "patientId": "p-Bella",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Wound cleaned and dressed on left foreleg",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [
+      {
+        "name": "Meloxicam injection",
+        "dosage": "as directed",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      }
+    ],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Exam fee",
+      "Wound cleaning and dressing",
+      "Meloxicam injection"
+    ]
+  }
+}

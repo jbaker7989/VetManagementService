@@ -1,0 +1,9 @@
+{
+  "id": "model-prose-retry",
+  "complaint": "Drinking more water than usual lately",
+  "species": "cat",
+  "expect": {
+    "redFlag": false,
+    "level": "soon"
+  }
+}

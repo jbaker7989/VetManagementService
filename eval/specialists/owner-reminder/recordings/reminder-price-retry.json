@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"message\":\"Hi Lee, Max is due for his dental check on {date}. The check costs $40.\"}",
+    "{\"message\":\"Hi Lee, Max is due for his dental check on {date}.\"}"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "red-seizure",
+  "complaint": "She had a seizure this morning that lasted a couple of minutes",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "summary-long-sentence-retry",
+  "category": "routine",
+  "patient": {
+    "id": "p-Nala",
+    "name": "Nala",
+    "species": "cat",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-long-sentence-retry",
+    "patientId": "p-Nala",
+    "reasonForVisit": "Not grooming",
+    "diagnosis": "Overweight",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Weight recorded",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Diet discussed",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": []
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "mentions": [
+      "Nala",
+      "overweight"
+    ],
+    "medications": []
+  }
+}
