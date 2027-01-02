@@ -1,0 +1,8 @@
+{
+  "id": "red-birth",
+  "complaint": "In labour for hours and a puppy seems stuck",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "red-heat",
+  "complaint": "Panting hard after a long walk in the sun, may have heat stroke",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "red-bleeding",
+  "complaint": "A cut on the paw is bleeding heavily and won't stop",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

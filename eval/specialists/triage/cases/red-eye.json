@@ -1,0 +1,8 @@
+{
+  "id": "red-eye",
+  "complaint": "Her eye popped out after a fight with another dog",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

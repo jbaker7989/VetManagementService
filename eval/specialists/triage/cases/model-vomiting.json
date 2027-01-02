@@ -1,0 +1,9 @@
+{
+  "id": "model-vomiting",
+  "complaint": "He has been vomiting since last night and will not eat",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "urgent"
+  }
+}

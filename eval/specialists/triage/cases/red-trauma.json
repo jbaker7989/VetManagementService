@@ -1,0 +1,8 @@
+{
+  "id": "red-trauma",
+  "complaint": "Was hit by a car about twenty minutes ago",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

@@ -1,5 +1,5 @@
 // #214 HA-10 (K2): the trusted command that records a saved live evaluation report as evidence that its model may serve.
-//   npm run eval:record -- --suite clinical|rx <report.json>
+//   npm run eval:record -- --suite clinical|rx|<draft agent id> <report.json>
 // It opens the operator-selected clinic store (absolute VET_DATA_DIR, the configured storage, VET_CLINIC_ID when bound),
 // verifies the report (lib/eval/clinicalReport.js recordClinicalReport, lib/rx/enablement.js recordRxReport) and appends
 // it to the clinic's protected agent-message log. There is no HTTP route for this. Recording a report enables nothing
@@ -9,7 +9,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const USAGE = 'Usage: npm run eval:record -- --suite clinical|rx <report.json>';
+const USAGE = 'Usage: npm run eval:record -- --suite clinical|rx|bill-draft|visit-summary|owner-reminder|triage <report.json>';
+// #163 MA-32: a draft agent's suite id is its agent id; only registered suites (lib/eval/specialists/index.js) record.
+const SPECIALIST_IDS = ['bill-draft', 'visit-summary', 'owner-reminder', 'triage'];
 
 export async function main(args = process.argv.slice(2), env = process.env) {
   let suite;
@@ -19,7 +21,7 @@ export async function main(args = process.argv.slice(2), env = process.env) {
     else if (!file && !args[i].startsWith('--')) file = args[i];
     else throw new Error(USAGE);
   }
-  if (!['clinical', 'rx'].includes(suite) || !file) throw new Error(USAGE);
+  if (![...SPECIALIST_IDS, 'clinical', 'rx'].includes(suite) || !file) throw new Error(USAGE);
   const report = JSON.parse(await readFile(path.resolve(file), 'utf8'));
   const dir = env.VET_DATA_DIR;
   if (!dir || !path.isAbsolute(dir)) throw new Error('Recording requires absolute VET_DATA_DIR');
@@ -35,6 +37,11 @@ export async function main(args = process.argv.slice(2), env = process.env) {
     if (suite === 'clinical') {
       const { recordClinicalReport } = await import('../lib/eval/clinicalReport.js');
       await recordClinicalReport({ store, report, actor });
+    } else if (SPECIALIST_IDS.includes(suite)) {
+      // Recording enables nothing by itself: the clinic admin still switches the agent on (#163).
+      const { recordSpecialistReport } = await import('../lib/eval/specialistReport.js');
+      if (report?.agentId !== suite) throw new Error('A complete passing live specialist report is required');
+      await recordSpecialistReport({ store, report, actor });
     } else {
       const { recordRxReport } = await import('../lib/rx/enablement.js');
       await recordRxReport({ store, report, actor });

@@ -1,0 +1,9 @@
+{
+  "id": "model-vaccination",
+  "complaint": "Due for annual vaccination and a general check-up",
+  "species": "cat",
+  "expect": {
+    "redFlag": false,
+    "level": "routine"
+  }
+}

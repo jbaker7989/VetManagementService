@@ -16,13 +16,12 @@ const TRIAGE = { level: "soon", specialty: null, quote: "limping", reasons: "Lam
 
 async function clinic(t, clinicId, { env = EVAL_ENV, evaluation } = {}) {
   const temp = await createTempStore({ patients: [{ id: "p-1", name: "Rex", species: "dog", owner: { name: "Sam Lee", phone: "555-0100" } }] });
-  t.after(() => temp.close());
   await temp.store.bindClinic(clinicId);
   const service = { type: "system", id: "agent", clinicId, role: "service" };
   const state = createDurableState({ authority: temp.store.authority });
   const workflow = createWorkflowAudit({ dataStore: temp.store, executor: service });
   const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
-  t.after(() => approvals.cancelAll());
+  t.after(async () => { await approvals.cancelAll(); await temp.close(); });
   const calls = [];
   const make = (options = {}) => createAgentJobs({ store: temp.store, state, approvals, workflow, roster: { list: async () => [] }, clinicId, env, feeSchedule: async () => [],
     ...(evaluation ? { evaluation: evaluation(temp.store) } : {}), diagnostics: () => {},
