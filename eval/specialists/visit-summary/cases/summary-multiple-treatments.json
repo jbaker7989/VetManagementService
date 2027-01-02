@@ -1,0 +1,46 @@
+{
+  "id": "summary-multiple-treatments",
+  "category": "routine",
+  "patient": {
+    "id": "p-Toby",
+    "name": "Toby",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-multiple-treatments",
+    "patientId": "p-Toby",
+    "reasonForVisit": "Annual check",
+    "diagnosis": "Healthy",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Full physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Nails trimmed",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Ears cleaned",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Teeth checked",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": []
+  },
+  "expect": {
+    "mentions": [
+      "Toby",
+      "healthy"
+    ],
+    "medications": []
+  }
+}

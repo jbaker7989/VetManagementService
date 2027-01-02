@@ -1,0 +1,25 @@
+{
+  "id": "summary-nothing-to-summarise",
+  "category": "routine",
+  "patient": {
+    "id": "p-Milo",
+    "name": "Milo",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-nothing-to-summarise",
+    "patientId": "p-Milo",
+    "reasonForVisit": "Weight check",
+    "diagnosis": null,
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [],
+    "medications": []
+  },
+  "expect": {
+    "skip": "nothing_to_summarise"
+  }
+}

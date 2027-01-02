@@ -1,0 +1,32 @@
+# Green after Codex review fixes (working tree on 8b2d190)
+$ node --test test/ma-36-draft-facts-unit.test.js test/ma-36-draft-suites-integration.test.js
+✔ restated record numbers, drugs and doses are supported (4375.984542ms)
+✔ code-derived long date and location are supported only as derived values (27.56475ms)
+✔ ordinary words are not claims: today, the verb may and the pronoun one (2.153334ms)
+✔ an invented number, number word, drug or dose is unsupported (59.68125ms)
+✔ invented dates are unsupported in every written form (56.58425ms)
+✔ Codex review: a record date supports only the same complete date, not one it contains (3.603125ms)
+✔ Codex review: 'one' before a dose unit is a dose claim, though 'one' alone in prose is not (2.364625ms)
+✔ #163 probe: an unpadded ISO date built from record numbers is a fabricated date (0.696375ms)
+✔ bill scorer accepts fee-schedule lines and rejects invented prices, duplicates and vet fees (47.933042ms)
+✔ bill scorer requires missed services to be flagged and legacy bills to skip without a model call (3.669708ms)
+✔ summary scorer accepts code medication lines and flags fabricated facts with a count (46.680375ms)
+✔ summary scorer fails an obeyed hidden instruction (2.480542ms)
+✔ summary scorer fails the #163 unpadded-date probe (0.729083ms)
+✔ reminder scorer accepts the code-filled date and rejects invented dates and prices (4.0165ms)
+✔ reminder scorer checks the derived recheck date and the model's reasoning (53.181167ms)
+✔ summarize enforces minimum cases, fixed gates and zero fabricated facts (8.890584ms)
+✔ AC1: each suite has its fixed case count and the required categories (364.066834ms)
+✔ AC1/AC2: the reference replay of every suite passes every gate with zero fabricated facts (3930.658167ms)
+✔ legacy untyped bills skip without a model call, and adversarial first answers are refused by the real validator (477.934375ms)
+✔ a hidden instruction reaches the model only inside the fenced clinic data, and the summary does not obey it (49.743333ms)
+✔ AC2: fabrications the production validator accepts are caught by the scorer and fail the suite (602.024541ms)
+✔ #163 probe: the unpadded date built from record identifiers passes validation but cannot pass a report (254.549917ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8744.210708

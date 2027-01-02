@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"message\":\"Hi Robin, your cat is due for an eye recheck on {date}.\"}",
+    "{\"message\":\"Hi Robin, Oscar is due for his eye recheck on {date}.\"}"
+  ]
+}

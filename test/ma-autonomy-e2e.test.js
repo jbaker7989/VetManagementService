@@ -12,6 +12,7 @@ import { runSpecialistModel } from "../lib/agents/specialistSession.js";
 import { createTempStore } from "./helpers/app.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const ANSWERS = {
@@ -31,12 +32,12 @@ async function clinic(t) {
   const roster = { list: async () => [{ id: "a", name: "Dr. Priya Nair", specialty: "General practice", staffId: "vet-1" }], listSync: () => [{ id: "a", name: "Dr. Priya Nair", staffId: "vet-1" }] };
   const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
   const prompts = [];
-  const agentJobs = createAgentJobs({ store: temp.store, state, approvals, workflow, roster, clinicId: "north", env: {}, runModel: async ({ agentId, prompt }) => { prompts.push(prompt); return JSON.stringify(ANSWERS[agentId]); } });
+  const agentJobs = createAgentJobs({ evaluation: evidenceGate(temp.store), store: temp.store, state, approvals, workflow, roster, clinicId: "north", env: {}, runModel: async ({ agentId, prompt }) => { prompts.push(prompt); return JSON.stringify(ANSWERS[agentId]); } });
   const people = {};
   const closers = [];
   for (const { id } of MEMBERS) {
     const provider = await startOidcProvider({ subject: `oidc|${id}` });
-    const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
+    const app = await serve(createApp({ specialistGate: evidenceGate(temp.store), dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
     const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
     const { sessionId } = JSON.parse((await call(app.base, "/api/session", { method: "POST", headers, body: {} })).body);
     people[id] = { send: async (method, route, body) => { const r = await call(app.base, route, { method, headers, ...(body ? { body } : {}) }); return { status: r.status, body: r.body ? JSON.parse(r.body) : null }; }, sessionId };

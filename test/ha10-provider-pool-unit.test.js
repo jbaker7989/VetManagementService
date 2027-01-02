@@ -18,7 +18,7 @@ const OPENAI = { provider: "openai", id: "gpt-x" };
 const OPENAI_2 = { provider: "openai", id: "gpt-y" };
 const MODELS = "openrouter/vendor/model-a,openai/gpt-x";
 const clock = (start = 1_000_000) => { let t = start; const now = () => t; now.advance = (ms) => { t += ms; }; return now; };
-const allEligible = { clinical: async () => true, rx: async () => true };
+const allEligible = { clinical: async () => true, rx: async () => true, specialist: async () => true };
 
 function pool({ env = { VET_AGENT_MODELS: MODELS }, now = clock(), eligibility = allEligible, mode = "production", alerts, logs = [] } = {}) {
   return createProviderPool({ env, now, eligibility, mode, diagnostics: (line) => logs.push(line), alerts: alerts ?? { emit: async () => ({}) } });
@@ -207,12 +207,17 @@ test("K2: development may use an unevaluated first model (with one warning), nev
   assert.deepEqual(await p.candidates("rx-recommendation"), [PRIMARY], "development also for Rx; the clinic switch still gates Ask Rx");
 });
 
-test("K2: an evalSuite \"none\" agent uses only the first configured model and never fails over", async () => {
-  const p = pool({ eligibility: { clinical: async () => false, rx: async () => false } });
-  assert.deepEqual(await p.candidates("bill-draft"), [PRIMARY], "no suite, so no report is needed, but only the first model");
+test("K2 (#163): a draft agent is served only by models with their own evidence for that agent, never a development fallback", async () => {
+  const checked = [];
+  const none = pool({ mode: "development", eligibility: { clinical: async () => false, rx: async () => false, specialist: async (model, agentId) => { checked.push(`${agentId}:${model.provider}`); return false; } } });
+  assert.deepEqual(await none.candidates("bill-draft"), [], "no report: no model, even in development");
+  assert.deepEqual(checked, ["bill-draft:openrouter", "bill-draft:openai"], "evidence is checked per agent and per model");
+  const secondOnly = pool({ eligibility: { clinical: async () => false, rx: async () => false, specialist: async (model, agentId) => agentId === "visit-summary" && model.provider === "openai" } });
+  assert.deepEqual(await secondOnly.candidates("visit-summary"), [OPENAI]);
+  assert.deepEqual(await secondOnly.candidates("triage"), [], "another agent's evidence never counts");
   const tried = [];
-  await assert.rejects(p.run("visit-summary", async (model) => { tried.push(model.provider); fail("server_error"); }), ProviderUnavailableError);
-  assert.deepEqual(tried, ["openrouter"]);
+  await assert.rejects(secondOnly.run("visit-summary", async (model) => { tried.push(model.provider); fail("server_error"); }), ProviderUnavailableError);
+  assert.deepEqual(tried, ["openai"], "the unevaluated primary is never tried");
 });
 
 test("K2: eligibility results are cached briefly so a turn does not reread every report", async () => {

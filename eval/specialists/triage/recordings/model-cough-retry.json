@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"level\": \"soon\", \"specialty\": null, \"quote\": \"coughing a lot\", \"reasons\": \"A persistent cough.\"}",
+    "{\"level\": \"soon\", \"specialty\": null, \"quote\": \"Coughing for three days\", \"reasons\": \"A persistent cough in an otherwise bright dog.\"}"
+  ]
+}

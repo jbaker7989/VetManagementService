@@ -1,0 +1,32 @@
+# Reproduction of the integrated failures at 6a3b7a0, CPU load: 4 busy-loop node processes plus concurrent sessions; 2027-01-02T05:45:51Z load { 115.69 77.91 64.65 }
+$ node --test --test-concurrency=4 test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js
+✔ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (2124.254125ms)
+✔ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (420.818791ms)
+✔ a stalled store close is bounded, reported, and does not keep servers or directories alive (560.440292ms)
+✔ call() rejects when a response is truncated and its socket closes, instead of waiting forever (2.935417ms)
+✔ a truncated /authorize fails the sign-in phase at once, not at its deadline, and releases every resource (106.938083ms)
+✔ a stalled phase fails at its deadline naming the fixture, phase, step and completed phases, and aborts its signal (22.732916ms)
+✔ step labels keep only method and path; query, fragment, cookies and bearer tokens are dropped (0.165333ms)
+✔ an aborted test signal cancels the current phase with a diagnostic (0.63625ms)
+✔ cleanup releases in reverse order, bounds each release, continues past stalls and failures, and reports them (22.282292ms)
+✔ a clean cleanup resolves with every resource released (0.281958ms)
+✔ a phase whose work fails is reported with the phase, step and completed phases, keeping the cause (0.338541ms)
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+load after { 54.09 68.77 62.57 }
+
+# Heavier: 16 busy-loop processes, 3 repeats; 2027-01-02T05:47:32Z load { 55.09 68.50 62.55 }
+$ node --test --test-concurrency=4 test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 1)
+ℹ fail 0
+ℹ pass 5
+$ node --test --test-concurrency=4 test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 2)
+ℹ fail 0
+ℹ pass 5
+$ node --test --test-concurrency=4 test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js  (repeat 3)
+  'conversation-viewer fixture phase "sign-in" did not settle within 300 ms (step: GET /auth/login); completed: store 116 ms, oidc-provider 467 ms, app-server 53 ms'
+✖ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (1621.520916ms)
+ℹ fail 1
+✖ failing tests:
+ℹ pass 4
+load { 68.74 70.51 63.44 }

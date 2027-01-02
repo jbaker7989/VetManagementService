@@ -19,6 +19,9 @@ COPY --chown=node:node lib ./lib
 COPY --chown=node:node public ./public
 COPY --chown=node:node scripts ./scripts
 COPY --chown=node:node agent-home ./agent-home
+# #163/#167: the draft-agent evaluation gate loads each specialist suite's reviewed cases, thresholds and fee schedule at
+# runtime. Root-owned, so the app cannot rewrite its own policy; .dockerignore keeps replay recordings out.
+COPY eval/specialists ./eval/specialists
 # Created and chowned before VOLUME/mounts so a new named volume inherits node ownership.
 # Missing data files are read as empty, so a fresh volume needs no seeding.
 RUN mkdir -p agent-home/memory && chown node:node agent-home/memory

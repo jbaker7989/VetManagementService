@@ -8,6 +8,7 @@ import { createAgentJobs, startAgentWorker } from "../../lib/agents/jobs.js";
 import { createTempStore } from "./app.js";
 import { call, clinicEnv, serve, signIn } from "./audit-history.js";
 import { startOidcProvider } from "./oidc-provider.js";
+import { evidenceGate } from "./specialistEvidence.js";
 
 export const ANSWERS = {
   "bill-draft": { lines: [{ code: "EXAM", quantity: 1, source: "treatment:0" }], unmatched: [] },
@@ -39,7 +40,9 @@ export async function switchClinic(t, { clinicId = "north", http = false, killSw
   const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
   const calls = [];
   const env = killSwitch ? { VET_AGENTS_KILL_SWITCH: "true" } : {};
-  const make = () => createAgentJobs({ store: temp.store, state, approvals, workflow, roster, clinicId, env, feeSchedule: async () => FEES, ...(now ? { now } : {}),
+  // #163: every draft agent has recorded evidence on the test model, read by the real gate (worker and admin route).
+  const evaluation = evidenceGate(temp.store);
+  const make = () => createAgentJobs({ evaluation, store: temp.store, state, approvals, workflow, roster, clinicId, env, feeSchedule: async () => FEES, ...(now ? { now } : {}),
     runModel: async ({ agentId, prompt }) => { calls.push(agentId); return runModel ? runModel(agentId, prompt) : JSON.stringify(ANSWERS[agentId]); } });
   const jobs = make();
   const people = {};
@@ -47,7 +50,7 @@ export async function switchClinic(t, { clinicId = "north", http = false, killSw
   if (http) {
     for (const { id } of MEMBERS) {
       const provider = await startOidcProvider({ subject: `oidc|${id}` });
-      const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
+      const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs: jobs, specialistGate: evaluation, veterinarians: roster,
         env: { ...clinicEnv({ clinicId, issuer: provider.issuer, members: MEMBERS }), ...env }, allowLoopbackOIDCForTests: true }));
       const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
       const { sessionId } = JSON.parse((await call(app.base, "/api/session", { method: "POST", headers, body: {} })).body);

@@ -12,6 +12,7 @@ import { ADMIN, ANSWERS, EXEC, PATIENT, VISIT } from "./helpers/ma15.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { assertPublished, barrier, blockedAt, expireClaim, publication } from "./helpers/remediation341.js";
 import { sqliteFactory } from "./storage-contract/sqliteFactory.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 test("end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result after the stale worker resumes", { timeout: 20000 }, async (t) => {
   const { first, second } = await twoProcesses(t, sqliteFactory);
@@ -37,7 +38,7 @@ test("end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result
       return propose(input);
     };
     const gate = createApprovalGate({ store, state, workflow, executor, diagnostics: () => {} });
-    const jobs = createAgentJobs({ store, state, workflow, approvals: gate, clinicId, roster, env: {}, runModel: runModel(worker) });
+    const jobs = createAgentJobs({ evaluation: evidenceGate(store), store, state, workflow, approvals: gate, clinicId, roster, env: {}, runModel: runModel(worker) });
     return { state, workflow, gate, jobs };
   };
   const A = make(first, "A");
@@ -45,7 +46,7 @@ test("end-to-end (AC1–AC3, AC6, AC7): staff see one draft and one visit result
   const provider = await startOidcProvider({ subject: "oidc|admin-1" });
   t.after(() => provider.close());
   const app = await serve(createApp({
-    dataStore: second, state: B.state, approvals: B.gate, workflow: B.workflow, agentJobs: B.jobs, veterinarians: roster,
+    specialistGate: evidenceGate(second), dataStore: second, state: B.state, approvals: B.gate, workflow: B.workflow, agentJobs: B.jobs, veterinarians: roster,
     env: clinicEnv({ issuer: provider.issuer }), allowLoopbackOIDCForTests: true,
   }));
   t.after(() => app.close());

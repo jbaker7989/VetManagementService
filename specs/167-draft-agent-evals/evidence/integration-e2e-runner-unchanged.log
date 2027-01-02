@@ -1,0 +1,31 @@
+# Integration e2e on 7d5b2f7 (#163 6b0a71d + #167) with suites registered, runner unchanged
+$ node --test test/ma-36-draft-suites-e2e.test.js
+    actual: false,
+    expected: true,
+  AssertionError [ERR_ASSERTION]: visit-summary: fabricatedFacts in the live report
+  AssertionError [ERR_ASSERTION]: visit-summary: the fabricated count survives the real CLI report
+✖ #167 e2e: a synthetic live run whose model fabricates a date fails from the CLI and cannot be recorded (4268.526042ms)
+✖ #167 e2e: each draft agent is locked until its own passing live report is recorded (the MA-32 gate) (804.13875ms)
+✔ #167 e2e: each draft agent's replay passes from the real CLI with its fixed case count and no fabricated facts (3398.807833ms)
+ℹ fail 2
+✖ failing tests:
+ℹ pass 1
+
+# Same e2e with a local, uncommitted probe of #163's pending runner fix (keep every score field); reverted afterwards
+ lib/eval/specialistRunner.js  | 4 ++--
+ lib/eval/specialists/index.js | 5 ++++-
+ 2 files changed, 6 insertions(+), 3 deletions(-)
+✔ #167 e2e: a synthetic live run whose model fabricates a date fails from the CLI and cannot be recorded (9356.540334ms)
+✔ #167 e2e: each draft agent is locked until its own passing live report is recorded (the MA-32 gate) (2372.407416ms)
+✔ #167 e2e: each draft agent's replay passes from the real CLI with its fixed case count and no fabricated facts (6472.123875ms)
+ℹ fail 0
+ℹ pass 3
+# Integration 00199ed, runner unchanged (6b0a71d)
+  AssertionError [ERR_ASSERTION]: visit-summary: fabricatedFacts in the live report
+  AssertionError [ERR_ASSERTION]: visit-summary: the fabricated count survives the real CLI report
+✖ #167 e2e: a synthetic live run whose model fabricates a date fails from the CLI and cannot be recorded (2861.032416ms)
+✖ #167 e2e: each draft agent is locked until its own passing live report is recorded (the MA-32 gate) (920.356042ms)
+ℹ fail 2
+✖ failing tests:
+ℹ pass 1
+ℹ tests 3

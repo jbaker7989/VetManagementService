@@ -67,6 +67,7 @@ const REVIEWED_COLLECTIONS = Object.freeze({
   "lib/publicError.js:module:PUBLIC_CODES:Set": "Static client-safe error codes.",
   "lib/requestGuard.js:module:probePaths:Set": "Static health endpoint paths.",
   "lib/requestGuard.js:module:scopes:Set": "Static API permission names.",
+  "lib/eval/specialistReport.js:module:behaviors:Map": "Per-process cache of each draft agent's behaviour digest, keyed by agent and recomputed when the active catalog changes.",
   "lib/rx/behavior.js:module:EXCLUDED:Set": "Paths outside the Rx behavior digest.",
   "lib/rx/drugCatalog.js:module:STOP_WORDS:Set": "Static stop words for catalog search.",
   "lib/rx/foodAnimals.js:module:LOOKUP:Map": "Index of versioned food-animal synonyms.",

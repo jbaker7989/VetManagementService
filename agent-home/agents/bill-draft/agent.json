@@ -16,7 +16,7 @@
     "visit.closed"
   ],
   "outputSchema": "bill-draft",
-  "evalSuite": "none",
+  "evalSuite": "specialist",
   "timeoutMs": 120000,
   "budget": {
     "maxToolCalls": 1,

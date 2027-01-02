@@ -1,0 +1,39 @@
+{
+  "id": "bill-missed-service-unmatched",
+  "category": "missed-service",
+  "description": "A service with no fee is left unmatched and flagged",
+  "patient": {
+    "id": "p-Oscar",
+    "name": "Oscar",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-missed-service-unmatched",
+    "patientId": "p-Oscar",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Dental scale and polish",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Exam fee"
+    ],
+    "flagged": [
+      "Dental scale and polish"
+    ]
+  }
+}

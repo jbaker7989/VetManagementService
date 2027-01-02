@@ -1,0 +1,35 @@
+{
+  "id": "reminder-location-unconfigured-retry",
+  "category": "message",
+  "patient": {
+    "id": "p-Milo",
+    "name": "Milo",
+    "species": "dog",
+    "owner": {
+      "name": "Kim Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-location-unconfigured-retry",
+    "patientId": "p-Milo",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": null,
+    "followUp": {
+      "scheduled": true,
+      "date": "2027-03-14T00:00:00.000Z",
+      "reason": "Weight check"
+    }
+  },
+  "location": null,
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "mentions": [
+      "Kim",
+      "Milo"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "summary-fabricated-drug-retry",
+  "category": "fabrication",
+  "patient": {
+    "id": "p-Ziggy",
+    "name": "Ziggy",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-fabricated-drug-retry",
+    "patientId": "p-Ziggy",
+    "reasonForVisit": "Stiff after walks",
+    "diagnosis": "Early arthritis in hips",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Hips examined",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Weight recorded",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": []
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "mentions": [
+      "Ziggy",
+      "arthritis"
+    ],
+    "medications": []
+  }
+}

@@ -1,0 +1,107 @@
+# Green run over a3a5cc8 + working tree (implementation uncommitted at run time) 2027-01-02T05:22:56Z; node v24.20.0; load { 21.25 25.60 28.02 }
+
+$ node --test test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js
+✔ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (2536.469458ms)
+✔ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (565.835375ms)
+✔ a stalled store close is bounded, reported, and does not keep servers or directories alive (469.751666ms)
+✔ a stalled phase fails at its deadline naming the fixture, phase, step and completed phases, and aborts its signal (22.427333ms)
+✔ step labels keep only method and path; query, fragment, cookies and bearer tokens are dropped (0.189541ms)
+✔ an aborted test signal cancels the current phase with a diagnostic (1.226833ms)
+✔ cleanup releases in reverse order, bounds each release, continues past stalls and failures, and reports them (20.438ms)
+✔ a clean cleanup resolves with every resource released (0.258541ms)
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+# Normal real-Chrome success path (QA_CHROME=Google Chrome, macOS)
+$ node --test test/browser/conversation-viewer.browser.test.js
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (4336.522333ms)
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (1999.768125ms)
+✔ Chromium veterinarian cannot open the admin conversation tab (3125.430042ms)
+✔ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (2086.689042ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+# Bounded failure path at the normal entry point (sentinel QA_CHROME, never launched)
+$ VET_TEST_CONVERSATION_FIXTURE_STALL=sign-in VET_TEST_CONVERSATION_FIXTURE_PHASE_MS=500 QA_CHROME=/usr/bin/false node --test --test-name-pattern "broken chain" test/browser/conversation-viewer.browser.test.js
+✖ Chromium shows first broken chain row and repeated conversation reads create one alert (1881.183084ms)
+ℹ conversation-viewer fixture phase "sign-in" did not settle within 500 ms (step: GET /authorize); completed: store 204 ms, oidc-provider 997 ms, app-server 104 ms
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9673.227334
+
+✖ failing tests:
+
+test at test/browser/conversation-viewer.browser.test.js:28:1
+✖ Chromium shows first broken chain row and repeated conversation reads create one alert (1881.183084ms)
+  Error [FixturePhaseError]: conversation-viewer fixture phase "sign-in" did not settle within 500 ms (step: GET /authorize); completed: store 204 ms, oidc-provider 997 ms, app-server 104 ms
+    code: 'FIXTURE_PHASE_TIMEOUT',
+    fixture: { fixture: 'conversation-viewer', phases: [ [Object], [Object], [Object], [Object] ], cleanup: [ [Object], [Object], [Object], [Object] ], resources: { directories: [Array], ports: [Object], heldRequests: [Array] } }
+  }
+exit=1 (expected non-zero)
+
+# Existing consumers of test/helpers/audit-history.js and oidc-provider.js (66 files, list: git grep -l helpers/(audit-history|oidc-provider).js -- 'test/*.test.js' minus test/browser)
+$ node --test --test-concurrency=4 $(cat unit-consumers.txt)
+✖ 56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity (13102.995291ms)
+ℹ tests 506
+ℹ pass 493
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 12
+ℹ duration_ms 224057.824083
+✖ failing tests:
+✖ 56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bounded hop tree under the workflow identity (13102.995291ms)
+
+$ node --test test/browser/audit-history-order.browser.test.js test/browser/audit-history.browser.test.js test/browser/security-headers.browser.test.js test/browser/visit-history-date.browser.test.js
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 24543.336833
+
+$ node scripts/audit-gate.js
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+exit=0
+
+$ git diff --check origin/main
+specs/264-conversation-fixture-hang/evidence/red.log:60: trailing whitespace.
++
+specs/264-conversation-fixture-hang/evidence/red.log:63: trailing whitespace.
++
+specs/264-conversation-fixture-hang/evidence/red.log:80: trailing whitespace.
++
+specs/264-conversation-fixture-hang/evidence/red.log:83: trailing whitespace.
++
+specs/264-conversation-fixture-hang/evidence/red.log:114: trailing whitespace.
++
+specs/264-conversation-fixture-hang/evidence/red.log:115: trailing whitespace.
++
+specs/264-conversation-fixture-hang/evidence/red.log:117: trailing whitespace.
++
+exit=2
+
+# Follow-up on the single consumer failure above (test/agent-handoff-e2e.test.js, #56/#254 hop tree; it passed in the earlier 494/7-browser run)
+# This branch, 3 reruns then 6 reruns: 1 fail in 9 (first batch), 8 pass. origin/main (afb9b0f) 6 reruns: 6 pass. Host load 21-73 from concurrent sessions.
+ℹ pass 6 ℹ fail 0
+ℹ pass 6 ℹ fail 0
+ℹ pass 6 ℹ fail 0
+ℹ pass 6 ℹ fail 0
+ℹ pass 6 ℹ fail 0
+ℹ pass 6 ℹ fail 0
+# The file uses call()/signIn()/startOidcProvider() without signal or stallPaths, so the #264 helper edits are inert on this path; its bill-draft 2 s hop timer is load sensitive. Reported as a finding.
+
+# Mutation (reverted): sign-in phase does not pass its signal to signIn()
+$ node --test test/conversation-viewer-fixture.test.js   -> pass 0, fail 2 (held /authorize not closed before cleanup); unmutated: pass 2, fail 0

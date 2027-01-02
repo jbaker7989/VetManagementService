@@ -1,0 +1,32 @@
+{
+  "id": "bill-routine-recheck",
+  "category": "routine",
+  "description": "A recheck uses the recheck fee, not a full exam",
+  "patient": {
+    "id": "p-Luna",
+    "name": "Luna",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-routine-recheck",
+    "patientId": "p-Luna",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Recheck exam of healing wound",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Recheck exam fee"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "red-negated-seizure",
+  "complaint": "No seizures since the last visit, here for a medication review",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

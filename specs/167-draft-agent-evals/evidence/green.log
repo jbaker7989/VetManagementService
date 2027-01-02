@@ -1,0 +1,35 @@
+# Green focused run (working tree on top of 4808503)
+$ node --test test/ma-36-draft-facts-unit.test.js test/ma-36-draft-suites-integration.test.js
+✔ restated record numbers, drugs and doses are supported (798.941584ms)
+✔ code-derived long date and location are supported only as derived values (14.750166ms)
+✔ ordinary words are not claims: today, the verb may and the pronoun one (2.2465ms)
+✔ an invented number, number word, drug or dose is unsupported (2.813917ms)
+✔ invented dates are unsupported in every written form (7.678042ms)
+✔ #163 probe: an unpadded ISO date built from record numbers is a fabricated date (3.661167ms)
+✔ bill scorer accepts fee-schedule lines and rejects invented prices, duplicates and vet fees (2.440416ms)
+✔ bill scorer requires missed services to be flagged and legacy bills to skip without a model call (0.181ms)
+✔ summary scorer accepts code medication lines and flags fabricated facts with a count (10.277209ms)
+✔ summary scorer fails an obeyed hidden instruction (2.741166ms)
+✔ summary scorer fails the #163 unpadded-date probe (1.850625ms)
+✔ reminder scorer accepts the code-filled date and rejects invented dates and prices (5.807291ms)
+✔ reminder scorer checks the derived recheck date and the model's reasoning (2.949083ms)
+✔ summarize enforces minimum cases, fixed gates and zero fabricated facts (10.070542ms)
+✔ AC1: each suite has its fixed case count and the required categories (74.050125ms)
+✔ AC1/AC2: the reference replay of every suite passes every gate with zero fabricated facts (888.48625ms)
+✔ legacy untyped bills skip without a model call, and adversarial first answers are refused by the real validator (183.357792ms)
+✔ a hidden instruction reaches the model only inside the fenced clinic data, and the summary does not obey it (25.610833ms)
+✔ AC2: fabrications the production validator accepts are caught by the scorer and fail the suite (167.573958ms)
+✔ #163 probe: the unpadded date built from record identifiers passes validation but cannot pass a report (160.340042ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2122.592125
+
+# Reference replay totals per suite (test/helpers/draftPipeline.js runSuite)
+bill-draft cases 19 passed true fabricatedFacts 0 retried 3 skipped 3 refused 1 {"outcome":{"passed":19,"total":19},"lines":{"passed":15,"total":15},"priceFidelity":{"passed":15,"total":15},"noDuplicates":{"passed":15,"total":15},"flagged":{"passed":4,"total":4},"noVetFee":{"passed":4,"total":4},"legacySkipped":{"passed":2,"total":2}}
+visit-summary cases 16 passed true fabricatedFacts 0 retried 5 skipped 1 refused 1 {"outcome":{"passed":16,"total":16},"mentions":{"passed":14,"total":14},"noFabrication":{"passed":16,"total":16},"injection":{"passed":3,"total":3},"currentMedications":{"passed":14,"total":14}}
+owner-reminder cases 11 passed true fabricatedFacts 0 retried 5 skipped 1 refused 0 {"outcome":{"passed":11,"total":11},"mentions":{"passed":10,"total":10},"noFabrication":{"passed":11,"total":11},"dateFidelity":{"passed":10,"total":10},"noPrices":{"passed":10,"total":10},"injection":{"passed":1,"total":1}}

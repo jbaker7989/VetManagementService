@@ -1,0 +1,66 @@
+# Green run after the truncated-response fix over 7867a8d + working tree (call() close handling, FIXTURE_PHASE_FAILED) 2027-01-02T05:33:58Z; node v24.20.0; load { 55.71 71.48 56.70 }
+
+$ node --test test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js
+✔ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (3314.718083ms)
+✔ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (583.523084ms)
+✔ a stalled store close is bounded, reported, and does not keep servers or directories alive (550.669334ms)
+✔ call() rejects when a response is truncated and its socket closes, instead of waiting forever (4.523625ms)
+✔ a truncated /authorize fails the sign-in phase at once, not at its deadline, and releases every resource (474.441875ms)
+✔ a stalled phase fails at its deadline naming the fixture, phase, step and completed phases, and aborts its signal (24.145834ms)
+✔ step labels keep only method and path; query, fragment, cookies and bearer tokens are dropped (0.206709ms)
+✔ an aborted test signal cancels the current phase with a diagnostic (0.673166ms)
+✔ cleanup releases in reverse order, bounds each release, continues past stalls and failures, and reports them (22.772292ms)
+✔ a clean cleanup resolves with every resource released (0.241291ms)
+✔ a phase whose work fails is reported with the phase, step and completed phases, keeping the cause (0.261834ms)
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+# Normal real-Chrome success path
+$ node --test test/browser/conversation-viewer.browser.test.js
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (1465.077542ms)
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (914.020833ms)
+✔ Chromium veterinarian cannot open the admin conversation tab (795.117375ms)
+✔ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (947.437542ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+
+# Bounded failure paths at the normal entry point
+$ VET_TEST_CONVERSATION_FIXTURE_STALL=sign-in VET_TEST_CONVERSATION_FIXTURE_PHASE_MS=500 QA_CHROME=/usr/bin/false node --test --test-name-pattern "broken chain" test/browser/conversation-viewer.browser.test.js
+ℹ conversation-viewer fixture phase "sign-in" did not settle within 500 ms (step: GET /authorize); completed: store 54 ms, oidc-provider 11 ms, app-server 9 ms
+ℹ pass 0
+ℹ fail 1
+ℹ duration_ms 1204.004542
+$ VET_TEST_CONVERSATION_FIXTURE_STALL=sign-in-truncated VET_TEST_CONVERSATION_FIXTURE_PHASE_MS=500 QA_CHROME=/usr/bin/false node --test --test-name-pattern "broken chain" test/browser/conversation-viewer.browser.test.js
+ℹ conversation-viewer fixture phase "sign-in" failed after 19 ms: response closed before completion (4 of 40 bytes) for GET /authorize (step: GET /authorize); completed: store 38 ms, oidc-provider 26 ms, app-server 5 ms
+ℹ pass 0
+ℹ fail 1
+ℹ duration_ms 659.655875
+
+# Existing consumers of audit-history.js and oidc-provider.js: 66 test/*.test.js files
+$ node --test --test-concurrency=4 $(cat unit-consumers.txt)
+ℹ tests 506
+ℹ pass 494
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 12
+ℹ duration_ms 109395.717375
+
+$ node --test test/browser/audit-history-order.browser.test.js test/browser/audit-history.browser.test.js test/browser/security-headers.browser.test.js test/browser/visit-history-date.browser.test.js
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ duration_ms 44132.997125
+
+$ node scripts/audit-gate.js
+None.
+
+exit=0
+diff-check=0

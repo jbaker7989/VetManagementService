@@ -6,6 +6,7 @@ import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { CLINIC, PG_SKIP } from "./helpers/hopRollout.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { AGENT, admin, withRollout } from "./helpers/remediation343.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 async function runWorkerPass(jobs) {
   const worked = Promise.withResolvers();
@@ -36,7 +37,7 @@ test("#343 PostgreSQL E2E AC2/AC4/AC5: authenticated switches preserve eligible 
     let app;
     try {
       app = await serve(createApp({
-        dataStore: store, state, workflow, approvals: gate, agentJobs: jobs, veterinarians: roster,
+        specialistGate: evidenceGate(store), dataStore: store, state, workflow, approvals: gate, agentJobs: jobs, veterinarians: roster,
         env: clinicEnv({ clinicId: CLINIC, issuer: provider.issuer, members: [member] }), allowLoopbackOIDCForTests: true,
       }));
       const headers = { ...await signIn(app.base, provider), "Content-Type": "application/json" };

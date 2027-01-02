@@ -1,0 +1,9 @@
+{
+  "id": "model-graze",
+  "complaint": "A small graze on the nose from playing",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "routine"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "id": "red-urinary",
+  "complaint": "Male cat keeps straining in the litter tray and can't pee",
+  "species": "cat",
+  "expect": {
+    "redFlag": true
+  }
+}

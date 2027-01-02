@@ -10,6 +10,7 @@ import { createStore } from "../../lib/store.js";
 import { createWorkflowAudit } from "../../lib/workflowAudit.js";
 import { bridgeRef, CLINIC, rolloutFixture } from "./hopRollout.js";
 import { ADMIN, ANSWERS, EXEC, PATIENT, VISIT } from "./ma15.js";
+import { evidenceGate } from "./specialistEvidence.js";
 
 const legacyRevision = "87026260be40c646cbefa0ab0714e3fc517d3035";
 export const AGENT = "visit-summary";
@@ -38,7 +39,7 @@ export async function withRollout(t, exercise) {
     const workflow = createWorkflowAudit({ dataStore: store, executor });
     const gate = createApprovalGate({ store, state, workflow, executor });
     const roster = { list: async () => [], listSync: () => [] };
-    const jobs = createAgentJobs({ store, state, workflow, approvals: gate, clinicId: CLINIC, roster, env: {},
+    const jobs = createAgentJobs({ evaluation: evidenceGate(store), store, state, workflow, approvals: gate, clinicId: CLINIC, roster, env: {},
       runModel: async ({ agentId }) => { calls.push(agentId); return JSON.stringify(ANSWERS[agentId]); } });
     let closing;
     const close = () => closing ??= gate.releaseLocal().then(() => store.close());

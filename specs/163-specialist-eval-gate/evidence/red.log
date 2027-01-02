@@ -1,0 +1,229 @@
+✖ #163 e2e: the triage replay and the synthetic live path run from the CLI, and neither can be recorded as evidence (418.966667ms)
+{"ts":"2027-01-02T05:18:45.816Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"admin-1","clinicId":"north","role":"admin"},"source":"oidc"}
+{"ts":"2027-01-02T05:18:45.855Z","level":"info","event":"api_activity","action":"staff_login","outcome":"success","actor":{"type":"staff","id":"desk-1","clinicId":"north","role":"staff"},"source":"oidc"}
+2027-01-02T05:18:45.857Z catalog flags: missing or mismatched catalog diff; no version recorded
+✖ #163 e2e: a reportless clinic cannot switch triage on; a recorded matching live report permits it; a model change removes it (172.31375ms)
+✖ #163 integration: an enabled agent without evidence is admitted to nothing; recorded evidence admits it (405.409791ms)
+✖ #163 integration: evidence is per clinic, per model and per agent, and drift removes eligibility (0.45525ms)
+✖ #163 integration: the default worker gate reads the store's evidence for the configured model (44.601541ms)
+✖ #163 integration: the provider pool serves a draft agent only on models with their own evidence, with no development fallback (32.671333ms)
+✖ #163 unit: every draft agent is registered for specialist evaluation, never as an unevaluated agent (0.626084ms)
+✖ #163 unit: the triage replay has at least 20 cases, 100% red-flag recall by code with no model call, and passes (0.290167ms)
+✖ #163 unit: scoring counts under-triage over model-decided cases, failed drafts as under-triaged, and diagnoses (0.21375ms)
+✖ #163 unit: only a complete, passing, current live report for a real model can be recorded (0.166584ms)
+✖ #163 unit: the gate reads only matching evidence and reports a closed reason (0.714917ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 0
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1354.174541
+
+✖ failing tests:
+
+test at test/specialist-eval-163-e2e.test.js:68:1
+✖ #163 e2e: the triage replay and the synthetic live path run from the CLI, and neither can be recorded as evidence (418.966667ms)
+  AssertionError [ERR_ASSERTION]: Eval configuration failed; check case files, options, model and environment configuration.
+
+
+  1 !== 0
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-e2e.test.js:73:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/specialist-eval-163-e2e.test.js:107:1
+✖ #163 e2e: a reportless clinic cannot switch triage on; a recorded matching live report permits it; a model change removes it (172.31375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  200 !== 409
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-e2e.test.js:112:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/specialist-eval-163-integration.test.js:38:1
+✖ #163 integration: an enabled agent without evidence is admitted to nothing; recorded evidence admits it (405.409791ms)
+  AssertionError [ERR_ASSERTION]: no model call without evidence
+  + actual - expected
+
+  + [
+  +   'triage'
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-integration.test.js:43:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'triage' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/specialist-eval-163-integration.test.js:57:1
+✖ #163 integration: evidence is per clinic, per model and per agent, and drift removes eligibility (0.45525ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistReport.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-integration.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistReport.js'
+  }
+
+test at test/specialist-eval-163-integration.test.js:78:1
+✖ #163 integration: the default worker gate reads the store's evidence for the configured model (44.601541ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialists/index.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/helpers/specialistEvidence.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialists/index.js'
+  }
+
+test at test/specialist-eval-163-integration.test.js:93:1
+✖ #163 integration: the provider pool serves a draft agent only on models with their own evidence, with no development fallback (32.671333ms)
+  AssertionError [ERR_ASSERTION]: an unevaluated first model is not a development fallback for a draft agent
+  + actual - expected
+
+  + [
+  +   {
+  +     id: 'test-model',
+  +     provider: 'test-provider'
+  +   }
+  + ]
+  - []
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-integration.test.js:97:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { provider: 'test-provider', id: 'test-model' } ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/specialist-eval-163-unit.test.js:18:1
+✖ #163 unit: every draft agent is registered for specialist evaluation, never as an unevaluated agent (0.626084ms)
+  AssertionError [ERR_ASSERTION]: bill-draft
+  + actual - expected
+
+  + 'none'
+  - 'specialist'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-unit.test.js:19:53)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'none',
+    expected: 'specialist',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/specialist-eval-163-unit.test.js:22:1
+✖ #163 unit: the triage replay has at least 20 cases, 100% red-flag recall by code with no model call, and passes (0.290167ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistRunner.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-unit.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistRunner.js'
+  }
+
+test at test/specialist-eval-163-unit.test.js:48:1
+✖ #163 unit: scoring counts under-triage over model-decided cases, failed drafts as under-triaged, and diagnoses (0.21375ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialists/index.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-unit.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialists/index.js'
+  }
+
+test at test/specialist-eval-163-unit.test.js:84:1
+✖ #163 unit: only a complete, passing, current live report for a real model can be recorded (0.166584ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistRunner.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-unit.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistRunner.js'
+  }
+
+test at test/specialist-eval-163-unit.test.js:119:1
+✖ #163 unit: the gate reads only matching evidence and reports a closed reason (0.714917ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistRunner.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-unit.test.js
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at node:internal/modules/esm/loader:636:32
+      at TracingChannel.tracePromise (node:diagnostics_channel:361:14) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/lib/eval/specialistRunner.js'
+  }

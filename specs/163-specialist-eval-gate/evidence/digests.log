@@ -1,0 +1,4 @@
+Behaviour digests (node --input-type=module; clinicalBehaviorDigest, rxBehaviorDigest)
+base afb9b0f: clinical 92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd rx feb2948b6f2180c1c87bcce0515b6162ba5d7450ad749a040fbc3a8abd90aeca
+head 6bd36b7: clinical 92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd rx feb2948b6f2180c1c87bcce0515b6162ba5d7450ad749a040fbc3a8abd90aeca
+Unchanged: no new clinical or Rx live evidence is needed.

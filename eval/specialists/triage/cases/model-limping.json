@@ -1,0 +1,9 @@
+{
+  "id": "model-limping",
+  "complaint": "Limping and not putting weight on the back leg since yesterday",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "soon"
+  }
+}

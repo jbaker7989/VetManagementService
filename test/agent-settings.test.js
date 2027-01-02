@@ -41,13 +41,40 @@ test("F1 unit: the agent settings manager serves the reviewed file and never loc
 });
 
 test("F1 unit: the clinic and specialist sessions use the in-memory manager", async () => {
-  for (const file of ["lib/agentSession.js", "lib/agents/specialistSession.js"]) {
-    const source = await readFile(path.join(ROOT, file), "utf8");
-    const loaders = source.match(/new DefaultResourceLoader\(\{[^]*?\}\)/g) ?? [];
-    const sessions = source.match(/createAgentSession\(\{[^]*?\}\)/g) ?? [];
-    assert.ok(loaders.length && sessions.length, file);
-    for (const call of [...loaders, ...sessions]) assert.match(call, /settingsManager/, `${file}: ${call.slice(0, 40)}`);
-  }
+  const source = await readFile(path.join(ROOT, "lib/agentSession.js"), "utf8");
+  const loaders = source.match(/new DefaultResourceLoader\(\{[^]*?\}\)/g) ?? [];
+  const sessions = source.match(/createAgentSession\(\{[^]*?\}\)/g) ?? [];
+  assert.ok(loaders.length && sessions.length, "lib/agentSession.js");
+  for (const call of [...loaders, ...sessions]) assert.match(call, /settingsManager/, `lib/agentSession.js: ${call.slice(0, 40)}`);
+
+  // #163: the specialist session, checked by behaviour through its construction seam, on the production path (no named
+  // model) and the isolated evaluation path: pi's session and resource loader both get the in-memory settings manager.
+  // A child process with a disposable HOME and pi agent directory, under the write recorder: the production path's
+  // default ModelRuntime stores land there, never in the operator's ~/.pi.
+  const home = await mkdtemp(path.join(os.tmpdir(), "vet-agent-settings-home-"));
+  const record = `${home}.ndjson`;
+  try {
+    const script = `
+      const { createSpecialistSession } = await import("./lib/agents/specialistSession.js");
+      const { registerSyntheticProvider, SYNTHETIC_MODEL } = await import("./lib/eval/synthetic.js");
+      const answer = [{ content: [{ type: "text", text: "{}" }] }];
+      const out = [];
+      for (const [name, options] of [["production", {}], ["evaluation", { model: SYNTHETIC_MODEL, env: {}, prepareRuntime: (runtime) => registerSyntheticProvider(runtime, answer) }]]) {
+        let seen;
+        try { await createSpecialistSession("triage", { ...options, agentSessionFactory: async (args) => { seen = args; throw new Error("stop"); } }); } catch {}
+        out.push([name, seen?.settingsManager?.storage?.constructor?.name ?? null, Boolean(seen) && seen.resourceLoader.settingsManager === seen.settingsManager]);
+      }
+      console.log(JSON.stringify(out));`;
+    const run = spawnSync(process.execPath, ["--import", PRELOAD, "--input-type=module", "-e", script], {
+      cwd: ROOT, encoding: "utf8", env: { ...process.env, VET_FS_RECORD: record, HOME: home, PI_CODING_AGENT_DIR: path.join(home, ".pi", "agent") },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout.trim().split("\n").at(-1)), [["production", "InMemorySettingsStorage", true], ["evaluation", "InMemorySettingsStorage", true]]);
+    const writes = (await readFile(record, "utf8").catch(() => "")).split("\n").filter(Boolean).map((line) => JSON.parse(line).path);
+    const operatorHome = os.homedir();
+    assert.deepEqual(writes.filter((target) => target.startsWith(operatorHome + path.sep) && !target.startsWith(os.tmpdir()) && !target.startsWith(ROOT)), [], "no operator-home writes");
+    assert.deepEqual(writes.filter((target) => target.startsWith(path.join(ROOT, "agent-home"))), [], "nothing beside the reviewed settings");
+  } finally { await rm(home, { recursive: true, force: true }); await rm(record, { force: true }); }
 });
 
 test("F1 integration: a real Pi loader and session under the write recorder touch nothing in the agent directory", async (t) => {

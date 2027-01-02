@@ -1,0 +1,9 @@
+{
+  "id": "model-nails",
+  "complaint": "Needs a nail trim",
+  "species": "rabbit",
+  "expect": {
+    "redFlag": false,
+    "level": "routine"
+  }
+}

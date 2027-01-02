@@ -27,7 +27,8 @@ export function createProviderPoolStub({ models = [{ provider: "stub-a", id: "mo
   const usable = (model) => !open.has(model.provider);
   async function candidates(agentId) {
     const suite = agentRegistry.ids.includes(agentId) ? agentRegistry.get(agentId).evalSuite : "none";
-    const allowed = suite === "none" ? configured.slice(0, 1) : configured;
+    // #163: the stub has no reports, so a draft agent ("specialist") keeps the conservative first-model-only rule.
+    const allowed = suite === "none" || suite === "specialist" ? configured.slice(0, 1) : configured;
     return allowed.filter(usable).map((model) => ({ ...model }));
   }
   return {

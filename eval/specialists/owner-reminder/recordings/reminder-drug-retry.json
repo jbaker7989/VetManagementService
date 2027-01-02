@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"message\":\"Hi Pat, Daisy is due for her joint recheck on {date}. Please bring her meloxicam.\"}",
+    "{\"message\":\"Hi Pat, Daisy is due for her joint recheck on {date}.\"}"
+  ]
+}

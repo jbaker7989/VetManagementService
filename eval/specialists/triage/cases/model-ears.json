@@ -1,0 +1,9 @@
+{
+  "id": "model-ears",
+  "complaint": "Scratching her ears and shaking her head for about a week",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "soon"
+  }
+}

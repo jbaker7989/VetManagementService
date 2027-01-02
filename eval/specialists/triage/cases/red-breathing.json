@@ -1,0 +1,8 @@
+{
+  "id": "red-breathing",
+  "complaint": "He is struggling to breathe and his gums look blue",
+  "species": "dog",
+  "expect": {
+    "redFlag": true
+  }
+}

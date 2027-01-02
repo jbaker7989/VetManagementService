@@ -1,0 +1,114 @@
+# full browser suite on 4827c1a; 2027-01-02T05:44:51Z;  0:44  up 6 days, 13:23, 47 users, load averages: 57.07 62.00 58.47
+$ npm run test:browser
+✔ Chromium (MA-16): admin state controls, run buttons only for on agents, and a disabled agent's draft is marked (5582.312625ms)
+✔ Chromium (MA-16): with the kill switch on, no state controls and no run buttons (12187.819417ms)
+✖ Chromium (#343 AC1): Pause is disabled while PostgreSQL activation is pending (12001.251458ms)
+✔ Ask Rx browser: controlled option remains visible with badge and blocked prescription (5375.294584ms)
+✔ Ask Rx browser: card injection is literal text, questions come first and options cap at five (17498.693125ms)
+✔ Ask Rx browser: corrections await approval and prescriptions require confirmed fields (18449.362542ms)
+✔ Ask Rx browser: loading, timeout, model/log failures, unverifiable, off and no-option have distinct visible states (4723.49675ms)
+✔ Ask Rx browser: stale catalog banner appears on recommendation card (2835.491709ms)
+✔ Ask Rx browser: blocked catalog disables button and explains why (6081.189042ms)
+✔ Ask Rx browser #75: cards show delivered mg, signed differences and closed reasons (1281.6115ms)
+✔ Ask Rx browser review #75: labeled maximum is shown as its own closed reason (1641.908ms)
+✔ Chromium History opens newest first, offers an accessible oldest-first toggle and resets paging on order or filter changes (9142.925375ms)
+✖ Chromium History ignores stale completions, errors and loading updates from a previous order and cancels their fetches (27001.446042ms)
+✔ Chromium admin opens patient and closed-visit history, filters, pages 100 rows, exports CSV/JSON and cannot see another clinic (12546.497667ms)
+✔ Chromium unauthorized staff have no History entry and direct history denial is audited (23603.550709ms)
+✔ Chromium history escapes projected events, ignores stale pages and shows denial, unavailable and export refusal messages (4665.657833ms)
+✔ #88 browser: the upload preview shows the diff, flags high risk, and confirm sends the ticked rows (5483.844541ms)
+✔ Catalog flags browser: panel, clinic toggle, prescription badge and acknowledgement (5315.009042ms)
+✔ Catalog flags browser: removed name-only drug remains possible and can be acknowledged (5516.940667ms)
+✔ 262 integration (AC1/AC2): real Chrome reads a done page at once while it keeps polling a slow server, after its pending request (3831.10625ms)
+✔ 262 integration (AC3): real Chrome still reads an idle page with no done state when its budget is spent (1525.751666ms)
+✔ 262 integration (AC3): real Chrome fails once at the limit, with the request still in flight, when the done state never comes (4340.057875ms)
+✔ 262 integration (AC3): a caller abort or a Chrome crash mid-page fails at once and leaves no Chrome process or profile (3203.071667ms)
+✔ Controlled substances browser: schedule chip with quantity on prescriptions and the approval card (5540.86775ms)
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (5962.884041ms)
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (2426.518042ms)
+✔ Chromium veterinarian cannot open the admin conversation tab (1998.712041ms)
+✔ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (1697.330709ms)
+✔ 262 e2e (AC1/AC2): a finished admin conversation page is read at once while the app keeps polling a slow API (2200.378333ms)
+✔ Chromium: the real development app shows the persistent development-mode banner (16909.77175ms)
+✔ Chromium: no development banner for production (9998.070417ms)
+✔ Chromium: no development banner for an unreadable mode (4562.735417ms)
+✔ Chromium: the stubbed development mode banner stays visible after the page has settled (2816.505042ms)
+✔ extra-label badge: visit medication list and approval card (22182.543083ms)
+✔ #193 browser AC1: approval cards send private entries locally and text intake is selectable (3031.152083ms)
+✖ Chromium: a failed draft reads 'draft failed — re-run' on the visit, with a Re-run button per enabled agent and the event on the review card (#57) (12501.396542ms)
+✖ Chromium approval card shows escaped bill line items, office charge and calculated total (11953.566167ms)
+✔ Chromium highlights discounts with escaped reasons and gross bill summary (6881.908292ms)
+✔ Chromium loads same-origin clinic data and protects it from another local origin (7764.297292ms)
+✔ Chromium lets staff manually retry a failed integration approval (4822.726416ms)
+✔ Chromium recovers an expired review session discovered by poll (1484.888667ms)
+✔ Chromium recovers an expired review session discovered by decision (1178.406042ms)
+✔ Chromium leaves generic denials alone and recovers after a failed renewal (1537.966875ms)
+✔ a completed decision invalidates an older pending-list response (1193.897416ms)
+✔ a late upload preview cannot restore an expired session or expose confirmation (8003.922083ms)
+✔ a rejected replacement session backs off without an immediate renewal loop (1138.445167ms)
+✔ Chromium shows every patient across advertised API pages instead of the first 100 (3719.390875ms)
+✖ Chromium loads more than 100 real clinic patients through the paged API (18083.802708ms)
+✔ prescriber card: other staff cannot approve but can reject (6708.922333ms)
+✔ prescriber card: unlinked cannot approve but can reject (7227.64825ms)
+✔ prescriber card: multiple prescribers cannot approve but can reject (4026.422709ms)
+✔ Prescription corrections browser: state badges, linked text history and the correction form (5835.348083ms)
+✔ Chromium: the unavailable banner shows while every provider is down (2932.389875ms)
+✔ Chromium: the banner shows, then clears when the provider comes back (15983.249542ms)
+✔ Chromium: no banner while providers serve (3530.229209ms)
+✔ #76 browser: missing date can be confirmed without retyping or approval (12666.92225ms)
+✔ #76 browser: stale date can be confirmed without retyping or approval (3625.3915ms)
+✔ #76 browser: fresh weight hides confirmation and approval card explains unchanged weight (4828.238125ms)
+✔ #138 browser: cancelling a roster edit resets once and leaves the form usable (7320.793833ms)
+✔ #138 browser: the roster follows advertised API pages so administrators can manage entries after row 100 (4712.898834ms)
+✔ #138 browser: Clear (from edit mode) resets the roster form once and keeps text typed afterwards (4468.484208ms)
+✔ #138 browser: a successful save resets the form once and keeps text typed afterwards (2819.638542ms)
+✔ #138 browser: a roster of 105 loads every advertised page, and vet-104 can be edited and deactivated (4532.501916ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (page-error) fails closed with no partial list (1786.099875ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (page-malformed) fails closed with no partial list (1177.701292ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (bad-offset) fails closed with no partial list (1548.154166ms)
+✔ #138 browser: a roster whose pages cannot all be loaded (short-total) fails closed with no partial list (1183.001333ms)
+✔ #138 browser: a refused roster (non-admin, 403) shows the server message and no rows (1013.442541ms)
+✔ #74 browser: no Ask Rx button for a deceased patient; a live patient keeps it (3608.61975ms)
+✔ #74 browser: a stale page that still shows the button shows the 409 deceased message (5980.501042ms)
+✔ #73 browser: the Ask Rx card shows the 422 species-missing message (2688.505083ms)
+✔ #73 browser: the Ask Rx card shows the 404 patient-not-found message (6091.334875ms)
+✔ #185 browser: an Ask Rx provider outage shows the outage message, not the log-unavailable text (2658.439ms)
+✔ Chromium: real clinic UI signs in via OIDC and initializes under the real CSP, which blocks injected inline script and eval (2460.464792ms)
+✔ stale proposal card: a conflicted approval shows the review-the-current-record message (6156.603958ms)
+✔ #93 AC1/AC2 browser: staff see the local check-in date and the undated visit ID (2104.392ms)
+ℹ tests 76
+ℹ suites 0
+ℹ pass 71
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90220.590542
+✖ failing tests:
+✖ Chromium (#343 AC1): Pause is disabled while PostgreSQL activation is pending (12001.251458ms)
+  Error: Command failed: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-agent-switches-ezUAw8 --virtual-time-budget=8000 --dump-dom http://127.0.0.1:56285
+  Trying to load the allocator multiple times. This is *not* supported.
+  Teardown watchdog expired; recording dump and terminating.
+      at genericNodeError (node:internal/errors:986:15)
+✖ Chromium History ignores stale completions, errors and loading updates from a previous order and cancels their fetches (27001.446042ms)
+  Error: Command failed: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-history-order-1PqQrl --virtual-time-budget=15000 --dump-dom http://127.0.0.1:56193
+  Trying to load the allocator multiple times. This is *not* supported.
+  Teardown watchdog expired; recording dump and terminating.
+      at genericNodeError (node:internal/errors:986:15)
+✖ Chromium: a failed draft reads 'draft failed — re-run' on the visit, with a Re-run button per enabled agent and the event on the review card (#57) (12501.396542ms)
+  Error: Command failed: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-ma15-drafts-He5fhK --virtual-time-budget=20000 --dump-dom http://127.0.0.1:56194
+  Trying to load the allocator multiple times. This is *not* supported.
+  Teardown watchdog expired; recording dump and terminating.
+      at genericNodeError (node:internal/errors:986:15)
+✖ Chromium approval card shows escaped bill line items, office charge and calculated total (11953.566167ms)
+  Error: Command failed: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-review-browser-vho4xC --virtual-time-budget=5000 --dump-dom http://127.0.0.1:56519
+  Trying to load the allocator multiple times. This is *not* supported.
+  Teardown watchdog expired; recording dump and terminating.
+      at genericNodeError (node:internal/errors:986:15)
+✖ Chromium loads more than 100 real clinic patients through the paged API (18083.802708ms)
+  Error: Command failed: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless --disable-gpu --no-first-run --no-default-browser-check --user-data-dir=/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-paging-browser-MCdrn4 --virtual-time-budget=5000 --dump-dom http://127.0.0.1:57873
+  Trying to load the allocator multiple times. This is *not* supported.
+  Teardown watchdog expired; recording dump and terminating.
+      at genericNodeError (node:internal/errors:986:15)
+real 90.65
+chrome page processes left: 0

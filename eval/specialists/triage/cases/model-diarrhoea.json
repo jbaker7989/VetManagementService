@@ -1,0 +1,9 @@
+{
+  "id": "model-diarrhoea",
+  "complaint": "Diarrhoea with some blood since this morning, still drinking",
+  "species": "dog",
+  "expect": {
+    "redFlag": false,
+    "level": "urgent"
+  }
+}
