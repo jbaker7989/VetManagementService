@@ -79,7 +79,7 @@ const PAGE_STATE = "JSON.stringify({ readyState: document.readyState, virtualNow
 // Method and path only: request URLs may carry session IDs in their queries.
 const requestLabel = (method, url) => { try { return `${method} ${new URL(url).pathname}`; } catch { return `${method} (unparsed URL)`; } };
 
-// Loads url in one page target of the Chrome behind cdp. Resolves { dom, finishedBy, realMs }.
+// Loads url in one page target of the Chrome behind cdp. Resolves { dom, finishedBy, virtualMs, realMs }.
 export async function pageDump(cdp, url, { budget, timeout }) {
   assert.ok(Number.isInteger(budget) && budget > 0, "budget is the page's virtual-time budget in ms");
   assert.ok(Number.isInteger(timeout) && timeout > 0, "timeout is the page's real-time limit in ms");
@@ -129,7 +129,10 @@ export async function pageDump(cdp, url, { budget, timeout }) {
     if (exceptionDetails || typeof result?.value !== 'string') {
       throw new Error(`the DOM of ${url} could not be read: ${exceptionDetails?.exception?.description ?? exceptionDetails?.text ?? result?.type}`);
     }
-    return { dom: result.value, finishedBy, realMs: Date.now() - startedAt };
+    // Diagnosis only: the page's own (virtual) clock when its DOM was read.
+    const clock = await cdp.send('Runtime.evaluate', { expression: 'Math.round(performance.now())', returnByValue: true }, sessionId).catch(() => null);
+    const virtualMs = Number.isFinite(clock?.result?.value) ? clock.result.value : null;
+    return { dom: result.value, finishedBy, virtualMs, realMs: Date.now() - startedAt };
   })();
   work.catch(() => {}); // the limit may win; the page's own error is then not the one reported
   try {
