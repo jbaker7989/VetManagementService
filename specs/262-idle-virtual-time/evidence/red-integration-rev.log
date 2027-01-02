@@ -22,9 +22,9 @@ test at test/browser/chrome-page-progress.browser.test.js:32:1
 test at test/browser/chrome-page-progress.browser.test.js:49:1
 ✖ 262 integration (AC3): real Chrome fails once at the limit, with the request still in flight, when the done state never comes (4045.154625ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /within 4000 ms; stopped while running virtual time; waiting on requests still in flight: GET \/needed; page state: \{"readyState"/. Input:
-  
+
   `Error: Chrome did not finish http://127.0.0.1:60597/ (15000 ms virtual-time budget) within 4000 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":43,"body":"<body><script>fetch('/needed');</script></body>"}`
-  
+
     generatedMessage: true,
     code: 'ERR_ASSERTION',
     actual: Error: Chrome did not finish http://127.0.0.1:60597/ (15000 ms virtual-time budget) within 4000 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":43,"body":"<body><script>fetch('/needed');</script></body>"}
@@ -36,9 +36,9 @@ test at test/browser/chrome-page-progress.browser.test.js:49:1
 test at test/browser/chrome-page-progress.browser.test.js:63:1
 ✖ 262 integration (AC3): a caller abort or a Chrome crash mid-page fails at once and leaves no Chrome process or profile (20101.812333ms)
   AssertionError [ERR_ASSERTION]: The input did not match the regular expression /aborted while running virtual time: phase deadline/. Input:
-  
+
   `Error: Chrome did not finish http://127.0.0.1:60791/ (15000 ms virtual-time budget) within 19993 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":14,"body":"<body><script>fetch('/needed');</script></body>"}`
-  
+
     generatedMessage: true,
     code: 'ERR_ASSERTION',
     actual: Error: Chrome did not finish http://127.0.0.1:60791/ (15000 ms virtual-time budget) within 19993 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":14,"body":"<body><script>fetch('/needed');</script></body>"}
