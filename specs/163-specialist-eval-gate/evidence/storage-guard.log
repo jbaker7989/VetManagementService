@@ -1,0 +1,5 @@
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+Unexpected filesystem writes:
+  "/Users/jbaker/.pi/agent/auth.json.lock"
+  "/Users/jbaker/.pi/agent/models-store.json.lock"

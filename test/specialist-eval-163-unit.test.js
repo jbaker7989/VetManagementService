@@ -221,3 +221,32 @@ test("#163 unit (review): with only VET_AGENT_MODELS the specialist CLI evaluate
     "const { main } = await import('./scripts/eval.js'); try { await main(['--suite','triage']); } catch (e) { console.log(e.message); }"], { cwd: root, encoding: "utf8", env });
   assert.match(unset.stdout, /explicit provider and model/);
 });
+
+test("#163 unit (review): an evaluation session's private pi store is removed after a run and on every construction failure", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtemp, readdir, rm } = await import("node:fs/promises");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "vet-163-tmp-"));
+  try {
+    // A child process with its own TMPDIR, so only its evaluation directories are counted.
+    const script = `
+      const { createSpecialistSession } = await import('./lib/agents/specialistSession.js');
+      const { liveCaller } = await import('./lib/eval/specialistRunner.js');
+      const { registerSyntheticProvider, SYNTHETIC_MODEL } = await import('./lib/eval/synthetic.js');
+      const answer = [{ content: [{ type: 'text', text: '{}' }] }];
+      const outcomes = [];
+      outcomes.push(await liveCaller({ model: SYNTHETIC_MODEL, env: {}, sessionOptions: { prepareRuntime: (r) => registerSyntheticProvider(r, answer) } })({ agentId: 'triage', prompt: 'x' }));
+      for (const options of [
+        { model: SYNTHETIC_MODEL, prepareRuntime: (r) => registerSyntheticProvider(r, answer), agentSessionFactory: async () => { throw new Error('construction failed'); } },
+        { model: SYNTHETIC_MODEL, prepareRuntime: async () => { throw new Error('runtime failed'); } },
+        { model: { provider: 'not-configured', id: 'x' }, env: {} },
+      ]) { try { await createSpecialistSession('triage', options); outcomes.push('created'); } catch (e) { outcomes.push(e.message); } }
+      console.log(JSON.stringify(outcomes));`;
+    const run = spawnSync(process.execPath, ["--input-type=module", "-e", script], { cwd: root, encoding: "utf8", env: { ...process.env, TMPDIR: tmp } });
+    assert.deepEqual(JSON.parse(run.stdout.trim().split("\n").at(-1)), ["{}", "construction failed", "runtime failed", "Specialist evaluation requires a configured model"], run.stderr);
+    assert.deepEqual((await readdir(tmp)).filter((name) => name.startsWith("vet-specialist-eval-")), [], "no private store is left behind");
+  } finally { await rm(tmp, { recursive: true, force: true }); }
+});
