@@ -1,0 +1,46 @@
+$ env -i PATH="$PATH" DOTENV_CONFIG_PATH=/dev/null VET_DATA_DIR="$registry_gate_dir/data" node --test $(cat "$registry_gate_dir/test-files")
+Test files:
+test/registry-startup-diagnostic.test.js
+test/agent-registry.test.js
+test/ma-agent-safety.test.js
+test/model-data-governance.test.js
+test/model-data-governance-e2e.test.js
+test/agent-handoff-unit.test.js
+test/agent-handoff-integration.test.js
+test/agent-handoff-e2e.test.js
+ℹ tests 113
+ℹ suites 0
+ℹ pass 108
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 5
+ℹ todo 0
+ℹ duration_ms 7181.330708
+Exit: 0
+
+$ DOTENV_CONFIG_PATH=/dev/null node --test --test-reporter=tap test/registry-startup-diagnostic.test.js
+
+Red (03601da): 20 tests, 4 passed, 16 failed, zero skipped. Exit 1.
+
+Green (0dc0855): 20 tests, 20 passed, zero failed or skipped. Exit 0.
+
+The TAP logs include parent tests and subtests in their totals.
+
+All five skips in the eight-file run are existing PostgreSQL handoff tests gated on VET_PG_TEST_URL.
+
+$ node scripts/audit-gate.js
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+Exit: 0. Zero unallowlisted high or critical advisories and zero used exceptions.
+
+$ git diff --check r29/plan...HEAD
+Implementation commit 0dc0855. Exit 0, no output.
