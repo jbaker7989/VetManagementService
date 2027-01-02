@@ -23,16 +23,9 @@ export async function main(args = process.argv.slice(2), env = process.env) {
   }
   if (![...SPECIALIST_IDS, 'clinical', 'rx'].includes(suite) || !file) throw new Error(USAGE);
   const report = JSON.parse(await readFile(path.resolve(file), 'utf8'));
-  const dir = env.VET_DATA_DIR;
-  if (!dir || !path.isAbsolute(dir)) throw new Error('Recording requires absolute VET_DATA_DIR');
-  const { createStore } = await import('../lib/store.js');
-  const { configuredAuthority } = await import('../lib/storage/select.js');
-  const { createClinicIdentity } = await import('../lib/clinicIdentity.js');
-  const store = createStore({ patientsPath: path.join(dir, 'patients.json'), visitsPath: path.join(dir, 'visits.json'), authority: configuredAuthority(env) });
+  const { openOperatorClinic, useClinicCatalog } = await import('../lib/eval/operatorClinic.js');
+  const { store, clinicId } = await openOperatorClinic(env);
   try {
-    await store.checkReady();
-    const clinicId = createClinicIdentity(env).clinicId;
-    if (clinicId) await store.bindClinic(clinicId);
     const actor = { type: 'system', id: `${suite}-eval`, clinicId, role: null };
     if (suite === 'clinical') {
       const { recordClinicalReport } = await import('../lib/eval/clinicalReport.js');
@@ -40,6 +33,8 @@ export async function main(args = process.argv.slice(2), env = process.env) {
     } else if (SPECIALIST_IDS.includes(suite)) {
       // Recording enables nothing by itself: the clinic admin still switches the agent on (#163).
       const { recordSpecialistReport } = await import('../lib/eval/specialistReport.js');
+      // The behaviour digest covers the drug catalog: check the report against this clinic's active version.
+      await useClinicCatalog(store);
       if (report?.agentId !== suite) throw new Error('A complete passing live specialist report is required');
       await recordSpecialistReport({ store, report, actor });
     } else {
