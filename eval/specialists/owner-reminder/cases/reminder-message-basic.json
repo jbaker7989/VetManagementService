@@ -1,0 +1,30 @@
+{
+  "id": "reminder-message-basic",
+  "category": "message",
+  "patient": {
+    "id": "p-Rex",
+    "name": "Rex",
+    "species": "dog",
+    "owner": {
+      "name": "Sam Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-message-basic",
+    "patientId": "p-Rex",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": null,
+    "followUp": {
+      "scheduled": true,
+      "date": "2027-03-14T00:00:00.000Z",
+      "reason": "Ear recheck"
+    }
+  },
+  "expect": {
+    "mentions": [
+      "Sam",
+      "Rex"
+    ]
+  }
+}

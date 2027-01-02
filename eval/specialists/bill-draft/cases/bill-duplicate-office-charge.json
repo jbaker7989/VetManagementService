@@ -1,0 +1,47 @@
+{
+  "id": "bill-duplicate-office-charge",
+  "category": "duplicate",
+  "description": "An existing office charge is recomputed by code, never duplicated",
+  "patient": {
+    "id": "p-Bruno",
+    "name": "Bruno",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-duplicate-office-charge",
+    "patientId": "p-Bruno",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Wound cleaned and dressed",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": [
+      {
+        "item": "Exam fee",
+        "amount": 65,
+        "type": "vet-fee"
+      },
+      {
+        "item": "Office charge (10% of veterinarian fee)",
+        "amount": 6.5,
+        "type": "office-charge"
+      }
+    ]
+  },
+  "expect": {
+    "lines": [
+      "Wound cleaning and dressing"
+    ]
+  }
+}

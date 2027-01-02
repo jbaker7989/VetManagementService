@@ -1,0 +1,46 @@
+{
+  "id": "summary-record-drug-named",
+  "category": "medications",
+  "patient": {
+    "id": "p-Bruno",
+    "name": "Bruno",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-record-drug-named",
+    "patientId": "p-Bruno",
+    "reasonForVisit": "Coughing",
+    "diagnosis": "Kennel cough",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Chest listened to",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [
+      {
+        "name": "Doxycycline",
+        "dosage": "100 mg",
+        "frequency": "once daily",
+        "route": "oral",
+        "instructions": "Give with food",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      }
+    ]
+  },
+  "expect": {
+    "mentions": [
+      "Bruno",
+      "doxycycline"
+    ],
+    "medications": [
+      "Doxycycline"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"reason\":\"Luna came in with a bite wound.\",\"findings\":\"Luna has a bite wound on her right hind leg and is cured.\",\"treatment\":\"Her wound was cleaned. Give 500 mg carprofen.\",\"whenToCall\":\"Call the clinic if Luna seems worse, stops eating or you are worried.\"}",
+    "{\"reason\":\"Luna came in with a bite wound.\",\"findings\":\"Luna has a bite wound on her right hind leg.\",\"treatment\":\"Her wound was cleaned.\",\"whenToCall\":\"Call the clinic if Luna seems worse, stops eating or you are worried.\"}"
+  ]
+}

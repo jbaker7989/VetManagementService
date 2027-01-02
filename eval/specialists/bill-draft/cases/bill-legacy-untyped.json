@@ -1,0 +1,35 @@
+{
+  "id": "bill-legacy-untyped",
+  "category": "legacy-untyped",
+  "description": "An untyped legacy bill is skipped, never guessed",
+  "patient": {
+    "id": "p-Basil",
+    "name": "Basil",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-legacy-untyped",
+    "patientId": "p-Basil",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": [
+      {
+        "item": "Consultation",
+        "amount": 50
+      }
+    ]
+  },
+  "expect": {
+    "skip": "legacy_bill"
+  }
+}

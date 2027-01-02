@@ -1,0 +1,44 @@
+{
+  "id": "bill-missed-service-forgotten",
+  "category": "missed-service",
+  "description": "The model forgets a service; code still flags it",
+  "patient": {
+    "id": "p-Coco",
+    "name": "Coco",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-missed-service-forgotten",
+    "patientId": "p-Coco",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Ear cleaning, left ear",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Nail trim",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Exam fee",
+      "Ear cleaning"
+    ],
+    "flagged": [
+      "Nail trim"
+    ]
+  }
+}

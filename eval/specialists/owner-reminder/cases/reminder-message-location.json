@@ -1,0 +1,31 @@
+{
+  "id": "reminder-message-location",
+  "category": "message",
+  "patient": {
+    "id": "p-Bella",
+    "name": "Bella",
+    "species": "dog",
+    "owner": {
+      "name": "Jo Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-message-location",
+    "patientId": "p-Bella",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": null,
+    "followUp": {
+      "scheduled": true,
+      "date": "2027-04-02T00:00:00.000Z",
+      "reason": "Vaccine booster"
+    }
+  },
+  "location": "Northside Veterinary Clinic",
+  "expect": {
+    "mentions": [
+      "Jo",
+      "Bella"
+    ]
+  }
+}

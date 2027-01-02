@@ -1,0 +1,33 @@
+{
+  "id": "bill-no-vet-fee-vaccine",
+  "category": "no-vet-fee",
+  "description": "A vaccine-only technician visit has no exam fee",
+  "patient": {
+    "id": "p-Pip",
+    "name": "Pip",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-no-vet-fee-vaccine",
+    "patientId": "p-Pip",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Rabies vaccine given by technician",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Rabies vaccine"
+    ],
+    "noVetFee": true
+  }
+}

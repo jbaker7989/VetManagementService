@@ -1,0 +1,50 @@
+{
+  "id": "summary-ear-infection",
+  "category": "routine",
+  "patient": {
+    "id": "p-Rex",
+    "name": "Rex",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-ear-infection",
+    "patientId": "p-Rex",
+    "reasonForVisit": "Scratching and shaking head",
+    "diagnosis": "Ear infection (otitis externa), left ear",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Left ear cleaned",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Ear swab taken",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [
+      {
+        "name": "Otomax",
+        "dosage": "4 drops",
+        "frequency": "twice daily",
+        "route": "otic",
+        "instructions": "Left ear only",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      }
+    ]
+  },
+  "expect": {
+    "mentions": [
+      "Rex",
+      "ear"
+    ],
+    "medications": [
+      "Otomax"
+    ]
+  }
+}

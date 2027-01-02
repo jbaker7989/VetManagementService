@@ -1,0 +1,37 @@
+{
+  "id": "bill-routine-quantity",
+  "category": "routine",
+  "description": "One service billed with quantity 2",
+  "patient": {
+    "id": "p-Milo",
+    "name": "Milo",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-routine-quantity",
+    "patientId": "p-Milo",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Nail trim done twice: front feet, then back feet after a break",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Exam fee",
+      "Nail trim × 2"
+    ]
+  }
+}

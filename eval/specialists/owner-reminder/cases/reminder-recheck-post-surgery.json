@@ -1,0 +1,32 @@
+{
+  "id": "reminder-recheck-post-surgery",
+  "category": "recheck",
+  "patient": {
+    "id": "p-Nala",
+    "name": "Nala",
+    "species": "dog",
+    "owner": {
+      "name": "Cam Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-recheck-post-surgery",
+    "patientId": "p-Nala",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": "Spay surgery",
+    "followUp": {
+      "scheduled": true,
+      "reason": "Post-op wound check"
+    }
+  },
+  "expect": {
+    "recheckDays": [
+      7,
+      14
+    ],
+    "mentions": [
+      "wound"
+    ]
+  }
+}
