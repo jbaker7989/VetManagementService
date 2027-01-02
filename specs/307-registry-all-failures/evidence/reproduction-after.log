@@ -1,0 +1,8 @@
+server.js exit: 1
+stdout: ""
+2027-01-02T04:03:56.250Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
+2027-01-02T04:03:56.251Z Agent registry: agents/beta/agent.json is invalid (unknown_tool at allowedTools[0]); fix the file and restart
+agent-home/mcp/server.js exit: 1
+stdout: ""
+2027-01-02T04:03:56.493Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
+2027-01-02T04:03:56.494Z Agent registry: agents/beta/agent.json is invalid (unknown_tool at allowedTools[0]); fix the file and restart

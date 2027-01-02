@@ -23,6 +23,8 @@ Add `--json` to get a machine-readable report. Exit codes are 0 (done), 2 (refus
 
 `inventory`, `dry-run` and `apply` refuse with `AUTHORITY_ABSENT` (exit 2) on a volume that has no clinic authority yet. Run the one-time `npm run migrate:legacy-json` (the #15 cutover, #209) and start the clinic deployment once to bind the volume, then run this import. `check-ids` still works before cutover.
 
+If the cutover command reports `IMPORT_IN_PROGRESS` (exit 2) after its six-second wait, retry the cutover before running the retained-history import. SQLite writer contention during readiness or while claiming the import lock can use the full wait.
+
 1. Run `inventory` and check that every source you expect is listed. The tool always reads these:
    - the canonical legacy revisions
    - the retained cutover copies, `backups/legacy-import-*/changes*.jsonl`

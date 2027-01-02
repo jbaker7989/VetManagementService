@@ -1,0 +1,32 @@
+$ node --test --test-reporter=tap test/unreadable-backup-sweep-310-unit.test.js test/unreadable-backup-sweep-310-integration.test.js test/unreadable-backup-sweep-310-e2e.test.js test/legacy-stale-staging-293-unit.test.js test/legacy-retention-rename-cleanup-295-e2e.test.js test/legacy-retention-cleanup-sync-328-e2e.test.js test/import-lock-busy-wait-309-e2e.test.js  # on 78cff1b plus the V2 red tests
+not ok 1 - \#309 e2e AC1/AC2: a second npm import refuses with exit 2 and one closed line while SQLite is busy
+not ok 2 - \#328 E1 AC1–AC3: the CLI reports failed cleanup sync in text and JSON, then a restart sweeps stale staging
+not ok 3 - \#328 E2 AC2/AC3: failure to remove the duplicate attempt's copy exits nonzero after the competing import succeeds
+not ok 4 - \#295 e2e AC1: migrate:legacy-json with an EIO after the rename exits 1, leaves no legacy-import-* directory, and a clean rerun keeps exactly one
+ok 5 - \#293 unit AC1: the set age is one hour and the prefix is the staging prefix retention uses
+ok 6 - \#293 unit AC1: the age filter keeps only real staging directories at least the set age old
+ok 7 - \#293 unit AC1: the sweep counts stale staging directories and removes them only when asked
+not ok 8 - \#293 unit AC1: a missing backup directory has nothing stale
+ok 9 - \#293 unit AC1: the report gives a count and the age, never a path or directory name
+ok 10 - \#310 e2e AC1/AC2: npm dry run and rerun exit 0 with one value-free sweep notice
+ok 11 - \#310 e2e AC1/AC2: npm fresh import produces a closed refusal in both text and JSON on mode 0300
+not ok 12 - \#310 V2 e2e: a missing backup directory prints no sweep notice and the fresh import succeeds
+ok 13 - \#310 integration AC1/AC2: a mode-0300 backup directory permits a dry run with a closed diagnostic
+ok 14 - \#310 integration AC1/AC2: an idempotent import on mode 0300 only adds the diagnostic
+ok 15 - \#310 integration AC1/AC2: a fresh import on mode 0300 refuses before creating or committing a copy
+not ok 16 - \#310 V2 integration: a missing backup directory is a complete, empty sweep for a dry run and a fresh import
+not ok 17 - \#310 V2 integration: a staging directory removed between readdir and lstat is skipped and the other stale one is removed
+ok 18 - \#310 unit AC1: readdir EACCES has the expected sweep outcome
+ok 19 - \#310 unit AC1: readdir EPERM has the expected sweep outcome
+not ok 20 - \#310 unit AC1: readdir ENOENT has the expected sweep outcome
+ok 21 - \#310 unit AC1: readdir EIO has the expected sweep outcome
+ok 22 - \#310 unit AC1: lstat EACCES has the expected sweep outcome
+ok 23 - \#310 unit AC1: lstat EPERM has the expected sweep outcome
+not ok 24 - \#310 unit AC1: lstat ENOENT has the expected sweep outcome
+ok 25 - \#310 unit AC1: lstat EIO has the expected sweep outcome
+ok 26 - \#310 unit AC1: the sweep leaves candidates alone when a later entry cannot be checked
+not ok 27 - \#310 V2 unit: an entry that vanishes before lstat is skipped and the rest of the sweep continues
+# tests 27
+# pass 16
+# fail 11
+# skipped 0

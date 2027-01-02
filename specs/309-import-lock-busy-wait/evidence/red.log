@@ -1,0 +1,141 @@
+✖ #309 e2e AC1/AC2: a second npm import refuses with exit 2 and one closed line while SQLite is busy (9290.023458ms)
+✖ #309 integration AC2/AC3: overlapping imports outlast the SQLite busy timeout and keep the holder's fence (8059.545ms)
+✖ #309 unit AC1: two busy attempts can be followed by a successful lock (0.443083ms)
+✖ #309 unit AC1: persistent busy returns no lock at the deadline (0.552833ms)
+✖ #309 unit AC1: a different storage error propagates on the first attempt (0.393917ms)
+✖ #309 unit AC3: a write crossing lease expiry keeps its fence after commit (23.265333ms)
+✖ #309 unit AC3: a write crossing lease expiry keeps its fence after rollback (28.785875ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9330.332
+
+✖ failing tests:
+
+test at test/import-lock-busy-wait-309-e2e.test.js:16:1
+✖ #309 e2e AC1/AC2: a second npm import refuses with exit 2 and one closed line while SQLite is busy (9290.023458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   code: 1,
+  +   stderr: 'legacy-json import: failed (STORAGE_BUSY)\n',
+  -   code: 2,
+  -   stderr: 'legacy-json import: refused (IMPORT_IN_PROGRESS)\n',
+      stdout: ''
+    }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-e2e.test.js:31:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { code: 1, stdout: '', stderr: 'legacy-json import: failed (STORAGE_BUSY)\n' },
+    expected: { code: 2, stdout: '', stderr: 'legacy-json import: refused (IMPORT_IN_PROGRESS)\n' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/import-lock-busy-wait-309-integration.test.js:12:1
+✖ #309 integration AC2/AC3: overlapping imports outlast the SQLite busy timeout and keep the holder's fence (8059.545ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'STORAGE_BUSY'
+  - 'IMPORT_IN_PROGRESS'
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-integration.test.js:41:47)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'STORAGE_BUSY',
+    expected: 'IMPORT_IN_PROGRESS',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/import-lock-busy-wait-309-unit.test.js:8:1
+✖ #309 unit AC1: two busy attempts can be followed by a successful lock (0.443083ms)
+  TypeError: importer.acquireImportLock is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-unit.test.js:16:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+
+test at test/import-lock-busy-wait-309-unit.test.js:20:1
+✖ #309 unit AC1: persistent busy returns no lock at the deadline (0.552833ms)
+  TypeError: importer.acquireImportLock is not a function
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-unit.test.js:24:31)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at test/import-lock-busy-wait-309-unit.test.js:29:1
+✖ #309 unit AC1: a different storage error propagates on the first attempt (0.393917ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+
+  Caught error:
+
+  TypeError: importer.acquireImportLock is not a function
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-unit.test.js:32:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: importer.acquireImportLock is not a function
+        at file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-unit.test.js:32:45
+        at waitForActual (node:assert:632:21)
+        at strict.rejects (node:assert:769:31)
+        at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-unit.test.js:32:16)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1397:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        at Test.postRun (node:internal/test_runner/test:1537:19)
+        at Test.run (node:internal/test_runner/test:1462:12)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/import-lock-busy-wait-309-unit.test.js:39:3
+✖ #309 unit AC3: a write crossing lease expiry keeps its fence after commit (23.265333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  15000 !== 23000
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-unit.test.js:58:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 15000,
+    expected: 23000,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/import-lock-busy-wait-309-unit.test.js:39:3
+✖ #309 unit AC3: a write crossing lease expiry keeps its fence after rollback (28.785875ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  15000 !== 23000
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/import-lock-busy-wait-309-unit.test.js:58:12)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 15000,
+    expected: 23000,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,15 @@
+Base: r30/plan (6db284efc36a89b5e17b6104db237634f757cd0c)
+Runtime: Node 24.20.0, SQLite, synthetic test/fixtures/legacy-json.
+
+$ node /tmp/vet-r30-A.UBloIE/repro309.mjs
+holder reached beforeCommit; holding the SQLite writer for 8 s
+contender: STORAGE_BUSY 5019 ms
+    at open (file://<repo>/lib/storage/sqliteAuthority.js:899:29)
+holder: imported
+
+The script starts migrateLegacyJson with a beforeCommit hook, waits for its signal, then starts the
+contender against the same destination. open() timed out on the schema write during checkReady,
+before the contender reached acquireImportLock. The npm reproduction in red.log shows exit 1 and
+"legacy-json import: failed (STORAGE_BUSY)" for the same overlap. The unit red checks also show
+that, after a simulated 8 s write, the committed lease still had its expired timestamp (15000
+instead of 23000) both on successful commit and when rolling back the user work.

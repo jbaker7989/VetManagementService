@@ -1,0 +1,23 @@
+✔ #310 e2e AC1/AC2: npm dry run and rerun exit 0 with one value-free sweep notice (1440.847208ms)
+✔ #310 e2e AC1/AC2: npm fresh import produces a closed refusal in both text and JSON on mode 0300 (616.090042ms)
+✔ #310 e2e AC1: a missing backup directory emits the closed notice without preventing a fresh import (329.423167ms)
+✔ #310 integration AC1/AC2: a mode-0300 backup directory permits a dry run with a closed diagnostic (20.988709ms)
+✔ #310 integration AC1/AC2: an idempotent import on mode 0300 only adds the diagnostic (134.9605ms)
+✔ #310 integration AC1/AC2: a fresh import on mode 0300 refuses before creating or committing a copy (87.40425ms)
+✔ #310 unit AC1: readdir EACCES has the expected sweep outcome (1.185542ms)
+✔ #310 unit AC1: readdir EPERM has the expected sweep outcome (0.080917ms)
+✔ #310 unit AC1: readdir ENOENT has the expected sweep outcome (0.049625ms)
+✔ #310 unit AC1: readdir EIO has the expected sweep outcome (0.157833ms)
+✔ #310 unit AC1: lstat EACCES has the expected sweep outcome (0.072ms)
+✔ #310 unit AC1: lstat EPERM has the expected sweep outcome (0.056166ms)
+✔ #310 unit AC1: lstat ENOENT has the expected sweep outcome (0.072917ms)
+✔ #310 unit AC1: lstat EIO has the expected sweep outcome (0.053958ms)
+✔ #310 unit AC1: the sweep leaves candidates alone when a later entry cannot be checked (0.128834ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2621.871
