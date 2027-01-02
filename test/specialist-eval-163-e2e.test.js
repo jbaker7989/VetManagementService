@@ -155,3 +155,32 @@ test("#163 e2e: a reportless clinic cannot switch triage on; a recorded matching
   await second.people["admin-1"]("PUT", "/api/agents/triage", { state: "off", reason: "evaluation" });
   assert.equal((await second.people["admin-1"]("PUT", "/api/agents/triage", { state: "on", reason: "evaluation" })).status, 409);
 });
+
+test("#163 e2e (review): eval:record checks a report against the selected clinic's active drug catalog, read-only", async (t) => {
+  const { deployCatalog, readActiveCatalog } = await import("../lib/rx/catalogStore.js");
+  const { installActiveCatalog, resetActiveCatalog } = await import("../lib/rx/activeCatalog.js");
+  const { writeSyntheticCatalog } = await import("./helpers/catalogFixture.js");
+  const temp = await createTempStore();
+  const dir = await mkdtemp(path.join(os.tmpdir(), "vet-163-catalog-"));
+  t.after(async () => { resetActiveCatalog(); await temp.close(); await rm(dir, { recursive: true, force: true }); });
+  await temp.store.bindClinic("north");
+  const files = await writeSyntheticCatalog(path.join(dir, "v1"), { catalogVersion: "2027-01" });
+  await deployCatalog({ authority: temp.store.authority, dir: files, actor: { type: "system", id: "catalog", clinicId: "north", role: "service" }, gates: { minDrugs: 1 } });
+  const disk = await passingSpecialistReport("triage");
+  installActiveCatalog(await readActiveCatalog({ authority: temp.store.authority }));
+  const active = await passingSpecialistReport("triage");
+  assert.notEqual(active.behaviorSha256, disk.behaviorSha256, "the active catalog is part of the measured behaviour");
+  const env = { VET_DATA_DIR: path.dirname(temp.patientsPath), VET_CLINIC_ID: "north" };
+  const before = (await temp.store.listAuditEvents({})).length;
+  await writeFile(path.join(dir, "disk.json"), JSON.stringify(disk));
+  await writeFile(path.join(dir, "active.json"), JSON.stringify(active));
+  const stale = await cli("eval-record.js", ["--suite", "triage", path.join(dir, "disk.json")], env);
+  assert.equal(stale.code, 1, "a report measured on the checkout's files is not evidence for a clinic running another catalog");
+  assert.match(stale.stderr, /passing live/);
+  assert.equal((await temp.store.listAuditEvents({})).length, before, "checking the catalog wrote nothing");
+  const recorded = await cli("eval-record.js", ["--suite", "triage", path.join(dir, "active.json")], env);
+  assert.equal(recorded.code, 0, recorded.stderr);
+  assert.equal((await temp.store.listAgentMessages({ conversationId: "specialist-eval-reports" })).length, 1);
+  // Live runs can select that catalog; replay and synthetic runs never open a clinic.
+  assert.equal((await cli("eval.js", ["--suite", "triage", "--replay", "--clinic-catalog"], env)).code, 1);
+});

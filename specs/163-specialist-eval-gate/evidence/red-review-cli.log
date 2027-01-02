@@ -1,0 +1,72 @@
+✖ #163 e2e (review): eval:record checks a report against the selected clinic's active drug catalog, read-only (4701.208875ms)
+✔ #163 unit (review): changing the scorer makes stored evidence stale, and explicit case counts are kept and checked (6457.11275ms)
+✖ #163 unit (review): a live specialist session installs the evaluation key in memory, and the synthetic path gets none (2764.597792ms)
+✖ #163 unit (review): with only VET_AGENT_MODELS the specialist CLI evaluates the pinned first model (2484.380917ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12320.555583
+
+✖ failing tests:
+
+test at test/specialist-eval-163-e2e.test.js:159:1
+✖ #163 e2e (review): eval:record checks a report against the selected clinic's active drug catalog, read-only (4701.208875ms)
+  AssertionError [ERR_ASSERTION]: a report measured on the checkout's files is not evidence for a clinic running another catalog
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-jbaker-orca-workspaces-vet-agent-build-next-priority-163/772aef09-740a-4225-9e6e-9aa2373a2a4a/scratchpad/red-0261bf3/test/specialist-eval-163-e2e.test.js:178:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/specialist-eval-163-unit.test.js:189:1
+✖ #163 unit (review): a live specialist session installs the evaluation key in memory, and the synthetic path gets none (2764.597792ms)
+  AssertionError [ERR_ASSERTION]: VET_EVAL_API_KEY wins and is installed on the session
+  + actual - expected
+  
+  + []
+  - [
+  -   [
+  -     'eval-synthetic',
+  -     'eval-key-synthetic'
+  -   ]
+  - ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-jbaker-orca-workspaces-vet-agent-build-next-priority-163/772aef09-740a-4225-9e6e-9aa2373a2a4a/scratchpad/red-0261bf3/test/specialist-eval-163-unit.test.js:202:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ [ 'eval-synthetic', 'eval-key-synthetic' ] ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/specialist-eval-163-unit.test.js:210:1
+✖ #163 unit (review): with only VET_AGENT_MODELS the specialist CLI evaluates the pinned first model (2484.380917ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Live evaluation requires an environment API key/. Input:
+  
+  'Live evaluation requires an explicit provider and model\n'
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-jbaker-orca-workspaces-vet-agent-build-next-priority-163/772aef09-740a-4225-9e6e-9aa2373a2a4a/scratchpad/red-0261bf3/test/specialist-eval-163-unit.test.js:219:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'Live evaluation requires an explicit provider and model\n',
+    expected: /Live evaluation requires an environment API key/,
+    operator: 'match',
+    diff: 'simple'
+  }
