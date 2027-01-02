@@ -54,7 +54,9 @@ async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|a
   const relay = createServer(async (req, res) => {
     if (req.url.startsWith("/api/")) {
       if (BACKGROUND_POLL.test(req.url)) { polls.push(req.url.split("?")[0]); if (pollDelayMs) await delay(pollDelayMs); }
-      const response = await call(running.base, req.url, { headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) });
+      // #262: a page read at its done state can leave a (delayed) poll behind after the app server has closed.
+      const response = await call(running.base, req.url, { headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) })
+        .catch(() => ({ status: 502, headers: {}, body: "{}" }));
       res.writeHead(response.status, { "Content-Type": response.headers["content-type"] ?? "application/json" });
       return res.end(response.body);
     }
