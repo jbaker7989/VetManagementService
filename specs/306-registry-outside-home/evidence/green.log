@@ -1,0 +1,134 @@
+TAP version 13
+# Subtest: \#279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted
+ok 1 - \#279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted
+  ---
+  duration_ms: 324.982583
+  type: 'test'
+  ...
+# Subtest: \#279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason
+ok 2 - \#279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason
+  ---
+  duration_ms: 354.181959
+  type: 'test'
+  ...
+# Subtest: \#306 unit AC1/AC2: escaping file and directory resolutions are refused before definition I/O
+    # Subtest: linked definition file
+    ok 1 - linked definition file
+      ---
+      duration_ms: 1.171375
+      type: 'test'
+      ...
+    # Subtest: linked agent directory
+    ok 2 - linked agent directory
+      ---
+      duration_ms: 0.363375
+      type: 'test'
+      ...
+    1..2
+ok 3 - \#306 unit AC1/AC2: escaping file and directory resolutions are refused before definition I/O
+  ---
+  duration_ms: 2.09125
+  type: 'test'
+  ...
+# Subtest: \#306 unit AC1: a Linux descriptor outside the home is closed before reading
+ok 4 - \#306 unit AC1: a Linux descriptor outside the home is closed before reading
+  ---
+  duration_ms: 0.985416
+  type: 'test'
+  ...
+# Subtest: \#306 integration AC1/AC2: real definition and directory links outside the home are refused
+    # Subtest: linked definition file
+    ok 1 - linked definition file
+      ---
+      duration_ms: 3.086958
+      type: 'test'
+      ...
+    # Subtest: linked agent directory
+    ok 2 - linked agent directory
+      ---
+      duration_ms: 4.383167
+      type: 'test'
+      ...
+    # Subtest: linked agents parent
+    ok 3 - linked agents parent
+      ---
+      duration_ms: 1.329583
+      type: 'test'
+      ...
+    1..3
+ok 5 - \#306 integration AC1/AC2: real definition and directory links outside the home are refused
+  ---
+  duration_ms: 9.523833
+  type: 'test'
+  ...
+# Subtest: \#306 integration AC1: relative links within a linked home remain usable
+ok 6 - \#306 integration AC1: relative links within a linked home remain usable
+  ---
+  duration_ms: 203.451125
+  type: 'test'
+  ...
+# Subtest: \#306 integration AC1: dangling links and link cycles use unreadable
+    # Subtest: dangling file
+    ok 1 - dangling file
+      ---
+      duration_ms: 13.975292
+      type: 'test'
+      ...
+    # Subtest: dangling directory
+    ok 2 - dangling directory
+      ---
+      duration_ms: 13.473292
+      type: 'test'
+      ...
+    # Subtest: file cycle
+    ok 3 - file cycle
+      ---
+      duration_ms: 8.581375
+      type: 'test'
+      ...
+    1..3
+ok 7 - \#306 integration AC1: dangling links and link cycles use unreadable
+  ---
+  duration_ms: 36.477166
+  type: 'test'
+  ...
+# Subtest: \#279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line
+ok 8 - \#279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line
+  ---
+  duration_ms: 9271.164875
+  type: 'test'
+  ...
+# Subtest: \#279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic
+ok 9 - \#279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic
+  ---
+  duration_ms: 468.995792
+  type: 'test'
+  ...
+# Subtest: \#306 e2e AC1/AC2: server startup prints one confined diagnostic for either link shape
+    # Subtest: linked definition file
+    ok 1 - linked definition file
+      ---
+      duration_ms: 2556.257042
+      type: 'test'
+      ...
+    # Subtest: linked agent directory
+    ok 2 - linked agent directory
+      ---
+      duration_ms: 2968.022667
+      type: 'test'
+      ...
+    1..2
+ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for either link shape
+  ---
+  duration_ms: 5532.864083
+  type: 'test'
+  ...
+1..10
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16478.297042

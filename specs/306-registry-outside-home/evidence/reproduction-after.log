@@ -1,0 +1,3 @@
+definition-file: refused agents/clinic/agent.json (outside_home)
+agent-directory: refused agents/clinic/agent.json (outside_home)
+agents-parent: refused agents/clinic/agent.json (outside_home)
