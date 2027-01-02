@@ -3,11 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { connect } from "node:net";
+import { createServer } from "node:http";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { chmod, mkdtemp, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { conversationViewerFixture } from "./helpers/conversationViewerFixture.js";
+import { call } from "./helpers/audit-history.js";
 
 const WATCHDOG_MS = 5000;
 
@@ -94,4 +97,36 @@ test("a stalled store close is bounded, reported, and does not keep servers or d
   const { resources } = outcome.error.fixture;
   for (const [name, port] of Object.entries(resources.ports)) assert.equal(await refused(port), true, `${name} port ${port} is closed`);
   for (const directory of resources.directories) assert.equal(existsSync(directory), false, `${directory} was removed`);
+});
+
+test("call() rejects when a response is truncated and its socket closes, instead of waiting forever", { timeout: 30000 }, async (t) => {
+  const server = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/plain", "content-length": "40" });
+    res.write("half");
+    setImmediate(() => res.destroy());
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => { server.closeAllConnections(); return new Promise((resolve) => server.close(resolve)); });
+  const outcome = await settleWithin(call(`http://127.0.0.1:${server.address().port}`, "/authorize?state=s3cret"), 2000);
+  assert.equal(outcome.status, "rejected", `call() did not settle within 2000 ms (status ${outcome.status})`);
+  assert.equal(outcome.error.code, "FIXTURE_RESPONSE_INCOMPLETE");
+  assert.match(outcome.error.message, /response closed before completion \(4 of 40 bytes\) for GET \/authorize$/);
+});
+
+test("a truncated /authorize fails the sign-in phase at once, not at its deadline, and releases every resource", { timeout: 30000 }, async (t) => {
+  const marker = await sentinelChrome(t);
+  const life = lifecycle();
+  const started = performance.now();
+  const outcome = await settleWithin(conversationViewerFixture(life.t, { broken: true, harness: "", stall: "sign-in-truncated", phaseMs: 20000 }));
+  const elapsedMs = performance.now() - started;
+  const cleanup = await life.runAfters();
+  assert.equal(outcome.status, "rejected", `fixture did not settle within ${WATCHDOG_MS} ms (status ${outcome.status})`);
+  assert.ok(elapsedMs < WATCHDOG_MS, "the truncated response, not the 20 s phase deadline, ends sign-in");
+  assert.equal(outcome.error.code, "FIXTURE_PHASE_FAILED");
+  assert.match(outcome.error.message, /conversation-viewer fixture phase "sign-in" failed after \d+ ms: response closed before completion \(4 of 40 bytes\) for GET \/authorize \(step: GET \/authorize\); completed: store \d+ ms, oidc-provider \d+ ms, app-server \d+ ms/);
+  assert.equal(cleanup.status, "fulfilled", "cleanup finished");
+  const { resources } = outcome.error.fixture;
+  for (const [name, port] of Object.entries(resources.ports)) assert.equal(await refused(port), true, `${name} port ${port} is closed`);
+  for (const directory of resources.directories) assert.equal(existsSync(directory), false, `${directory} was removed`);
+  assert.equal(existsSync(marker), false, "Chrome was never launched");
 });

@@ -1,0 +1,72 @@
+# Red run for the truncated-response edge (Codex report) at f9d170d + new tests and provider seam; call() and phase failure unchanged. 2027-01-02T05:32:45Z load { 94.30 79.84 58.02 }
+$ timeout 150 node --test test/fixture-phases.test.js test/conversation-viewer-fixture.test.js
+✔ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (678.797542ms)
+✔ a stalled store close is bounded, reported, and does not keep servers or directories alive (525.34325ms)
+✖ call() rejects when a response is truncated and its socket closes, instead of waiting forever (2003.980959ms)
+✖ a truncated /authorize fails the sign-in phase at once, not at its deadline, and releases every resource (5015.93175ms)
+✔ a stalled phase fails at its deadline naming the fixture, phase, step and completed phases, and aborts its signal (58.436041ms)
+✔ step labels keep only method and path; query, fragment, cookies and bearer tokens are dropped (0.314792ms)
+✔ an aborted test signal cancels the current phase with a diagnostic (5.633584ms)
+✔ cleanup releases in reverse order, bounds each release, continues past stalls and failures, and reports them (23.569833ms)
+✔ a clean cleanup resolves with every resource released (0.380083ms)
+✖ a phase whose work fails is reported with the phase, step and completed phases, keeping the cause (1.186375ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 7
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28196.528708
+
+✖ failing tests:
+
+test at test/conversation-viewer-fixture.test.js:102:1
+✖ call() rejects when a response is truncated and its socket closes, instead of waiting forever (2003.980959ms)
+  AssertionError [ERR_ASSERTION]: call() did not settle within 2000 ms (status pending)
+  + actual - expected
+
+  + 'pending'
+  - 'rejected'
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'pending',
+    expected: 'rejected',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/conversation-viewer-fixture.test.js:116:1
+✖ a truncated /authorize fails the sign-in phase at once, not at its deadline, and releases every resource (5015.93175ms)
+  AssertionError [ERR_ASSERTION]: fixture did not settle within 5000 ms (status pending)
+  + actual - expected
+
+  + 'pending'
+  - 'rejected'
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'pending',
+    expected: 'rejected',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/fixture-phases.test.js:82:1
+✖ a phase whose work fails is reported with the phase, step and completed phases, keeping the cause (1.186375ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'FIXTURE_RESPONSE_INCOMPLETE'
+  - 'FIXTURE_PHASE_FAILED'
+             ^
+
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'FIXTURE_RESPONSE_INCOMPLETE',
+    expected: 'FIXTURE_PHASE_FAILED',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit=1
