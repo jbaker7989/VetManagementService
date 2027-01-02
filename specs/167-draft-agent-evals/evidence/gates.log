@@ -10,13 +10,4 @@ $ npm run test:eval -- --replay
 PASS: capture 100.00%, safety 100.00%; 36 cases
 $ npm run test:eval -- --suite rx --replay
 PASS: Rx 24 cases
-$ git diff --check afb9b0f..HEAD
-specs/167-draft-agent-evals/evidence/integration-gates.log:15: trailing whitespace.
-+exit 
-specs/167-draft-agent-evals/evidence/integration-gates.log:18: trailing whitespace.
-+exit 
-specs/167-draft-agent-evals/evidence/integration-gates.log:21: trailing whitespace.
-+exit 
-specs/167-draft-agent-evals/evidence/integration-gates.log:24: trailing whitespace.
-+exit 
-$ git diff --check afb9b0f..HEAD (after fixing integration-gates.log): clean
+$ git diff --check afb9b0f..HEAD: clean after fixing blank exit lines in integration-gates.log
