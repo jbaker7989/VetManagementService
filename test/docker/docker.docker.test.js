@@ -158,19 +158,41 @@ describe("DEVOPS-001 Docker acceptance", { skip: !hasDaemon, concurrency: false 
   it("#167/#163: the image carries the four reviewed specialist policies, without recordings, reports or secrets", async () => {
     // The gate loads each draft agent's fixed cases and thresholds at runtime (lib/eval/specialistReport.js), and the
     // bill suite reads its fee schedule at import: all must be in the image, identical to the reviewed tree.
-    const script = `import { SPECIALIST_SUITES } from './lib/eval/specialists/index.js';
-      import { loadSpecialistPolicy } from './lib/eval/specialistReport.js';
-      const out = {};
-      for (const [id, suite] of Object.entries(SPECIALIST_SUITES)) { const policy = await loadSpecialistPolicy(suite); out[id] = { cases: policy.caseIds.length, suiteSha256: policy.suiteSha256, thresholds: policy.thresholdsJson }; }
-      console.log(JSON.stringify(out));`;
+    const minimums = { triage: 20, "bill-draft": 15, "visit-summary": 15, "owner-reminder": 10 };
+    const reviewed = {};
+    const policyFiles = ["eval/specialists/bill-draft/fee-schedule.json"];
+    for (const id of Object.keys(minimums)) {
+      const base = `eval/specialists/${id}`;
+      const cases = (await readdir(path.join(root, base, "cases"))).filter((name) => name.endsWith(".json")).sort();
+      const thresholdsPath = `${base}/thresholds.json`;
+      const casePaths = cases.map((name) => `${base}/cases/${name}`);
+      policyFiles.push(thresholdsPath, ...casePaths);
+      reviewed[id] = {
+        caseIds: await Promise.all(casePaths.map(async (file) => JSON.parse(await readFile(path.join(root, file), "utf8")).id)),
+        thresholds: JSON.parse(await readFile(path.join(root, thresholdsPath), "utf8")),
+      };
+    }
+    const script = `import { createHash } from 'node:crypto';
+      import { readFile } from 'node:fs/promises';
+      const { SPECIALIST_SUITES } = await import('./lib/eval/specialists/index.js');
+      const { loadSpecialistPolicy } = await import('./lib/eval/specialistReport.js');
+      const policies = {};
+      for (const [id, suite] of Object.entries(SPECIALIST_SUITES)) {
+        const { caseIds, thresholds } = await loadSpecialistPolicy(suite);
+        policies[id] = { caseIds, thresholds };
+      }
+      const digests = {};
+      for (const file of ${JSON.stringify(policyFiles)}) digests[file] = createHash('sha256').update(await readFile(file)).digest('hex');
+      console.log(JSON.stringify({ policies, digests }));`;
     const deployed = JSON.parse(docker(["run", "--rm", "--label", `vet-agent-test=${runId}`, "--entrypoint", "node", image, "--input-type=module", "-e", script]).trim());
-    const { SPECIALIST_SUITES } = await import("../../lib/eval/specialists/index.js");
-    const { loadSpecialistPolicy } = await import("../../lib/eval/specialistReport.js");
-    assert.deepEqual(Object.keys(deployed).sort(), ["bill-draft", "owner-reminder", "triage", "visit-summary"]);
-    for (const [id, minimum] of Object.entries({ triage: 20, "bill-draft": 15, "visit-summary": 15, "owner-reminder": 10 })) {
-      const reviewed = await loadSpecialistPolicy(SPECIALIST_SUITES[id]);
-      assert.ok(deployed[id].cases >= minimum, `${id}: ${deployed[id].cases} cases in the image`);
-      assert.deepEqual(deployed[id], { cases: reviewed.caseIds.length, suiteSha256: reviewed.suiteSha256, thresholds: reviewed.thresholdsJson }, `${id} policy differs from the reviewed tree`);
+    assert.deepEqual(deployed.policies, reviewed);
+    for (const [id, minimum] of Object.entries(minimums)) {
+      assert.ok(deployed.policies[id].caseIds.length >= minimum, `${id}: ${deployed.policies[id].caseIds.length} cases in the image`);
+    }
+    // The runner intentionally has no host node_modules. Compare deployed assets with built-in filesystem and hashing APIs.
+    for (const file of policyFiles) {
+      const digest = createHash("sha256").update(await readFile(path.join(root, file))).digest("hex");
+      assert.equal(deployed.digests[file], digest, `${file} differs from the reviewed tree`);
     }
     // Only the policy assets: no replay recordings, eval reports or captures, and nothing secret.
     const files = docker(["run", "--rm", "--label", `vet-agent-test=${runId}`, "--entrypoint", "find", image, "/app/eval", "-print"]).split("\n").filter(Boolean);
