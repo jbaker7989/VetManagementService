@@ -30,9 +30,10 @@ export const clinicEnv = ({ clinicId = "north", issuer = "https://issuer.test", 
 
 export const machine = (token) => ({ Authorization: `Bearer ${token}`, Origin: ORIGIN });
 
-export function call(base, route, { method = "GET", headers = {}, body } = {}) {
+// `signal` (optional, #264) destroys the in-flight request so a bounded fixture phase releases its socket.
+export function call(base, route, { method = "GET", headers = {}, body, signal } = {}) {
   return new Promise((resolve, reject) => {
-    const req = request(new URL(route, base), { method, headers: { Host: "clinic.test", ...headers } }, (res) => {
+    const req = request(new URL(route, base), { method, headers: { Host: "clinic.test", ...headers }, ...(signal ? { signal } : {}) }, (res) => {
       const chunks = [];
       res.on("data", (chunk) => chunks.push(chunk));
       res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
@@ -52,13 +53,17 @@ export async function serve(app) {
 }
 
 // Completes the real authorization-code flow against the fixture provider; returns browser API headers.
-export async function signIn(base, provider) {
-  const login = await call(base, "/auth/login");
+// `signal` and `onStep` (optional, #264) cancel the flow and name its current request (method and path only).
+export async function signIn(base, provider, { signal, onStep = () => {} } = {}) {
+  onStep("GET /auth/login");
+  const login = await call(base, "/auth/login", { signal });
   const state = /__Host-vet-oidc=([^;]+)/.exec(login.headers["set-cookie"].find((cookie) => cookie.startsWith("__Host-vet-oidc=")))[1];
   const authorize = new URL(login.headers.location);
-  const authorized = await call(provider.issuer, `${authorize.pathname}${authorize.search}`);
+  onStep(`GET ${authorize.pathname}`);
+  const authorized = await call(provider.issuer, `${authorize.pathname}${authorize.search}`, { signal });
   const callback = new URL(authorized.headers.location);
-  const signedIn = await call(base, `${callback.pathname}${callback.search}`, { headers: { Cookie: `__Host-vet-oidc=${state}` } });
+  onStep(`GET ${callback.pathname}`);
+  const signedIn = await call(base, `${callback.pathname}${callback.search}`, { headers: { Cookie: `__Host-vet-oidc=${state}` }, signal });
   if (signedIn.status !== 302) throw new Error(`sign-in failed with ${signedIn.status}`);
   const cookie = /__Host-vet-staff=([^;]+)/.exec(signedIn.headers["set-cookie"].find((value) => value.startsWith("__Host-vet-staff=")))[1];
   return { Cookie: `__Host-vet-staff=${cookie}`, Origin: ORIGIN, "X-Requested-With": "vet-agent" };

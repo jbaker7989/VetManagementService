@@ -1,0 +1,24 @@
+$ node --version
+v24.20.0
+# order.test.mjs: test timeout 300 ms, t.after #1 never settles, t.after #2 closes a listening server
+import test from 'node:test';
+import { createServer } from 'node:http';
+test('x', { timeout: 300 }, async (t) => {
+  t.after(() => { console.log('after1 (hangs)'); return new Promise(() => {}); });
+  const s = createServer().listen(0);
+  t.after(() => { console.log('after2 close'); s.close(); });
+  await new Promise(() => {});
+});
+$ timeout 8 node order.test.mjs
+after1 (hangs)
+exit=124 (124 = killed by timeout 8: after #2 never ran, the server stayed listening)
+# sig.test.mjs: t.signal aborts on node:test timeout before after hooks
+import test from 'node:test';
+test('x', { timeout: 200 }, async (t) => {
+  t.signal.addEventListener('abort', () => console.log('aborted', t.signal.reason?.message));
+  t.after(() => console.log('after, aborted=', t.signal.aborted));
+  await new Promise(() => {});
+});
+aborted This operation was aborted
+after, aborted= true
+✖ x (202.297125ms)
