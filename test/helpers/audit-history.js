@@ -31,12 +31,21 @@ export const clinicEnv = ({ clinicId = "north", issuer = "https://issuer.test", 
 export const machine = (token) => ({ Authorization: `Bearer ${token}`, Origin: ORIGIN });
 
 // `signal` (optional, #264) destroys the in-flight request so a bounded fixture phase releases its socket.
+// A response whose socket closes before the body completes rejects (it would otherwise never settle).
 export function call(base, route, { method = "GET", headers = {}, body, signal } = {}) {
+  const url = new URL(route, base);
   return new Promise((resolve, reject) => {
-    const req = request(new URL(route, base), { method, headers: { Host: "clinic.test", ...headers }, ...(signal ? { signal } : {}) }, (res) => {
+    const req = request(url, { method, headers: { Host: "clinic.test", ...headers }, ...(signal ? { signal } : {}) }, (res) => {
       const chunks = [];
-      res.on("data", (chunk) => chunks.push(chunk));
+      let received = 0;
+      res.on("data", (chunk) => { chunks.push(chunk); received += chunk.length; });
       res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString() }));
+      res.on("error", () => {}); // reported once, with the byte counts, on close
+      res.on("close", () => {
+        if (res.complete) return;
+        const expected = res.headers["content-length"];
+        reject(Object.assign(new Error(`response closed before completion (${received}${expected ? ` of ${expected}` : ""} bytes) for ${method} ${url.pathname}`), { code: "FIXTURE_RESPONSE_INCOMPLETE" }));
+      });
     });
     req.on("error", reject);
     if (body !== undefined) req.end(JSON.stringify(body)); else req.end();
