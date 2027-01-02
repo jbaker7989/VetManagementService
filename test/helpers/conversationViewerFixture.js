@@ -1,13 +1,11 @@
 // #37/#264 conversation viewer browser fixture: the real History UI over the real protected API and SQLite
 // (behind a test-only same-origin relay carrying the cookie from the real OIDC code flow). Synthetic fixtures only.
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
+import { setTimeout as delay } from "node:timers/promises";
 import { DatabaseSync } from 'node:sqlite';
 import { AUTHORITY_FILE } from '../../lib/store.js';
 import { createApp } from "../../server.js";
@@ -15,7 +13,9 @@ import { createTempStore } from "./app.js";
 import { startOidcProvider } from "./oidc-provider.js";
 import { call, clinicEnv, serve, signIn, seedAuditRows, systemActor } from "./audit-history.js";
 import { createFixturePhases } from "./fixturePhases.js";
-const run = promisify(execFile);
+import { loadPage } from "./chromePage.js";
+
+const BACKGROUND_POLL = /^\/api\/(actions|agents\/status)(\?|$)/;
 
 // Test-only controlled stall (#264): "sign-in" holds the fixture OIDC provider's /authorize open.
 export const FIXTURE_STALLS = Object.freeze({ "sign-in": ["/authorize"] });
@@ -38,14 +38,6 @@ export function phaseMsFromEnv(env = process.env) {
   return ms;
 }
 
-// The only Chrome launch in this fixture (#262 owns Chrome/virtual time and may replace this call site).
-// Arguments, virtual-time budget and the 30 s real-time limit are unchanged; `signal` kills Chrome when
-// the phase is cancelled.
-export async function loadPage({ url, profile, signal }) {
-  const { stdout } = await run(process.env.QA_CHROME, ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "--virtual-time-budget=15000", "--dump-dom", url], { timeout: 30000, signal });
-  return stdout;
-}
-
 const closeServer = (server) => new Promise((resolve, reject) => {
   server.closeAllConnections?.();
   server.close((error) => (error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve()));
@@ -56,7 +48,7 @@ const closeServer = (server) => new Promise((resolve, reject) => {
 // releases each resource in reverse order under its own deadline, so one stuck release (for example
 // store.close() queued behind an unresolved authority operation) cannot keep servers or files alive.
 // testHooks.afterStore (test-only) lets the integration test stall the store's close.
-export async function conversationViewerFixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false, stall = stallFromEnv(), phaseMs = phaseMsFromEnv(), cleanupMs = CLEANUP_MS, testHooks = {} }) {
+export async function conversationViewerFixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false, stall = stallFromEnv(), phaseMs = phaseMsFromEnv(), cleanupMs = CLEANUP_MS, pollDelayMs = 0, testHooks = {} }) {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to the path of a Chromium or Chrome executable");
   const phases = createFixturePhases({ fixture: "conversation-viewer", phaseMs, cleanupMs, signal: t.signal, log: (message) => t.diagnostic?.(message) });
   t.after(() => phases.cleanup());
@@ -120,11 +112,17 @@ export async function conversationViewerFixture(t, { harness, rows = 0, broken =
   const now = new Date("2026-05-01T00:00:00.000Z");
   await phases.phase("seed-audit", () => seedAuditRows(temp, Array.from({ length: rows }, () => ({ input: { actor: systemActor(), action: "patient.update", outcome: "success", target: { type: "patient", id: "p-order" } }, now }))));
   const assets = await phases.phase("assets", async (signal) => Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "agents.js", "history.js", "prescriptionHistory.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), { encoding: "utf8", signal })]))));
+  let polls = 0;
   const relay = await phases.phase("relay", async () => {
+    const requests = new AbortController();
     const server = createServer(async (req, res) => {
       if (req.url.startsWith("/api/")) {
         try {
-          const response = await call(running.base, req.url, { headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) });
+          if (BACKGROUND_POLL.test(req.url)) {
+            polls++;
+            if (pollDelayMs) await delay(pollDelayMs, undefined, { signal: requests.signal });
+          }
+          const response = await call(running.base, req.url, { signal: requests.signal, headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) });
           res.writeHead(response.status, { "Content-Type": response.headers["content-type"] ?? "application/json" });
           return res.end(response.body);
         } catch {
@@ -139,17 +137,24 @@ export async function conversationViewerFixture(t, { harness, rows = 0, broken =
       res.setHeader("Content-Type", "text/html");
       res.end(assets["index.html"].replace('<script type="module" src="/app.js"></script>', `<script>${harness}</script><script type="module" src="/app.js"></script>`));
     }).listen(0, "127.0.0.1");
-    phases.defer("relay", () => closeServer(server));
+    phases.defer("relay", () => {
+      requests.abort();
+      return closeServer(server);
+    });
     await once(server, "listening");
     ports.relay = server.address().port;
     return server;
   });
-  const profile = await phases.phase("chrome-profile", async () => {
-    const created = await mkdtemp(path.join(os.tmpdir(), "vet-history-order-"));
-    directories.push(created);
-    phases.defer("chrome-profile", () => rm(created, { recursive: true, force: true }));
-    return created;
-  });
-  const dom = await phases.phase("chrome", (signal) => loadPage({ url: `http://127.0.0.1:${relay.address().port}`, profile, signal }), { ms: CHROME_PHASE_MS });
-  return { dom, temp, provider };
+  // The runner owns its temporary profile and child process. The fixture deadline also cancels the runner.
+  const page = await phases.phase("chrome", (signal, step) => {
+    step("Chromium navigation and page progress");
+    return loadPage(`http://127.0.0.1:${relay.address().port}/`, {
+      budget: 15000,
+      timeout: 30000,
+      done: "[data-conversation-qa]",
+      signal,
+      onLaunch: ({ profile }) => directories.push(profile),
+    });
+  }, { ms: CHROME_PHASE_MS });
+  return { dom: page.dom, temp, provider, page, polls };
 }

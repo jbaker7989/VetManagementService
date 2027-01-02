@@ -82,3 +82,28 @@ test('Chromium conversation view shows the #56 hop tree by depth and parent, wit
   ` });
   assert.equal((dom.match(/data-conversation-qa="([^"]*)"/) ?? [null, 'no result'])[1], 'passed');
 });
+
+// #262 e2e: the admin conversation page through its normal fixture entry point, with the app's background polls slowed
+// by the relay. The result is set within about a second of virtual time. Reading the page only when the 15 s budget is
+// spent makes every finished page keep running virtual time (app timers and polls, each poll pausing it for a real
+// round trip), which is what reached the real-time limit under host load (#243 attempt 3, run 13).
+test('262 e2e (AC1/AC2): a finished admin conversation page is read at once while the app keeps polling a slow API', { timeout: 45000 }, async (t) => {
+  const { dom, page, polls } = await fixture(t, { pollDelayMs: 400, harness: `
+    let step = 0;
+    const timer = setInterval(() => {
+      const history = document.querySelector('[aria-label="History for patient Order Cat"]');
+      if (step === 0 && history) { history.click(); step++; }
+      const tab = document.getElementById('conversationTab');
+      if (step === 1 && tab && !tab.hidden) { tab.click(); step++; }
+      const open = document.querySelector('[data-conversation-id]');
+      if (step === 2 && open) { open.click(); step++; }
+      if (step === 3 && document.getElementById('conversationMessages')?.children.length === 4) {
+        document.body.dataset.conversationQa = document.getElementById('conversationChain').textContent.includes('intact') ? 'passed' : 'failed';
+        clearInterval(timer);
+      }
+    }, 80);
+  ` });
+  assert.equal((dom.match(/data-conversation-qa="([^"]*)"/) ?? [null, 'no result'])[1], 'passed');
+  assert.ok(page.virtualMs < 5000, `read at ${page.virtualMs} ms of virtual time (${polls} background polls, ${page.realMs} ms real), not after spending the 15000 ms budget`);
+  assert.equal(page.finishedBy, 'done');
+});
