@@ -1,0 +1,56 @@
+$ node --test --test-reporter=tap test/import-lock-busy-wait-309-unit.test.js test/import-lock-busy-wait-309-integration.test.js test/import-lock-busy-wait-309-e2e.test.js test/snapshots-archive-db-unit.test.js test/storage-completeness.test.js test/storage-contract.test.js  # after the V1 fix, no PostgreSQL
+ok 1 - \#309 e2e AC1/AC2: a second npm import refuses with exit 2 and one closed line while SQLite is busy
+ok 2 - \#309 integration AC2/AC3: overlapping imports outlast the SQLite busy timeout and keep the holder's fence
+ok 3 - \#309 unit AC1: two busy attempts can be followed by a successful lock
+ok 4 - \#309 unit AC1: persistent busy returns no lock at the deadline
+ok 5 - \#309 unit AC1: a different storage error propagates on the first attempt
+ok 6 - \#309 unit AC3: a write crossing lease expiry keeps its fence after commit
+ok 7 - \#309 unit AC3: a write crossing lease expiry keeps its fence after rollback
+ok 8 - \#309 V1 unit AC3: the pre-commit refresh keeps a held lease change made by the same write
+ok 9 - \#140 unit: a snapshot is a gzip row with a SHA-256 in the snapshots table, and no snapshot file is written
+ok 10 - \#140 unit: a tampered body is quarantined: never listed, restored or pruned
+ok 11 - \#140 unit: legacy snapshot files are imported, verified, renamed .imported and never deleted; bad files stay
+ok 12 - \#140 unit: a crash between the import insert and the rename is finished by the next import
+ok 13 - \#140 unit: the SQLite lock is a fenced lease, taken over only after it expires
+ok 14 - \#140 unit: the database checkpoint keeps state, pending body and lock without files
+ok 15 - \#140 unit: alerts go to the outbox; the optional webhook delivers pending alerts and records attempts
+ok 16 - AC2 unit: the inventory identifies unreviewed Map and Set allocations in persistent scopes
+ok 17 - AC2 unit: lib and server module state matches the reviewed Map and Set inventory
+ok 18 - AC2 integration (SQLite): inventory survives reopening the authority, with a database-owned archive lock
+ok 19 - AC2 integration (PostgreSQL): inventory survives reopening the authority, with a database-owned archive lock # SKIP set VET_PG_TEST_URL to run against PostgreSQL 16
+ok 20 - SQLite contract: meta clinic_id is write-once
+ok 21 - SQLite contract: \#343 agent hop readiness agrees across the authority and its transactions
+ok 22 - SQLite contract: every transaction operation returns a promise
+ok 23 - SQLite contract: \#138 roster rows: optimistic revision, active filter left to callers, ids immutable, reopen keeps them
+ok 24 - SQLite contract: \#138 catalog versions: children load with the version, the active pointer moves, activations append
+ok 25 - SQLite contract: the agent conversation index upserts by conversation, filters and pages newest first
+ok 26 - SQLite contract: rollback on synchronous throw and throw after await, with atomic success
+ok 27 - SQLite contract: concurrent writes and a read cannot interleave across awaits
+ok 28 - SQLite contract: nested authority writes fail promptly rather than deadlock
+ok 29 - SQLite contract: transaction handles cannot execute after callback completion
+ok 30 - SQLite contract: records, revisions, metadata, import ledger and write probe
+ok 31 - SQLite contract: request uniqueness and idempotency lookup; event order, filters and both paging directions
+ok 32 - SQLite contract: concurrent idempotent requests recheck under the write lock and replay one result
+ok 33 - SQLite contract: leases preserve owner, fencing token, expiry, state and bounded ordering
+ok 34 - SQLite contract: a recovered lease fences the old owner out of protected writes
+ok 35 - SQLite contract: both hash-chain heads advance atomically and logs page in sequence
+ok 36 - SQLite contract: catalog flags and per-actor acknowledgements persist and reject duplicates
+ok 37 - SQLite contract: every append-only table rejects UPDATE and DELETE
+ok 38 - SQLite contract: async commit hooks retain the mutex until their work completes
+ok 39 - SQLite contract: rolled-back writes leave committed log sequences contiguous
+ok 40 - SQLite contract: \#178 t.now() is integer epoch ms, constant within one transaction, and the authority names its clock
+ok 41 - SQLite contract: durable state lists page by seq after a cursor, in order, within one transaction
+ok 42 - SQLite contract: durable state rows expire, list in order by owner, update in place and take once
+ok 43 - SQLite contract: agent jobs hold a deferred state through claim, transition and reopen
+ok 44 - SQLite contract: a state take is single use across two authorities on the same data
+ok 45 - SQLite contract: rate windows count atomically, reset after the window and are shared
+ok 46 - SQLite contract: the sweep removes expired rows except pending approvals, which expire through the gate
+ok 47 - SQLite contract: beforeCommit rolls back, afterCommit leaves durable data, and hooks run after awaited work
+ok 48 - SQLite contract: snapshots store exact bodies, list metadata in id order, quarantine and delete
+ok 49 - SQLite contract: archive checkpoints keep state and the pending body per scope and clinic
+ok 50 - SQLite contract: the alerts outbox appends in order and tracks delivery state
+ok 51 - SQLite contract: acquireLock is exclusive until release and validates its arguments
+# tests 51
+# pass 50
+# fail 0
+# skipped 1
