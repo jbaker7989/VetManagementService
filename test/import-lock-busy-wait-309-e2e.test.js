@@ -30,6 +30,6 @@ test("#309 e2e AC1/AC2: a second npm import refuses with exit 2 and one closed l
   const [holder, contender] = await Promise.all([first, migrate()]);
   assert.deepEqual(contender, { code: 2, stdout: "", stderr: "legacy-json import: refused (IMPORT_IN_PROGRESS)\n" });
   assert.deepEqual(holder, { code: 0,
-    stdout: "legacy-json import: imported patients=2 visits=1 changes=1\nlegacy import: could not check for stale staging directories\n",
+    stdout: "legacy-json import: imported patients=2 visits=1 changes=1\n",
     stderr: "" });
 });

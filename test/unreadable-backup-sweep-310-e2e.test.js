@@ -55,11 +55,12 @@ test("#310 e2e AC1/AC2: npm fresh import produces a closed refusal in both text 
   assert.deepEqual(await readdir(backupDir), []);
 });
 
-test("#310 e2e AC1: a missing backup directory emits the closed notice without preventing a fresh import", async (t) => {
+test("#310 V2 e2e: a missing backup directory prints no sweep notice and the fresh import succeeds", async (t) => {
   const { dataDir, backupDir } = await backupFixture(t);
   await rmdir(backupDir);
+  assert.deepEqual(await migrate(dataDir, "--dry-run"), { code: 0, stdout: `legacy-json import: would_import ${counts}\n`, stderr: "" });
   assert.deepEqual(await migrate(dataDir), {
-    code: 0, stdout: `legacy-json import: imported ${counts}\n${uncheckedLine}\n`, stderr: "",
+    code: 0, stdout: `legacy-json import: imported ${counts}\n`, stderr: "",
   });
   assert.equal((await readdir(backupDir)).length, 1);
 });

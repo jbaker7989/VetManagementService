@@ -13,7 +13,6 @@ const source = fileURLToPath(new URL("./fixtures/legacy-json", import.meta.url))
 const preload = new URL("./helpers/legacyRetentionCleanupFaults.mjs", import.meta.url).href;
 const run = promisify(execFile);
 const warning = "a retained copy may remain; see the runbook";
-const sweepNotice = "legacy import: could not check for stale staging directories";
 
 async function setup(t) {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), "vet-328-e2e-"));
@@ -44,7 +43,7 @@ test("#328 E1 AC1–AC3: the CLI reports failed cleanup sync in text and JSON, t
   for (const json of [false, true]) {
     const failed = await migrate({ fault: "sync", json });
     const stderr = json ? JSON.stringify({ outcome: "failed", code: "EIO", retentionCleanup: warning })
-      : `legacy-json import: failed (EIO)\nlegacy-json import: ${warning}\n${sweepNotice}`;
+      : `legacy-json import: failed (EIO)\nlegacy-json import: ${warning}`;
     assert.equal(failed.code, 1);
     assert.equal(failed.stdout, "");
     assert.equal(failed.stderr.trim(), stderr);
@@ -71,7 +70,7 @@ test("#328 E2 AC2/AC3: failure to remove the duplicate attempt's copy exits nonz
   const failed = await migrate({ fault: "remove" });
   assert.equal(failed.code, 1);
   assert.equal(failed.stdout, "");
-  assert.equal(failed.stderr.trim(), `legacy-json import: failed (LEGACY_RETENTION_CLEANUP_FAILED)\nlegacy-json import: ${warning}\n${sweepNotice}`);
+  assert.equal(failed.stderr.trim(), `legacy-json import: failed (LEGACY_RETENTION_CLEANUP_FAILED)\nlegacy-json import: ${warning}`);
   const winner = retainedByLedger();
   const names = (await readdir(backupDir)).sort();
   assert.equal(names.length, 2);

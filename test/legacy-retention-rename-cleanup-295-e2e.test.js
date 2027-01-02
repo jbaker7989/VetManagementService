@@ -41,8 +41,7 @@ test("#295 e2e AC1: migrate:legacy-json with an EIO after the rename exits 1, le
   for (const args of [["--source", source], ["--source", source, "--json"]]) {
     const failed = await migrate(args, faulty);
     assert.equal(failed.code, 1, `the fault fails the import: ${failed.stderr}`);
-    const line = args.includes("--json") ? JSON.stringify({ outcome: "failed", code: "EIO" })
-      : "legacy-json import: failed (EIO)\nlegacy import: could not check for stale staging directories";
+    const line = args.includes("--json") ? JSON.stringify({ outcome: "failed", code: "EIO" }) : "legacy-json import: failed (EIO)";
     assert.equal(failed.stderr.trim(), line);
     assert.deepEqual(leaks(failed.stdout + failed.stderr), [], "the output carries no paths or fixture values");
     assert.deepEqual(await retainedNames(dataDir), [], "no renamed or staging directory is left");
