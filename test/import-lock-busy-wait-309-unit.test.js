@@ -59,3 +59,22 @@ for (const rollback of [false, true]) {
     assert.equal(await authority.read((tx) => tx.getMeta("lease_unit_write")), rollback ? null : "complete");
   });
 }
+
+// Round 30 validation V1: the pre-commit refresh must not overwrite a lease change the write itself made.
+test("#309 V1 unit AC3: the pre-commit refresh keeps a held lease change made by the same write", async (t) => {
+  const { authority } = await sqliteFactory(t);
+  const name = "own-write-lease-change";
+  const lock = await authority.acquireLock(name, { ttlMs: 5000 });
+  const expired = Date.now() - 1;
+  await authority.write(async (tx) => {
+    const lease = await tx.getLease(LOCK_KIND, name);
+    await tx.putLease({ ...lease, expiresAt: expired });
+  });
+  const stored = await authority.read((tx) => tx.getLease(LOCK_KIND, name));
+  assert.equal(stored.fence, lock.fence);
+  assert.equal(stored.expiresAt, expired, "the write's own expiry is committed, not refreshed away");
+  const next = await authority.acquireLock(name, { ttlMs: 5000 });
+  assert.ok(next && next.fence > lock.fence, "the expired lease can be taken over");
+  assert.equal(await lock.renew(), false);
+  await next.release();
+});

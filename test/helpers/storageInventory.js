@@ -80,7 +80,7 @@ const REVIEWED_COLLECTIONS = Object.freeze({
   "lib/storage/postgresAuthority.js:module:BUSY:Set": "Static PostgreSQL contention codes.",
   "lib/storage/postgresAuthority.js:createPostgresAuthority:heldLocks:Set": "Handles for closing database advisory locks on shutdown.",
   "lib/storage/sqliteAuthority.js:createTx:statements:Map": "Prepared statement cache for a database transaction.",
-  "lib/storage/sqliteAuthority.js:createSqliteAuthority:held:Set": "Handles for cleaning up fenced database leases on shutdown.",
+  "lib/storage/sqliteAuthority.js:createSqliteAuthority:held:Map": "Handles for cleaning up fenced database leases on shutdown, with their pre-commit refresh (#309).",
   "lib/turnLocks.js:createTurnLocks:busy:Set": "Authority-less doubles and eval only. The service acquires durable turn leases.",
   "lib/workflowAudit.js:createWorkflowAudit:activeRuns:Set": "Replica-local active handles. Start, progress and terminal events are stored in the authority.",
   "lib/workflowAudit.js:createWorkflowAudit:counters:Map": "Per-live-run progress counters. Durable start and progress rows keep the recovery evidence.",
