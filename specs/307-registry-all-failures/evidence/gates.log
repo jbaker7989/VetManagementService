@@ -1,0 +1,40 @@
+Node v24.20.0 on macOS
+
+$ env -i PATH="$PATH" DOTENV_CONFIG_PATH=/dev/null VET_DATA_DIR="$registry_run_dir/data" node --test --test-reporter=tap $(cat "$registry_run_dir/test-files")
+Test file: test/registry-startup-diagnostic.test.js
+Red (331e435): 33 tests and subtests, 24 passed, 9 failed, 0 skipped. Exit 1.
+Green (46cbb2b): 33 tests and subtests, 33 passed, 0 failed, 0 skipped. Exit 0.
+The red log trims TAP's trailing padding to keep the committed evidence whitespace-clean.
+
+$ env -i PATH="$PATH" DOTENV_CONFIG_PATH=/dev/null VET_DATA_DIR="$registry_run_dir/data" node --test $(cat "$registry_run_dir/test-files")
+Test files:
+test/registry-startup-diagnostic.test.js
+test/agent-registry.test.js
+test/ma-agent-safety.test.js
+test/model-data-governance.test.js
+test/model-data-governance-e2e.test.js
+test/agent-handoff-unit.test.js
+test/agent-handoff-integration.test.js
+test/agent-handoff-e2e.test.js
+test/remediation-342-e2e.test.js
+
+ℹ tests 127
+ℹ suites 0
+ℹ pass 121
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 6
+ℹ todo 0
+ℹ duration_ms 4121.979916
+Exit 0. The skips are five existing PostgreSQL handoff cases and one existing PostgreSQL rollout case.
+This story's tests use synthetic files and need no PostgreSQL fixture.
+
+$ env -i PATH="$PATH" npm_config_userconfig="$registry_audit_dir/user.npmrc" npm_config_globalconfig="$registry_audit_dir/global.npmrc" node scripts/audit-gate.js
+PASS: no unallowlisted high or critical advisories.
+Exit 0. Zero unallowlisted high or critical advisories and zero used exceptions.
+Both npm configuration files were empty. npm rejected the initial invocation because it used /dev/null for both files.
+
+$ git diff --check r30/plan...HEAD
+Exit 0, no output. The implementation commit's range initially flagged trailing padding in the TAP failure log. The final range passes after stripping the padding.
+
+Behaviour source list check: clinicalBehaviorFiles lists 13 files and rxBehaviorFiles lists 32 files. Neither includes lib/agents/registry.js.

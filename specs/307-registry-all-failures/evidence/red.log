@@ -134,7 +134,7 @@ ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for eit
       error: |-
         Expected values to be strictly deep-equal:
         + actual - expected
-        
+
         + undefined
         - [
         -   {
@@ -148,7 +148,7 @@ ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for eit
         -     reason: 'unexpected_entry'
         -   }
         - ]
-        
+
       code: 'ERR_ASSERTION'
       name: 'AssertionError'
       expected:
@@ -181,7 +181,7 @@ ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for eit
       error: |-
         Expected values to be strictly deep-equal:
         + actual - expected
-        
+
         + undefined
         - [
         -   {
@@ -285,7 +285,7 @@ ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for eit
         -     reason: 'unexpected_entry'
         -   }
         - ]
-        
+
       code: 'ERR_ASSERTION'
       name: 'AssertionError'
       expected:
@@ -372,7 +372,7 @@ ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for eit
       error: |-
         Expected values to be strictly deep-equal:
         + actual - expected
-        
+
         + undefined
         - [
         -   {
@@ -476,7 +476,7 @@ ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for eit
         -     reason: 'unexpected_entry'
         -   }
         - ]
-        
+
       code: 'ERR_ASSERTION'
       name: 'AssertionError'
       expected:
@@ -598,7 +598,7 @@ not ok 14 - \#307 integration AC1/AC2: loadAgentRegistry lists both malformed fi
   error: |-
     Expected values to be strictly deep-equal:
     + actual - expected
-    
+
     + undefined
     - [
     -   {
@@ -612,7 +612,7 @@ not ok 14 - \#307 integration AC1/AC2: loadAgentRegistry lists both malformed fi
     -     reason: 'unknown_tool'
     -   }
     - ]
-    
+
   code: 'ERR_ASSERTION'
   name: 'AssertionError'
   expected:
@@ -643,7 +643,7 @@ not ok 15 - \#307 integration AC1: cross-file checks run once every file is loca
   error: |-
     Expected values to be strictly deep-equal:
     + actual - expected
-    
+
     + undefined
     - [
     -   {
@@ -657,7 +657,7 @@ not ok 15 - \#307 integration AC1: cross-file checks run once every file is loca
     -     reason: 'unknown_callee'
     -   }
     - ]
-    
+
   code: 'ERR_ASSERTION'
   name: 'AssertionError'
   expected:
@@ -689,10 +689,10 @@ not ok 15 - \#307 integration AC1: cross-file checks run once every file is loca
       failureType: 'testCodeFailure'
       error: |-
         2027-01-02T04:02:41.683Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
-        
-        
+
+
         1 !== 2
-        
+
       code: 'ERR_ASSERTION'
       name: 'AssertionError'
       expected: 2
@@ -719,10 +719,10 @@ not ok 15 - \#307 integration AC1: cross-file checks run once every file is loca
       failureType: 'testCodeFailure'
       error: |-
         2027-01-02T04:02:41.768Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
-        
-        
+
+
         1 !== 2
-        
+
       code: 'ERR_ASSERTION'
       name: 'AssertionError'
       expected: 2
