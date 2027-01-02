@@ -2,7 +2,8 @@
 // with no stack trace and no file contents. Every fixture is synthetic and carries a canary that must never be printed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import fs, { cpSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -14,7 +15,11 @@ const CANARY = "canary-279-synthetic";
 const DIAGNOSTIC = /^\S+ Agent registry: [A-Za-z0-9._?/-]+ is invalid \([a-z_]+( at [A-Za-z0-9.[\]]+)?\); fix the file and restart$/;
 
 const REASONS = ["invalid_json", "schema", "id_mismatch", "unknown_tool", "write_tool_without_propose", "tool_context",
-  "instruction_path", "unknown_callee", "unexpected_entry", "unreadable", "no_definitions", "duplicate_context"];
+  "instruction_path", "unknown_callee", "unexpected_entry", "unreadable", "outside_home", "no_definitions", "duplicate_context"];
+const OUTSIDE_ERROR = {
+  name: "AgentRegistryError", reason: "outside_home", file: "agents/example/agent.json", exitCode: 1,
+  message: "Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart",
+};
 
 test("#279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted", async () => {
   const { AGENT_REGISTRY_REASONS, AgentRegistryError, safeIssuePath } = await import("../lib/agents/registry.js");
@@ -42,8 +47,10 @@ test("#279 unit AC1: each closed reason builds the reviewed one-line diagnostic 
 });
 
 function syntheticHome(t) {
-  const home = mkdtempSync(path.join(os.tmpdir(), "vet-279-home-"));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const directory = mkdtempSync(path.join(os.tmpdir(), "vet-registry-home-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const home = path.join(directory, "agent-home");
+  mkdirSync(path.join(home, "agents"), { recursive: true });
   writeFileSync(path.join(home, "instructions.md"), "Trusted synthetic instructions");
   const base = (id) => ({ id, displayName: "Example", instructionFiles: ["instructions.md"], allowedTools: ["find_patient", "upsert_patient"],
     roles: ["veterinarian"], callees: [], triggers: [], outputSchema: "text", evalSuite: "clinical", timeoutMs: null,
@@ -52,8 +59,26 @@ function syntheticHome(t) {
     mkdirSync(path.join(home, "agents", id), { recursive: true });
     writeFileSync(path.join(home, "agents", id, "agent.json"), typeof value === "string" ? value : JSON.stringify(value));
   };
-  mkdirSync(path.join(home, "agents"));
   return { home, base, write };
+}
+
+function linkOutside(home, shape, content) {
+  const agents = path.join(home, "agents");
+  const agent = path.join(agents, "example");
+  const outside = path.join(path.dirname(home), "agent-home-sibling");
+  const targetDir = path.join(outside, "example");
+  mkdirSync(targetDir, { recursive: true });
+  const target = path.join(targetDir, "agent.json");
+  writeFileSync(target, content);
+  if (shape === "linked agents parent") {
+    rmdirSync(agents);
+    symlinkSync(outside, agents, "dir");
+  } else if (shape === "linked agent directory") {
+    symlinkSync(targetDir, agent, "dir");
+  } else {
+    mkdirSync(agent);
+    symlinkSync(target, path.join(agent, "agent.json"), "file");
+  }
 }
 
 test("#279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason", async (t) => {
@@ -76,6 +101,7 @@ test("#279 integration AC1: loadAgentRegistry returns the reviewed error for one
     ["unknown_callee", "example/agent.json", "callees[0]", (f) => f.write("example", { ...f.base("example"), callees: [CANARY] })],
     ["unexpected_entry", "stray.txt", undefined, (f) => writeFileSync(path.join(f.home, "agents", "stray.txt"), CANARY)],
     ["unreadable", "example/agent.json", undefined, (f) => mkdirSync(path.join(f.home, "agents", "example"))],
+    ["outside_home", "example/agent.json", undefined, (f) => linkOutside(f.home, "linked definition file", CANARY)],
     ["no_definitions", "agents", undefined, () => {}],
     ["duplicate_context", "second/agent.json", "toolContexts.chat", (f) => {
       f.write("first", { ...f.base("first"), toolContexts: { chat: ["find_patient"] } });
@@ -101,17 +127,125 @@ test("#279 integration AC1: loadAgentRegistry returns the reviewed error for one
   assert.deepEqual([...seen].sort(), [...REASONS].sort());
 });
 
-function copiedTree(t) {
+test("#306 unit AC1/AC2: escaping file and directory resolutions are refused before definition I/O", async (t) => {
+  const { loadAgentRegistry } = await import("../lib/agents/registry.js");
+  const home = path.resolve("synthetic-agent-home");
+  const agent = path.join(home, "agents", "example");
+  const outside = path.join(`${home}-sibling`, "example");
+  for (const shape of ["linked definition file", "linked agent directory"]) {
+    await t.test(shape, (t) => {
+      const directoryLink = shape === "linked agent directory";
+      t.mock.method(fs, "readdirSync", () => [{
+        name: "example", isDirectory: () => !directoryLink, isSymbolicLink: () => directoryLink,
+      }]);
+      t.mock.method(fs, "statSync", () => ({ isDirectory: () => true }));
+      t.mock.method(fs, "realpathSync", (candidate) => {
+        if (candidate === agent && directoryLink) return outside;
+        if (candidate === path.join(agent, "agent.json")) return path.join(outside, "agent.json");
+        return candidate;
+      });
+      const open = t.mock.method(fs, "openSync", () => assert.fail("definition opened"));
+      const read = t.mock.method(fs, "readFileSync", () => CANARY);
+      syncBuiltinESMExports();
+      try {
+        assert.throws(() => loadAgentRegistry({ agentHome: home }), OUTSIDE_ERROR);
+        assert.equal(open.mock.callCount(), 0);
+        assert.equal(read.mock.callCount(), 0);
+      } finally {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+      }
+    });
+  }
+});
+
+test("#306 unit AC1: a Linux descriptor outside the home is closed before reading", async (t) => {
+  const { loadAgentRegistry } = await import("../lib/agents/registry.js");
+  const home = path.resolve("synthetic-agent-home");
+  const descriptor = 42;
+  t.mock.property(process, "platform", "linux");
+  t.mock.method(fs, "readdirSync", () => [{ name: "example", isDirectory: () => true, isSymbolicLink: () => false }]);
+  t.mock.method(fs, "existsSync", (candidate) => candidate === "/proc/self/fd");
+  t.mock.method(fs, "realpathSync", (candidate) => candidate);
+  t.mock.method(fs, "openSync", () => descriptor);
+  t.mock.method(fs, "fstatSync", () => ({ isFile: () => true }));
+  t.mock.method(fs, "readlinkSync", (candidate) => {
+    assert.equal(candidate, `/proc/self/fd/${descriptor}`);
+    return path.join(`${home}-sibling`, "agent.json");
+  });
+  const close = t.mock.method(fs, "closeSync", () => {});
+  const read = t.mock.method(fs, "readFileSync", () => CANARY);
+  syncBuiltinESMExports();
+  try {
+    assert.throws(() => loadAgentRegistry({ agentHome: home }), OUTSIDE_ERROR);
+    assert.equal(read.mock.callCount(), 0);
+    assert.equal(close.mock.callCount(), 1);
+    assert.deepEqual(close.mock.calls[0].arguments, [descriptor]);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test("#306 integration AC1/AC2: real definition and directory links outside the home are refused", async (t) => {
+  const { loadAgentRegistry } = await import("../lib/agents/registry.js");
+  for (const shape of ["linked definition file", "linked agent directory", "linked agents parent"]) {
+    await t.test(shape, (t) => {
+      const f = syntheticHome(t);
+      linkOutside(f.home, shape, JSON.stringify(f.base("example")));
+      assert.throws(() => loadAgentRegistry({ agentHome: f.home }), OUTSIDE_ERROR);
+    });
+  }
+});
+
+test("#306 integration AC1: relative links within a linked home remain usable", async (t) => {
+  const { loadAgentRegistry } = await import("../lib/agents/registry.js");
+  const f = syntheticHome(t);
+  const alias = path.join(path.dirname(f.home), "agent-home-alias");
+  const storage = path.join(f.home, "stored");
+  mkdirSync(path.join(storage, "example"), { recursive: true });
+  writeFileSync(path.join(storage, "definition.json"), JSON.stringify(f.base("example")));
+  symlinkSync("../definition.json", path.join(storage, "example", "agent.json"), "file");
+  symlinkSync("../stored/example", path.join(f.home, "agents", "example"), "dir");
+  symlinkSync("agent-home", alias, "dir");
+  assert.deepEqual(loadAgentRegistry({ agentHome: alias }).get("example"), f.base("example"));
+});
+
+test("#306 integration AC1: dangling links and link cycles use unreadable", async (t) => {
+  const { loadAgentRegistry } = await import("../lib/agents/registry.js");
+  for (const [label, target, link, type] of [
+    ["dangling file", "missing.json", "example/agent.json", "file"],
+    ["dangling directory", "missing", "example", "dir"],
+    ["file cycle", "agent.json", "example/agent.json", "file"],
+  ]) {
+    await t.test(label, (t) => {
+      const f = syntheticHome(t);
+      const location = path.join(f.home, "agents", link);
+      mkdirSync(path.dirname(location), { recursive: true });
+      symlinkSync(target, location, type);
+      assert.throws(() => loadAgentRegistry({ agentHome: f.home }), {
+        name: "AgentRegistryError", reason: "unreadable", file: "agents/example/agent.json",
+      });
+    });
+  }
+});
+
+function copyServer(t) {
   const directory = mkdtempSync(path.join(os.tmpdir(), "vet-279-tree-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   cpSync(path.join(root, "lib"), path.join(directory, "lib"), { recursive: true });
   for (const file of ["server.js", "package.json"]) cpSync(path.join(root, file), path.join(directory, file));
   const home = path.join(directory, "agent-home");
   mkdirSync(home);
+  symlinkSync(path.join(root, "node_modules"), path.join(directory, "node_modules"));
+  return { directory, home };
+}
+
+function copiedTree(t) {
+  const { directory, home } = copyServer(t);
   for (const file of ["AGENTS.md", "brain", "agents", "mcp", "rx", "settings.json", "fee-schedule.json", "veterinarians.json"]) {
     cpSync(path.join(root, "agent-home", file), path.join(home, file), { recursive: true });
   }
-  symlinkSync(path.join(root, "node_modules"), path.join(directory, "node_modules"));
   const config = path.join(home, "agents", "clinic", "agent.json");
   return { directory, config, definition: JSON.parse(readFileSync(config, "utf8")) };
 }
@@ -152,4 +286,18 @@ test("#279 e2e AC1: the MCP server refuses a malformed synthetic registry with t
     env: { PATH: process.env.PATH, VET_DATA_DIR: path.join(tree.directory, "data"), VET_EVAL_API_KEY: "" } });
   assertOneDiagnostic(result, MALFORMED[0][2]);
   assert.equal(result.stdout, "");
+});
+
+test("#306 e2e AC1/AC2: server startup prints one confined diagnostic for either link shape", async (t) => {
+  for (const shape of ["linked definition file", "linked agent directory"]) {
+    await t.test(shape, (t) => {
+      const { directory, home } = copyServer(t);
+      mkdirSync(path.join(home, "agents"));
+      linkOutside(home, shape, CANARY);
+      const result = spawnSync(process.execPath, ["server.js"], { cwd: directory, encoding: "utf8", timeout: 15000,
+        env: devServerEnv({ PATH: process.env.PATH, VET_DATA_DIR: path.join(directory, "data"), PORT: "0", VET_EVAL_API_KEY: "" }) });
+      assertOneDiagnostic(result, OUTSIDE_ERROR.message);
+      assert.equal(result.stdout, "");
+    });
+  }
 });

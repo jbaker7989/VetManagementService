@@ -1,0 +1,537 @@
+TAP version 13
+# Subtest: \#279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted
+not ok 1 - \#279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted
+  ---
+  duration_ms: 106.614083
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:24:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      [
+        'duplicate_context',
+        'id_mismatch',
+        'instruction_path',
+        'invalid_json',
+        'no_definitions',
+    -   'outside_home',
+        'schema',
+        'tool_context',
+        'unexpected_entry',
+        'unknown_callee',
+        'unknown_tool',
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'duplicate_context'
+    1: 'id_mismatch'
+    2: 'instruction_path'
+    3: 'invalid_json'
+    4: 'no_definitions'
+    5: 'outside_home'
+    6: 'schema'
+    7: 'tool_context'
+    8: 'unexpected_entry'
+    9: 'unknown_callee'
+    10: 'unknown_tool'
+    11: 'unreadable'
+    12: 'write_tool_without_propose'
+  actual:
+    0: 'duplicate_context'
+    1: 'id_mismatch'
+    2: 'instruction_path'
+    3: 'invalid_json'
+    4: 'no_definitions'
+    5: 'schema'
+    6: 'tool_context'
+    7: 'unexpected_entry'
+    8: 'unknown_callee'
+    9: 'unknown_tool'
+    10: 'unreadable'
+    11: 'write_tool_without_propose'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:26:10)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: \#279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason
+not ok 2 - \#279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason
+  ---
+  duration_ms: 33.289125
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:84:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'invalid_json'
+    - 'outside_home'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'outside_home'
+  actual: 'invalid_json'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:118:12)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# Subtest: \#306 unit AC1/AC2: escaping file and directory resolutions are refused before definition I/O
+    # Subtest: linked definition file
+    not ok 1 - linked definition file
+      ---
+      duration_ms: 5.198416
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:136:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+
+          Comparison {
+            exitCode: 1,
+            file: 'agents/example/agent.json',
+        +   message: 'Agent registry: agents/example/agent.json is invalid (invalid_json); fix the file and restart',
+        -   message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart',
+            name: 'AgentRegistryError',
+        +   reason: 'invalid_json'
+        -   reason: 'outside_home'
+          }
+
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        name: 'AgentRegistryError'
+        reason: 'outside_home'
+        file: 'agents/example/agent.json'
+        exitCode: 1
+        message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart'
+      actual:
+      error: 'Agent registry: agents/example/agent.json is invalid (invalid_json); fix the file and restart'
+      stack: |-
+        fail (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:89:40)
+        loadDefinition (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:92:43)
+        loadAgentRegistry (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:123:24)
+        file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:151:29
+        getActual (node:assert:611:5)
+        strict.throws (node:assert:759:24)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:151:16)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+      operator: 'throws'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:151:16)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:136:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    # Subtest: linked agent directory
+    not ok 2 - linked agent directory
+      ---
+      duration_ms: 0.504792
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:136:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+
+          Comparison {
+            exitCode: 1,
+        +   file: 'agents/example',
+        +   message: 'Agent registry: agents/example is invalid (unexpected_entry); fix the file and restart',
+        -   file: 'agents/example/agent.json',
+        -   message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart',
+            name: 'AgentRegistryError',
+        +   reason: 'unexpected_entry'
+        -   reason: 'outside_home'
+          }
+
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        name: 'AgentRegistryError'
+        reason: 'outside_home'
+        file: 'agents/example/agent.json'
+        exitCode: 1
+        message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart'
+      actual:
+      error: 'Agent registry: agents/example is invalid (unexpected_entry); fix the file and restart'
+      stack: |-
+        loadAgentRegistry (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:122:37)
+        file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:151:29
+        getActual (node:assert:611:5)
+        strict.throws (node:assert:759:24)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:151:16)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:136:13)
+      operator: 'throws'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:151:16)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:136:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    1..2
+not ok 3 - \#306 unit AC1/AC2: escaping file and directory resolutions are refused before definition I/O
+  ---
+  duration_ms: 6.312834
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:130:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: \#306 unit AC1: a Linux descriptor outside the home is closed before reading
+not ok 4 - \#306 unit AC1: a Linux descriptor outside the home is closed before reading
+  ---
+  duration_ms: 0.735209
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:162:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+      Comparison {
+        exitCode: 1,
+        file: 'agents/example/agent.json',
+    +   message: 'Agent registry: agents/example/agent.json is invalid (invalid_json); fix the file and restart',
+    -   message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart',
+        name: 'AgentRegistryError',
+    +   reason: 'invalid_json'
+    -   reason: 'outside_home'
+      }
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    name: 'AgentRegistryError'
+    reason: 'outside_home'
+    file: 'agents/example/agent.json'
+    exitCode: 1
+    message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart'
+  actual:
+  error: 'Agent registry: agents/example/agent.json is invalid (invalid_json); fix the file and restart'
+  stack: |-
+    fail (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:89:40)
+    loadDefinition (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:92:43)
+    loadAgentRegistry (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:123:24)
+    file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:180:25
+    getActual (node:assert:611:5)
+    strict.throws (node:assert:759:24)
+    TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:180:12)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:180:12)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# Subtest: \#306 integration AC1/AC2: real definition and directory links outside the home are refused
+    # Subtest: linked definition file
+    not ok 1 - linked definition file
+      ---
+      duration_ms: 2.340875
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:193:13'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected exception (AgentRegistryError).'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        name: 'AgentRegistryError'
+        reason: 'outside_home'
+        file: 'agents/example/agent.json'
+        exitCode: 1
+        message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart'
+      operator: 'throws'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:196:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:193:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    # Subtest: linked agent directory
+    not ok 2 - linked agent directory
+      ---
+      duration_ms: 2.425709
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:193:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+
+          Comparison {
+            exitCode: 1,
+        +   file: 'agents/example',
+        +   message: 'Agent registry: agents/example is invalid (unexpected_entry); fix the file and restart',
+        -   file: 'agents/example/agent.json',
+        -   message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart',
+            name: 'AgentRegistryError',
+        +   reason: 'unexpected_entry'
+        -   reason: 'outside_home'
+          }
+
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        name: 'AgentRegistryError'
+        reason: 'outside_home'
+        file: 'agents/example/agent.json'
+        exitCode: 1
+        message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart'
+      actual:
+      error: 'Agent registry: agents/example is invalid (unexpected_entry); fix the file and restart'
+      stack: |-
+        loadAgentRegistry (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:122:37)
+        file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:196:27
+        getActual (node:assert:611:5)
+        strict.throws (node:assert:759:24)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:196:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:193:13)
+      operator: 'throws'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:196:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:193:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    # Subtest: linked agents parent
+    not ok 3 - linked agents parent
+      ---
+      duration_ms: 6.016792
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:193:13'
+      failureType: 'testCodeFailure'
+      error: 'Missing expected exception (AgentRegistryError).'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        name: 'AgentRegistryError'
+        reason: 'outside_home'
+        file: 'agents/example/agent.json'
+        exitCode: 1
+        message: 'Agent registry: agents/example/agent.json is invalid (outside_home); fix the file and restart'
+      operator: 'throws'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:196:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:193:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    1..3
+not ok 5 - \#306 integration AC1/AC2: real definition and directory links outside the home are refused
+  ---
+  duration_ms: 11.1165
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:190:1'
+  failureType: 'subtestsFailed'
+  error: '3 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: \#306 integration AC1: relative links within a linked home remain usable
+not ok 6 - \#306 integration AC1: relative links within a linked home remain usable
+  ---
+  duration_ms: 1.95875
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:201:1'
+  failureType: 'testCodeFailure'
+  error: 'Agent registry: agents/example is invalid (unexpected_entry); fix the file and restart'
+  code: 'ERR_TEST_FAILURE'
+  name: 'AgentRegistryError'
+  stack: |-
+    loadAgentRegistry (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:122:37)
+    TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:211:20)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# Subtest: \#306 integration AC1: dangling links and link cycles use unreadable
+    # Subtest: dangling file
+    ok 1 - dangling file
+      ---
+      duration_ms: 0.899
+      type: 'test'
+      ...
+    # Subtest: dangling directory
+    not ok 2 - dangling directory
+      ---
+      duration_ms: 1.282625
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:221:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+
+          Comparison {
+        +   file: 'agents/example',
+        -   file: 'agents/example/agent.json',
+            name: 'AgentRegistryError',
+        +   reason: 'unexpected_entry'
+        -   reason: 'unreadable'
+          }
+
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        name: 'AgentRegistryError'
+        reason: 'unreadable'
+        file: 'agents/example/agent.json'
+      actual:
+      error: 'Agent registry: agents/example is invalid (unexpected_entry); fix the file and restart'
+      stack: |-
+        loadAgentRegistry (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/lib/agents/registry.js:122:37)
+        assert.throws.name (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:226:27)
+        getActual (node:assert:611:5)
+        strict.throws (node:assert:759:24)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:226:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:221:13)
+      operator: 'throws'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:226:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:221:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    # Subtest: file cycle
+    ok 3 - file cycle
+      ---
+      duration_ms: 1.193584
+      type: 'test'
+      ...
+    1..3
+not ok 7 - \#306 integration AC1: dangling links and link cycles use unreadable
+  ---
+  duration_ms: 3.643417
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:214:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: \#279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line
+ok 8 - \#279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line
+  ---
+  duration_ms: 1765.72775
+  type: 'test'
+  ...
+# Subtest: \#279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic
+ok 9 - \#279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic
+  ---
+  duration_ms: 212.053708
+  type: 'test'
+  ...
+# Subtest: \#306 e2e AC1/AC2: server startup prints one confined diagnostic for either link shape
+    # Subtest: linked definition file
+    not ok 1 - linked definition file
+      ---
+      duration_ms: 486.833167
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:293:13'
+      failureType: 'testCodeFailure'
+      error: '2027-01-02T00:28:16.019Z Agent registry: agents/example/agent.json is invalid (invalid_json); fix the file and restart'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        assertOneDiagnostic (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:259:10)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:299:7)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:293:13)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      ...
+    # Subtest: linked agent directory
+    not ok 2 - linked agent directory
+      ---
+      duration_ms: 631.43375
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:293:13'
+      failureType: 'testCodeFailure'
+      error: '2027-01-02T00:28:16.627Z Agent registry: agents/example is invalid (unexpected_entry); fix the file and restart'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        assertOneDiagnostic (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:259:10)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:299:7)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:293:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    1..2
+not ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for either link shape
+  ---
+  duration_ms: 1118.545166
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r29-B/test/registry-startup-diagnostic.test.js:291:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..10
+# tests 20
+# suites 0
+# pass 4
+# fail 16
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3321.10875
