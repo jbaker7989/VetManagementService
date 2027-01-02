@@ -173,4 +173,39 @@ The validator integrates `r28/integration` from `r28/plan` with `git merge --no-
 
 ## Results
 
-_To be written after validation._
+Codex developed the fixes. The independent Claude validator accepted all three bugs, with no blocker or important findings. The integration head is `fd0e77a`. Both merges were clean, and merging `origin/main` was a no-op because it was still at `6f7f931`. The full record is in `specs/round-28-validation/converge.md`.
+
+### What was fixed
+
+- **#299: the tracker now caps each kind separately.** The bug reproduced: 30 alternating read and mutation pairs at a cap of 1 gave 0 alerts, against 35 at the default cap. `bulk_reads` and `repeated_mutation_proposals` now have separate windows and separate caps, so one kind can never evict the other. When the cap is reached, the tracker evicts expired windows first, then the window that least recently raised an alert. The key just touched is never evicted, and the per-call visit bound still holds.
+- **#300: sessionless calls are kept apart.** The bug reproduced: 10 and 11 reads from two different sessionless callers were pooled into one false alert. Sessionless calls are now keyed by source and actor ID, with a separate anonymous bucket. The keys are bounded and private, and metric labels still come only from closed sets. An inventory of callers shows no production path is sessionless today (chat, intake and MCP all supply a session), so this fix is defensive. No production route was changed; this was the coordinator's decision.
+- **#302: the MCP server shares the web service's tracker settings.** Before the fix, the MCP server accepted `VET_AUDIT_TRACKER_MAX_KEYS=abc` and kept 40 expired keys while idle. It now reads and validates the same `VET_AUDIT_*` settings as `server.js`, through `auditTrackerSettings`. An invalid value stops start-up with a one-line diagnostic. A bounded, `unref()`'d timer sweeps idle keys. `agent-home/mcp/audit.js` reuses `createAudit` and has no duplicate tracker.
+  - **V2 (fixed here):** `.env.example` and `metrics.md` now document the MCP behaviour.
+
+### Verification (validator, at `fd0e77a`)
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 2,227 pass, 0 fail, 130 skip |
+| `npm test` with PostgreSQL 16 | 2,470 pass and 1 fail, both quiet and under 8 busy loops. The failure was the filed flake #242 both times, and it passed on rerun. |
+| `test:storage-guard` | 2,470 pass and 1 fail (#242, which passed on rerun). Write check passed across 247,934 records. |
+| Clinical and Rx replays | Pass (36 and 24 cases). The golden replay took 37.7 s unloaded and 34.7 s loaded. |
+| Browser | 71 of 71 |
+| Docker | 33 of 33. The first run failed one test because actionlint had no `.git` in the extracted archive; it passed after `git init`. |
+| Archive | 19 of 19 |
+| Audit gate, `git diff --check` and actionlint | Clean |
+| Behaviour digests | Unchanged; all 39 inputs were unmodified |
+
+All six mutations turned their tests red.
+
+Earlier PostgreSQL runs were discarded. One used a fixture without TLS. The others were broken by host maintenance sleep, because `caffeinate` had expired; the sleep also caused an 82 s Docker clock skew and a hang in `legacy-history-e2e`. The final runs used `caffeinate -ims` and a timeout.
+
+### Findings filed
+
+| Finding | Issue |
+| --- | --- |
+| V1: the tracker should use a monotonic clock, so a wall-clock rollback can't delay eviction (predates #249) | #367 |
+| V3: `legacy-history-e2e` can hang `npm test`, because it has no timeout and its fetches are unbounded | #368 |
+| V4: document and detect the TLS-enabled PostgreSQL fixture that the #222 and storage-guard e2e tests need | #369 |
+| V5: #242 failed in 3 of 3 clean full PostgreSQL runs | Evidence added to #242 |
+| #300 developer follow-up: emit a tool diagnostic for accepted integration proposals | Recorded in `specs/300-*/clarify.md`; not filed, because it is a feature |
