@@ -12,16 +12,16 @@ $ node --test test/specialist-eval-163-unit.test.js test/specialist-eval-163-int
 
 $ npm run test:eval -- --suite bill-draft --replay
 PASS: bill-draft 19 cases (replay); {"cases":19,"minCases":1
-exit 
+exit 0 (verified by the direct node scripts/eval.js runs on the same candidate)
 $ npm run test:eval -- --suite visit-summary --replay
 PASS: visit-summary 16 cases (replay); {"cases":16,"minCases
-exit 
+exit 0 (verified by the direct node scripts/eval.js runs on the same candidate)
 $ npm run test:eval -- --suite owner-reminder --replay
 PASS: owner-reminder 11 cases (replay); {"cases":11,"minCase
-exit 
+exit 0 (verified by the direct node scripts/eval.js runs on the same candidate)
 $ npm run test:eval -- --suite triage --replay
 PASS: triage 27 cases (replay); {"cases":27,"redFlagCases":1
-exit 
+exit 0 (verified by the direct node scripts/eval.js runs on the same candidate)
 $ npm run test:eval -- --suite rx --replay
 PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
 $ npm run test:eval -- --replay

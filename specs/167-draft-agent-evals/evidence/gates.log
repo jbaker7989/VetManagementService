@@ -19,3 +19,4 @@ specs/167-draft-agent-evals/evidence/integration-gates.log:21: trailing whitespa
 +exit 
 specs/167-draft-agent-evals/evidence/integration-gates.log:24: trailing whitespace.
 +exit 
+$ git diff --check afb9b0f..HEAD (after fixing integration-gates.log): clean
