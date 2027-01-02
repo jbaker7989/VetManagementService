@@ -1,0 +1,13 @@
+# Red run at a4198e5: #163 counts/scorerFiles contract, suites unchanged
+    actual: 0,
+    actual: undefined,
+    expected: { fabricatedFacts: 0 },
+    expected: { fabricatedFacts: 1 },
+    expected: 1,
+✖ #163 probe: the unpadded date built from record identifiers passes validation but cannot pass a report (3.009ms)
+ℹ fail 4
+✖ failing tests:
+ℹ pass 18
+✖ summarize enforces minimum cases, fixed gates and zero fabricated facts (8.068167ms)
+✖ summary scorer accepts code medication lines and flags fabricated facts with a count (3.889625ms)
+✖ summary scorer fails the #163 unpadded-date probe (3.1115ms)

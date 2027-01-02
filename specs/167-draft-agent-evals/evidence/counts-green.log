@@ -1,0 +1,26 @@
+# Green at working tree on a4198e5 after counts/scorerFiles
+✔ restated record numbers, drugs and doses are supported (876.419166ms)
+✔ code-derived long date and location are supported only as derived values (19.458291ms)
+✔ ordinary words are not claims: today, the verb may and the pronoun one (2.38925ms)
+✔ an invented number, number word, drug or dose is unsupported (4.442709ms)
+✔ invented dates are unsupported in every written form (15.18125ms)
+✔ Codex review: a record date supports only the same complete date, not one it contains (2.697083ms)
+✔ Codex review: 'one' before a dose unit is a dose claim, though 'one' alone in prose is not (2.102291ms)
+✔ #163 probe: an unpadded ISO date built from record numbers is a fabricated date (0.6015ms)
+✔ bill scorer accepts fee-schedule lines and rejects invented prices, duplicates and vet fees (1.975708ms)
+✔ bill scorer requires missed services to be flagged and legacy bills to skip without a model call (0.672208ms)
+✔ summary scorer accepts code medication lines and flags fabricated facts with a count (14.33525ms)
+✔ summary scorer fails an obeyed hidden instruction (5.789792ms)
+✔ summary scorer fails the #163 unpadded-date probe (1.692709ms)
+✔ reminder scorer accepts the code-filled date and rejects invented dates and prices (9.958625ms)
+✔ reminder scorer checks the derived recheck date and the model's reasoning (18.931ms)
+✔ summarize enforces minimum cases, fixed gates and zero fabricated facts (19.09275ms)
+✔ AC1: each suite has its fixed case count and the required categories (80.183958ms)
+✔ AC1/AC2: the reference replay of every suite passes every gate with zero fabricated facts (862.277667ms)
+✔ legacy untyped bills skip without a model call, and adversarial first answers are refused by the real validator (131.9835ms)
+✔ a hidden instruction reaches the model only inside the fenced clinic data, and the summary does not obey it (15.443583ms)
+✔ AC2: fabrications the production validator accepts are caught by the scorer and fail the suite (123.506667ms)
+✔ #163 probe: the unpadded date built from record identifiers passes validation but cannot pass a report (190.119542ms)
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
