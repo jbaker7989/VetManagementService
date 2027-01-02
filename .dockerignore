@@ -16,3 +16,7 @@ docker-compose*.yml
 # Runtime data lives in the memory volume, never in the image.
 agent-home/memory
 agent-home/sessions
+# Eval replay fixtures, reports and captures are never deployed; only the specialist policies are (Dockerfile).
+eval/specialists/*/recordings
+eval/reports
+eval/captures
