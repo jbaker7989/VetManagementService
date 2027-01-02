@@ -57,10 +57,10 @@ test at test/conversation-viewer-fixture.test.js:53:1
 ✖ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (5008.38375ms)
   AssertionError [ERR_ASSERTION]: fixture did not settle within 5000 ms (status pending)
   + actual - expected
-  
+
   + 'pending'
   - 'rejected'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/conversation-viewer-fixture.test.js:59:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -77,10 +77,10 @@ test at test/conversation-viewer-fixture.test.js:78:1
 ✖ a stalled store close is bounded, reported, and does not keep servers or directories alive (5005.187792ms)
   AssertionError [ERR_ASSERTION]: fixture did not settle within 5000 ms
   + actual - expected
-  
+
   + 'pending'
   - 'rejected'
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/conversation-viewer-fixture.test.js:86:10)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1404:7)
@@ -111,10 +111,10 @@ $ timeout 150 node --test test/conversation-viewer-fixture-e2e.test.js
 test at test/conversation-viewer-fixture-e2e.test.js:15:1
 ✖ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (25020.905584ms)
   AssertionError [ERR_ASSERTION]: the browser test did not exit within 25000 ms; output:
-  
-  
+
+
   true !== false
-  
+
       at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/conversation-viewer-fixture-e2e.test.js:42:10)
       at async Test.run (node:internal/test_runner/test:1404:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {

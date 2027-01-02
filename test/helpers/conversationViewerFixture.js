@@ -14,6 +14,7 @@ import { createApp } from "../../server.js";
 import { createTempStore } from "./app.js";
 import { startOidcProvider } from "./oidc-provider.js";
 import { call, clinicEnv, serve, signIn, seedAuditRows, systemActor } from "./audit-history.js";
+import { createFixturePhases } from "./fixturePhases.js";
 const run = promisify(execFile);
 
 // Test-only controlled stall (#264): "sign-in" holds the fixture OIDC provider's /authorize open.
@@ -25,53 +26,130 @@ export function stallFromEnv(env = process.env) {
   return stall;
 }
 
-export async function conversationViewerFixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false, stall = stallFromEnv() }) {
+// Pre-Chrome phase deadline (ms). VET_TEST_CONVERSATION_FIXTURE_PHASE_MS shortens it for the stall e2e.
+export const DEFAULT_PHASE_MS = 10000;
+export const CHROME_PHASE_MS = 35000; // above the unchanged 30 s Chrome limit below
+export const CLEANUP_MS = 5000;
+export function phaseMsFromEnv(env = process.env) {
+  const raw = env.VET_TEST_CONVERSATION_FIXTURE_PHASE_MS;
+  if (raw === undefined || raw === "") return DEFAULT_PHASE_MS;
+  const ms = Number(raw);
+  if (!Number.isInteger(ms) || ms <= 0) throw new Error(`VET_TEST_CONVERSATION_FIXTURE_PHASE_MS must be a positive integer, got ${JSON.stringify(raw)}`);
+  return ms;
+}
+
+// The only Chrome launch in this fixture (#262 owns Chrome/virtual time and may replace this call site).
+// Arguments, virtual-time budget and the 30 s real-time limit are unchanged; `signal` kills Chrome when
+// the phase is cancelled.
+export async function loadPage({ url, profile, signal }) {
+  const { stdout } = await run(process.env.QA_CHROME, ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "--virtual-time-budget=15000", "--dump-dom", url], { timeout: 30000, signal });
+  return stdout;
+}
+
+const closeServer = (server) => new Promise((resolve, reject) => {
+  server.closeAllConnections?.();
+  server.close((error) => (error && error.code !== "ERR_SERVER_NOT_RUNNING" ? reject(error) : resolve()));
+});
+
+// Every setup step runs as a named, finite phase (see fixturePhases.js); a stall fails with the phase,
+// its sanitized step and the completed phases. Cleanup is registered before any resource exists and
+// releases each resource in reverse order under its own deadline, so one stuck release (for example
+// store.close() queued behind an unresolved authority operation) cannot keep servers or files alive.
+// testHooks.afterStore (test-only) lets the integration test stall the store's close.
+export async function conversationViewerFixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false, stall = stallFromEnv(), phaseMs = phaseMsFromEnv(), cleanupMs = CLEANUP_MS, testHooks = {} }) {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to the path of a Chromium or Chrome executable");
-  const temp = await createTempStore({ patients: [{ id: "p-order", name: "Order Cat", species: "cat" }] });
-  t.after(() => temp.close());
-  const provider = await startOidcProvider({ subject, stallPaths: stall ? FIXTURE_STALLS[stall] : [] });
-  t.after(() => provider.close());
-  const running = await serve(createApp({ dataStore: temp.store, env: clinicEnv({ issuer: provider.issuer }), allowLoopbackOIDCForTests: true }));
-  t.after(() => running.close());
-  const headers = await signIn(running.base, provider);
+  const phases = createFixturePhases({ fixture: "conversation-viewer", phaseMs, cleanupMs, signal: t.signal, log: (message) => t.diagnostic?.(message) });
+  t.after(() => phases.cleanup());
+  const directories = [];
+  const ports = {};
+  phases.track("directories", directories);
+  phases.track("ports", ports);
+
+  const temp = await phases.phase("store", async () => {
+    const created = await createTempStore({ patients: [{ id: "p-order", name: "Order Cat", species: "cat" }] });
+    directories.push(created.directory);
+    phases.defer("store-directory", () => rm(created.directory, { recursive: true, force: true }));
+    phases.defer("store", () => created.store.close?.());
+    return created;
+  });
+  testHooks.afterStore?.(temp);
+  const provider = await phases.phase("oidc-provider", async () => {
+    const started = await startOidcProvider({ subject, stallPaths: stall ? FIXTURE_STALLS[stall] : [] });
+    phases.defer("oidc-provider", () => started.close());
+    ports["oidc-provider"] = started.port;
+    phases.track("heldRequests", started.held);
+    return started;
+  });
+  const running = await phases.phase("app-server", async () => {
+    const served = await serve(createApp({ dataStore: temp.store, env: clinicEnv({ issuer: provider.issuer }), allowLoopbackOIDCForTests: true }));
+    phases.defer("app-server", () => served.close());
+    ports["app-server"] = Number(new URL(served.base).port);
+    return served;
+  });
+  const headers = await phases.phase("sign-in", (signal, step) => signIn(running.base, provider, { signal, onStep: step }));
   const actor = { type: 'system', id: 'fixture', role: 'service', clinicId: null };
   const initiator = { type: 'staff', id: 'vet-1', role: 'veterinarian', clinicId: null };
-  if (hops) { // #56: a legacy row, then a depth-1 hop with a depth-2 child hop and its reply.
-    const service = { type: 'system', id: 'agent-workflow', role: 'service', clinicId: null };
-    const hop = (fields) => temp.store.appendAgentMessage({ conversationId: 'c-hops', initiator: service, runId: 'run-hops', ...fields }, { actor });
-    await hop({ fromAgent: 'ask-rx', toAgent: 'rx-recommendation', kind: 'request', content: 'Legacy row', initiator });
-    const root = await hop({ fromAgent: 'workflow', toAgent: 'visit-summary', kind: 'request', content: 'Root hop', depth: 1 });
-    const child = await hop({ fromAgent: 'visit-summary', toAgent: 'bill-draft', kind: 'request', content: 'Child hop', depth: 2, parentMessageId: root.messageId });
-    await hop({ fromAgent: 'bill-draft', toAgent: 'visit-summary', kind: 'response', content: 'Child reply', depth: 2, parentMessageId: child.messageId });
-  } else {
-    await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'clinic', toAgent: 'rx-recommendation', kind: 'request', initiator, content: 'Consultation request from the clinic agent.\nRequested by: veterinarian vet-1\nPatient id: p-order\nVisit id: v-order\n<script>window.xssExecuted=true</script>' }, { actor });
-    for (const kind of ['response', 'validation', 'error']) await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'rx-recommendation', toAgent: 'clinic', kind, initiator, content: kind === 'validation' ? '{"errors":[]}' : 'Synthetic ' + kind }, { actor });
-  }
+  await phases.phase("seed-messages", async (_signal, step) => {
+    if (hops) { // #56: a legacy row, then a depth-1 hop with a depth-2 child hop and its reply.
+      const service = { type: 'system', id: 'agent-workflow', role: 'service', clinicId: null };
+      const hop = (fields) => { step(`append ${fields.kind} depth ${fields.depth ?? "legacy"}`); return temp.store.appendAgentMessage({ conversationId: 'c-hops', initiator: service, runId: 'run-hops', ...fields }, { actor }); };
+      await hop({ fromAgent: 'ask-rx', toAgent: 'rx-recommendation', kind: 'request', content: 'Legacy row', initiator });
+      const root = await hop({ fromAgent: 'workflow', toAgent: 'visit-summary', kind: 'request', content: 'Root hop', depth: 1 });
+      const child = await hop({ fromAgent: 'visit-summary', toAgent: 'bill-draft', kind: 'request', content: 'Child hop', depth: 2, parentMessageId: root.messageId });
+      await hop({ fromAgent: 'bill-draft', toAgent: 'visit-summary', kind: 'response', content: 'Child reply', depth: 2, parentMessageId: child.messageId });
+    } else {
+      step("append request");
+      await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'clinic', toAgent: 'rx-recommendation', kind: 'request', initiator, content: 'Consultation request from the clinic agent.\nRequested by: veterinarian vet-1\nPatient id: p-order\nVisit id: v-order\n<script>window.xssExecuted=true</script>' }, { actor });
+      for (const kind of ['response', 'validation', 'error']) {
+        step(`append ${kind}`);
+        await temp.store.appendAgentMessage({ conversationId: 'c-browser', fromAgent: 'rx-recommendation', toAgent: 'clinic', kind, initiator, content: kind === 'validation' ? '{"errors":[]}' : 'Synthetic ' + kind }, { actor });
+      }
+    }
+  });
   if (broken) {
-    const db = new DatabaseSync(path.join(path.dirname(temp.patientsPath), AUTHORITY_FILE));
-    db.exec("DROP TRIGGER agent_messages_no_update; UPDATE agent_messages SET content='synthetic changed content' WHERE seq=2");
-    db.close();
+    await phases.phase("break-chain", async () => {
+      const db = new DatabaseSync(path.join(path.dirname(temp.patientsPath), AUTHORITY_FILE));
+      try {
+        db.exec("DROP TRIGGER agent_messages_no_update; UPDATE agent_messages SET content='synthetic changed content' WHERE seq=2");
+      } finally {
+        db.close();
+      }
+    });
   }
   // Identical timestamps: only the audit sequence can order these.
   const now = new Date("2026-05-01T00:00:00.000Z");
-  await seedAuditRows(temp, Array.from({ length: rows }, () => ({ input: { actor: systemActor(), action: "patient.update", outcome: "success", target: { type: "patient", id: "p-order" } }, now })));
-  const assets = Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "agents.js", "history.js", "prescriptionHistory.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")])));
-  const relay = createServer(async (req, res) => {
-    if (req.url.startsWith("/api/")) {
-      const response = await call(running.base, req.url, { headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) });
-      res.writeHead(response.status, { "Content-Type": response.headers["content-type"] ?? "application/json" });
-      return res.end(response.body);
-    }
-    if (req.url === "/styles.css") { res.writeHead(200, { "Content-Type": "text/css" }); return res.end("[hidden]{display:none!important}"); }
-    const asset = assets[req.url.slice(1)];
-    if (asset) { res.setHeader("Content-Type", "text/javascript"); return res.end(asset); }
-    res.setHeader("Content-Type", "text/html");
-    res.end(assets["index.html"].replace('<script type="module" src="/app.js"></script>', `<script>${harness}</script><script type="module" src="/app.js"></script>`));
-  }).listen(0, "127.0.0.1");
-  await once(relay, "listening");
-  t.after(() => new Promise((resolve) => relay.close(resolve)));
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-history-order-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout } = await run(process.env.QA_CHROME, ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "--virtual-time-budget=15000", "--dump-dom", `http://127.0.0.1:${relay.address().port}`], { timeout: 30000 });
-  return { dom: stdout, temp, provider };
+  await phases.phase("seed-audit", () => seedAuditRows(temp, Array.from({ length: rows }, () => ({ input: { actor: systemActor(), action: "patient.update", outcome: "success", target: { type: "patient", id: "p-order" } }, now }))));
+  const assets = await phases.phase("assets", async (signal) => Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "agents.js", "history.js", "prescriptionHistory.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), { encoding: "utf8", signal })]))));
+  const relay = await phases.phase("relay", async () => {
+    const server = createServer(async (req, res) => {
+      if (req.url.startsWith("/api/")) {
+        try {
+          const response = await call(running.base, req.url, { headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) });
+          res.writeHead(response.status, { "Content-Type": response.headers["content-type"] ?? "application/json" });
+          return res.end(response.body);
+        } catch {
+          // The app server closed during cleanup; release this response instead of leaving it open.
+          if (!res.headersSent) res.writeHead(502);
+          return res.end();
+        }
+      }
+      if (req.url === "/styles.css") { res.writeHead(200, { "Content-Type": "text/css" }); return res.end("[hidden]{display:none!important}"); }
+      const asset = assets[req.url.slice(1)];
+      if (asset) { res.setHeader("Content-Type", "text/javascript"); return res.end(asset); }
+      res.setHeader("Content-Type", "text/html");
+      res.end(assets["index.html"].replace('<script type="module" src="/app.js"></script>', `<script>${harness}</script><script type="module" src="/app.js"></script>`));
+    }).listen(0, "127.0.0.1");
+    phases.defer("relay", () => closeServer(server));
+    await once(server, "listening");
+    ports.relay = server.address().port;
+    return server;
+  });
+  const profile = await phases.phase("chrome-profile", async () => {
+    const created = await mkdtemp(path.join(os.tmpdir(), "vet-history-order-"));
+    directories.push(created);
+    phases.defer("chrome-profile", () => rm(created, { recursive: true, force: true }));
+    return created;
+  });
+  const dom = await phases.phase("chrome", (signal) => loadPage({ url: `http://127.0.0.1:${relay.address().port}`, profile, signal }), { ms: CHROME_PHASE_MS });
+  return { dom, temp, provider };
 }
