@@ -1,0 +1,24 @@
+✖ #163 integration (review): the store authorizes a switch before evidence, and refuses an unevaluated on under the same audit (78.9595ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1506.667083
+
+✖ failing tests:
+
+test at test/specialist-eval-163-integration.test.js:104:1
+✖ #163 integration (review): the store authorizes a switch before evidence, and refuses an unevaluated on under the same audit (78.9595ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-163/test/specialist-eval-163-integration.test.js:114:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

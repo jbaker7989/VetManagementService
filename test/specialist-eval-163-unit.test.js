@@ -150,3 +150,38 @@ test("#163 unit: the gate reads only matching evidence and reports a closed reas
     content: JSON.stringify({ ...replay, model: MODEL, sha256: specialistReportHash({ ...replay, model: MODEL }) }) });
   assert.equal((await createSpecialistGate({ store: replayStore, env }).status("triage")).eligible, false, "a replay row written directly is not evidence");
 });
+
+test("#163 unit (review): changing the scorer makes stored evidence stale, and explicit case counts are kept and checked", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { evaluateSpecialist, replayCaller } = await import("../lib/eval/specialistRunner.js");
+  const { createSpecialistGate, loadSpecialistPolicy, recordSpecialistReport, specialistReportHash, specialistBehaviorFiles, specialistScorerFiles } = await import("../lib/eval/specialistReport.js");
+  // The validators read the drug catalog, so its manifest is behaviour; the scorer code is policy.
+  assert.ok(specialistBehaviorFiles("triage").includes("agent-home/rx/catalog-manifest.json"));
+  assert.ok(specialistScorerFiles("triage").includes("lib/eval/specialists/triage.js"));
+  const { SPECIALIST_SUITES } = await import("../lib/eval/specialists/index.js");
+  const env = { VET_AGENT_PROVIDER: MODEL.provider, VET_AGENT_MODEL: MODEL.id };
+  const store = memoryStore();
+  await recordSpecialistReport({ store, report: await evaluateSpecialist({ agentId: "triage", mode: "live", model: MODEL, callModel: replayCaller(SPECIALIST_SUITES.triage) }), actor });
+  assert.equal((await createSpecialistGate({ store, env }).status("triage")).eligible, true);
+  // Same cases and thresholds, a different triage scorer module: the old report no longer matches the policy.
+  const rescored = (suite) => loadSpecialistPolicy(suite, { read: async (file) => {
+    const bytes = await readFile(file);
+    return file.endsWith("lib/eval/specialists/triage.js") ? Buffer.concat([bytes, Buffer.from("\n// scoring changed\n")]) : bytes;
+  } });
+  const stale = await createSpecialistGate({ store, env, loadPolicy: rescored }).status("triage");
+  assert.deepEqual([stale.eligible, stale.reason], [false, "evaluation_required"]);
+  const again = await evaluateSpecialist({ agentId: "triage", mode: "live", model: MODEL, callModel: replayCaller(SPECIALIST_SUITES.triage) });
+  await assert.rejects(recordSpecialistReport({ store: memoryStore(), report: again, actor, loadPolicy: rescored }), /passing live/);
+
+  const counted = { ...SPECIALIST_SUITES.triage, score: (golden, outcome) => ({ ...SPECIALIST_SUITES.triage.score(golden, outcome), counts: { fabricatedClaims: 0 } }) };
+  const suites = { triage: counted };
+  const report = await evaluateSpecialist({ agentId: "triage", mode: "live", model: MODEL, callModel: replayCaller(counted), suites });
+  assert.ok(report.cases.every((c) => c.counts?.fabricatedClaims === 0), "counts survive into the report");
+  await recordSpecialistReport({ store: memoryStore(), report, actor, suites });
+  for (const bad of [-1, 1.5, "0"]) {
+    const forged = structuredClone(report);
+    forged.cases[0].counts = { fabricatedClaims: bad };
+    forged.sha256 = specialistReportHash(forged);
+    await assert.rejects(recordSpecialistReport({ store: memoryStore(), report: forged, actor, suites }), /passing live/, String(bad));
+  }
+});

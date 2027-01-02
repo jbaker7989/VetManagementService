@@ -1,0 +1,34 @@
+✖ #163 unit (review): changing the scorer makes stored evidence stale, and explicit case counts are kept and checked (4762.651584ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5287.102
+
+✖ failing tests:
+
+test at test/specialist-eval-163-unit.test.js:154:1
+✖ #163 unit (review): changing the scorer makes stored evidence stale, and explicit case counts are kept and checked (4762.651584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   true,
+  +   null
+  -   false,
+  -   'evaluation_required'
+    ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/claude-501/-Users-jbaker-orca-workspaces-vet-agent-build-next-priority-163/772aef09-740a-4225-9e6e-9aa2373a2a4a/scratchpad/red-6b0a71d/test/specialist-eval-163-unit.test.js:169:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ true, null ],
+    expected: [ false, 'evaluation_required' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

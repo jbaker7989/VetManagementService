@@ -100,3 +100,24 @@ test("#163 integration: the provider pool serves a draft agent only on models wi
   assert.deepEqual((await pool().candidates("triage")).map((m) => `${m.provider}/${m.id}`), ["test-provider/test-model", "backup-provider/backup-model"]);
   assert.deepEqual(await pool().candidates("visit-summary"), []);
 });
+
+test("#163 integration (review): the store authorizes a switch before evidence, and refuses an unevaluated on under the same audit", async (t) => {
+  const north = await clinic(t, "north");
+  await north.store.setAgentState("triage", "off", { actor: ADMIN("north"), reason: "testing" });
+  const missing = { eligible: false, reason: "evaluation_required" };
+  const callers = [["integration", { type: "integration", id: "reader", clinicId: "north", role: "integration", scopes: ["read"] }],
+    ["anonymous on a bound clinic", { type: "anonymous", id: "anonymous", clinicId: null, role: null }],
+    ["staff", DESK("north")]];
+  for (const [name, actor] of callers) {
+    await assert.rejects(north.store.setAgentState("triage", "on", { actor, reason: "evaluation", evaluation: missing }), (error) => error.status === 403 && !error.code, name);
+  }
+  await assert.rejects(north.store.setAgentState("triage", "on", { actor: ADMIN("north"), reason: "evaluation", evaluation: missing }),
+    (error) => error.status === 409 && error.code === "evaluation_required" && error.reason === "evaluation_required");
+  assert.equal(await north.store.getAgentState("triage"), "off");
+  const events = (await north.store.listAuditEvents({ action: "agent.switch" })).slice(-4);
+  assert.deepEqual(events.map((e) => [e.outcome, e.metadata.agentState, e.metadata.reason ?? null]),
+    [["denied", "on", null], ["denied", "on", null], ["denied", "on", null], ["denied", "on", "not_evaluated"]]);
+  // off and paused never need evidence; on with evidence switches.
+  await north.store.setAgentState("triage", "paused", { actor: ADMIN("north"), reason: "evaluation", evaluation: missing });
+  assert.equal((await north.store.setAgentState("triage", "on", { actor: ADMIN("north"), reason: "evaluation", evaluation: { eligible: true, reason: null } })).state, "on");
+});
