@@ -15,7 +15,7 @@ import { createWorkflowAudit } from "../../lib/workflowAudit.js";
 import { createAgentJobs } from "../../lib/agents/jobs.js";
 import { postgresFactory } from "./postgresFactory.js";
 import { sqliteFactory } from "./sqliteFactory.js";
-import { evidenceGate } from "../helpers/specialistEvidence.js";
+import { evaluationGate, recordEvidence } from "../helpers/specialistEvidence.js";
 
 const MINUTE = 60_000;
 const SLOW = -5 * MINUTE;
@@ -118,17 +118,21 @@ if (pg) {
       const { id: visitId, ...visit } = VISIT;
       const opened = await slow.store.upsertVisit({ ...visit, patientId: created.id }, { source: "ui", actor: DESK });
       await slow.store.upsertVisit({ id: opened.id, status: "closed" }, { source: "ui", actor: DESK });
+      // #163: visit-summary evidence is recorded before any worker or the timed claim, dated on the slow (earliest) host.
+      await recordEvidence(slow.store, ["visit-summary"]);
     });
+    const slowGate = await slow.run(() => evaluationGate(slow.store));
+    const fastGate = await fast.run(() => evaluationGate(fast.store));
     let hung = false;
-    const workerFor = (client, runModel) => {
+    const workerFor = (client, evaluation, runModel) => {
       const workflow = createWorkflowAudit({ dataStore: client.store, executor: EXEC });
       const gate = createApprovalGate({ store: client.store, state: client.state, workflow, now: client.now });
       t.after(() => gate.cancelAll().catch(() => {}));
-      return createAgentJobs({ evaluation: evidenceGate(client.store), store: client.store, state: client.state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [],
+      return createAgentJobs({ evaluation, store: client.store, state: client.state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [],
         env: { VET_CLINIC_LOCATION: "1 Test St" }, now: client.now, runModel });
     };
-    const slowWorker = workerFor(slow, () => { hung = true; return new Promise(() => {}); });
-    const fastWorker = workerFor(fast, async () => JSON.stringify(SUMMARY));
+    const slowWorker = workerFor(slow, slowGate, () => { hung = true; return new Promise(() => {}); });
+    const fastWorker = workerFor(fast, fastGate, async () => JSON.stringify(SUMMARY));
     slow.run(() => slowWorker.runOnce()).catch(() => {});
     for (const deadline = realNow() + 5_000; !hung && realNow() < deadline;) await sleep(10);
     assert.equal(hung, true, "the slow host claimed the queued job (queued on database time)");
