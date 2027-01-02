@@ -93,8 +93,13 @@ export async function acquireImportLock(authority, waitMs, checkReady) {
   return null;
 }
 
-// Attaches the sweep's counts to a result or an error when anything was stale (the CLI prints them either way).
-const withStaging = (target, staging) => (staging?.found && target !== null && typeof target === "object" ? Object.assign(target, { staleStaging: staging }) : target);
+// Both the count and the incomplete-scan diagnostic can accompany a result or an error.
+function withStaging(target, staging) {
+  if ((staging?.found || staging?.checked === false) && target !== null && typeof target === "object") {
+    return Object.assign(target, { staleStaging: staging });
+  }
+  return target;
+}
 
 // `loaders` is the selectAuthority test seam; `storeOptions` carries fault-injection hooks for tests only; `lockWaitMs`
 // bounds the wait for the import lock (tests shorten it).

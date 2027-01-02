@@ -65,9 +65,9 @@ test("#293 unit AC1: the sweep counts stale staging directories and removes them
   assert.deepEqual(await readdir(outside), [], "a symlink's target is untouched");
 });
 
-test("#293 unit AC1: a missing backup directory has nothing stale", async (t) => {
+test("#293/#310 unit AC1: a missing backup directory reports an incomplete scan", async (t) => {
   const missing = path.join(await tempDir(t, "vet-293-missing-"), "backups");
-  assert.deepEqual(await legacy.sweepStaleStaging(missing, { remove: true }), { found: 0, removed: 0, minAgeMs: HOUR });
+  assert.deepEqual(await legacy.sweepStaleStaging(missing, { remove: true }), { checked: false, reason: "unreadable" });
 });
 
 test("#293 unit AC1: the report gives a count and the age, never a path or directory name", () => {

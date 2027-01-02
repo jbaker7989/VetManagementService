@@ -95,6 +95,7 @@ npm run migrate:legacy-json -- --source <legacy data dir>             # import
   | Source marker, `--clinic-id`/`VET_CLINIC_ID` and database binding disagree | `refused (CLINIC_MISMATCH)` | 2 |
   | No `patients.json` or `visits.json` in the source | `refused (NO_SOURCE)` | 2 |
   | The import lock is still held or SQLite write contention keeps the command from claiming it after a 6 s wait | `refused (IMPORT_IN_PROGRESS)`, no legacy data imported or staging directories removed; run it again | 2 |
+  | A fresh import cannot open the backup directory for its retention sync | `refused (BACKUP_DIR_UNUSABLE)`; restore directory permissions and rerun | 2 |
   | Malformed source file or marker | `refused (SOURCE_INVALID)` / `refused (SOURCE_MARKER_INVALID)` | 2 |
   | Usage or configuration error | usage text | 1 |
   | Storage error, including a failed commit or retention cleanup | `failed (<code>)`; check the diagnostics and retained-copy guidance below before retrying | 1 |
@@ -113,7 +114,11 @@ npm run migrate:legacy-json -- --source <legacy data dir>             # import
   reports. The count is an extra line (`legacy-json import: removed N stale staging directories older than 1h`, or
   `found N ... (removed M)` when some could not be removed or this is a dry run) or `staleStaging: { found, removed,
   minAgeMs }` in the JSON object. Younger ones are left for a later run, because an older build or a direct caller
-  that does not take the lock could still be filling one.
+  that does not take the lock could still be filling one. If a directory or entry is unreadable or missing, the command
+  reports `legacy import: could not check for stale staging directories` or
+  `staleStaging: { checked: false, reason: "unreadable" }` in JSON and continues. The incomplete sweep leaves candidates
+  for a later run. A dry run or a rerun of the same imported source can still succeed. Fresh retention requires opening
+  and syncing its backup directory on filesystems that support directory sync.
 - **Retained copies** go into a directory each attempt creates exclusively (`legacy-import-<time>-<random digits>`).
   After a known rollback or when another import wins, the attempt removes its own published directory and syncs
   the backup directory. The ledger's retained copy is kept. If the commit outcome cannot be read, the attempt's
