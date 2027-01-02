@@ -9,7 +9,7 @@
 | T5 ✅ | Implement `draftFacts.js` and the three suite modules | AC1, AC2 | — |
 | T6 ✅ | Cases, recordings, thresholds and the fee schedule (16 bill, 16 summary, 11 reminder) | AC1 | — |
 | T7 ✅ | Green, refactor, regression: `npm test` subset, `test:eval --replay`, `--suite rx --replay`. Save `evidence/green.log` and `evidence/gates.log` | all | — |
-| T8 ✅ (pending #163 counts commit) | Integration commit on #163: registrations, `evalSuite` values, `test/ma-36-draft-suites-e2e.test.js` (real CLI replay passes, synthetic fabrication fails, and the gate refuses an agent without its own live report) | AC3 | e2e |
+| T8 ✅ | Integration commit on #163: registrations, `evalSuite` values, `test/ma-36-draft-suites-e2e.test.js` (real CLI replay passes, synthetic fabrication fails, and the gate refuses an agent without its own live report) | AC3 | e2e |
 | T9 ✅ | Analysis and converge | all | — |
 | T10 ✅ | Codex review: complete-date matching and one-unit doses (red `8b2d190`, fix `0a81bd9`) | AC2 | unit |
 | T11 ✅ | #163 contract update: `counts.fabricatedFacts` and `scorerFiles` (red `a4198e5`, fix `3d3b472`) | AC2, AC3 | unit, integration |

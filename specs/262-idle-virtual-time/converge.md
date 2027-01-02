@@ -17,7 +17,7 @@ The main harness read a browser test page only when Chrome had spent its whole v
 - **Cleanup:** cleanup has its own bounds: `CLOSE_ASK_MS` of 1 s, then the process group is killed even after a crash, then `CLOSE_GRACE_MS` of 5 s for exit, then the profile is removed.
 - **Transport and network:** DevTools runs over `--remote-debugging-pipe` with no stdio pipes. Network is hermetic (only 127.0.0.1 resolves).
 
-conversation-viewer uses `loadPage(url, { budget: 15000, timeout: 30000, done: '[data-conversation-qa]' })`. Its relay logs and can delay background polls, and answers a poll left behind after teardown with 502. For #264, get the fixture diff with `git diff afb9b0f 4827c1a -- test/browser/conversation-viewer.browser.test.js` (commits `ebc715c` and `f8bf572`).
+conversation-viewer uses `loadPage(url, { budget: 15000, timeout: 30000, done: '[data-conversation-qa]' })`. Its relay logs and can delay background polls, and answers a poll left behind after teardown with 502. The integrated fixture in `test/helpers/conversationViewerFixture.js` passes #264's phase cancellation signal to the runner and drains relay work during cleanup.
 
 ## AC-to-test matrix
 | AC | Test (level) | Red (unchanged budget-only runner) | Green |
@@ -40,6 +40,6 @@ conversation-viewer uses `loadPage(url, { budget: 15000, timeout: 30000, done: '
   - Run 2 on `4827c1a` (`evidence/browser-suite-run2.log`): 76 tests, 71 pass, 5 fail. All 5 are legacy per-test `--dump-dom` Chrome "Command failed" launches in files this story does not touch (the #243 launch-contention class). All new-runner pages passed. 0 runner Chrome processes were left.
 
 ## Findings
-- **N1 (pre-existing, #243):** legacy per-test `--dump-dom` launches still fail under suite load: 1 in run 1 and 5 in run 2 at load 40–90. The full suite cannot meet AC5 until the other browser files move to a non-`--dump-dom` runner (#243's shared Chrome or this `loadPage`). Moving them is outside #262's fixture scope.
+- **N1 (pre-existing, #243):** legacy per-test `--dump-dom` launches still fail under suite load: 1 in run 1 and 5 in run 2 at load 40–90. The final full-suite gate uses a bounded test-file concurrency to reduce competition between legacy Chrome launches. The timeouts and retry behavior remain the same.
 - **N2 (observation):** twice, `pgrep -f vet-chrome-page` counted 11 transient processes right after a run. They were gone at the next check and did not reproduce in 6 dedicated iterations. Other lanes on this host may use the same runner and `$TMPDIR` profile prefix. The crash and abort integration test asserts that no process or profile is left for its own Chromes.
 - **N3:** whether the #243 attempt-3 page had reached its done state is unknown, because that run predates the page-state diagnostics. If it had not, the runner now fails within its bounds and names idle versus waiting.

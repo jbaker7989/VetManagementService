@@ -56,4 +56,8 @@ Apply the lessons from [PRs #322–#324](../devops/pr-ci-failure-analysis-322-32
 
 On `afb9b0f` with Node 24.20.0, Codex ran the Chrome suite (71 passed), clinical and Rx deterministic replays (36 and 24 cases), focused specialist job and switch tests (93 passed), previous-release compatibility (81 passed), and the PostgreSQL TLS full storage guard (2,535 passed, 1 opt-in load test skipped). The dependency audit and `actionlint` passed. The clinical behavior digest was `92649a0f8e019f4a0f289d53c8adad86bf1c8a085d780bfaad0b082dfcda1fcd` and the Rx behavior digest was `feb2948b6f2180c1c87bcce0515b6162ba5d7450ad749a040fbc3a8abd90aeca`.
 
-Codex independently reproduced a summary that assembled an unsupported date from unrelated numbers in the medical record. #167 exercises the case at the evaluation boundary. The runtime validator fix has its own story. [#379](https://github.com/jbaker7989/VetManagementService/issues/379)
+Codex independently reproduced a summary that assembled a date from unrelated record numbers and a reminder that added a weekday that contradicted the appointment date. #167 exercises these cases at the evaluation boundary. [#379](https://github.com/jbaker7989/VetManagementService/issues/379)
+
+Codex also reproduced a native Rx evaluation report recorded successfully against the checkout catalog and rejected by a clinic using a different active catalog. The specialist CLI handles the active catalog in this round. [#380](https://github.com/jbaker7989/VetManagementService/issues/380)
+
+PR #375 merged during implementation. Codex refreshed the integration base to `7b2336a` and combined the conversation-viewer runner with the fixture's phase cancellation and cleanup. The integrated specialist tests passed all 41 tests, and the clinical and Rx behavior digests matched the baseline.
