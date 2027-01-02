@@ -124,30 +124,32 @@ export async function pageDump(cdp, url, { budget, timeout, done, signal }) {
   let step = 'opening the page';
   let sessionId;
   let timer;
-  let settled = false;
-  const limit = new Promise((_, reject) => {
-    timer = setTimeout(async () => {
-      // Idle: virtual time has nothing to wait for, so the page is stuck or was never going to reach its done state.
-      // Waiting: virtual time is paused on these requests.
-      const waiting = inFlight.size ? `waiting on requests still in flight: ${[...inFlight.values()].join(', ')}`
-        : `idle: no request in flight${done ? ` and the done state ${done} not reached` : ''}`;
-      let state = 'no page yet';
-      if (sessionId) {
-        const probe = cdp.send('Runtime.evaluate', { expression: PAGE_STATE, returnByValue: true }, sessionId).then((r) => String(r?.result?.value), (e) => `probe failed: ${e.message}`);
-        state = (await atMost(probe, PROBE_MS)) ?? `no answer within ${PROBE_MS} ms (renderer busy)`;
-      }
-      reject(new Error(`Chrome did not finish ${url} (${budget} ms virtual-time budget) within ${timeout} ms; stopped while ${step}; ${waiting}; page state: ${state}`));
-    }, timeout);
-  });
-  const exited = (cdp.closed ?? new Promise(() => {})).then((reason) => {
-    if (!settled) throw new Error(`${reason?.message ?? 'Chrome closed the DevTools pipe'} while ${step} (${url})`);
-  });
-  let onAbort;
-  const aborted = new Promise((_, reject) => {
-    onAbort = () => reject(new Error(`Chrome page ${url} aborted while ${step}: ${signal.reason?.message ?? signal.reason ?? 'aborted'}`));
-    if (signal?.aborted) onAbort();
-    else signal?.addEventListener('abort', onAbort, { once: true });
-  });
+  // Exactly one outcome: the first of the page's result, the limit, Chrome exiting and a caller abort claims it
+  // synchronously. The limit is claimed the moment it passes; its diagnostics are gathered afterwards, so nothing that
+  // finishes during the probe can turn it into a success.
+  let claimed = false;
+  let settle;
+  const outcome = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+  const claim = () => (claimed ? false : (claimed = true));
+  const fail = (error) => { if (claim()) settle.reject(error); };
+  timer = setTimeout(async () => {
+    if (!claim()) return;
+    const stoppedWhile = step;
+    // Idle: virtual time has nothing to wait for, so the page is stuck or was never going to reach its done state.
+    // Waiting: virtual time is paused on these requests.
+    const waiting = inFlight.size ? `waiting on requests still in flight: ${[...inFlight.values()].join(', ')}`
+      : `idle: no request in flight${done ? ` and the done state ${done} not reached` : ''}`;
+    let state = 'no page yet';
+    if (sessionId) {
+      const probe = cdp.send('Runtime.evaluate', { expression: PAGE_STATE, returnByValue: true }, sessionId).then((r) => String(r?.result?.value), (e) => `probe failed: ${e.message}`);
+      state = (await atMost(probe, PROBE_MS)) ?? `no answer within ${PROBE_MS} ms (renderer busy)`;
+    }
+    settle.reject(new Error(`Chrome did not finish ${url} (${budget} ms virtual-time budget) within ${timeout} ms; stopped while ${stoppedWhile}; ${waiting}; page state: ${state}`));
+  }, timeout);
+  (cdp.closed ?? new Promise(() => {})).then((reason) => fail(new Error(`${reason?.message ?? 'Chrome closed the DevTools pipe'} while ${step} (${url})`)));
+  const onAbort = () => fail(new Error(`Chrome page ${url} aborted while ${step}: ${signal.reason?.message ?? signal.reason ?? 'aborted'}`));
+  if (signal?.aborted) onAbort();
+  else signal?.addEventListener('abort', onAbort, { once: true });
   const work = (async () => {
     if (signal?.aborted) return new Promise(() => {}); // the abort wins; nothing is sent
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
@@ -185,11 +187,10 @@ export async function pageDump(cdp, url, { budget, timeout, done, signal }) {
     const virtualMs = Number.isFinite(clock?.result?.value) ? clock.result.value : null;
     return { dom: result.value, finishedBy, virtualMs, realMs: Date.now() - startedAt };
   })();
-  for (const p of [work, exited, aborted]) p.catch(() => {}); // only the first outcome is reported
+  work.then((page) => { if (claim()) settle.resolve(page); }, fail);
   try {
-    return await Promise.race([work, limit, exited, aborted]);
+    return await outcome;
   } finally {
-    settled = true;
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
     for (const off of unsubscribe) off();
