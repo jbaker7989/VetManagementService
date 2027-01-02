@@ -1,0 +1,51 @@
+$ node --test $(cat /tmp/vet-r29-A-proxy-tests)
+✔ #286 e2e AC2: the Compose proxy's effective config retries a draining replica's 503 three times, never non-idempotent (2100.432542ms)
+✔ #286 e2e AC3: a tab- and CRLF-reformatted base still runs with the managed retry policy (1692.762125ms)
+✔ #286 e2e AC1/AC3: a base without the retry include stops the proxy with the start script's message (1036.087833ms)
+✔ #304 e2e AC1: a quoted hash renders and passes nginx -t (85038.033083ms)
+✔ #304 e2e AC1: the Compose proxy refuses non_idempotent after a quoted hash (651.537084ms)
+✔ #304 e2e AC2: the Compose proxy refuses off (536.098292ms)
+✔ #304 e2e AC2: the Compose proxy refuses unlimited tries (523.0875ms)
+✔ #286 integration AC2/AC3: reformatted bases and retry files still render the managed retry policy and pool include (863.361291ms)
+✔ #286 integration AC3: comments that mimic the anchors are ignored, and two location blocks keep one policy (67.998209ms)
+✔ #286 integration AC1/AC3: a base shape the render cannot vouch for fails loudly instead of rendering silently (171.946125ms)
+✔ #304 integration AC1: the shell render sees unsafe directives past a multiline quoted hash (33.905083ms)
+✔ #304 integration AC1: an unterminated quote fails without publishing output (90.152417ms)
+▶ #304 integration AC2: the shell render refuses off and each invalid tries value
+  ✔ off (80.111833ms)
+  ✔ tries 0 (32.821ms)
+  ✔ tries 1 (20.847ms)
+  ✔ tries 4 (26.348ms)
+  ✔ tries 2.5 (23.287291ms)
+  ✔ tries x (17.664583ms)
+✔ #304 integration AC2: the shell render refuses off and each invalid tries value (202.209917ms)
+✔ #304 integration AC1 and AC2: comments and multiline retry statements work with CRLF (27.153667ms)
+✔ #286 unit AC2: the rendered managed config retries a draining replica's 503 three times and never non-idempotent requests (94.881875ms)
+✔ #286 unit AC1: the managed retry policy is its own include, mounted by Compose over the HA-04 default (0.985125ms)
+✔ #286 unit AC1: the start script refuses, with a message and no output, a base or retry file it cannot vouch for (659.529958ms)
+✔ #304 unit AC1: a hash inside double quotes cannot hide an unsafe directive (51.764458ms)
+✔ #304 unit AC1: a hash inside single quotes cannot hide an unsafe directive (78.534958ms)
+✔ #304 unit AC1: a hash inside escaped double quote cannot hide an unsafe directive (69.290042ms)
+✔ #304 unit AC1: a hash inside escaped single quote cannot hide an unsafe directive (52.867958ms)
+✔ #304 unit AC1: a real comment after a quoted hash stays a comment (74.342833ms)
+✔ #304 unit AC2: the retry file rejects off mixed with a retry condition (15.426459ms)
+✔ #304 unit AC2: the retry file rejects quoted uppercase off (12.765875ms)
+✔ #304 unit AC2: the retry file rejects off alone (13.710542ms)
+✔ #304 unit AC2: the retry file rejects http_503 in another statement (15.030708ms)
+✔ #304 unit AC2: rejects proxy_next_upstream_tries 0 (36.053584ms)
+✔ #304 unit AC2: rejects proxy_next_upstream_tries 1 (75.780292ms)
+✔ #304 unit AC2: rejects proxy_next_upstream_tries 4 (77.648042ms)
+✔ #304 unit AC2: rejects proxy_next_upstream_tries 2.5 (34.207458ms)
+✔ #304 unit AC2: rejects proxy_next_upstream_tries x (19.3275ms)
+✔ #304 unit AC2: rejects proxy_next_upstream_tries +2 (23.612625ms)
+✔ #304 unit AC2: rejects proxy_next_upstream_tries 2 3 (30.388167ms)
+✔ #304 unit AC2: rejects repeated tries directives on the same line (35.398709ms)
+✔ #304 unit AC2: accepts decimal tries of 2 and 3 (89.103875ms)
+ℹ tests 41
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92119.748458
