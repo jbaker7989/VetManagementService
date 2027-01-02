@@ -3,6 +3,9 @@
 // work's AbortSignal fires so the in-flight operation (a request, a child process) is cancelled.
 // Cleanup releases every deferred resource in reverse order, each under its own deadline, and a
 // stalled or failed release never blocks the ones after it.
+// A controlled stall gets its short deadline through tighten(ms) once the stall is actually reached,
+// and a per-resource cleanup deadline, so ordinary setup and cleanup keep their normal bounds even
+// under host load.
 
 const STEP_LIMIT = 120;
 
@@ -39,6 +42,7 @@ export function createFixturePhases({
 } = {}) {
   const report = { fixture, phases: [], cleanup: [], resources: {} };
   const releases = [];
+  const late = [];
   let cleaning = null;
 
   const summary = () => report.phases.filter(({ outcome }) => outcome === "completed").map(({ name, ms }) => `${name} ${ms} ms`).join(", ") || "none";
@@ -51,6 +55,7 @@ export function createFixturePhases({
     const step = (label) => { entry.step = sanitizeStep(label); };
     let timer;
     let onAbort;
+    let expire;
     const fail = (code, reason) => {
       entry.ms = elapsed(started, now);
       const message = `${fixture} fixture phase "${name}" ${reason}${entry.step ? ` (step: ${entry.step})` : ""}; completed: ${summary()}`;
@@ -60,19 +65,29 @@ export function createFixturePhases({
       return error;
     };
     const stopped = new Promise((_, reject) => {
-      timer = setTimeout(() => {
+      expire = (reason) => {
+        if (entry.outcome !== "running") return;
         entry.outcome = "timed-out";
-        reject(fail("FIXTURE_PHASE_TIMEOUT", `did not settle within ${ms} ms`));
-      }, ms);
+        reject(fail("FIXTURE_PHASE_TIMEOUT", reason));
+      };
+      timer = setTimeout(() => expire(`did not settle within ${ms} ms`), ms);
       onAbort = () => {
+        if (entry.outcome !== "running") return;
         entry.outcome = "cancelled";
         reject(fail("FIXTURE_PHASE_CANCELLED", `was cancelled by the test runner after ${elapsed(started, now)} ms`));
       };
       if (signal?.aborted) onAbort();
       else signal?.addEventListener("abort", onAbort, { once: true });
     });
+    // Replaces the phase deadline with `stallMs` from now; called when the controlled stall is reached.
+    const tighten = (stallMs) => {
+      if (entry.outcome !== "running") return;
+      clearTimeout(timer);
+      timer = setTimeout(() => expire(`did not settle within ${stallMs} ms of reaching its stalled step (phase ran ${elapsed(started, now)} ms)`), stallMs);
+      entry.stallMs = stallMs;
+    };
     try {
-      const value = await Promise.race([Promise.resolve().then(() => work(controller.signal, step)), stopped]);
+      const value = await Promise.race([Promise.resolve().then(() => work(controller.signal, step, tighten)), stopped]);
       entry.outcome = "completed";
       entry.ms = elapsed(started, now);
       return value;
@@ -90,26 +105,29 @@ export function createFixturePhases({
     }
   }
 
-  function defer(name, release) {
-    releases.push({ name, release });
+  // After cleanup has begun (late work of a timed-out phase), the resource is released at once.
+  function defer(name, release, { ms = cleanupMs } = {}) {
+    const entry = { name, release, ms };
+    if (!cleaning) return void releases.push(entry);
+    late.push(releaseOne(entry).then((result) => { report.cleanup.push({ ...result, late: true }); }));
   }
 
-  async function releaseOne({ name, release }) {
+  async function releaseOne({ name, release, ms }) {
     const started = now();
     let timer;
     const outcome = await Promise.race([
       Promise.resolve().then(release).then(() => ({ outcome: "released" }), (error) => ({ outcome: "failed", error: sanitizeStep(error?.message ?? error) })),
-      new Promise((resolve) => { timer = setTimeout(() => resolve({ outcome: "stalled" }), cleanupMs); }),
+      new Promise((resolve) => { timer = setTimeout(() => resolve({ outcome: "stalled" }), ms); }),
     ]);
     clearTimeout(timer);
-    return { name, ...outcome, ms: elapsed(started, now) };
+    return { name, ...outcome, deadlineMs: ms, ms: elapsed(started, now) };
   }
 
   async function runCleanup() {
     for (const entry of releases.reverse()) report.cleanup.push(await releaseOne(entry));
     const incomplete = report.cleanup.filter(({ outcome }) => outcome !== "released");
     if (!incomplete.length) return report;
-    const details = incomplete.map(({ name, outcome, error }) => (outcome === "stalled" ? `${name} stalled after ${cleanupMs} ms` : `${name} failed: ${error}`)).join("; ");
+    const details = incomplete.map(({ name, outcome, error, deadlineMs }) => (outcome === "stalled" ? `${name} stalled after ${deadlineMs} ms` : `${name} failed: ${error}`)).join("; ");
     const message = `${fixture} fixture cleanup incomplete: ${details}`;
     log(message);
     throw new FixturePhaseError("FIXTURE_CLEANUP_INCOMPLETE", message, report);
@@ -119,6 +137,8 @@ export function createFixturePhases({
     phase,
     defer,
     cleanup: () => (cleaning ??= runCleanup()),
+    // Resolves once cleanup and any late releases have finished (never rejects).
+    settled: async () => { await (cleaning ?? Promise.resolve()).catch(() => {}); await Promise.all(late); },
     track(key, value) { report.resources[key] = value; },
     report,
   };

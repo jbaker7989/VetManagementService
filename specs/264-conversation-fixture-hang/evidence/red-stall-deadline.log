@@ -1,0 +1,130 @@
+# Red run for the integrated-load finding (48f2d29): tests updated, fixture code unchanged at 6a3b7a0. 2027-01-02T05:51:19Z load { 117.46 98.21 76.85 }
+$ timeout 200 node --test --test-concurrency=4 test/fixture-phases.test.js test/conversation-viewer-fixture.test.js test/conversation-viewer-fixture-e2e.test.js
+✖ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (11435.996417ms)
+✖ a stalled sign-in fails at its stall deadline (after slow ordinary setup), cancels the request and releases every fixture resource (10116.178541ms)
+✖ a stalled store close is bounded, reported, and does not keep servers or directories alive (15099.96475ms)
+✔ call() rejects when a response is truncated and its socket closes, instead of waiting forever (2.392208ms)
+✔ a truncated /authorize fails the sign-in phase by the response error, not a deadline, and releases every resource (60.548292ms)
+✔ a stalled phase fails at its deadline naming the fixture, phase, step and completed phases, and aborts its signal (22.795209ms)
+✔ step labels keep only method and path; query, fragment, cookies and bearer tokens are dropped (0.185625ms)
+✔ an aborted test signal cancels the current phase with a diagnostic (1.495417ms)
+✔ cleanup releases in reverse order, bounds each release, continues past stalls and failures, and reports them (21.8935ms)
+✔ a clean cleanup resolves with every resource released (0.1695ms)
+✔ a phase whose work fails is reported with the phase, step and completed phases, keeping the cause (0.21625ms)
+✖ tighten() applies a short deadline only from the stalled step onward; slow ordinary work before it is not cut off (62.410125ms)
+✖ a per-resource cleanup deadline bounds only that resource; others keep the default (2064.561667ms)
+✖ a resource deferred after cleanup began (late work of a timed-out phase) is released at once (1.216625ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 8
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26614.280625
+
+✖ failing tests:
+
+test at test/conversation-viewer-fixture-e2e.test.js:15:1
+✖ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (11435.996417ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /conversation-viewer fixture phase "sign-in" did not settle within 500 ms of reaching its stalled step/. Input:
+
+  '✖ Chromium shows first broken chain row and repeated conversation reads create one alert (10109.3175ms)\n' +
+    'ℹ conversation-viewer fixture phase "sign-in" did not settle within 10000 ms (step: GET /authorize); completed: store 52 ms, oidc-provider 42 ms, app-server 5 ms\n' +
+    'ℹ tests 1\n' +
+    'ℹ suites 0\n' +
+    'ℹ pass 0\n' +
+    'ℹ fail 1\n' +
+    'ℹ cancelled 0\n' +
+    'ℹ skipped 0\n' +
+    'ℹ todo 0\n' +
+    'ℹ duration_ms 11394.322334\n' +
+    '\n' +
+    '✖ failing tests:\n' +
+    '\n' +
+    'test at test/browser/conversation-viewer.browser.test.js:28:1\n' +
+    '✖ Chromium shows first broken chain row and repeated conversation reads create one alert (10109.3175ms)\n' +
+    '  Error [FixturePhaseError]: conversation-viewer fixture phase "sign-in" did not settle within 10000 ms (step: GET /authorize); completed: store 52 ms, oidc-provider 42 ms, app-server 5 ms\n' +
+    '      at fail (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/helpers/fixturePhases.js:57:21)\n' +
+    '      at Timeout.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/helpers/fixturePhases.js:65:16)\n' +
+    '      at listOnTimeout (node:internal/timers:685:17)\n' +
+    '      at process.processTimers (node:internal/timers:618:7) {\n' +
+    "    code: 'FIXTURE_PHASE_TIMEOUT',\n" +
+    "    fixture: { fixture: 'conversation-viewer', phases: [ [Object], [Object], [Object], [Object] ], cleanup: [ [Object], [Object], [Object], [Object] ], resources: { directories: [Array], ports: [Object], heldRequests: [Array] } }\n" +
+    '  }\n'
+
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `✖ Chromium shows first broken chain row and repeated conversation reads create one alert (10109.3175ms)\nℹ conversation-viewer fixture phase "sign-in" did not settle within 10000 ms (step: GET /authorize); completed: store 52 ms, oidc-provider 42 ms, app-server 5 ms\nℹ tests 1\nℹ suites 0\nℹ pass 0\nℹ fail 1\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 11394.322334\n\n✖ failing tests:\n\ntest at test/browser/conversation-viewer.browser.test.js:28:1\n✖ Chromium shows first broken chain row and repeated conversation reads create one alert (10109.3175ms)\n  Error [FixturePhaseError]: conversation-viewer fixture phase "sign-in" did not settle within 10000 ms (step: GET /authorize); completed: store 52 ms, oidc-provider 42 ms, app-server 5 ms\n      at fail (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/helpers/fixturePhases.js:57:21)\n      at Timeout.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/helpers/fixturePhases.js:65:16)\n      at listOnTimeout (node:internal/timers:685:17)\n      at process.processTimers (node:internal/timers:618:7) {\n    code: 'FIXTURE_PHASE_TIMEOUT',\n    fixture: { fixture: 'conversation-viewer', phases: [ [Object], [Object], [Object], [Object] ], cleanup: [ [Object], [Object], [Object], [Object] ], resources: { directories: [Array], ports: [Object], heldRequests: [Array] } }\n  }\n`,
+    expected: /conversation-viewer fixture phase "sign-in" did not settle within 500 ms of reaching its stalled step/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/conversation-viewer-fixture.test.js:65:1
+✖ a stalled sign-in fails at its stall deadline (after slow ordinary setup), cancels the request and releases every fixture resource (10116.178541ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /conversation-viewer fixture phase "sign-in" did not settle within 300 ms of reaching its stalled step/. Input:
+
+  'conversation-viewer fixture phase "sign-in" did not settle within 10000 ms (step: GET /authorize); completed: store 44 ms, oidc-provider 34 ms, app-server 6 ms'
+
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'conversation-viewer fixture phase "sign-in" did not settle within 10000 ms (step: GET /authorize); completed: store 44 ms, oidc-provider 34 ms, app-server 6 ms',
+    expected: /conversation-viewer fixture phase "sign-in" did not settle within 300 ms of reaching its stalled step/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at test/conversation-viewer-fixture.test.js:95:1
+✖ a stalled store close is bounded, reported, and does not keep servers or directories alive (15099.96475ms)
+  AssertionError [ERR_ASSERTION]: only the controlled resource is reported
+  + actual - expected
+
+  + 'conversation-viewer fixture cleanup incomplete: store stalled after 5000 ms'
+  - 'conversation-viewer fixture cleanup incomplete: store stalled after 200 ms'
+
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'conversation-viewer fixture cleanup incomplete: store stalled after 5000 ms',
+    expected: 'conversation-viewer fixture cleanup incomplete: store stalled after 200 ms',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/fixture-phases.test.js:98:1
+✖ tighten() applies a short deadline only from the stalled step onward; slow ordinary work before it is not cut off (62.410125ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'FIXTURE_PHASE_FAILED'
+  - 'FIXTURE_PHASE_TIMEOUT'
+                   ^
+
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'FIXTURE_PHASE_FAILED',
+    expected: 'FIXTURE_PHASE_TIMEOUT',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/fixture-phases.test.js:113:1
+✖ a per-resource cleanup deadline bounds only that resource; others keep the default (2064.561667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'conversation-viewer fixture cleanup incomplete: store stalled after 2000 ms'
+  - 'conversation-viewer fixture cleanup incomplete: store stalled after 20 ms'
+
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'conversation-viewer fixture cleanup incomplete: store stalled after 2000 ms',
+    expected: 'conversation-viewer fixture cleanup incomplete: store stalled after 20 ms',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/fixture-phases.test.js:125:1
+✖ a resource deferred after cleanup began (late work of a timed-out phase) is released at once (1.216625ms)
+  TypeError: phases.settled is not a function
+exit=1

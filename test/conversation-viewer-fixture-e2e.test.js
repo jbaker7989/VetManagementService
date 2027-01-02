@@ -10,9 +10,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const WATCHDOG_MS = 25000;
+const WATCHDOG_MS = 45000; // above the ordinary setup deadlines, so only a real hang reaches it
 
-test("the broken-chain browser test fails fast with the sign-in phase named when its setup stalls", { timeout: 60000 }, async (t) => {
+test("the broken-chain browser test fails fast with the sign-in phase named when its setup stalls", { timeout: 90000 }, async (t) => {
   const work = await mkdtemp(path.join(os.tmpdir(), "vet-264-e2e-"));
   t.after(() => rm(work, { recursive: true, force: true }));
   const childTmp = path.join(work, "tmp");
@@ -26,7 +26,7 @@ test("the broken-chain browser test fails fast with the sign-in phase named when
   const { NODE_TEST_CONTEXT, ...parentEnv } = process.env;
   const child = spawn(process.execPath, ["--test", "--test-name-pattern", "broken chain", "test/browser/conversation-viewer.browser.test.js"], {
     cwd: root,
-    env: { ...parentEnv, TMPDIR: childTmp, QA_CHROME: chrome, VET_TEST_CONVERSATION_FIXTURE_STALL: "sign-in", VET_TEST_CONVERSATION_FIXTURE_PHASE_MS: "500" },
+    env: { ...parentEnv, TMPDIR: childTmp, QA_CHROME: chrome, VET_TEST_CONVERSATION_FIXTURE_STALL: "sign-in", VET_TEST_CONVERSATION_FIXTURE_STALL_MS: "500" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
@@ -41,7 +41,7 @@ test("the broken-chain browser test fails fast with the sign-in phase named when
 
   assert.equal(killed, false, `the browser test did not exit within ${WATCHDOG_MS} ms; output:\n${output.slice(-2000)}`);
   assert.notEqual(code, 0, "the stalled fixture fails the test");
-  assert.match(output, /conversation-viewer fixture phase "sign-in" did not settle within 500 ms/);
+  assert.match(output, /conversation-viewer fixture phase "sign-in" did not settle within 500 ms of reaching its stalled step/);
   assert.match(output, /step: GET \/authorize/);
   assert.match(output, /completed: store \d+ ms, oidc-provider \d+ ms, app-server \d+ ms/);
   assert.doesNotMatch(output, /FIXTURE_CLEANUP_INCOMPLETE/, "every resource was released");

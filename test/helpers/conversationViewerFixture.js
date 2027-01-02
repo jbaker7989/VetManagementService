@@ -28,15 +28,19 @@ export function stallFromEnv(env = process.env) {
   return stall;
 }
 
-// Pre-Chrome phase deadline (ms). VET_TEST_CONVERSATION_FIXTURE_PHASE_MS shortens it for the stall e2e.
+// Ordinary deadlines (ms) are fixed: every pre-Chrome phase 10 s, Chrome 35 s (above its unchanged 30 s
+// limit below), each cleanup release 5 s. Only a controlled stall gets a short deadline, and only from the
+// moment the stalled request reaches the provider (VET_TEST_CONVERSATION_FIXTURE_STALL_MS, default 2 s),
+// so slow ordinary setup under host load is never cut off by a test deadline.
 export const DEFAULT_PHASE_MS = 10000;
-export const CHROME_PHASE_MS = 35000; // above the unchanged 30 s Chrome limit below
+export const CHROME_PHASE_MS = 35000;
 export const CLEANUP_MS = 5000;
-export function phaseMsFromEnv(env = process.env) {
-  const raw = env.VET_TEST_CONVERSATION_FIXTURE_PHASE_MS;
-  if (raw === undefined || raw === "") return DEFAULT_PHASE_MS;
+export const DEFAULT_STALL_MS = 2000;
+export function stallMsFromEnv(env = process.env) {
+  const raw = env.VET_TEST_CONVERSATION_FIXTURE_STALL_MS;
+  if (raw === undefined || raw === "") return DEFAULT_STALL_MS;
   const ms = Number(raw);
-  if (!Number.isInteger(ms) || ms <= 0) throw new Error(`VET_TEST_CONVERSATION_FIXTURE_PHASE_MS must be a positive integer, got ${JSON.stringify(raw)}`);
+  if (!Number.isInteger(ms) || ms <= 0) throw new Error(`VET_TEST_CONVERSATION_FIXTURE_STALL_MS must be a positive integer, got ${JSON.stringify(raw)}`);
   return ms;
 }
 
@@ -49,10 +53,12 @@ const closeServer = (server) => new Promise((resolve, reject) => {
 // its sanitized step and the completed phases. Cleanup is registered before any resource exists and
 // releases each resource in reverse order under its own deadline, so one stuck release (for example
 // store.close() queued behind an unresolved authority operation) cannot keep servers or files alive.
-// testHooks.afterStore (test-only) lets the integration test stall the store's close.
-export async function conversationViewerFixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false, stall = stallFromEnv(), phaseMs = phaseMsFromEnv(), cleanupMs = CLEANUP_MS, pollDelayMs = 0, testHooks = {} }) {
+// Test-only: testHooks.beforeStore/beforeSignIn slow ordinary setup on purpose; testHooks.afterStore lets
+// the integration test stall the store's close; cleanupMsFor shortens one named resource's release bound.
+export async function conversationViewerFixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false, stall = stallFromEnv(), stallMs = stallMsFromEnv(), cleanupMsFor = {}, pollDelayMs = 0, testHooks = {} }) {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to the path of a Chromium or Chrome executable");
-  const phases = createFixturePhases({ fixture: "conversation-viewer", phaseMs, cleanupMs, signal: t.signal, log: (message) => t.diagnostic?.(message) });
+  const phases = createFixturePhases({ fixture: "conversation-viewer", phaseMs: DEFAULT_PHASE_MS, cleanupMs: CLEANUP_MS, signal: t.signal, log: (message) => t.diagnostic?.(message) });
+  const defer = (name, release) => phases.defer(name, release, cleanupMsFor[name] ? { ms: cleanupMsFor[name] } : {});
   t.after(() => phases.cleanup());
   const directories = [];
   const ports = {};
@@ -60,27 +66,32 @@ export async function conversationViewerFixture(t, { harness, rows = 0, broken =
   phases.track("ports", ports);
 
   const temp = await phases.phase("store", async () => {
+    await testHooks.beforeStore?.();
     const created = await createTempStore({ patients: [{ id: "p-order", name: "Order Cat", species: "cat" }] });
     directories.push(created.directory);
-    phases.defer("store-directory", () => rm(created.directory, { recursive: true, force: true }));
-    phases.defer("store", () => created.store.close?.());
+    defer("store-directory", () => rm(created.directory, { recursive: true, force: true }));
+    defer("store", () => created.store.close?.());
     return created;
   });
   testHooks.afterStore?.(temp);
   const provider = await phases.phase("oidc-provider", async () => {
     const started = await startOidcProvider({ subject, ...(stall ? FIXTURE_STALLS[stall] : {}) });
-    phases.defer("oidc-provider", () => started.close());
+    defer("oidc-provider", () => started.close());
     ports["oidc-provider"] = started.port;
     phases.track("heldRequests", started.held);
     return started;
   });
   const running = await phases.phase("app-server", async () => {
     const served = await serve(createApp({ dataStore: temp.store, env: clinicEnv({ issuer: provider.issuer }), allowLoopbackOIDCForTests: true }));
-    phases.defer("app-server", () => served.close());
+    defer("app-server", () => served.close());
     ports["app-server"] = Number(new URL(served.base).port);
     return served;
   });
-  const headers = await phases.phase("sign-in", (signal, step) => signIn(running.base, provider, { signal, onStep: step }));
+  const headers = await phases.phase("sign-in", async (signal, step, tighten) => {
+    provider.whenHeld().then(() => tighten(stallMs)); // only a held (controlled) request ever resolves this
+    await testHooks.beforeSignIn?.();
+    return signIn(running.base, provider, { signal, onStep: step });
+  });
   const actor = { type: 'system', id: 'fixture', role: 'service', clinicId: null };
   const initiator = { type: 'staff', id: 'vet-1', role: 'veterinarian', clinicId: null };
   await phases.phase("seed-messages", async (_signal, step) => {
@@ -139,7 +150,7 @@ export async function conversationViewerFixture(t, { harness, rows = 0, broken =
       res.setHeader("Content-Type", "text/html");
       res.end(assets["index.html"].replace('<script type="module" src="/app.js"></script>', `<script>${harness}</script><script type="module" src="/app.js"></script>`));
     }).listen(0, "127.0.0.1");
-    phases.defer("relay", () => {
+    defer("relay", () => {
       requests.abort();
       return closeServer(server);
     });

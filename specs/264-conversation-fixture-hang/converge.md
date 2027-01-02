@@ -44,3 +44,13 @@ Base: `origin/main` `afb9b0f`. Commits:
 ## Not run here
 
 The validator owns the full `npm test`, the PostgreSQL suite, the replays, Docker, the full browser suite on Linux CI, and the 20-run gate, which belongs to #262.
+
+## Integration-load revision
+
+- Codex's combined run at `48f2d29` (load about 68) failed 3 of the #264 tests. The global 300/500 ms test deadline cut off the ordinary `store` phase. The store-close test then stopped before its seam, so cleanup fulfilled.
+- Reproduced with 16 CPU burners: sign-in was cut off at `GET /auth/login` (`evidence/load-repro.log`).
+- Red: 6 failures with the expected messages (`evidence/red-stall-deadline.log`).
+- Green: 14/14 in each of 5 repeats with 16 burners (load 65–79); real Chrome 4/4. The entry-point stall takes about 2.5 s and the truncated case about 1.3 s, each with the phase named.
+  - The 66 consumers ran 506 tests: 494 pass, 0 fail, 12 skipped.
+  - The browser consumers passed 6 of 7 once. The audit-history paging test then passed 3/3 on the branch and 3/3 on `origin/main`; it is tracked in #381.
+  - The audit gate and diff check are clean.

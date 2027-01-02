@@ -12,12 +12,14 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
   const pendingCodes = new Map();
   let issuer;
   const held = [];
+  const heldWaiters = [];
   const handle = async (req, res) => {
     const url = new URL(req.url, issuer);
     if (stallPaths.includes(url.pathname)) {
       const entry = { path: url.pathname, closed: false };
       held.push(entry);
       res.on("close", () => { entry.closed = true; });
+      heldWaiters.splice(0).forEach((resolve) => resolve(entry));
       return;
     }
     if (truncatePaths.includes(url.pathname)) {
@@ -77,6 +79,8 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
   return {
     issuer,
     held,
+    // Deterministic readiness: resolves when the first stalled request has actually arrived.
+    whenHeld: () => (held.length ? Promise.resolve(held[0]) : new Promise((resolve) => heldWaiters.push(resolve))),
     port: server.address().port,
     async startLogin(redirectUri, clientId = "vet-test-client") {
       const login = new URL(`${issuer}authorize`);

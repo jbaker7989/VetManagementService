@@ -49,6 +49,7 @@ Apply the lessons from [PRs #322–#324](../devops/pr-ci-failure-analysis-322-32
 
 - Use the repository's Node 24, a clean install, disposable stores, TLS-enabled PostgreSQL 16 and explicit `VET_PG_TEST_CONTAINER` where restore tests require it. Prove required tests ran and record skips. Run the storage guard, archive gate, compatibility check, clinical and Rx deterministic replays, specialist replays, Chrome browser suite, clean-checkout Docker suite, dependency audit, `actionlint` and `git diff --check` on the candidate. Compare the clinical and Rx behavior digests. When those digests change, track the corresponding live evidence.
 - Replace timing guesses with deliberate readiness signals and contention barriers. Inject the clock before creating timer consumers and check operation-specific deadlines. Run affected browser suites without retries. Drain database pools before destroying disposable databases and keep unexpected active-pool errors visible. Use awaited child and browser shutdown with finite deadlines.
+- Keep evaluation credential and model caches in disposable directories. Include SDK writes outside the checkout in the storage guard and verify that a failed setup releases its temporary state.
 - Compare expected durable effects to actual persisted records and valid no-ops, rather than broad event totals. Keep previous-release dependencies independent when the candidate dependency tree differs. Verify Linux CI behavior as well as local macOS behavior wherever Chrome, signals or process scheduling differ.
 - Record the exact input and candidate SHA for each gate. Refresh the current PR base, resolve overlapping changes and rerun affected or required checks at the final head. Distinguish assertion failures, exhausted command budgets, superseded jobs and known baseline flakes. A targeted passing rerun is diagnostic evidence and the required full gate must also pass.
 
@@ -59,5 +60,9 @@ On `afb9b0f` with Node 24.20.0, Codex ran the Chrome suite (71 passed), clinical
 Codex independently reproduced a summary that assembled a date from unrelated record numbers and a reminder that added a weekday that contradicted the appointment date. #167 exercises these cases at the evaluation boundary. [#379](https://github.com/jbaker7989/VetManagementService/issues/379)
 
 Codex also reproduced a native Rx evaluation report recorded successfully against the checkout catalog and rejected by a clinic using a different active catalog. The specialist CLI handles the active catalog in this round. [#380](https://github.com/jbaker7989/VetManagementService/issues/380)
+
+Under high macOS host contention, legacy Chrome runs produced DOM output and then exited through the teardown watchdog. The new conversation-viewer runner passed in the same run. The affected legacy files subsequently passed 16 of 16 tests with serial execution. Use bounded file concurrency for the full stability gate. [#381](https://github.com/jbaker7989/VetManagementService/issues/381)
+
+The Linux Chromium preflight passed the new runner and fixture tests. The existing late-upload preview test failed once with the expected completion marker absent, consistent with the open diagnostic work. [#263](https://github.com/jbaker7989/VetManagementService/issues/263)
 
 PR #375 merged during implementation. Codex refreshed the integration base to `7b2336a` and combined the conversation-viewer runner with the fixture's phase cancellation and cleanup. The integrated specialist tests passed all 41 tests, and the clinical and Rx behavior digests matched the baseline.
