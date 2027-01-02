@@ -1,0 +1,72 @@
+$ node --test $(cat /tmp/vet-r30-A.UBloIE/310-gate-tests)
+39 test files, including the SQLite storage contract and both stories.
+﹣ #209 integration AC1 (PostgreSQL): the import writes the configured authority, never a SQLite file (0.134125ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+﹣ #250 integration AC1/AC2 (PostgreSQL): a failed retention commits nothing; the retry succeeds (0.171416ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+﹣ #293 integration AC1/AC2 (PostgreSQL): while another import holds the advisory lock, the import refuses and leaves every orphan (0.076042ms) # set VET_PG_TEST_URL to run against PostgreSQL 16
+ℹ tests 224
+ℹ suites 0
+ℹ pass 221
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 10299.082792
+
+File list:
+test/async-authority-e2e.test.js
+test/bug25-clinic-binding.test.js
+test/cycle1-review.test.js
+test/cycle3-claude-review.test.js
+test/duplicate-identifiers.test.js
+test/export-authority-unit.test.js
+test/import-lock-busy-wait-309-e2e.test.js
+test/import-lock-busy-wait-309-integration.test.js
+test/import-lock-busy-wait-309-unit.test.js
+test/legacy-history-e2e.test.js
+test/legacy-history-integration.test.js
+test/legacy-history-unit.test.js
+test/legacy-json-import-e2e.test.js
+test/legacy-json-import-integration.test.js
+test/legacy-json-import-unit.test.js
+test/legacy-parser-cause-294-e2e.test.js
+test/legacy-parser-cause-294-integration.test.js
+test/legacy-parser-cause-294-unit.test.js
+test/legacy-retention-cleanup-sync-328-e2e.test.js
+test/legacy-retention-cleanup-sync-328-integration.test.js
+test/legacy-retention-cleanup-sync-328-unit.test.js
+test/legacy-retention-provenance-250-e2e.test.js
+test/legacy-retention-provenance-250-integration.test.js
+test/legacy-retention-provenance-250-unit.test.js
+test/legacy-retention-rename-cleanup-295-e2e.test.js
+test/legacy-retention-rename-cleanup-295-integration.test.js
+test/legacy-retention-rename-cleanup-295-unit.test.js
+test/legacy-stale-staging-293-e2e.test.js
+test/legacy-stale-staging-293-integration.test.js
+test/legacy-stale-staging-293-unit.test.js
+test/migrate-sqlite-to-pg-unit.test.js
+test/no-json-copies.test.js
+test/storage-authority.test.js
+test/storage-config-unit.test.js
+test/storage-contract.test.js
+test/storage-selection-integration.test.js
+test/unreadable-backup-sweep-310-unit.test.js
+test/unreadable-backup-sweep-310-integration.test.js
+test/unreadable-backup-sweep-310-e2e.test.js
+
+$ node scripts/audit-gate.js
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+
+$ git diff --check r30/plan...HEAD
+Exit 0, no output.
+
+Behaviour digest inputs: 0 changed (clinical and Rx lists).

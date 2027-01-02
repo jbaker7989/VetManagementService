@@ -49,7 +49,10 @@ test("#279 unit AC1: each closed reason builds the reviewed one-line diagnostic 
 function syntheticHome(t) {
   const directory = mkdtempSync(path.join(os.tmpdir(), "vet-registry-home-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const home = path.join(directory, "agent-home");
+  return syntheticDefinitions(path.join(directory, "agent-home"));
+}
+
+function syntheticDefinitions(home) {
   mkdirSync(path.join(home, "agents"), { recursive: true });
   writeFileSync(path.join(home, "instructions.md"), "Trusted synthetic instructions");
   const base = (id) => ({ id, displayName: "Example", instructionFiles: ["instructions.md"], allowedTools: ["find_patient", "upsert_patient"],
@@ -298,6 +301,151 @@ test("#306 e2e AC1/AC2: server startup prints one confined diagnostic for either
         env: devServerEnv({ PATH: process.env.PATH, VET_DATA_DIR: path.join(directory, "data"), PORT: "0", VET_EVAL_API_KEY: "" }) });
       assertOneDiagnostic(result, OUTSIDE_ERROR.message);
       assert.equal(result.stdout, "");
+    });
+  }
+});
+
+const MALFORMED_FAILURES = [
+  { file: "agents/alpha/agent.json", reason: "invalid_json", at: undefined },
+  { file: "agents/beta/agent.json", reason: "unknown_tool", at: "allowedTools[0]" },
+];
+const MALFORMED_LINES = [
+  "Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart",
+  "Agent registry: agents/beta/agent.json is invalid (unknown_tool at allowedTools[0]); fix the file and restart",
+];
+
+function writeTwoMalformedDefinitions(f) {
+  f.write("beta", { ...f.base("beta"), allowedTools: [CANARY], instructionFiles: [`${CANARY}.md`] });
+  f.write("alpha", `{"displayName": ${CANARY}}`);
+}
+
+test("#307 unit AC1/AC2: collect invalid entries in sorted order and bound the diagnostic", async (t) => {
+  const { loadAgentRegistry, AgentRegistryError } = await import("../lib/agents/registry.js");
+  const home = path.resolve("synthetic-agent-home");
+  const stray = (index) => ({
+    name: `a${String(index).padStart(2, "0")}.txt`,
+    isDirectory: () => false,
+    isSymbolicLink: () => false,
+  });
+  for (const count of [2, 20, 50]) {
+    await t.test(`${count} invalid entries`, (t) => {
+      t.mock.method(fs, "realpathSync", () => home);
+      const entries = Array.from({ length: count }, (_, index) => stray(count - index));
+      t.mock.method(fs, "readdirSync", () => entries);
+      syncBuiltinESMExports();
+      try {
+        assert.throws(() => loadAgentRegistry({ agentHome: home }), (error) => {
+          assert.ok(error instanceof AgentRegistryError);
+          const retained = Math.min(count, 20);
+          const names = Array.from({ length: retained }, (_, index) => `agents/${stray(index + 1).name}`);
+          assert.deepEqual(error.failures, names.map(file => ({ file, reason: "unexpected_entry", at: undefined })));
+          assert.equal(error.omitted, count - retained);
+          const lines = names.map(file => `Agent registry: ${file} is invalid (unexpected_entry); fix the file and restart`);
+          if (count > retained) lines.push("Agent registry: and 30 more");
+          assert.equal(error.message, lines.join("\n"));
+          return true;
+        });
+      } finally {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+      }
+    });
+  }
+});
+
+test("#307 unit AC1: a directory-level refusal stops before reading definition files", async (t) => {
+  const { loadAgentRegistry } = await import("../lib/agents/registry.js");
+  for (const reason of ["unreadable", "no_definitions"]) {
+    await t.test(reason, (t) => {
+      const home = path.resolve("synthetic-agent-home");
+      t.mock.method(fs, "realpathSync", () => home);
+      t.mock.method(fs, "readdirSync", () => {
+        if (reason === "unreadable") throw new Error(CANARY);
+        return [];
+      });
+      const open = t.mock.method(fs, "openSync", () => assert.fail("definition opened"));
+      syncBuiltinESMExports();
+      try {
+        assert.throws(() => loadAgentRegistry({ agentHome: home }), {
+          name: "AgentRegistryError", reason, file: "agents", exitCode: 1,
+          message: `Agent registry: agents is invalid (${reason}); fix the file and restart`,
+        });
+        assert.equal(open.mock.callCount(), 0);
+      } finally {
+        t.mock.restoreAll();
+        syncBuiltinESMExports();
+      }
+    });
+  }
+});
+
+test("#307 unit AC1: one failure keeps the original value-free diagnostic", async (t) => {
+  const { AgentRegistryError } = await import("../lib/agents/registry.js");
+  const error = new AgentRegistryError("unreadable", `agents/alpha\n${"a".repeat(128)}/agent.json`);
+  assert.equal(error.file, `agents/alpha?${"a".repeat(115)}`);
+  assert.equal(error.message, `Agent registry: ${error.file} is invalid (unreadable); fix the file and restart`);
+  assert.equal(error.exitCode, 1);
+  assert.equal(error.cause, undefined);
+});
+
+test("#307 integration AC1/AC2: loadAgentRegistry lists both malformed files with no definition values", async (t) => {
+  const { loadAgentRegistry, AgentRegistryError } = await import("../lib/agents/registry.js");
+  const f = syntheticHome(t);
+  writeTwoMalformedDefinitions(f);
+  assert.throws(() => loadAgentRegistry({ agentHome: f.home }), (error) => {
+    assert.ok(error instanceof AgentRegistryError);
+    assert.deepEqual(error.failures, MALFORMED_FAILURES);
+    assert.equal(error.message, MALFORMED_LINES.join("\n"));
+    assert.equal(error.exitCode, 1);
+    assert.equal(error.cause, undefined);
+    assert.doesNotMatch(error.stack, /canary/i);
+    return true;
+  });
+});
+
+test("#307 integration AC1: cross-file checks run once every file is locally valid", async (t) => {
+  const { loadAgentRegistry } = await import("../lib/agents/registry.js");
+  const f = syntheticHome(t);
+  const alpha = { ...f.base("alpha"), toolContexts: { chat: [] } };
+  const beta = { ...f.base("beta"), toolContexts: { chat: [] }, callees: [CANARY] };
+  f.write("alpha", alpha);
+  f.write("beta", beta);
+  f.write("gamma", { ...f.base("gamma"), callees: [CANARY] });
+  f.write("delta", CANARY);
+  const load = () => loadAgentRegistry({ agentHome: f.home });
+  assert.throws(load, {
+    reason: "invalid_json", message: "Agent registry: agents/delta/agent.json is invalid (invalid_json); fix the file and restart",
+  });
+  f.write("delta", f.base("delta"));
+  assert.throws(load, (error) => {
+    assert.deepEqual(error.failures, [
+      { file: "agents/beta/agent.json", reason: "duplicate_context", at: "toolContexts.chat" },
+      { file: "agents/gamma/agent.json", reason: "unknown_callee", at: "callees[0]" },
+    ]);
+    assert.doesNotMatch(error.message, /canary/i);
+    return true;
+  });
+});
+
+test("#307 e2e AC1/AC2: both entry points exit 1 and print exactly two value-free lines", async (t) => {
+  const { directory, home } = copyServer(t);
+  cpSync(path.join(root, "agent-home", "mcp"), path.join(home, "mcp"), { recursive: true });
+  writeTwoMalformedDefinitions(syntheticDefinitions(home));
+  for (const entry of ["server.js", "agent-home/mcp/server.js"]) {
+    await t.test(entry, () => {
+      const result = spawnSync(process.execPath, [entry], {
+        cwd: directory, encoding: "utf8", input: "", timeout: 15000,
+        env: devServerEnv({ PATH: process.env.PATH, DOTENV_CONFIG_PATH: "/dev/null", PORT: "0",
+          VET_DATA_DIR: path.join(directory, "data") }),
+      });
+      assert.equal(result.error, undefined);
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
+      const lines = result.stderr.trimEnd().split("\n");
+      assert.equal(lines.length, 2, result.stderr);
+      for (const line of lines) assert.match(line, DIAGNOSTIC);
+      assert.deepEqual(lines.map(line => line.replace(/^\S+ /, "")), MALFORMED_LINES);
+      assert.doesNotMatch(result.stderr, /canary|cause|Node\.js v|^\s+at /im);
     });
   }
 });

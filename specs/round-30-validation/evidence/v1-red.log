@@ -1,0 +1,26 @@
+$ git rev-parse --short HEAD  # before the V1 fix
+16ba725
+$ node --test --test-reporter=tap test/import-lock-busy-wait-309-unit.test.js test/snapshots-archive-db-unit.test.js test/storage-completeness.test.js
+ok 1 - \#309 unit AC1: two busy attempts can be followed by a successful lock
+ok 2 - \#309 unit AC1: persistent busy returns no lock at the deadline
+ok 3 - \#309 unit AC1: a different storage error propagates on the first attempt
+ok 4 - \#309 unit AC3: a write crossing lease expiry keeps its fence after commit
+ok 5 - \#309 unit AC3: a write crossing lease expiry keeps its fence after rollback
+not ok 6 - \#309 V1 unit AC3: the pre-commit refresh keeps a held lease change made by the same write
+    the write's own expiry is committed, not refreshed away
+ok 7 - \#140 unit: a snapshot is a gzip row with a SHA-256 in the snapshots table, and no snapshot file is written
+ok 8 - \#140 unit: a tampered body is quarantined: never listed, restored or pruned
+ok 9 - \#140 unit: legacy snapshot files are imported, verified, renamed .imported and never deleted; bad files stay
+ok 10 - \#140 unit: a crash between the import insert and the rename is finished by the next import
+not ok 11 - \#140 unit: the SQLite lock is a fenced lease, taken over only after it expires
+  error: 'an expired lease can be taken over'
+ok 12 - \#140 unit: the database checkpoint keeps state, pending body and lock without files
+ok 13 - \#140 unit: alerts go to the outbox; the optional webhook delivers pending alerts and records attempts
+ok 14 - AC2 unit: the inventory identifies unreviewed Map and Set allocations in persistent scopes
+ok 15 - AC2 unit: lib and server module state matches the reviewed Map and Set inventory
+ok 16 - AC2 integration (SQLite): inventory survives reopening the authority, with a database-owned archive lock
+ok 17 - AC2 integration (PostgreSQL): inventory survives reopening the authority, with a database-owned archive lock # SKIP set VET_PG_TEST_URL to run against PostgreSQL 16
+# tests 17
+# pass 14
+# fail 2
+# skipped 1
