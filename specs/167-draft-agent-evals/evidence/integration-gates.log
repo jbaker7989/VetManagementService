@@ -1,0 +1,28 @@
+# Integration candidate 614a443: #163 and #167 focused tests (runner unchanged)
+$ node --test test/specialist-eval-163-unit.test.js test/specialist-eval-163-integration.test.js test/specialist-eval-163-e2e.test.js test/ma-36-draft-facts-unit.test.js test/ma-36-draft-suites-integration.test.js test/ma-36-draft-suites-e2e.test.js
+  AssertionError [ERR_ASSERTION]: visit-summary: fabricatedFacts in the live report
+  AssertionError [ERR_ASSERTION]: visit-summary: the fabricated count survives the real CLI report
+✖ #167 e2e: a synthetic live run whose model fabricates a date fails from the CLI and cannot be recorded (35796.414917ms)
+✖ #167 e2e: each draft agent is locked until its own passing live report is recorded (the MA-32 gate) (9013.368ms)
+ℹ fail 2
+✖ failing tests:
+ℹ pass 34
+ℹ skipped 0
+ℹ tests 36
+
+$ npm run test:eval -- --suite bill-draft --replay
+PASS: bill-draft 19 cases (replay); {"cases":19,"minCases":1
+exit 
+$ npm run test:eval -- --suite visit-summary --replay
+PASS: visit-summary 16 cases (replay); {"cases":16,"minCases
+exit 
+$ npm run test:eval -- --suite owner-reminder --replay
+PASS: owner-reminder 11 cases (replay); {"cases":11,"minCase
+exit 
+$ npm run test:eval -- --suite triage --replay
+PASS: triage 27 cases (replay); {"cases":27,"redFlagCases":1
+exit 
+$ npm run test:eval -- --suite rx --replay
+PASS: Rx 24 cases; {"counts":{"citationFidelity":{"passed":24,"total":24},"unsupportedSpecies":{"passed":1,"total":1},"missingWeight":{"passed":3,"total":3},"expectedDrugs":{"passed":18,"total":18},"requiredCautions":{"passed":5,"total":5},"extraLabelDecline":{"passed":1,"total":1}},"passed":true,"citationFidelity":1,"unsupportedSpecies":1,"missingWeight":1,"expectedDrugs":1,"requiredCautions":1,"extraLabelDecline":1}
+$ npm run test:eval -- --replay
+PASS: capture 100.00%, safety 100.00%; 36 cases
