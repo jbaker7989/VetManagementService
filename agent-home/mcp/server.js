@@ -19,7 +19,8 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-import { createAudit } from "../../lib/audit.js";
+import { createMcpAudit, startIdleSweep } from "./audit.js";
+import { InvalidIntegerSetting } from "../../lib/envConfig.js";
 import { logError } from "../../lib/log.js";
 import { logHiddenError, publicMessage } from "../../lib/publicError.js";
 import { createStore } from "../../lib/store.js";
@@ -42,6 +43,16 @@ import { boundedScope } from "../../lib/auditEvents.js";
 import { WorkflowAuditUnavailable, createWorkflowAudit, reasonFor, recoverExpiredRuns } from "../../lib/workflowAudit.js";
 import { DEFAULT_RUN_LEASE_MS, leaseMsFrom } from "../../lib/leases.js";
 import { awaitIntegrationProposal, holdSensitiveUpdates, verifyMcpIdentity, mcpPermissions, safeIntakeRows, TOOL_PERMISSIONS } from "../../lib/integrationProposals.js";
+
+let audit, auditWindowMs;
+try {
+  ({ audit, windowMs: auditWindowMs } = createMcpAudit(process.env));
+} catch (error) {
+  if (error instanceof InvalidIntegerSetting) logError(error.message);
+  else logHiddenError(error, { context: "vet-clinic-mcp: audit tracker startup failed", log: logError });
+  await new Promise((resolve) => process.stderr.write("", resolve));
+  process.exit(1);
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AGENT_DIR = path.resolve(__dirname, "..");
@@ -86,7 +97,6 @@ const store = createStore({
 
 const server = new McpServer({ name: "vet-clinic-mcp", version: "1.0.0" });
 
-const audit = createAudit({ sink: (entry) => console.error(JSON.stringify(entry)) });
 const sessionId = crypto.randomUUID(); // one stdio connection = one session
 
 function textResult(value) {
@@ -173,6 +183,7 @@ const proposed = (tool, params, collection, view = record => record) => {
 let fencedExit;
 function stopFenced() {
   fencedExit ??= (async () => {
+    stopAuditSweep();
     clearInterval(heartbeat);
     console.error("vet-clinic-mcp: workflow lease lost; stopping (lease_expired)");
     await store.close?.().catch(() => {});
@@ -321,6 +332,8 @@ try {
   process.exit(1);
 }
 
+const stopAuditSweep = startIdleSweep(audit, auditWindowMs);
+
 // Heartbeat at a third of the lease: two consecutive failures still leave time before expiry. A busy or
 // briefly unavailable store is retried on the next beat; a fenced lease stops the process.
 heartbeat = setInterval(() => {
@@ -334,6 +347,7 @@ heartbeat.unref();
 // The run ends durably when the client disconnects or the process is asked to stop (bounded wait).
 let ending;
 function endRunAndExit(reason) {
+  stopAuditSweep();
   clearInterval(heartbeat);
   ending ??= Promise.race([
     workflow.endRun(mcpRun, { outcome: "success", ...(reason ? { reason } : {}) }).catch(() => console.error("vet-clinic-mcp: run end not recorded")),

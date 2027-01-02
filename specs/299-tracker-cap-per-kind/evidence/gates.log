@@ -1,0 +1,56 @@
+$ node --test $(cat /tmp/vet-r28-A-299-test-files)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 3
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12520.15225
+$ node --test $(cat /tmp/vet-r28-A-299-green-files)
+ℹ tests 115
+ℹ suites 0
+ℹ pass 114
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 13675.990792
+
+Targeted green file list
+test/audit-tracker-cap-unit.test.js
+test/audit-tracker-eviction-unit.test.js
+test/audit-tracker-eviction-integration.test.js
+test/audit-tracker-eviction-e2e.test.js
+test/approval-security.test.js
+test/phase3.test.js
+test/clinic-identity.test.js
+test/operational-log-unit.test.js
+test/audit-identity.test.js
+test/redteam.test.js
+test/operational-log-integration.test.js
+test/operational-log-e2e.test.js
+test/rx-scope.test.js
+test/obs01-metrics-unit.test.js
+test/obs01-metrics-integration.test.js
+test/obs01-metrics-e2e.test.js
+test/metrics-overlap-unit.test.js
+test/metrics-overlap-integration.test.js
+test/metrics-overlap-e2e.test.js
+test/strict-env.test.js
+
+$ node scripts/audit-gate.js
+# Dependency audit
+
+PASS: no unallowlisted high or critical advisories.
+
+
+## Allowlisted advisories
+
+| Advisory | Package | Reason | Owner | Added | Expires | Fixing issue |
+| --- | --- | --- | --- | --- | --- | --- |
+None.
+
+100,000 keys per kind probe: 200,000 retained keys, 2 capacity evictions, peak 3 visits per tool call, and 32 expiries in a single explicit sweep.
+$ git diff --check r28/plan...HEAD
+PASS (exit 0).
