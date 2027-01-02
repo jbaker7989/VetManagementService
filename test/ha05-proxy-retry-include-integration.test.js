@@ -61,3 +61,50 @@ test("#286 integration AC1/AC3: a base shape the render cannot vouch for fails l
     assert.equal(conf, null, `${label}: no default.conf`);
   }
 });
+
+test("#304 integration AC1: the shell render sees unsafe directives past a multiline quoted hash", () => {
+  const line = String.raw`add_header X "a\"#b
+# still quoted"; proxy_next_upstream error non_idempotent;`;
+  const input = reformat(base.replace("proxy_buffering off;", line), "crlf");
+  const { status, stderr, conf, leftovers } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /^replicas-proxy-start: .*base\.conf: .*non_idempotent/m);
+  assert.equal(conf, null);
+  assert.deepEqual(leftovers, ["base.conf", "retry.conf"]);
+});
+
+test("#304 integration AC1: an unterminated quote fails without publishing output", () => {
+  const input = base.replace("proxy_buffering off;", "add_header X 'unterminated #;");
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /^replicas-proxy-start: .*base\.conf: .*unterminated quoted string/m);
+  assert.equal(conf, null);
+});
+
+test("#304 integration AC2: the shell render refuses off and each invalid tries value", async (t) => {
+  const cases = [
+    ["off", managedRetry.replace("error timeout http_503;", "http_503 off;"), /off/],
+    ...["0", "1", "4", "2.5", "x"].map((value) => [
+      `tries ${value}`, managedRetry.replace("tries 3;", `tries ${value};`), /integer from 2 to 3/,
+    ]),
+  ];
+  for (const [label, retry, message] of cases) {
+    await t.test(label, () => {
+      const { status, stderr, conf, leftovers } = renderManaged({ retry: reformat(retry, "tabs-crlf") });
+      assert.equal(status, 1, stderr);
+      assert.match(stderr, /^replicas-proxy-start: .*retry\.conf: /m);
+      assert.match(stderr, message);
+      assert.equal(conf, null);
+      assert.deepEqual(leftovers, ["base.conf", "retry.conf"]);
+    });
+  }
+});
+
+test("#304 integration AC1 and AC2: comments and multiline retry statements work with CRLF", () => {
+  const header = String.raw`add_header X "a\"#b"; # proxy_next_upstream non_idempotent;`;
+  const input = reformat(base.replace("proxy_buffering off;", header), "tabs-crlf");
+  const retry = reformat("proxy_next_upstream error # off\n    http_503;\nproxy_next_upstream_tries\n    2;\n", "crlf");
+  const { status, stderr, conf } = renderManaged({ base: input, retry });
+  assert.equal(status, 0, stderr);
+  assert.ok(conf.includes(`${header}\r\n`));
+});

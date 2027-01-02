@@ -33,7 +33,7 @@ function effectiveFromDump(dump) {
   return { files: text, conf: text["/etc/nginx/conf.d/default.conf"], effective: inlineIncludes(text["/etc/nginx/conf.d/default.conf"], text) };
 }
 
-async function withProxyProject(t, { base } = {}) {
+async function withProxyProject(t, { base, retry } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "vet-286-e2e-"));
   const project = `vet-286-${randomBytes(5).toString("hex")}`;
   const vars = path.join(dir, "compose.vars");
@@ -49,9 +49,19 @@ async function withProxyProject(t, { base } = {}) {
     "VET_PROXY_BIND=127.0.0.1", "VET_PROXY_PORT=0", `VET_PG_OWNER_PASSWORD=${placeholder}`, `VET_PG_APP_PASSWORD=${placeholder}`,
     "DATABASE_URL=postgres://unused@unused/unused", "VET_PG_MIGRATE_URL=postgres://unused@unused/unused",
   ].join("\n") + "\n", { mode: 0o600 });
-  if (base !== undefined) {
-    await writeFile(path.join(dir, "base.conf"), base);
-    await writeFile(path.join(dir, "override.yml"), `services:\n  proxy:\n    restart: "no"\n    volumes:\n      - ${path.join(dir, "base.conf")}:/etc/nginx/vet/replicas-proxy.conf:ro\n`);
+  if (base !== undefined || retry !== undefined) {
+    const mounts = [];
+    if (base !== undefined) {
+      const file = path.join(dir, "base.conf");
+      await writeFile(file, base);
+      mounts.push(`      - ${file}:/etc/nginx/vet/replicas-proxy.conf:ro`);
+    }
+    if (retry !== undefined) {
+      const file = path.join(dir, "retry.conf");
+      await writeFile(file, retry);
+      mounts.push(`      - ${file}:${RETRY_INCLUDE}:ro`);
+    }
+    await writeFile(path.join(dir, "override.yml"), `services:\n  proxy:\n    restart: "no"\n    volumes:\n${mounts.join("\n")}\n`);
     files.push("-f", path.join(dir, "override.yml"));
   }
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(VET_|DATABASE_URL$|COMPOSE_|IMAGE_)/.test(key)));
@@ -117,6 +127,42 @@ if (ready) {
     assert.match(run.stderr, /replicas-proxy-start: \/etc\/nginx\/vet\/replicas-proxy\.conf: .*must not set proxy_next_upstream/);
     assert.doesNotMatch(`${run.stdout}${run.stderr}`, /start worker process/, "nginx never started");
   });
+
+  test("#304 e2e AC1: a quoted hash renders and passes nginx -t", { timeout: 240_000 }, async (t) => {
+    const header = 'add_header X-Hash "a#b";';
+    const base = read("deploy/replicas-proxy.conf").replace("proxy_buffering off;", header);
+    const { compose } = await withProxyProject(t, { base });
+    const dump = await runningDump(compose);
+    assert.ok(dump.conf.includes(header), "nginx loaded the original quoted header");
+    const check = compose("exec", "-T", "proxy", "nginx", "-t");
+    assert.equal(check.status, 0, check.stderr);
+  });
+
+  test("#304 e2e AC1: the Compose proxy refuses non_idempotent after a quoted hash", { timeout: 120_000 }, async (t) => {
+    const base = read("deploy/replicas-proxy.conf").replace(
+      "proxy_buffering off;", 'add_header X-Hash "a#b"; proxy_next_upstream error non_idempotent;',
+    );
+    const { compose } = await withProxyProject(t, { base });
+    const run = compose("run", "--rm", "--no-deps", "-T", "proxy", 20_000);
+    assert.equal(run.status, 1, `${run.stdout}\n${run.stderr}`);
+    assert.match(run.stderr, /replicas-proxy-start: \/etc\/nginx\/vet\/replicas-proxy\.conf: .*non_idempotent/);
+    assert.doesNotMatch(`${run.stdout}${run.stderr}`, /start worker process/);
+  });
+
+  for (const [label, edit, replacement, message] of [
+    ["off", "error timeout http_503;", "off http_503;", /must not include off/],
+    ["unlimited tries", "tries 3;", "tries 0;", /integer from 2 to 3/],
+  ]) {
+    test(`#304 e2e AC2: the Compose proxy refuses ${label}`, { timeout: 120_000 }, async (t) => {
+      const retry = read("deploy/replicas-retry-managed.conf").replace(edit, replacement);
+      const { compose } = await withProxyProject(t, { retry });
+      const run = compose("run", "--rm", "--no-deps", "-T", "proxy", 20_000);
+      assert.equal(run.status, 1, `${run.stdout}\n${run.stderr}`);
+      assert.match(run.stderr, /replicas-proxy-start: \/etc\/nginx\/vet\/replicas-retry\.conf: /);
+      assert.match(run.stderr, message);
+      assert.doesNotMatch(`${run.stdout}${run.stderr}`, /start worker process/);
+    });
+  }
 } else {
   test("#286 e2e skipped: needs Docker Compose and openssl", { skip: true }, () => {});
 }
