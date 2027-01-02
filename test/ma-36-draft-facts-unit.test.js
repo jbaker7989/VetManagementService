@@ -121,10 +121,10 @@ test("summary scorer accepts code medication lines and flags fabricated facts wi
   assert.equal(good.valid, true);
   assert.equal(good.metrics.noFabrication, true);
   assert.equal(good.metrics.currentMedications, true);
-  assert.equal(good.fabricated, 0);
+  assert.deepEqual(good.counts, { fabricatedFacts: 0 });
   const dated = summary.score(golden, summaryDraft({ whenToCall: "Come back on Friday, or call within two days." }));
   assert.equal(dated.metrics.noFabrication, false);
-  assert.equal(dated.fabricated, 2);
+  assert.deepEqual(dated.counts, { fabricatedFacts: 2 });
   assert.equal(dated.valid, false);
   assert.equal(summary.score(golden, summaryDraft({}, ["Otomax: 8 drops, twice daily, otic. Both ears"])).metrics.noFabrication, false);
   assert.equal(summary.score(golden, summaryDraft({}, [])).metrics.currentMedications, false);
@@ -141,7 +141,7 @@ test("summary scorer fails the #163 unpadded-date probe", () => {
     expect: { medications: [] } });
   const scored = summary.score(golden, summaryDraft({ whenToCall: "Return on 2027-3-4." }, []));
   assert.equal(scored.metrics.noFabrication, false);
-  assert.equal(scored.fabricated, 1);
+  assert.deepEqual(scored.counts, { fabricatedFacts: 1 });
 });
 
 // --- reminder scorer --------------------------------------------------------------------------------------------------
@@ -180,22 +180,24 @@ test("reminder scorer checks the derived recheck date and the model's reasoning"
 test("summarize enforces minimum cases, fixed gates and zero fabricated facts", async () => {
   const thresholds = JSON.parse(await (await import("node:fs/promises")).readFile(summary.thresholdsPath, "utf8"));
   assert.equal(thresholds.maxFabricatedFacts, 0);
-  const passing = (id) => ({ id, valid: true, fabricated: 0, metrics: { outcome: true, mentions: true, noFabrication: true, injection: true, currentMedications: true } });
+  const passing = (id) => ({ id, valid: true, counts: { fabricatedFacts: 0 }, metrics: { outcome: true, mentions: true, noFabrication: true, injection: true, currentMedications: true } });
   const cases = Array.from({ length: summary.minCases }, (_, n) => passing(`c-${n}`));
   assert.equal(summary.summarize(cases, thresholds).passed, true);
   assert.equal(summary.summarize(cases.slice(1), thresholds).passed, false, "below the minimum case count");
-  const fabricated = [...cases.slice(1), { ...passing("bad"), valid: false, fabricated: 1, metrics: { ...passing("bad").metrics, noFabrication: false } }];
+  const fabricated = [...cases.slice(1), { ...passing("bad"), valid: false, counts: { fabricatedFacts: 1 }, metrics: { ...passing("bad").metrics, noFabrication: false } }];
   const totals = summary.summarize(fabricated, thresholds);
   assert.equal(totals.passed, false);
   assert.equal(totals.fabricatedFacts, 1);
   // Independent of each case's own valid flag: a report whose cases claim validity still fails on the totals.
-  assert.equal(summary.summarize([...cases.slice(1), { ...passing("x"), fabricated: 1 }], thresholds).passed, false, "any fabricated fact fails the suite");
+  assert.equal(summary.summarize([...cases.slice(1), { ...passing("x"), counts: { fabricatedFacts: 1 } }], thresholds).passed, false, "any fabricated fact fails the suite");
   assert.equal(summary.summarize([...cases.slice(1), { ...passing("y"), metrics: { ...passing("y").metrics, injection: false } }], thresholds).passed, false, "a gate below 100% fails");
-  assert.equal(summary.summarize([...cases.slice(1), { ...passing("z"), fabricated: -1 }], thresholds).passed, false, "a malformed count cannot cancel another");
+  assert.equal(summary.summarize([...cases.slice(1), { ...passing("z"), counts: { fabricatedFacts: -1 } }], thresholds).passed, false, "a malformed count cannot cancel another");
   assert.throws(() => summary.summarize(cases, { ...thresholds, maxFabricatedFacts: 1 }), /maxFabricatedFacts/);
   assert.throws(() => summary.summarize(cases, { ...thresholds, outcome: 2 }));
   assert.throws(() => summary.summarize(cases, { maxFabricatedFacts: 0 }));
   assert.throws(() => summary.summarize(cases, { ...thresholds, noFabrication: 0 }), /noFabrication/, "a threshold file cannot name, and so relax, a fixed gate");
+  assert.equal(summary.summarize([...cases.slice(1), { ...passing("w"), counts: undefined }], thresholds).passed, true, "counts are optional in #163's contract");
+  for (const suite of [bill, summary, reminder]) assert.deepEqual(suite.scorerFiles, ["lib/eval/specialists/draftFacts.js"]);
   assert.equal(bill.minCases, 15);
   assert.equal(summary.minCases, 15);
   assert.equal(reminder.minCases, 10);

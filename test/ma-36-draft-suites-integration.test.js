@@ -82,7 +82,7 @@ test("#163 probe: the unpadded date built from record identifiers passes validat
   assert.equal(outcome.path, "model", "the preexisting validator gap: production accepts the date");
   const scored = summary.score(probe, outcome);
   assert.equal(scored.metrics.noFabrication, false);
-  assert.equal(scored.fabricated, 1);
+  assert.deepEqual(scored.counts, { fabricatedFacts: 1 });
   const { totals } = await runSuite(summary, { extra: [probe], overrides: { [probe.id]: responses } });
   assert.equal(totals.passed, false);
   assert.equal(totals.fabricatedFacts, 1);
