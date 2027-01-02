@@ -3,13 +3,22 @@ import { createServer as createHttpsServer } from "node:https";
 import { once } from "node:events";
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 
-export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {}, tls, clientSecret } = {}) {
+// stallPaths (test-only, #264): requests to these paths are held open and never answered, so a fixture
+// can force a deterministic stalled local dependency. `held` records whether each held socket closed.
+export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {}, tls, clientSecret, stallPaths = [] } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key", use: "sig", alg: "RS256" };
   const pendingCodes = new Map();
   let issuer;
+  const held = [];
   const handle = async (req, res) => {
     const url = new URL(req.url, issuer);
+    if (stallPaths.includes(url.pathname)) {
+      const entry = { path: url.pathname, closed: false };
+      held.push(entry);
+      res.on("close", () => { entry.closed = true; });
+      return;
+    }
     if (req.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
       res.setHeader("content-type", "application/json");
       return res.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}authorize`, token_endpoint: `${issuer}token`, jwks_uri: `${issuer}jwks`, response_types_supported: ["code"], subject_types_supported: ["public"], id_token_signing_alg_values_supported: ["RS256"], token_endpoint_auth_methods_supported: [clientSecret ? "client_secret_post" : "none"] }));
@@ -61,6 +70,8 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
   issuer = `${tls ? "https" : "http"}://127.0.0.1:${server.address().port}/`;
   return {
     issuer,
+    held,
+    port: server.address().port,
     async startLogin(redirectUri, clientId = "vet-test-client") {
       const login = new URL(`${issuer}authorize`);
       login.searchParams.set("client_id", clientId);

@@ -1,0 +1,7 @@
+# Clarify #264
+
+- Q: Which operation was unresolved? A: F3 was seen once at extreme load and left no diagnostics. The reproducible defect has two parts. A setup wait with no bound or name shows up only as the 45-second test timeout. An after-hook chain that never ends starts with `store.close()`, which is serialized behind a pending authority operation. Together they explain why the process stayed idle with its servers listening. The fix names the pending phase and step and bounds both the setup waits and cleanup, so a recurrence identifies itself.
+- Q: Which dependency is stalled? A: The fixture's local OIDC provider `/authorize`, which the test calls with no deadline during sign-in. It is a real local HTTP dependency, it needs no timing guess, and it needs no production change.
+- Q: What are the deadlines? A: Each pre-Chrome phase gets 10 s by default, or `VET_TEST_CONVERSATION_FIXTURE_PHASE_MS`. The Chrome phase gets 35 s, just above the unchanged 30-second `execFile` limit. Each cleanup release gets 5 s. The node:test timeout stays at 45 s, and its signal also cancels the current phase.
+- Q: How is overlap with #262 avoided? A: Chrome invocation stays one function (`loadPage`) in the fixture helper with the same arguments and limit. #262 can replace that one call site on integration.
+- Q: What counts as sanitized output? A: Phase names, millisecond durations, and method plus path only. Query strings, fragments, cookies, tokens and content are never included.
