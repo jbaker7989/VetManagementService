@@ -2,22 +2,24 @@
 // same-origin relay carrying the cookie from the real OIDC code flow). Synthetic fixtures only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import os from "node:os";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { promisify } from "node:util";
+import { setTimeout as delay } from "node:timers/promises";
 import { DatabaseSync } from 'node:sqlite';
 import { AUTHORITY_FILE } from '../../lib/store.js';
 import { createApp } from "../../server.js";
 import { createTempStore } from "../helpers/app.js";
 import { startOidcProvider } from "../helpers/oidc-provider.js";
 import { call, clinicEnv, serve, signIn, seedAuditRows, systemActor } from "../helpers/audit-history.js";
-const run = promisify(execFile);
+import { loadPage } from "../helpers/chromePage.js";
 
-async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false }) {
+// #262: the app's own background polls (the review queue every 1.5 s, the provider status every 15 s). A test's
+// result never waits on them.
+const BACKGROUND_POLL = /^\/api\/(actions|agents\/status)(\?|$)/;
+
+async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|admin-1", hops = false, pollDelayMs = 0 }) {
   assert.ok(process.env.QA_CHROME, "Set QA_CHROME to the path of a Chromium or Chrome executable");
   const temp = await createTempStore({ patients: [{ id: "p-order", name: "Order Cat", species: "cat" }] });
   t.after(() => temp.close());
@@ -48,8 +50,10 @@ async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|a
   const now = new Date("2026-05-01T00:00:00.000Z");
   await seedAuditRows(temp, Array.from({ length: rows }, () => ({ input: { actor: systemActor(), action: "patient.update", outcome: "success", target: { type: "patient", id: "p-order" } }, now })));
   const assets = Object.fromEntries(await Promise.all(["index.html", "app.js", "paging.js", "agents.js", "history.js", "prescriptionHistory.js"].map(async (name) => [name, await readFile(new URL(`../../public/${name}`, import.meta.url), "utf8")])));
+  const polls = [];
   const relay = createServer(async (req, res) => {
     if (req.url.startsWith("/api/")) {
+      if (BACKGROUND_POLL.test(req.url)) { polls.push(req.url.split("?")[0]); if (pollDelayMs) await delay(pollDelayMs); }
       const response = await call(running.base, req.url, { headers: { ...headers, ...(req.method === "POST" ? { "Content-Type": "application/json" } : {}) }, method: req.method, ...(req.method === "POST" ? { body: {} } : {}) });
       res.writeHead(response.status, { "Content-Type": response.headers["content-type"] ?? "application/json" });
       return res.end(response.body);
@@ -62,10 +66,8 @@ async function fixture(t, { harness, rows = 0, broken = false, subject = "oidc|a
   }).listen(0, "127.0.0.1");
   await once(relay, "listening");
   t.after(() => new Promise((resolve) => relay.close(resolve)));
-  const profile = await mkdtemp(path.join(os.tmpdir(), "vet-history-order-"));
-  t.after(() => rm(profile, { recursive: true, force: true }));
-  const { stdout } = await run(process.env.QA_CHROME, ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`, "--virtual-time-budget=15000", "--dump-dom", `http://127.0.0.1:${relay.address().port}`], { timeout: 30000 });
-  return { dom: stdout, temp };
+  const page = await loadPage(`http://127.0.0.1:${relay.address().port}/`, { budget: 15000, timeout: 30000, done: "[data-conversation-qa]" });
+  return { dom: page.dom, temp, page, polls: polls.length };
 }
 
 test('Chromium admin History conversation tab renders messages as text with hashes and chain status', { timeout: 45000 }, async (t) => {
@@ -144,4 +146,29 @@ test('Chromium conversation view shows the #56 hop tree by depth and parent, wit
     }, 80);
   ` });
   assert.equal((dom.match(/data-conversation-qa="([^"]*)"/) ?? [null, 'no result'])[1], 'passed');
+});
+
+// #262 e2e: the admin conversation page through its normal fixture entry point, with the app's background polls slowed
+// by the relay. The result is set within about a second of virtual time. Reading the page only when the 15 s budget is
+// spent makes every finished page keep running virtual time (app timers and polls, each poll pausing it for a real
+// round trip), which is what reached the real-time limit under host load (#243 attempt 3, run 13).
+test('262 e2e (AC1/AC2): a finished admin conversation page is read at once while the app keeps polling a slow API', { timeout: 45000 }, async (t) => {
+  const { dom, page, polls } = await fixture(t, { pollDelayMs: 400, harness: `
+    let step = 0;
+    const timer = setInterval(() => {
+      const history = document.querySelector('[aria-label="History for patient Order Cat"]');
+      if (step === 0 && history) { history.click(); step++; }
+      const tab = document.getElementById('conversationTab');
+      if (step === 1 && tab && !tab.hidden) { tab.click(); step++; }
+      const open = document.querySelector('[data-conversation-id]');
+      if (step === 2 && open) { open.click(); step++; }
+      if (step === 3 && document.getElementById('conversationMessages')?.children.length === 4) {
+        document.body.dataset.conversationQa = document.getElementById('conversationChain').textContent.includes('intact') ? 'passed' : 'failed';
+        clearInterval(timer);
+      }
+    }, 80);
+  ` });
+  assert.equal((dom.match(/data-conversation-qa="([^"]*)"/) ?? [null, 'no result'])[1], 'passed');
+  assert.ok(page.virtualMs < 5000, `read at ${page.virtualMs} ms of virtual time (${polls} background polls, ${page.realMs} ms real), not after spending the 15000 ms budget`);
+  assert.equal(page.finishedBy, 'done');
 });
