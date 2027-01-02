@@ -1,0 +1,128 @@
+# Red run: tests at working tree over 1d86603 (seam only; fixture behavior unchanged from origin/main; fixturePhases.js absent) 2027-01-02T05:18:32Z
+# host: other sessions' full suites running concurrently; load { 25.01 34.28 31.25 }
+
+$ timeout 150 node --test test/fixture-phases.test.js
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/helpers/fixturePhases.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/fixture-phases.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/helpers/fixturePhases.js'
+}
+
+Node.js v24.20.0
+✖ test/fixture-phases.test.js (28.274334ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31.866917
+
+✖ failing tests:
+
+test at test/fixture-phases.test.js:1:1
+✖ test/fixture-phases.test.js (28.274334ms)
+  'test failed'
+exit=1
+
+$ timeout 150 node --test test/conversation-viewer-fixture.test.js
+✖ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (5008.38375ms)
+✖ a stalled store close is bounded, reported, and does not keep servers or directories alive (5005.187792ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10886.622834
+
+✖ failing tests:
+
+test at test/conversation-viewer-fixture.test.js:53:1
+✖ a stalled sign-in fails at its phase deadline, cancels the request and releases every fixture resource (5008.38375ms)
+  AssertionError [ERR_ASSERTION]: fixture did not settle within 5000 ms (status pending)
+  + actual - expected
+  
+  + 'pending'
+  - 'rejected'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/conversation-viewer-fixture.test.js:59:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'pending',
+    expected: 'rejected',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/conversation-viewer-fixture.test.js:78:1
+✖ a stalled store close is bounded, reported, and does not keep servers or directories alive (5005.187792ms)
+  AssertionError [ERR_ASSERTION]: fixture did not settle within 5000 ms
+  + actual - expected
+  
+  + 'pending'
+  - 'rejected'
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/conversation-viewer-fixture.test.js:86:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'pending',
+    expected: 'rejected',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit=1
+
+# (first e2e attempt exited 0 in 32 ms: the child inherited NODE_TEST_CONTEXT; the test now strips it)
+$ timeout 150 node --test test/conversation-viewer-fixture-e2e.test.js
+✖ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (25020.905584ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25062.748666
+
+✖ failing tests:
+
+test at test/conversation-viewer-fixture-e2e.test.js:15:1
+✖ the broken-chain browser test fails fast with the sign-in phase named when its setup stalls (25020.905584ms)
+  AssertionError [ERR_ASSERTION]: the browser test did not exit within 25000 ms; output:
+  
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-264/test/conversation-viewer-fixture-e2e.test.js:42:10)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+exit=1
