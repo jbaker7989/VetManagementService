@@ -1,0 +1,24 @@
+# red on f8bf572 (805a6a1 runner + f8bf572): the limit is claimed only after its probe; 2027-01-02T05:22:53Z
+$ node --test --test-name-pattern='completes after the limit' test/chrome-page-progress-unit.test.js
+✖ 262 unit (AC3): a DOM read that completes after the limit, while the page is probed, is still the limit failure (326.927292ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 487.384375
+
+✖ failing tests:
+
+test at test/chrome-page-progress-unit.test.js:148:1
+✖ 262 unit (AC3): a DOM read that completes after the limit, while the page is probed, is still the limit failure (326.927292ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /within 200 ms; stopped while reading the DOM/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

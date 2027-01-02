@@ -144,3 +144,16 @@ test('262 unit (AC3): the failure is reported within the limit plus one bounded 
   const spent = Date.now() - started;
   assert.ok(spent >= 200 && spent < 200 + 1000 + 300, `reported after ${spent} ms`);
 });
+
+test('262 unit (AC3): a DOM read that completes after the limit, while the page is probed, is still the limit failure', async () => {
+  const chrome = fakeChrome((c) => setTimeout(() => c.signalDone(), 20));
+  const send = chrome.cdp.send;
+  chrome.cdp.send = (method, params, sessionId) => {
+    if (method !== 'Runtime.evaluate') return send(method, params, sessionId);
+    // The DOM read starts at about 20 ms and answers about 300 ms later, past the 200 ms limit; the probe started at the
+    // limit answers at about 400 ms, inside its grace, so the late DOM read finishes first.
+    const answerIn = params.expression.includes('readyState') ? 200 : params.expression.includes('outerHTML') ? 300 : 0;
+    return new Promise((resolve) => setTimeout(resolve, answerIn)).then(() => send(method, params, sessionId));
+  };
+  await assert.rejects(pageDump(chrome.cdp, URL_, { budget: 15000, timeout: 200, done: '[data-qa]' }), /within 200 ms; stopped while reading the DOM/);
+});
