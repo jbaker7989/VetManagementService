@@ -85,3 +85,133 @@ test("#286 unit AC1: the start script refuses, with a message and no output, a b
     assert.ok(!leftovers.some((name) => name.startsWith("default.conf")), `${label}: no partial file: ${leftovers}`);
   }
 });
+
+const withHeader = (header) => base.replace("proxy_buffering off;", header);
+
+for (const [label, header] of [
+  ["double quotes", 'add_header X "a#b";'],
+  ["single quotes", "add_header X 'a#b';"],
+  ["escaped double quote", String.raw`add_header X "a\"#b";`],
+  ["escaped single quote", String.raw`add_header X 'a\'#b';`],
+]) {
+  test(`#304 unit AC1: a hash inside ${label} cannot hide an unsafe directive`, () => {
+    const { status, stderr, conf } = renderManaged({
+      base: withHeader(`${header} proxy_next_upstream error non_idempotent;`),
+    });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, /^replicas-proxy-start: .*base\.conf: .*non_idempotent/m);
+    assert.equal(conf, null);
+  });
+}
+
+test("#304 unit AC1: a real comment after a quoted hash stays a comment", () => {
+  const line = 'add_header X "a#b"; # proxy_next_upstream error non_idempotent;';
+  const { status, stderr, conf } = renderManaged({ base: withHeader(line) });
+  assert.equal(status, 0, stderr);
+  assert.ok(conf.includes(line));
+});
+
+for (const [label, line, expected] of [
+  ["off mixed with a retry condition", "proxy_next_upstream off http_503;", /must not include off/],
+  ["quoted uppercase off", 'proxy_next_upstream http_503 "OFF";', /must not include off/],
+  ["off alone", "proxy_next_upstream off;", /must not include off/],
+  ["http_503 in another statement", 'proxy_next_upstream error; add_header X "use http_503 here";', /must include http_503/],
+]) {
+  test(`#304 unit AC2: the retry file rejects ${label}`, () => {
+    const retry = managedRetry.replace("proxy_next_upstream error timeout http_503;", line);
+    const { status, stderr, conf } = renderManaged({ retry });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, /^replicas-proxy-start: .*retry\.conf: /m);
+    assert.match(stderr, expected);
+    assert.equal(conf, null);
+  });
+}
+
+for (const value of ["0", "1", "4", "2.5", "x", "+2", "2 3"]) {
+  test(`#304 unit AC2: rejects proxy_next_upstream_tries ${value}`, () => {
+    const retry = managedRetry.replace("tries 3;", `tries ${value};`);
+    const { status, stderr, conf } = renderManaged({ retry });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, /^replicas-proxy-start: .*retry\.conf: .*integer from 2 to 3/m);
+    assert.equal(conf, null);
+  });
+}
+
+test("#304 unit AC2: rejects repeated tries directives on the same line", () => {
+  const retry = managedRetry.replace("tries 3;", "tries 3; proxy_next_upstream_tries 2;");
+  const { status, stderr, conf } = renderManaged({ retry });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /exactly one proxy_next_upstream_tries directive \(found 2\)/);
+  assert.equal(conf, null);
+});
+
+test("#304 unit AC2: accepts decimal tries of 2 and 3", () => {
+  for (const value of ["2", "3", "02"]) {
+    const { status, stderr } = renderManaged({ retry: managedRetry.replace("tries 3;", `tries ${value};`) });
+    assert.equal(status, 0, stderr);
+  }
+});
+
+function withSecondLocation(body) {
+  return base.replace("    location @vet_updating {",
+    `    location = /secondary {\n        ${body.join("\n        ")}\n    }\n\n    location @vet_updating {`);
+}
+
+const retryIncludeLine = `include ${RETRY_INCLUDE};`;
+
+test("#305 unit AC1: accepts two proxying locations with one include each", () => {
+  const { status, stderr, conf } = renderManaged({
+    base: withSecondLocation(["proxy_pass http://vet_replicas;", retryIncludeLine]),
+  });
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(directiveValues(conf, "include").filter((value) => value === RETRY_INCLUDE),
+    [RETRY_INCLUDE, RETRY_INCLUDE]);
+});
+
+for (const [count, ac] of [[0, "AC1"], [2, "AC2"]]) {
+  test(`#305 unit ${ac}: rejects a second proxying location with ${count} retry includes`, () => {
+    const { status, stderr, conf, leftovers } = renderManaged({
+      base: withSecondLocation(["proxy_pass http://vet_replicas;", ...Array(count).fill(retryIncludeLine)]),
+    });
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, /^replicas-proxy-start: .*base\.conf: location 2\b/m);
+    assert.ok(stderr.includes(`exactly once (found ${count})`), stderr);
+    assert.equal(conf, null);
+    assert.deepEqual(leftovers, ["base.conf", "retry.conf"]);
+  });
+}
+
+test("#305 unit AC1: rejects a retry include in a location proxying to a different upstream", () => {
+  const { status, stderr, conf } = renderManaged({
+    base: withSecondLocation(["proxy_pass http://vet_replicas_other;", retryIncludeLine]),
+  });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /location 2\b.*retry include.*location that proxies to vet_replicas/);
+  assert.equal(conf, null);
+});
+
+test("#305 unit AC1: a server-level retry include cannot satisfy a location", () => {
+  const input = base.replace(retryIncludeLine, "").replace("server_name localhost;", `server_name localhost;\n    ${retryIncludeLine}`);
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /retry include is outside any location/);
+  assert.match(stderr, /location 1\b.*exactly once \(found 0\)/);
+  assert.equal(conf, null);
+});
+
+test("#305 unit AC1: a nested location does not inherit the parent's counted include", () => {
+  const input = base.replace("proxy_buffering off;",
+    'add_header X-Brace "} # {"; # }\n        location /nested { proxy_pass http://vet_replicas; }');
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /location 2\b.*exactly once \(found 0\)/);
+  assert.equal(conf, null);
+});
+
+test("#305 unit AC1: a retry include in a child if block cannot satisfy its location", () => {
+  const input = base.replace(retryIncludeLine, `if ($request_method = GET) {\n            ${retryIncludeLine}\n        }`);
+  const { status, stderr, conf } = renderManaged({ base: input });
+  assert.equal(status, 1, stderr);
+  assert.match(stderr, /location 1\b.*retry include must be directly inside/);
+  assert.equal(conf, null);
+});

@@ -1,0 +1,12 @@
+Base: r29/plan 1713a475816952fae577686fe3f5893cf4e4bf5e
+Command: sh deploy/replicas-proxy-start.sh render BASE OUT RETRY
+Invoked with renderManaged from test/helpers/replicaProxyRender.js. BASE and RETRY start as the shipped files.
+
+Insert into the base proxying location: add_header X "a#b"; proxy_next_upstream error non_idempotent;
+exit=0 out=written stderr=""
+
+Replace the retry policy line with: proxy_next_upstream off http_503;
+exit=0 out=written stderr=""
+
+Replace the retry tries line with: proxy_next_upstream_tries 0;
+exit=0 out=written stderr=""

@@ -1,0 +1,16 @@
+Base: r29/plan 1713a475816952fae577686fe3f5893cf4e4bf5e
+Command: sh deploy/replicas-proxy-start.sh render BASE OUT RETRY
+Invoked with renderManaged from test/helpers/replicaProxyRender.js. BASE and RETRY start as the shipped files.
+
+Insert a second location (the shipped location / keeps its include):
+    location = /secondary {
+        proxy_pass http://vet_replicas;
+    }
+exit=0 out=written stderr=""
+
+Insert a second location (the shipped location / keeps its include):
+    location = /secondary {
+        proxy_pass http://vet_replicas;
+        include /etc/nginx/vet/replicas-retry.conf;
+    }
+exit=1 out=absent stderr="replicas-proxy-start: /var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-286-render-ZeijXs/base.conf: expected `include /etc/nginx/vet/replicas-retry.conf;` exactly once (found 2)\n"
