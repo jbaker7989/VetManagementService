@@ -1,0 +1,8 @@
+993d9ed
+$ node specs/302-mcp-tracker-settings/evidence/repro.mjs
+Web with cap=abc: exit 1, stderr: 2027-01-02T00:14:40.284Z VetScribe is running in DEVELOPMENT mode: not for real clinic data
+2027-01-02T00:14:40.285Z VET_AUDIT_TRACKER_MAX_KEYS must be an integer from 1 to 1000000
+MCP with cap=abc: initialize and list_patients succeeded, exit 0
+After 40 stdio reads in distinct synthetic tracker sessions: {"keys":40,"stamps":40,"maxTrackedKeys":10000,"sweepBatch":32,"evictions":{"expired":0,"capacity":0},"maxVisitedPerCall":1}
+After advancing audit clock by 60,001 ms and idling 450 ms: {"keys":40,"stamps":40,"maxTrackedKeys":10000,"sweepBatch":32,"evictions":{"expired":0,"capacity":0},"maxVisitedPerCall":1}
+Idle MCP exit on stdin close: 0
