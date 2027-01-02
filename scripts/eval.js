@@ -14,7 +14,7 @@ import { createTimings } from '../lib/eval/timings.js';
 import { SPECIALIST_SUITES } from '../lib/eval/specialists/index.js';
 import { performance } from 'node:perf_hooks';
 
-const FLAGS = { '--record-report': 'recordReport', '--replay': 'replay', '--record': 'record', '--overwrite': 'overwrite' };
+const FLAGS = { '--record-report': 'recordReport', '--replay': 'replay', '--record': 'record', '--overwrite': 'overwrite', '--clinic-catalog': 'clinicCatalog' };
 const VALUES = ['--suite', '--report', '--baseline', '--cases', '--thresholds', '--record-dir', '--recordings', '--synthetic'];
 
 export async function main(args = process.argv.slice(2)) {
@@ -32,6 +32,7 @@ export async function main(args = process.argv.slice(2)) {
   const specialist = Boolean(options.suite) && Object.hasOwn(SPECIALIST_SUITES, options.suite);
   if (options.synthetic && (options.replay || (options.suite && !specialist) || options.recordReport)) throw new Error('--synthetic is a clinical or specialist live-path harness only');
   if (options.suite && options.suite !== 'rx' && !specialist) throw new Error('Unknown eval suite');
+  if (options.clinicCatalog && !specialist) throw new Error('--clinic-catalog is for live specialist suites');
   if (specialist) return specialistMain(options);
   if (options.recordReport && (options.replay || options.suite !== 'rx')) throw new Error('--record-report requires live Rx mode');
   if (options.suite === 'rx') {
@@ -174,14 +175,29 @@ async function specialistMain(options) {
   }
   const agentId = options.suite;
   const { evaluateSpecialist, liveCaller, replayCaller, syntheticCaller } = await import('../lib/eval/specialistRunner.js');
+  // Replay and synthetic runs always use the reviewed catalog files and never open a clinic.
+  if (options.clinicCatalog && (options.replay || options.synthetic)) throw new Error('--clinic-catalog is for live specialist runs');
   let mode = 'replay';
   let model;
   let callModel = replayCaller(SPECIALIST_SUITES[agentId]);
   if (options.synthetic) { mode = 'synthetic'; callModel = syntheticCaller(await loadSyntheticScript(options.synthetic)); }
   else if (!options.replay) {
     mode = 'live';
-    model = liveModel();
+    // VET_EVAL_MODEL (or the VET_AGENT_PROVIDER/VET_AGENT_MODEL pair) names the model; with VET_AGENT_MODELS only, the
+    // pinned first model. liveModel also requires the environment key.
+    const env = process.env;
+    const pin = env.VET_EVAL_MODEL || env.VET_AGENT_PROVIDER || env.VET_AGENT_MODEL ? null : configuredModels()[0];
+    model = liveModel(pin ? { ...env, VET_EVAL_MODEL: `${pin.provider}/${pin.id}` } : env);
     if (!configuredModels().some(pin => pin.provider === model.provider && pin.id === model.id)) throw new Error('Specialist live evaluation must use a configured model');
+    if (options.clinicCatalog) {
+      // #138: measure against the operator-selected clinic's active drug catalog (read-only; no clinical data written).
+      const { openOperatorClinic, useClinicCatalog } = await import('../lib/eval/operatorClinic.js');
+      const { store } = await openOperatorClinic(process.env);
+      let bundle;
+      try { bundle = await useClinicCatalog(store); } finally { await store.close?.(); }
+      if (!bundle) throw new Error('The selected clinic has no active catalog');
+      console.log(`Catalog: clinic active version ${bundle.catalogVersion}`);
+    }
     callModel = liveCaller({ model });
   }
   const report = await evaluateSpecialist({ agentId, mode, model, callModel });

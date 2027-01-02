@@ -185,3 +185,39 @@ test("#163 unit (review): changing the scorer makes stored evidence stale, and e
     await assert.rejects(recordSpecialistReport({ store: memoryStore(), report: forged, actor, suites }), /passing live/, String(bad));
   }
 });
+
+test("#163 unit (review): a live specialist session installs the evaluation key in memory, and the synthetic path gets none", async () => {
+  const { liveCaller, syntheticCaller } = await import("../lib/eval/specialistRunner.js");
+  const { registerSyntheticProvider, SYNTHETIC_MODEL } = await import("../lib/eval/synthetic.js");
+  const installed = [];
+  // A stub provider (the scripted one) stands in for the real one: no network, and the key calls are observed.
+  const observed = (responses) => async (runtime) => {
+    await registerSyntheticProvider(runtime, responses);
+    const set = runtime.setRuntimeApiKey.bind(runtime);
+    runtime.setRuntimeApiKey = async (provider, key) => { installed.push([provider, key]); return set(provider, key); };
+  };
+  const answer = [{ content: [{ type: "text", text: "{}" }] }];
+  const live = liveCaller({ model: SYNTHETIC_MODEL, env: { VET_EVAL_API_KEY: "eval-key-synthetic", OPENROUTER_API_KEY: "provider-key-synthetic" }, sessionOptions: { prepareRuntime: observed(answer) } });
+  assert.equal(await live({ agentId: "triage", prompt: "synthetic" }), "{}");
+  assert.deepEqual(installed, [[SYNTHETIC_MODEL.provider, "eval-key-synthetic"]], "VET_EVAL_API_KEY wins and is installed on the session");
+  installed.length = 0;
+  const fallback = liveCaller({ model: { ...SYNTHETIC_MODEL }, env: {}, sessionOptions: { prepareRuntime: observed(answer) } });
+  await fallback({ agentId: "triage", prompt: "synthetic" });
+  assert.deepEqual(installed, [], "no key, nothing installed");
+  assert.equal(typeof syntheticCaller({ responsesFor: () => answer }), "function");
+});
+
+test("#163 unit (review): with only VET_AGENT_MODELS the specialist CLI evaluates the pinned first model", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/(_API_KEY|^VET_AGENT_|^VET_EVAL_)/.test(key)));
+  // No key: the run stops before any model call, after choosing the model (the message names the key, not a model).
+  const run = spawnSync(process.execPath, ["--input-type=module", "-e",
+    "const { main } = await import('./scripts/eval.js'); try { await main(['--suite','triage']); } catch (e) { console.log(e.message); }"],
+  { cwd: root, encoding: "utf8", env: { ...env, VET_AGENT_MODELS: "openrouter/synthetic-first,openai/synthetic-second" } });
+  assert.match(run.stdout, /Live evaluation requires an environment API key/, run.stderr);
+  const unset = spawnSync(process.execPath, ["--input-type=module", "-e",
+    "const { main } = await import('./scripts/eval.js'); try { await main(['--suite','triage']); } catch (e) { console.log(e.message); }"], { cwd: root, encoding: "utf8", env });
+  assert.match(unset.stdout, /explicit provider and model/);
+});
