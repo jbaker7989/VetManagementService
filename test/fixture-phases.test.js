@@ -92,3 +92,42 @@ test("a phase whose work fails is reported with the phase, step and completed ph
     return true;
   });
 });
+
+// Integration-run finding (Codex, 48f2d29): a short test deadline must cover only the controlled stall,
+// never the ordinary work before it. tighten(ms) starts that deadline once the stall is reached.
+test("tighten() applies a short deadline only from the stalled step onward; slow ordinary work before it is not cut off", async () => {
+  const phases = createFixturePhases({ fixture: "conversation-viewer", phaseMs: 60000 });
+  await assert.rejects(phases.phase("sign-in", async (_signal, step, tighten) => {
+    step("GET /auth/login");
+    await new Promise((resolve) => setTimeout(resolve, 60)); // ordinary work slower than the stall deadline
+    step("GET /authorize");
+    tighten(20);
+    return never();
+  }), (error) => {
+    assert.equal(error.code, "FIXTURE_PHASE_TIMEOUT");
+    assert.match(error.message, /phase "sign-in" did not settle within 20 ms of reaching its stalled step \(phase ran \d+ ms\) \(step: GET \/authorize\)/);
+    return true;
+  });
+});
+
+test("a per-resource cleanup deadline bounds only that resource; others keep the default", async () => {
+  const phases = createFixturePhases({ fixture: "conversation-viewer", cleanupMs: 2000 });
+  phases.defer("store", () => never(), { ms: 20 });
+  phases.defer("app-server", () => new Promise((resolve) => setTimeout(resolve, 60))); // slower than 20 ms, within 2000
+  await assert.rejects(phases.cleanup(), (error) => {
+    assert.equal(error.code, "FIXTURE_CLEANUP_INCOMPLETE");
+    assert.equal(error.message, "conversation-viewer fixture cleanup incomplete: store stalled after 20 ms");
+    return true;
+  });
+  assert.deepEqual(phases.report.cleanup.map(({ name, outcome }) => [name, outcome]), [["app-server", "released"], ["store", "stalled"]]);
+});
+
+test("a resource deferred after cleanup began (late work of a timed-out phase) is released at once", async () => {
+  const phases = createFixturePhases({ fixture: "conversation-viewer" });
+  await phases.cleanup();
+  let released = false;
+  phases.defer("store-directory", async () => { released = true; });
+  await phases.settled();
+  assert.equal(released, true);
+  assert.deepEqual(phases.report.cleanup.map(({ name, outcome, late }) => [name, outcome, late]), [["store-directory", "released", true]]);
+});
