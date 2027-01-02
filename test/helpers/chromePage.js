@@ -30,10 +30,13 @@ export function createPipeCdp(toChrome, fromChrome) {
   let nextId = 0;
   let closed = null;
   let buffered = '';
+  let pipeClosed;
+  const closedPromise = new Promise((resolve) => { pipeClosed = resolve; });
   const shutDown = (why) => {
     closed ??= new Error(why);
     for (const request of pending.values()) request.fail(closed);
     pending.clear();
+    pipeClosed(closed);
   };
   fromChrome.setEncoding('utf8');
   fromChrome.on('data', (chunk) => {
@@ -54,6 +57,8 @@ export function createPipeCdp(toChrome, fromChrome) {
   fromChrome.on('error', (error) => shutDown(`Chrome closed the DevTools pipe (${error.code ?? error.message})`));
   toChrome.on('error', (error) => shutDown(`Chrome closed the DevTools pipe (${error.code ?? error.message})`));
   return {
+    // Resolves (never rejects) with the reason once the pipe is closed, by Chrome exiting or by close().
+    closed: closedPromise,
     send(method, params = {}, sessionId) {
       if (closed) return Promise.reject(closed);
       const id = ++nextId;
@@ -79,10 +84,36 @@ const PAGE_STATE = "JSON.stringify({ readyState: document.readyState, virtualNow
 // Method and path only: request URLs may carry session IDs in their queries.
 const requestLabel = (method, url) => { try { return `${method} ${new URL(url).pathname}`; } catch { return `${method} (unparsed URL)`; } };
 
-// Loads url in one page target of the Chrome behind cdp. Resolves { dom, finishedBy, virtualMs, realMs }.
-export async function pageDump(cdp, url, { budget, timeout }) {
+// The page's done state (#262): a watcher injected before any page script calls this binding once `done` (a CSS
+// selector) matches. Tests' harnesses mark their result on the page (for example data-conversation-qa), so a page that
+// has finished is read then instead of running virtual time to the end of its budget.
+export const DONE_BINDING = '__vetPageDone';
+export const doneWatcher = (done) => `(() => {
+  const selector = ${JSON.stringify(done)};
+  let sent = false;
+  const check = () => {
+    if (sent || !document.querySelector(selector) || typeof globalThis.${DONE_BINDING} !== 'function') return;
+    sent = true;
+    observer.disconnect();
+    globalThis.${DONE_BINDING}('done');
+  };
+  const observer = new MutationObserver(check);
+  observer.observe(document, { subtree: true, childList: true, attributes: true });
+  document.addEventListener('DOMContentLoaded', check);
+})();`;
+
+// Loads url in one page target of the Chrome behind cdp and resolves { dom, finishedBy, virtualMs, realMs }.
+//  - budget: the virtual-time budget (ms). Virtual time pauses while fetches are pending, as with --virtual-time-budget.
+//  - timeout: the real-time limit (ms). Missing it fails once, no retry; the report follows within PROBE_MS, because
+//    the page is asked (at most PROBE_MS) what state it is in.
+//  - done (optional): a CSS selector. The DOM is read as soon as it matches (finishedBy 'done'), or when the budget is
+//    spent, whichever is first (finishedBy 'budget'). Without it only the budget ends the page, as with --dump-dom.
+//  - signal (optional): a caller abort (for example a fixture phase deadline) fails the page at once with its reason.
+// The pipe closing (Chrome exited) fails the page at once too. The caller owns Chrome and its cleanup (launchChrome).
+export async function pageDump(cdp, url, { budget, timeout, done, signal }) {
   assert.ok(Number.isInteger(budget) && budget > 0, "budget is the page's virtual-time budget in ms");
   assert.ok(Number.isInteger(timeout) && timeout > 0, "timeout is the page's real-time limit in ms");
+  assert.ok(done === undefined || (typeof done === 'string' && done.length > 0), 'done is a CSS selector');
   const startedAt = Date.now();
   const unsubscribe = [];
   const nextEvent = (matches) => new Promise((resolve) => {
@@ -93,18 +124,32 @@ export async function pageDump(cdp, url, { budget, timeout }) {
   let step = 'opening the page';
   let sessionId;
   let timer;
+  let settled = false;
   const limit = new Promise((_, reject) => {
     timer = setTimeout(async () => {
-      const waiting = inFlight.size ? `; requests still in flight: ${[...inFlight.values()].join(', ')}` : '; no request in flight';
+      // Idle: virtual time has nothing to wait for, so the page is stuck or was never going to reach its done state.
+      // Waiting: virtual time is paused on these requests.
+      const waiting = inFlight.size ? `waiting on requests still in flight: ${[...inFlight.values()].join(', ')}`
+        : `idle: no request in flight${done ? ` and the done state ${done} not reached` : ''}`;
       let state = 'no page yet';
       if (sessionId) {
         const probe = cdp.send('Runtime.evaluate', { expression: PAGE_STATE, returnByValue: true }, sessionId).then((r) => String(r?.result?.value), (e) => `probe failed: ${e.message}`);
         state = (await atMost(probe, PROBE_MS)) ?? `no answer within ${PROBE_MS} ms (renderer busy)`;
       }
-      reject(new Error(`Chrome did not finish ${url} (${budget} ms virtual-time budget) within ${timeout} ms; stopped while ${step}${waiting}; page state: ${state}`));
+      reject(new Error(`Chrome did not finish ${url} (${budget} ms virtual-time budget) within ${timeout} ms; stopped while ${step}; ${waiting}; page state: ${state}`));
     }, timeout);
   });
+  const exited = (cdp.closed ?? new Promise(() => {})).then((reason) => {
+    if (!settled) throw new Error(`${reason?.message ?? 'Chrome closed the DevTools pipe'} while ${step} (${url})`);
+  });
+  let onAbort;
+  const aborted = new Promise((_, reject) => {
+    onAbort = () => reject(new Error(`Chrome page ${url} aborted while ${step}: ${signal.reason?.message ?? signal.reason ?? 'aborted'}`));
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener('abort', onAbort, { once: true });
+  });
   const work = (async () => {
+    if (signal?.aborted) return new Promise(() => {}); // the abort wins; nothing is sent
     const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
     ({ sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true }));
     unsubscribe.push(cdp.onEvent((m) => {
@@ -114,6 +159,13 @@ export async function pageDump(cdp, url, { budget, timeout }) {
     }));
     await cdp.send('Page.enable', {}, sessionId);
     await cdp.send('Network.enable', {}, sessionId);
+    let reachedDone = new Promise(() => {});
+    if (done) {
+      reachedDone = nextEvent((m) => m.sessionId === sessionId && m.method === 'Runtime.bindingCalled' && m.params?.name === DONE_BINDING);
+      await cdp.send('Runtime.enable', {}, sessionId);
+      await cdp.send('Runtime.addBinding', { name: DONE_BINDING }, sessionId);
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: doneWatcher(done) }, sessionId);
+    }
     const mainFrameStarted = nextEvent((m) => m.sessionId === sessionId && m.method === 'Page.frameStartedLoading' && m.params?.frameId === targetId);
     const budgetSpent = nextEvent((m) => m.sessionId === sessionId && m.method === 'Emulation.virtualTimeBudgetExpired');
     step = 'loading the page';
@@ -122,8 +174,7 @@ export async function pageDump(cdp, url, { budget, timeout }) {
     await mainFrameStarted;
     step = 'running virtual time';
     await cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pauseIfNetworkFetchesPending', budget }, sessionId);
-    await budgetSpent;
-    const finishedBy = 'budget';
+    const finishedBy = await Promise.race([budgetSpent.then(() => 'budget'), reachedDone.then(() => 'done')]);
     step = 'reading the DOM';
     const { result, exceptionDetails } = await cdp.send('Runtime.evaluate', { expression: SERIALIZE_DOM, returnByValue: true }, sessionId);
     if (exceptionDetails || typeof result?.value !== 'string') {
@@ -134,49 +185,64 @@ export async function pageDump(cdp, url, { budget, timeout }) {
     const virtualMs = Number.isFinite(clock?.result?.value) ? clock.result.value : null;
     return { dom: result.value, finishedBy, virtualMs, realMs: Date.now() - startedAt };
   })();
-  work.catch(() => {}); // the limit may win; the page's own error is then not the one reported
+  for (const p of [work, exited, aborted]) p.catch(() => {}); // only the first outcome is reported
   try {
-    return await Promise.race([work, limit]);
+    return await Promise.race([work, limit, exited, aborted]);
   } finally {
+    settled = true;
     clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
     for (const off of unsubscribe) off();
   }
 }
 
 // Starts a temporary headless Chrome for one page. No pipe on stdin/stdout/stderr: helpers Chrome starts outside its
 // process group can inherit them and hold this process open (#243). Fds 3 and 4 are the DevTools pipe.
+// close() is awaited and bounded separately from the page's limit: at most CLOSE_ASK_MS asking Chrome to close, then
+// the whole process group is killed (even when Chrome itself already exited or crashed, so no helper it started in the
+// group survives) and its exit awaited at most CLOSE_GRACE_MS, then the pipes are destroyed and the profile removed.
+export const CLOSE_ASK_MS = 1000;
+export { CLOSE_GRACE_MS, PROBE_MS };
 export async function launchChrome({ executable = process.env.QA_CHROME } = {}) {
   assert.ok(executable, 'Set QA_CHROME to the path of a Chromium or Chrome executable');
   const profile = await mkdtemp(path.join(os.tmpdir(), 'vet-chrome-page-'));
   const child = spawn(executable, chromeArgs(profile), { detached: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const exited = new Promise((resolve) => { child.once('exit', resolve); child.once('error', resolve); });
-  const killGroup = () => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* already gone */ } };
+  const killGroup = () => {
+    if (!child.pid) return;
+    try { process.kill(-child.pid, 'SIGKILL'); } catch { /* the group is already gone */ }
+  };
   process.once('exit', killGroup);
   const cdp = createPipeCdp(child.stdio[3], child.stdio[4]);
+  child.once('error', () => cdp.close()); // a missing executable fails the page at once, like an exit
+  let closing;
   return {
     cdp,
     pid: child.pid,
     profile,
-    // Awaited and bounded: ask Chrome to close, then kill its group, then remove the profile.
-    async close() {
-      if (child.exitCode === null && child.signalCode === null) {
-        await atMost(cdp.send('Browser.close'), Math.min(1000, CLOSE_GRACE_MS));
+    close() {
+      closing ??= (async () => {
+        if (child.exitCode === null && child.signalCode === null) await atMost(cdp.send('Browser.close'), CLOSE_ASK_MS);
         killGroup();
-        await atMost(exited, CLOSE_GRACE_MS);
-      }
-      cdp.close();
-      process.removeListener('exit', killGroup);
-      await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+        if (child.exitCode === null && child.signalCode === null) await atMost(exited, CLOSE_GRACE_MS);
+        cdp.close();
+        process.removeListener('exit', killGroup);
+        await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+      })();
+      return closing;
     },
   };
 }
 
-// One page in its own Chrome, within one real-time limit for the launch and the page together.
-export async function loadPage(url, { budget, timeout, executable }) {
+// One page in its own Chrome. The real-time limit covers the launch and the page together; cleanup is bounded on its
+// own (launchChrome close). onLaunch (optional) sees { pid, profile } once Chrome is started.
+export async function loadPage(url, { budget, timeout, done, signal, executable, onLaunch }) {
   const startedAt = Date.now();
+  if (signal?.aborted) throw new Error(`Chrome page ${url} aborted while opening the page: ${signal.reason?.message ?? signal.reason}`);
   const chrome = await launchChrome({ executable });
   try {
-    const page = await pageDump(chrome.cdp, url, { budget, timeout: Math.max(1, timeout - (Date.now() - startedAt)) });
+    onLaunch?.({ pid: chrome.pid, profile: chrome.profile });
+    const page = await pageDump(chrome.cdp, url, { budget, done, signal, timeout: Math.max(1, timeout - (Date.now() - startedAt)) });
     return { ...page, realMs: Date.now() - startedAt };
   } finally {
     await chrome.close();
