@@ -1,0 +1,9 @@
+6db284efc36a89b5e17b6104db237634f757cd0c
+v24.20.0
+$ node specs/307-registry-all-failures/evidence/reproduce.mjs "$registry_run_dir"
+server.js exit: 1
+stdout: ""
+2027-01-02T04:00:57.497Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
+agent-home/mcp/server.js exit: 1
+stdout: ""
+2027-01-02T04:00:57.594Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
