@@ -1,0 +1,28 @@
+Base: r30/plan (6db284efc36a89b5e17b6104db237634f757cd0c)
+Runtime: Node 24.20.0, macOS, UID 501, real backups directory at mode 0300.
+Synthetic fixtures only.
+
+$ node --test --test-name-pattern='^unreadable backups directory' specs/round-24-validation/evidence/probes/p293.test.mjs
+PROBE unreadable-backups dry 1 "legacy-json import: failed (EACCES)"
+PROBE unreadable-backups import 1 "legacy-json import: failed (EACCES)"
+
+Independent mode 0300 filesystem probe:
+readdir EACCES
+mkdir ok
+rename ok
+open directory for fsync EACCES
+
+A diagnostic preload then bypassed only the stale-staging readdir call, returning an empty
+listing for the fixture destination. All retention operations still used the real filesystem.
+The dry run returned exit 0:
+legacy-json import: would_import patients=2 visits=1 changes=1
+
+The fresh import returned exit 1:
+probe backup fsync open: EACCES
+probe backup fsync open: EACCES
+legacy-json import: failed (EACCES)
+legacy-json import: a retained copy may remain; see the runbook
+
+Both retention's sync after rename and cleanup's sync after removal opened the backup directory
+read-only. Preserving #295/#328 directory-sync failure semantics therefore conflicts with the
+planned successful fresh import on this fixture even after the sweep is bypassed.

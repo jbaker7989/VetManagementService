@@ -1,0 +1,15 @@
+✔ #309 e2e AC1/AC2: a second npm import refuses with exit 2 and one closed line while SQLite is busy (9553.753083ms)
+✔ #309 integration AC2/AC3: overlapping imports outlast the SQLite busy timeout and keep the holder's fence (8143.677416ms)
+✔ #309 unit AC1: two busy attempts can be followed by a successful lock (205.460667ms)
+✔ #309 unit AC1: persistent busy returns no lock at the deadline (150.660334ms)
+✔ #309 unit AC1: a different storage error propagates on the first attempt (0.287625ms)
+✔ #309 unit AC3: a write crossing lease expiry keeps its fence after commit (35.508833ms)
+✔ #309 unit AC3: a write crossing lease expiry keeps its fence after rollback (11.7985ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9613.793625

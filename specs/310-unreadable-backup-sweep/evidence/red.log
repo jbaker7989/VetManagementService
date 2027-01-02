@@ -1,0 +1,294 @@
+✖ #310 e2e AC1/AC2: npm dry run and rerun exit 0 with one value-free sweep notice (199.121333ms)
+✖ #310 e2e AC1/AC2: npm fresh import produces a closed refusal in both text and JSON on mode 0300 (146.840291ms)
+✖ #310 e2e AC1: a missing backup directory emits the closed notice without preventing a fresh import (158.453583ms)
+✖ #310 integration AC1/AC2: a mode-0300 backup directory permits a dry run with a closed diagnostic (5.25175ms)
+✖ #310 integration AC1/AC2: an idempotent import on mode 0300 only adds the diagnostic (38.727458ms)
+✖ #310 integration AC1/AC2: a fresh import on mode 0300 refuses before creating or committing a copy (9.127958ms)
+✖ #310 unit AC1: readdir EACCES has the expected sweep outcome (0.689709ms)
+✖ #310 unit AC1: readdir EPERM has the expected sweep outcome (0.072584ms)
+✖ #310 unit AC1: readdir ENOENT has the expected sweep outcome (1.005ms)
+✔ #310 unit AC1: readdir EIO has the expected sweep outcome (0.188208ms)
+✖ #310 unit AC1: lstat EACCES has the expected sweep outcome (0.082416ms)
+✖ #310 unit AC1: lstat EPERM has the expected sweep outcome (0.058958ms)
+✖ #310 unit AC1: lstat ENOENT has the expected sweep outcome (0.217709ms)
+✔ #310 unit AC1: lstat EIO has the expected sweep outcome (0.078334ms)
+✖ #310 unit AC1: the sweep leaves candidates alone when a later entry cannot be checked (0.145416ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 2
+ℹ fail 13
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 583.731167
+
+✖ failing tests:
+
+test at test/unreadable-backup-sweep-310-e2e.test.js:21:1
+✖ #310 e2e AC1/AC2: npm dry run and rerun exit 0 with one value-free sweep notice (199.121333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   code: 1,
+  +   stderr: 'legacy-json import: failed (EACCES)\n',
+  +   stdout: ''
+  -   code: 0,
+  -   stderr: '',
+  -   stdout: 'legacy-json import: would_import patients=2 visits=1 changes=1\n' +
+  -     'legacy import: could not check for stale staging directories\n'
+    }
+
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-e2e.test.js:24:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async withUnreadableBackups (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/helpers/unreadableLegacyBackups.js:28:12)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-e2e.test.js:23:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { code: 1, stdout: '', stderr: 'legacy-json import: failed (EACCES)\n' },
+    expected: { code: 0, stdout: 'legacy-json import: would_import patients=2 visits=1 changes=1\nlegacy import: could not check for stale staging directories\n', stderr: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/unreadable-backup-sweep-310-e2e.test.js:44:1
+✖ #310 e2e AC1/AC2: npm fresh import produces a closed refusal in both text and JSON on mode 0300 (146.840291ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   code: 1,
+  +   stderr: 'legacy-json import: failed (EACCES)\n',
+  -   code: 2,
+  -   stderr: 'legacy-json import: refused (BACKUP_DIR_UNUSABLE)\n' +
+  -     'legacy import: could not check for stale staging directories\n',
+      stdout: ''
+    }
+
+      at file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-e2e.test.js:47:12
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async withUnreadableBackups (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/helpers/unreadableLegacyBackups.js:28:12)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-e2e.test.js:46:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { code: 1, stdout: '', stderr: 'legacy-json import: failed (EACCES)\n' },
+    expected: { code: 2, stdout: '', stderr: 'legacy-json import: refused (BACKUP_DIR_UNUSABLE)\nlegacy import: could not check for stale staging directories\n' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/unreadable-backup-sweep-310-e2e.test.js:58:1
+✖ #310 e2e AC1: a missing backup directory emits the closed notice without preventing a fresh import (158.453583ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+      code: 0,
+      stderr: '',
+  +   stdout: 'legacy-json import: imported patients=2 visits=1 changes=1\n'
+  -   stdout: 'legacy-json import: imported patients=2 visits=1 changes=1\n' +
+  -     'legacy import: could not check for stale staging directories\n'
+    }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-e2e.test.js:61:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { code: 0, stdout: 'legacy-json import: imported patients=2 visits=1 changes=1\n', stderr: '' },
+    expected: { code: 0, stdout: 'legacy-json import: imported patients=2 visits=1 changes=1\nlegacy import: could not check for stale staging directories\n', stderr: '' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/unreadable-backup-sweep-310-integration.test.js:11:1
+✖ #310 integration AC1/AC2: a mode-0300 backup directory permits a dry run with a closed diagnostic (5.25175ms)
+  Error: EACCES: permission denied, scandir '/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-310-bgTSl2/backups'
+      at async Object.readdir (node:internal/fs/promises:1661:18)
+      at async sweepStaleStaging (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/lib/storage/legacyImport.js:245:13)
+      at async migrateLegacyJson (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/scripts/migrate-legacy-json.js:111:21)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:14:20
+      at async withUnreadableBackups (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/helpers/unreadableLegacyBackups.js:28:12)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:13:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    errno: -13,
+    code: 'EACCES',
+    syscall: 'scandir',
+    path: '/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-310-bgTSl2/backups'
+  }
+
+test at test/unreadable-backup-sweep-310-integration.test.js:23:1
+✖ #310 integration AC1/AC2: an idempotent import on mode 0300 only adds the diagnostic (38.727458ms)
+  Error: EACCES: permission denied, scandir '/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-310-WLN4rW/backups'
+      at async Object.readdir (node:internal/fs/promises:1661:18)
+      at async sweepStaleStaging (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/lib/storage/legacyImport.js:245:13)
+      at async migrateLegacyJson (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/scripts/migrate-legacy-json.js:134:17)
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:28:20
+      at async withUnreadableBackups (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/helpers/unreadableLegacyBackups.js:28:12)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:27:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    errno: -13,
+    code: 'EACCES',
+    syscall: 'scandir',
+    path: '/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-310-WLN4rW/backups'
+  }
+
+test at test/unreadable-backup-sweep-310-integration.test.js:37:1
+✖ #310 integration AC1/AC2: a fresh import on mode 0300 refuses before creating or committing a copy (9.127958ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    Comparison {
+  +   code: 'EACCES',
+  +   name: 'Error'
+  -   code: 'BACKUP_DIR_UNUSABLE',
+  -   name: 'LegacyImportRefusal',
+  -   staleStaging: {
+  -     checked: false,
+  -     reason: 'unreadable'
+  -   }
+    }
+
+      at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:40:5
+      at async withUnreadableBackups (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/helpers/unreadableLegacyBackups.js:28:12)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:39:3)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: EACCES: permission denied, scandir '/var/folders/zk/826k0xt57x10p3kvt2n9r2lh0000gn/T/vet-310-x6JtEU/backups'
+        at async Object.readdir (node:internal/fs/promises:1661:18)
+        at async sweepStaleStaging (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/lib/storage/legacyImport.js:245:13)
+        at async migrateLegacyJson (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/scripts/migrate-legacy-json.js:134:17)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:40:5
+        at async withUnreadableBackups (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/helpers/unreadableLegacyBackups.js:28:12)
+        at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-integration.test.js:39:3)
+        at async Test.run (node:internal/test_runner/test:1404:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:969:7),
+    expected: { name: 'LegacyImportRefusal', code: 'BACKUP_DIR_UNUSABLE', staleStaging: { checked: false, reason: 'unreadable' } },
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/unreadable-backup-sweep-310-unit.test.js:13:5
+✖ #310 unit AC1: readdir EACCES has the expected sweep outcome (0.689709ms)
+  Error: synthetic filesystem error for /synthetic-private-backup
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:15:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.start (node:internal/test_runner/test:1257:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    code: 'EACCES',
+    path: '/synthetic-private-backup'
+  }
+
+test at test/unreadable-backup-sweep-310-unit.test.js:13:5
+✖ #310 unit AC1: readdir EPERM has the expected sweep outcome (0.072584ms)
+  Error: synthetic filesystem error for /synthetic-private-backup
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:15:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    code: 'EPERM',
+    path: '/synthetic-private-backup'
+  }
+
+test at test/unreadable-backup-sweep-310-unit.test.js:13:5
+✖ #310 unit AC1: readdir ENOENT has the expected sweep outcome (1.005ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   found: 0,
+  +   minAgeMs: 3600000,
+  +   removed: 0
+  -   checked: false,
+  -   reason: 'unreadable'
+    }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:22:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { found: 0, removed: 0, minAgeMs: 3600000 },
+    expected: { checked: false, reason: 'unreadable' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/unreadable-backup-sweep-310-unit.test.js:13:5
+✖ #310 unit AC1: lstat EACCES has the expected sweep outcome (0.082416ms)
+  Error: synthetic filesystem error for /synthetic-private-backup/.legacy-import-staging-synthetic-private-entry
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:15:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    code: 'EACCES',
+    path: '/synthetic-private-backup/.legacy-import-staging-synthetic-private-entry'
+  }
+
+test at test/unreadable-backup-sweep-310-unit.test.js:13:5
+✖ #310 unit AC1: lstat EPERM has the expected sweep outcome (0.058958ms)
+  Error: synthetic filesystem error for /synthetic-private-backup/.legacy-import-staging-synthetic-private-entry
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:15:37)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1397:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+      at Test.postRun (node:internal/test_runner/test:1537:19)
+      at Test.run (node:internal/test_runner/test:1462:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    code: 'EPERM',
+    path: '/synthetic-private-backup/.legacy-import-staging-synthetic-private-entry'
+  }
+
+test at test/unreadable-backup-sweep-310-unit.test.js:13:5
+✖ #310 unit AC1: lstat ENOENT has the expected sweep outcome (0.217709ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    {
+  +   found: 0,
+  +   minAgeMs: 3600000,
+  +   removed: 0
+  -   checked: false,
+  -   reason: 'unreadable'
+    }
+
+      at TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:22:16)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { found: 0, removed: 0, minAgeMs: 3600000 },
+    expected: { checked: false, reason: 'unreadable' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/unreadable-backup-sweep-310-unit.test.js:29:1
+✖ #310 unit AC1: the sweep leaves candidates alone when a later entry cannot be checked (0.145416ms)
+  Error: synthetic denial
+      at Object.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:33:65)
+      at Object.apply (node:internal/test_runner/mock/mock:767:20)
+      at sweepStaleStaging (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/lib/storage/legacyImport.js:254:23)
+      at async TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-A/test/unreadable-backup-sweep-310-unit.test.js:37:20)
+      at async Test.run (node:internal/test_runner/test:1404:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {
+    code: 'EPERM'
+  }
