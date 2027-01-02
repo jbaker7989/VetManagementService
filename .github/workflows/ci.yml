@@ -49,6 +49,23 @@ jobs:
         run: npm run test:eval -- --suite rx --replay
         env:
           VET_EVAL_API_KEY: ''
+      # #163 MA-32: every registered draft-agent suite replays on every pull request (#167 adds its suites here).
+      - name: Deterministic triage replay
+        run: npm run test:eval -- --suite triage --replay
+        env:
+          VET_EVAL_API_KEY: ''
+      - name: Deterministic bill-draft replay
+        run: npm run test:eval -- --suite bill-draft --replay
+        env:
+          VET_EVAL_API_KEY: ''
+      - name: Deterministic visit-summary replay
+        run: npm run test:eval -- --suite visit-summary --replay
+        env:
+          VET_EVAL_API_KEY: ''
+      - name: Deterministic owner-reminder replay
+        run: npm run test:eval -- --suite owner-reminder --replay
+        env:
+          VET_EVAL_API_KEY: ''
       - name: Detect agent changes
         id: paths
         if: github.event_name == 'pull_request'

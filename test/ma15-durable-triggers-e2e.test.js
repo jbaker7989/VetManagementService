@@ -15,6 +15,7 @@ import { createTempStore } from "./helpers/app.js";
 import { call, clinicEnv, machine, serve, signIn, TOKENS } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { overlappingReruns } from "./helpers/rerunBarrier.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const DESK = { type: "staff", id: "desk-1", clinicId: "north", role: "staff" };
@@ -41,13 +42,13 @@ async function clinic(t, { model, startWorker = true, wrapJobStore = (store) => 
   const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
   const calls = [];
   const runModel = async ({ agentId }) => { calls.push(agentId); return model ? model(agentId) : JSON.stringify(ANSWERS[agentId]); };
-  const agentJobs = createAgentJobs({ store: wrapJobStore(temp.store), state: jobState, approvals, workflow, roster, clinicId: "north", env, now, diagnostics: () => {},
+  const agentJobs = createAgentJobs({ evaluation: evidenceGate(temp.store), store: wrapJobStore(temp.store), state: jobState, approvals, workflow, roster, clinicId: "north", env, now, diagnostics: () => {},
     runModel });
   const people = {};
   const closers = [];
   for (const { id } of MEMBERS) {
     const provider = await startOidcProvider({ subject: `oidc|${id}` });
-    const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: { ...clinicEnv({ issuer: provider.issuer, members: MEMBERS }), ...env }, allowLoopbackOIDCForTests: true }));
+    const app = await serve(createApp({ specialistGate: evidenceGate(temp.store), dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: { ...clinicEnv({ issuer: provider.issuer, members: MEMBERS }), ...env }, allowLoopbackOIDCForTests: true }));
     const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
     const { sessionId } = JSON.parse((await call(app.base, "/api/session", { method: "POST", headers, body: {} })).body);
     people[id] = { base: app.base, send: async (method, route, body) => { const r = await call(app.base, route, { method, headers, ...(body ? { body } : {}) }); return { status: r.status, body: r.body ? JSON.parse(r.body) : null }; }, sessionId };
@@ -276,7 +277,7 @@ test("end-to-end (#256 AC1, AC3): the normal worker recovers a stored proposal b
     return published;
   } };
   const approvals = createApprovalGate({ store: f.store, state: f.state, workflow, executor: f.service, diagnostics: () => {} });
-  const replica = createAgentJobs({ store: f.store, state: f.jobState, approvals, workflow, roster: f.roster, clinicId: "north", env: {}, now: f.now, diagnostics: () => {}, runModel: f.runModel });
+  const replica = createAgentJobs({ evaluation: evidenceGate(f.store), store: f.store, state: f.jobState, approvals, workflow, roster: f.roster, clinicId: "north", env: {}, now: f.now, diagnostics: () => {}, runModel: f.runModel });
   const originalWorker = f.worker(replica);
   let stored;
   let recovered;

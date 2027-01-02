@@ -13,6 +13,7 @@ import { createTempStore } from "./helpers/app.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { createProviderPoolStub } from "./helpers/providerPoolStub.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const SUMMARY = { reason: "Rex was limping.", findings: "The vet found a sore leg.", treatment: "Rex had a full exam.", whenToCall: "Call us if Rex seems worse." };
@@ -28,13 +29,13 @@ test("HA-09 end-to-end AC1/AC2: a visit closed during an outage drafts by itself
   const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
   const pool = createProviderPoolStub();
   const prompts = [];
-  const agentJobs = createAgentJobs({ store: temp.store, state, approvals, workflow, roster, clinicId: "north", env: {}, providerPool: pool,
+  const agentJobs = createAgentJobs({ evaluation: evidenceGate(temp.store), store: temp.store, state, approvals, workflow, roster, clinicId: "north", env: {}, providerPool: pool,
     runModel: async ({ agentId, prompt }) => pool.run(agentId, async () => { prompts.push(prompt); return JSON.stringify(SUMMARY); }) });
   const people = {};
   const closers = [];
   for (const { id } of MEMBERS) {
     const provider = await startOidcProvider({ subject: `oidc|${id}` });
-    const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs, providerPool: pool, veterinarians: roster,
+    const app = await serve(createApp({ specialistGate: evidenceGate(temp.store), dataStore: temp.store, state, approvals, workflow, agentJobs, providerPool: pool, veterinarians: roster,
       env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
     const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
     const { sessionId } = JSON.parse((await call(app.base, "/api/session", { method: "POST", headers, body: {} })).body);

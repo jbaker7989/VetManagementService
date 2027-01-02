@@ -13,6 +13,7 @@ import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { barrier, blockedAt, expireClaim } from "./helpers/remediation341.js";
 import { faultPublication } from "./helpers/remediation344.js";
 import { sqliteFactory } from "./storage-contract/sqliteFactory.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 test("end-to-end (AC1, AC3, AC6, AC7): staff keep a reviewable draft during a failed replacement and can decide it during retry", { timeout: 20000 }, async (t) => {
   const { first, second } = await twoProcesses(t, sqliteFactory);
@@ -39,7 +40,7 @@ test("end-to-end (AC1, AC3, AC6, AC7): staff keep a reviewable draft during a fa
       if (args[5]?.jobPublication?.event === "staff.requested") await (worker === "A" ? fault : retry).pause();
       return propose(...args);
     };
-    const jobs = createAgentJobs({ store, state, workflow, approvals: gate, clinicId, roster, env: {}, runModel: runModel(worker) });
+    const jobs = createAgentJobs({ evaluation: evidenceGate(store), store, state, workflow, approvals: gate, clinicId, roster, env: {}, runModel: runModel(worker) });
     return { state, workflow, gate, jobs };
   };
   const A = make(first, "A");
@@ -47,7 +48,7 @@ test("end-to-end (AC1, AC3, AC6, AC7): staff keep a reviewable draft during a fa
   const provider = await startOidcProvider({ subject: "oidc|admin-1" });
   t.after(() => provider.close());
   const app = await serve(createApp({
-    dataStore: second, state: B.state, approvals: B.gate, workflow: B.workflow, agentJobs: B.jobs, veterinarians: roster,
+    specialistGate: evidenceGate(second), dataStore: second, state: B.state, approvals: B.gate, workflow: B.workflow, agentJobs: B.jobs, veterinarians: roster,
     env: clinicEnv({ issuer: provider.issuer }), allowLoopbackOIDCForTests: true,
   }));
   t.after(() => app.close());
@@ -77,7 +78,7 @@ test("end-to-end (AC1, AC3, AC6, AC7): staff keep a reviewable draft during a fa
   await otherClinic.bindClinic("south");
   const otherState = createDurableState({ authority: otherClinic.authority });
   const otherGate = createApprovalGate({ store: otherClinic, state: otherState });
-  const otherApp = await serve(createApp({ dataStore: otherClinic, state: otherState, approvals: otherGate, veterinarians: roster,
+  const otherApp = await serve(createApp({ specialistGate: evidenceGate(otherClinic), dataStore: otherClinic, state: otherState, approvals: otherGate, veterinarians: roster,
     env: clinicEnv({ clinicId: "south", issuer: provider.issuer }), allowLoopbackOIDCForTests: true }));
   t.after(() => otherApp.close());
   const otherHeaders = { ...await signIn(otherApp.base, provider), "Content-Type": "application/json" };

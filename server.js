@@ -688,24 +688,12 @@ export function createApp({
     try { change = validateSwitchChange(req.body); } catch (err) { return rejectRequest(res, 400, { error: err.message }, "invalid_request"); }
     try {
       // #163 MA-32: switching a draft agent on needs a passing live report for the pinned model and current behaviour.
-      // A non-admin is refused by the store (403) before evidence matters; off and paused are always allowed.
-      const actor = actorFor(res);
-      const mayDecide = !(actor?.type === "staff" && actor.role !== "admin");
-      if (change.state === "on" && mayDecide && triggered.some(({ id }) => id === req.params.id)) {
-        const evaluated = await evaluationOf(req.params.id);
-        if (!evaluated.eligible) {
-          const previousState = await dataStore.getAgentState(req.params.id);
-          // The same value-free event as the store's own switch audit (lib/store.js setAgentState), written before the refusal.
-          await dataStore.appendAuditEvent({ action: "agent.switch", outcome: "denied", actor, target: { type: "agent", id: req.params.id },
-            ...(res.locals.requestId ? { requestId: res.locals.requestId } : {}),
-            metadata: { decision: "approve", agentState: "on", previousState, switchReason: change.reason, reason: "not_evaluated" } });
-          return res.status(409).json({ error: "A passing live evaluation report for the pinned model and current behaviour is required", code: "evaluation_required", reason: evaluated.reason });
-        }
-      }
-      const { previousState } = await dataStore.setAgentState(req.params.id, change.state, { actor, reason: change.reason, requestId: res.locals.requestId });
+      // The store decides: its switch authorization first (403), then the evidence (409 evaluation_required), one audit.
+      const evaluation = change.state === "on" && triggered.some(({ id }) => id === req.params.id) ? await evaluationOf(req.params.id) : undefined;
+      const { previousState } = await dataStore.setAgentState(req.params.id, change.state, { actor: actorFor(res), reason: change.reason, requestId: res.locals.requestId, evaluation });
       return res.json({ id: req.params.id, previousState, ...await agentView(req.params.id, change.state) });
     } catch (err) {
-      if (err.expose) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
+      if (err.expose) return res.status(err.status).json({ error: err.message, ...(err.code ? { code: err.code } : {}), ...(err.code === "evaluation_required" ? { reason: err.reason } : {}) });
       return unavailable(res);
     }
   });

@@ -15,6 +15,7 @@ import { handoffRegistry } from "./helpers/handoffRegistry.js";
 import { ANSWERS, PATIENT, VISIT } from "./helpers/ma15.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { ACTOR, bridgeRef, CLINIC, LEGACY, LEGACY_SHA, PG_SKIP, rolloutFixture } from "./helpers/hopRollout.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy readers before a real worker writes hops", { skip: PG_SKIP, timeout: 90_000 }, async (t) => {
   const f = await rolloutFixture(t);
@@ -66,7 +67,7 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
     const visit = await store.upsertVisit({ ...VISIT, patientId: patient.id }, { source: "ui", actor });
     const roster = { list: async () => [], listSync: () => [] };
     const calls = [];
-    const jobs = createAgentJobs({ store, state, approvals, workflow, roster, clinicId: CLINIC, env: {}, registry: handoffRegistry(t),
+    const jobs = createAgentJobs({ evaluation: evidenceGate(store), store, state, approvals, workflow, roster, clinicId: CLINIC, env: {}, registry: handoffRegistry(t),
       runModel: async ({ agentId, depth, handoff }) => {
         calls.push([agentId, depth]);
         if (agentId === "bill-draft") return "synthetic bill";
@@ -77,7 +78,7 @@ test("#342 PostgreSQL E2E AC1/AC3/AC4: explicit activation fences open legacy re
     });
     const provider = await startOidcProvider({ subject: members[0].sub });
     cleanup.push(() => provider.close());
-    const app = await serve(createApp({ dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
+    const app = await serve(createApp({ specialistGate: evidenceGate(store), dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
       env: clinicEnv({ issuer: provider.issuer, members }), allowLoopbackOIDCForTests: true }));
     cleanup.push(() => app.close());
     const headers = { ...await signIn(app.base, provider), "Content-Type": "application/json" };

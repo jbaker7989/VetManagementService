@@ -3,7 +3,7 @@ const HEADERS = { "X-Requested-With": "vet-agent" };
 // #57: a failed draft tells staff what to do; a switched-off agent's event is shown as kept but not run.
 // #58 MA-16: a paused agent's event is held; one stopped by the deployment kill switch says so.
 const STATUS = { held: "paused, waiting", queued: "waiting to start", running: "being written", drafted: "ready in the review queue", failed: "draft failed — re-run", skipped: "not run", deferred: "waiting for the assistant" };
-const SKIPPED = { agent_off: "not run — switched off", kill_switch: "not run — all agents stopped" };
+const SKIPPED = { agent_off: "not run — switched off", kill_switch: "not run — all agents stopped", not_evaluated: "not run — needs a passing evaluation" };
 const NAMES = { "bill-draft": "Bill", "visit-summary": "Visit summary", "owner-reminder": "Owner reminder", triage: "Triage" };
 const WHEN = { "visit.closed": "when a visit closes", "visit.checked_in": "at check-in", "followup.scheduled": "when a follow-up is booked" };
 
@@ -112,7 +112,8 @@ export function renderAgentSwitches(container, { deployed, killSwitch = false, p
 // The approved results on the visit, and a way to run any enabled agent again.
 export function attachVisitDrafts(container, { visit, agents, onRequested }) {
   const { visitSummary: summary, ownerReminder: reminder, triage } = visit;
-  const enabled = agents.filter(isOn); // #58: run buttons only for agents that are on (the server refuses the rest with 409)
+  // #58: run buttons only for agents that are on; #163: and that have current evaluation evidence (the server refuses the rest with 409).
+  const enabled = agents.filter((agent) => isOn(agent) && agent.evaluation?.eligible !== false);
   if (!summary && !reminder && !triage && !enabled.length) return;
   const details = element("details", undefined, "visit-drafts");
   const heading = element("summary", `Drafts and summary · ${visit.id}`);

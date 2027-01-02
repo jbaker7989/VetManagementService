@@ -15,6 +15,7 @@ import { createWorkflowAudit } from "../../lib/workflowAudit.js";
 import { createAgentJobs } from "../../lib/agents/jobs.js";
 import { postgresFactory } from "./postgresFactory.js";
 import { sqliteFactory } from "./sqliteFactory.js";
+import { evidenceGate } from "../helpers/specialistEvidence.js";
 
 const MINUTE = 60_000;
 const SLOW = -5 * MINUTE;
@@ -123,7 +124,7 @@ if (pg) {
       const workflow = createWorkflowAudit({ dataStore: client.store, executor: EXEC });
       const gate = createApprovalGate({ store: client.store, state: client.state, workflow, now: client.now });
       t.after(() => gate.cancelAll().catch(() => {}));
-      return createAgentJobs({ store: client.store, state: client.state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [],
+      return createAgentJobs({ evaluation: evidenceGate(client.store), store: client.store, state: client.state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [],
         env: { VET_CLINIC_LOCATION: "1 Test St" }, now: client.now, runModel });
     };
     const slowWorker = workerFor(slow, () => { hung = true; return new Promise(() => {}); });

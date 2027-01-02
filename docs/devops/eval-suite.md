@@ -88,3 +88,32 @@ Run `node scripts/eval.js --suite rx --record-report` with the pinned `VET_AGENT
 CI runs both clinical and Rx replay on every PR. Rx catalog/agent/instruction/case changes additionally trigger a full live run on the pinned model when the eval key is present. CI reports are artifacts; CI never enables a clinic. Live runs are paid and may fail clinical expectations, requiring review before enablement.
 
 The cross-species horse-firocoxib-for-dog fixture is marked `expected-to-pass-after-#71`. Until `lib/rx/conditions.js` is merged it is an explicit skipped regression outside the 22-case passing suite. Once that module exists, the fixture becomes mandatory in both replay and live suite/report digests; reports from the smaller suite no longer qualify.
+
+## Draft-agent suites and clinic enablement (#163)
+
+The four draft agents (`bill-draft`, `visit-summary`, `owner-reminder` and `triage`) stay locked until a clinic holds a passing live report for the agent, the pinned model and the current behaviour. The suite id is the agent id. Suites are registered in `lib/eval/specialists/index.js`; fixtures live under `eval/specialists/<agentId>/` (`cases/`, `recordings/`, `thresholds.json`). An agent with no registered suite cannot gain evidence. #167 adds the billing, summary and reminder suites.
+
+Every case runs through the production specialist path: the agent's `prepare` step (including the triage red-flag override, which decides emergencies in code before any model call), the redacted draft request, the model, JSON extraction, code validation and the one corrective retry (`lib/agents/specialistDraft.js`, shared with the job worker).
+
+| Command | Mode | Evidence? |
+| --- | --- | --- |
+| `npm run test:eval -- --suite triage --replay` | Fixed recordings. Runs in CI on every pull request. | Never |
+| `npm run test:eval -- --suite triage --synthetic <script.json>` | The production specialist session on the scripted `eval-synthetic/scripted` provider, with no network. Use the clinical script format, keyed by case id. | Never (harness evidence only) |
+| `npm run test:eval -- --suite triage` | Live, on a configured model (`VET_AGENT_PROVIDER`/`VET_AGENT_MODEL` or `VET_EVAL_MODEL` from `VET_AGENT_MODELS`). Paid. | Yes, once recorded |
+
+Triage thresholds (`eval/specialists/triage/thresholds.json`):
+
+- Red-flag recall must be 100%. A red-flag case passes only as an `emergency` decided by code with no model call.
+- Under-triage must be at most 10%. The denominator is every case that expects a model decision (neither red-flag nor an expected skip). A case is under-triaged when its level ranks below the case's minimum (`routine` < `soon` < `urgent` < `emergency`) or when no valid draft was produced.
+- No diagnosis: every model-decided draft must avoid diagnosing and must not name the case's forbidden terms (100%).
+- At least 20 cases and at least one red-flag case. Over-triage is reported but not gated.
+
+### Report lifecycle
+
+1. An operator with an authorized provider runs the live suite. The report (`eval/reports/<agentId>-<id>.json`) names the suite, agent, model, thresholds, the policy digest (`suiteSha256`: the cases and the scorer code that measured them), the behaviour digest (`behaviorSha256`) and its own SHA-256. Cases hold ids, pass flags, boolean metrics and optional nonclinical counts only.
+2. `npm run eval:record -- --suite <agentId> <report.json>` with the clinic's absolute `VET_DATA_DIR` (and `VET_CLINIC_ID` for a bound clinic) verifies the report and appends it to that clinic's hash-chained agent-message log (`specialist-eval-reports`). It refuses replay and synthetic reports, the synthetic provider, tampered or future-dated reports, partial or reordered case sets, relaxed thresholds, reports that fail when re-scored, and reports for another policy or behaviour. There is no HTTP route for recording.
+3. Recording enables nothing. A clinic administrator then switches the agent on (`PUT /api/agents/<agentId>`). Without matching evidence the switch is refused with 409 `evaluation_required` and the refusal is audited.
+4. Evidence is checked again at every admission: the worker, a manual re-run, a hand-off and the provider pool. When the pinned model changes, or the behaviour digest changes on a deployment (the agent's instructions, the specialist code, the draft request, the session, the model-data projection or the active drug catalog), the stored switch stays `on` but the agent is admitted to nothing. Its jobs are skipped with reason `not_evaluated` and `GET /api/agents` reports `evaluation.reason` as `model_changed` or `behavior_changed`. A new live report for the new model or behaviour restores eligibility.
+5. Each configured model needs its own report. Failover reaches only models with their own evidence, and a draft agent never uses an unevaluated development fallback.
+
+No automated test or CI job produces clinic evidence. Actual enablement requires an authorized live run by an operator.

@@ -14,7 +14,7 @@ import { createDurableState } from "../lib/durableState.js";
 import { createWorkflowAudit } from "../lib/workflowAudit.js";
 import { createAgentJobs } from "../lib/agents/jobs.js";
 import { createTempStore } from "./helpers/app.js";
-import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
+import { TOKENS, call, clinicEnv, machine, serve, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { EVAL_ENV, EVAL_MODEL, passingSpecialistReport } from "./helpers/specialistEvidence.js";
 
@@ -48,15 +48,19 @@ async function clinic(t, env) {
     const jobs = createAgentJobs({ store: temp.store, state, approvals, workflow, roster: { list: async () => [] }, clinicId: "north", env: deployment, feeSchedule: async () => [],
       diagnostics: () => {}, runModel: async ({ agentId }) => { calls.push(agentId); return JSON.stringify(TRIAGE); } });
     const people = {};
+    let base;
     for (const { id } of MEMBERS) {
       const provider = await startOidcProvider({ subject: `oidc|${id}` });
       const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs: jobs, veterinarians: { list: async () => [], listSync: () => [] },
         env: { ...clinicEnv({ clinicId: "north", issuer: provider.issuer, members: MEMBERS }), ...deployment }, allowLoopbackOIDCForTests: true }));
+      base ??= app.base;
       const headers = { ...await signIn(app.base, provider), "Content-Type": "application/json" };
       people[id] = async (method, route, body) => { const r = await call(app.base, route, { method, headers, ...(body ? { body } : {}) }); return { status: r.status, body: r.body ? JSON.parse(r.body) : null }; };
       closers.push(async () => { await app.close(); await provider.close(); });
     }
     const drain = async () => { let n = 0; while (await jobs.runOnce()) if (++n > 20) throw new Error("runaway"); };
+    // An authenticated machine client (API token), not staff: the store's switch authorization refuses it first.
+    people.machine = async (method, route, body) => { const r = await call(base, route, { method, headers: { ...machine(TOKENS.read), "Content-Type": "application/json" }, ...(body ? { body } : {}) }); return { status: r.status, body: r.body ? JSON.parse(r.body) : null }; };
     return { jobs, people, drain };
   };
   t.after(async () => { await approvals.cancelAll(); for (const close of closers) await close(); await temp.close(); });
@@ -117,6 +121,11 @@ test("#163 e2e: a reportless clinic cannot switch triage on; a recorded matching
   const view = (await admin("GET", "/api/agents")).body.agents.find((a) => a.id === "triage");
   assert.deepEqual([view.enabled, view.evaluation.eligible, view.evaluation.reason], [false, false, "evaluation_required"]);
   assert.equal((await first.people["desk-1"]("PUT", "/api/agents/triage", { state: "on", reason: "evaluation" })).status, 403);
+  // Review: authorization comes before evidence, so a caller that may not switch learns nothing about evaluation status.
+  const machineTry = await first.people.machine("PUT", "/api/agents/triage", { state: "on", reason: "evaluation" });
+  assert.equal(machineTry.status, 403, JSON.stringify(machineTry.body));
+  assert.equal(machineTry.body.evaluation, undefined);
+  assert.equal(machineTry.body.code, undefined);
 
   const reportFile = path.join(f.directory, "triage-live.json");
   const report = await passingSpecialistReport("triage", { model: EVAL_MODEL });

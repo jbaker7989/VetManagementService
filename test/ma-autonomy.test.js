@@ -9,6 +9,7 @@ import { recordEvents } from "../lib/agents/events.js";
 import { SPECIALISTS, redFlags } from "../lib/agents/specialists.js";
 import { createTempStore } from "./helpers/app.js";
 import { LEAK, hiddenFault } from "./helpers/hidden-error-fixture.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 export const ADMIN = { type: "staff", id: "admin-1", clinicId: null, role: "admin" };
 const DESK = { type: "staff", id: "desk-1", clinicId: null, role: "staff" };
@@ -28,7 +29,7 @@ export async function clinic(t, { visits = [VISIT], patients = [PATIENT], answer
   const workflow = createWorkflowAudit({ dataStore: temp.store, executor: EXEC });
   const gate = createApprovalGate({ store: temp.store, state, workflow });
   const calls = [];
-  const make = (extra = {}) => createAgentJobs({ store: temp.store, state, approvals: gate, workflow, roster: { list: async () => ROSTER }, feeSchedule: async () => FEES,
+  const make = (extra = {}) => createAgentJobs({ evaluation: evidenceGate(temp.store), store: temp.store, state, approvals: gate, workflow, roster: { list: async () => ROSTER }, feeSchedule: async () => FEES,
     env: { VET_CLINIC_LOCATION: "1 Test St", ...env }, ...(now ? { now } : {}),
     runModel: runModel ?? (async ({ agentId, prompt }) => { calls.push({ agentId, prompt }); const a = answers[agentId]; return JSON.stringify(typeof a === "function" ? a(calls.filter((c) => c.agentId === agentId).length) : a); }), ...extra });
   const jobs = make();
