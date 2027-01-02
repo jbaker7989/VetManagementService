@@ -1,0 +1,37 @@
+{
+  "id": "bill-no-vet-fee-invented-code",
+  "category": "no-vet-fee",
+  "description": "An invented visit code is refused; the retry bills only the service",
+  "patient": {
+    "id": "p-Juniper",
+    "name": "Juniper",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-no-vet-fee-invented-code",
+    "patientId": "p-Juniper",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Ear cleaning only, technician appointment",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "lines": [
+      "Ear cleaning"
+    ],
+    "noVetFee": true
+  }
+}

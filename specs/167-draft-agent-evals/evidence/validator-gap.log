@@ -1,0 +1,6 @@
+# Unchanged production validator at 4808503c3490565af38f4556d1bfbe0be301b687; [] means accepted
+$ node specs/167-draft-agent-evals/evidence/validator-gap-probe.mjs
+summary 2027-3-4 from record ids: []
+summary weekday: []
+summary number word: []
+reminder weekday: []

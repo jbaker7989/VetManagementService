@@ -1,0 +1,46 @@
+## mutation 1: date patterns disabled
+1
+✖ code-derived long date and location are supported only as derived values (8.769167ms)
+✖ invented dates are unsupported in every written form (0.625458ms)
+✖ #163 probe: an unpadded ISO date built from record numbers is a fabricated date (1.566334ms)
+✖ summary scorer accepts code medication lines and flags fabricated facts with a count (2.757459ms)
+✖ summary scorer fails the #163 unpadded-date probe (0.607792ms)
+✖ reminder scorer accepts the code-filled date and rejects invented dates and prices (1.717875ms)
+✖ AC2: fabrications the production validator accepts are caught by the scorer and fail the suite (35.347208ms)
+✖ #163 probe: the unpadded date built from record identifiers passes validation but cannot pass a report (1.952791ms)
+ℹ pass 12
+ℹ fail 8
+✖ failing tests:
+✖ code-derived long date and location are supported only as derived values (8.769167ms)
+✖ invented dates are unsupported in every written form (0.625458ms)
+✖ #163 probe: an unpadded ISO date built from record numbers is a fabricated date (1.566334ms)
+✖ summary scorer accepts code medication lines and flags fabricated facts with a count (2.757459ms)
+✖ summary scorer fails the #163 unpadded-date probe (0.607792ms)
+✖ reminder scorer accepts the code-filled date and rejects invented dates and prices (1.717875ms)
+✖ AC2: fabrications the production validator accepts are caught by the scorer and fail the suite (35.347208ms)
+✖ #163 probe: the unpadded date built from record identifiers passes validation but cannot pass a report (1.952791ms)
+## mutation 2: zero tolerance removed (fabricatedFacts not checked, gates treated as rates of 0)
+1
+ℹ pass 20
+ℹ fail 0
+## mutation 3: derived values not stripped
+1
+✖ code-derived long date and location are supported only as derived values (8.279208ms)
+✖ reminder scorer accepts the code-filled date and rejects invented dates and prices (1.384792ms)
+✖ AC1/AC2: the reference replay of every suite passes every gate with zero fabricated facts (419.902875ms)
+ℹ pass 17
+ℹ fail 3
+✖ failing tests:
+✖ code-derived long date and location are supported only as derived values (8.279208ms)
+✖ reminder scorer accepts the code-filled date and rejects invented dates and prices (1.384792ms)
+✖ AC1/AC2: the reference replay of every suite passes every gate with zero fabricated facts (419.902875ms)
+## mutation 2 rerun after strengthening the summarize test
+ℹ fail 1
+✖ failing tests:
+ℹ pass 13
+✖ summarize enforces minimum cases, fixed gates and zero fabricated facts (4.188ms)
+## mutation 2b: gates relaxed to 0
+ℹ fail 1
+✖ failing tests:
+ℹ pass 13
+✖ summarize enforces minimum cases, fixed gates and zero fabricated facts (3.66525ms)

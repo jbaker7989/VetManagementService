@@ -1,0 +1,39 @@
+{
+  "id": "bill-missed-service-nearest",
+  "category": "missed-service",
+  "description": "No nearest-fee guess for an abscess",
+  "patient": {
+    "id": "p-Pepper",
+    "name": "Pepper",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-missed-service-nearest",
+    "patientId": "p-Pepper",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Abscess lanced and flushed",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Exam fee"
+    ],
+    "flagged": [
+      "Abscess lanced and flushed"
+    ]
+  }
+}

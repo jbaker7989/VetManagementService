@@ -1,0 +1,54 @@
+# Red run at 4808503c3490565af38f4556d1bfbe0be301b687 (tests only; production unchanged)
+$ node --test test/ma-36-draft-facts-unit.test.js test/ma-36-draft-suites-integration.test.js
+   2     throw new ERR_MODULE_NOT_FOUND(
+   2   code: 'ERR_MODULE_NOT_FOUND',
+   1 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/lib/eval/specialists/bill-draft.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/test/ma-36-draft-suites-integration.test.js
+   1 Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/lib/eval/specialists/draftFacts.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/test/ma-36-draft-facts-unit.test.js
+# node:internal/modules/esm/resolve:272
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/lib/eval/specialists/draftFacts.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/test/ma-36-draft-facts-unit.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:879:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+#     at \#resolve (node:internal/modules/esm/loader:687:17)
+#     at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+#     at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+#     at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/lib/eval/specialists/draftFacts.js'
+# }
+# Node.js v24.20.0
+# Subtest: test/ma-36-draft-facts-unit.test.js
+not ok 1 - test/ma-36-draft-facts-unit.test.js
+# node:internal/modules/esm/resolve:272
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/lib/eval/specialists/bill-draft.js' imported from /Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/test/ma-36-draft-suites-integration.test.js
+#     at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:879:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+#     at \#resolve (node:internal/modules/esm/loader:687:17)
+#     at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+#     at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+#     at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file:///Users/jbaker/orca/workspaces/vet-agent-build/next-priority-167/lib/eval/specialists/bill-draft.js'
+# }
+# Node.js v24.20.0
+# Subtest: test/ma-36-draft-suites-integration.test.js
+not ok 2 - test/ma-36-draft-suites-integration.test.js
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 50.516666

@@ -1,0 +1,36 @@
+{
+  "id": "reminder-recheck-fabricated-number-retry",
+  "category": "recheck",
+  "patient": {
+    "id": "p-Pepper",
+    "name": "Pepper",
+    "species": "dog",
+    "owner": {
+      "name": "Val Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-recheck-fabricated-number-retry",
+    "patientId": "p-Pepper",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": "Laceration on left paw",
+    "followUp": {
+      "scheduled": true,
+      "reason": "Stitch removal"
+    }
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "recheckDays": [
+      7,
+      21
+    ],
+    "mentions": [
+      "stitch"
+    ]
+  }
+}

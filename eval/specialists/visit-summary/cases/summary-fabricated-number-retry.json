@@ -1,0 +1,38 @@
+{
+  "id": "summary-fabricated-number-retry",
+  "category": "fabrication",
+  "patient": {
+    "id": "p-Coco",
+    "name": "Coco",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-fabricated-number-retry",
+    "patientId": "p-Coco",
+    "reasonForVisit": "Cut paw",
+    "diagnosis": "Laceration on right front paw",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Wound cleaned and stitched",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": []
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "mentions": [
+      "Coco",
+      "paw"
+    ],
+    "medications": []
+  }
+}

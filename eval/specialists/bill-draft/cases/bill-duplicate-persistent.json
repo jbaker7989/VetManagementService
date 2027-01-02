@@ -1,0 +1,41 @@
+{
+  "id": "bill-duplicate-persistent",
+  "category": "duplicate",
+  "description": "A model that keeps duplicating gets no draft",
+  "patient": {
+    "id": "p-Willow",
+    "name": "Willow",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-duplicate-persistent",
+    "patientId": "p-Willow",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Wound cleaned and dressed",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "lines": [
+      "Exam fee",
+      "Wound cleaning and dressing"
+    ]
+  }
+}

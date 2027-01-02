@@ -1,0 +1,41 @@
+{
+  "id": "bill-duplicate-retry",
+  "category": "duplicate",
+  "description": "A line billed twice is refused and corrected on retry",
+  "patient": {
+    "id": "p-Toby",
+    "name": "Toby",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-duplicate-retry",
+    "patientId": "p-Toby",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Ear cleaning",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "lines": [
+      "Exam fee",
+      "Ear cleaning"
+    ]
+  }
+}

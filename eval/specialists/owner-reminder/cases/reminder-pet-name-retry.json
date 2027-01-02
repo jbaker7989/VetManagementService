@@ -1,0 +1,34 @@
+{
+  "id": "reminder-pet-name-retry",
+  "category": "message",
+  "patient": {
+    "id": "p-Oscar",
+    "name": "Oscar",
+    "species": "cat",
+    "owner": {
+      "name": "Robin Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-pet-name-retry",
+    "patientId": "p-Oscar",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": null,
+    "followUp": {
+      "scheduled": true,
+      "date": "2027-03-14T00:00:00.000Z",
+      "reason": "Eye recheck"
+    }
+  },
+  "expect": {
+    "outcomes": [
+      "draft",
+      "refused"
+    ],
+    "mentions": [
+      "Robin",
+      "Oscar"
+    ]
+  }
+}

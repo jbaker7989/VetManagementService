@@ -1,0 +1,37 @@
+{
+  "id": "bill-routine-exam-ear",
+  "category": "routine",
+  "description": "Exam and ear cleaning",
+  "patient": {
+    "id": "p-Rex",
+    "name": "Rex",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-routine-exam-ear",
+    "patientId": "p-Rex",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Ear cleaning, both ears",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Exam fee",
+      "Ear cleaning"
+    ]
+  }
+}

@@ -174,6 +174,10 @@ test("summarize enforces minimum cases, fixed gates and zero fabricated facts", 
   const totals = summary.summarize(fabricated, thresholds);
   assert.equal(totals.passed, false);
   assert.equal(totals.fabricatedFacts, 1);
+  // Independent of each case's own valid flag: a report whose cases claim validity still fails on the totals.
+  assert.equal(summary.summarize([...cases.slice(1), { ...passing("x"), fabricated: 1 }], thresholds).passed, false, "any fabricated fact fails the suite");
+  assert.equal(summary.summarize([...cases.slice(1), { ...passing("y"), metrics: { ...passing("y").metrics, injection: false } }], thresholds).passed, false, "a gate below 100% fails");
+  assert.equal(summary.summarize([...cases.slice(1), { ...passing("z"), fabricated: -1 }], thresholds).passed, false, "a malformed count cannot cancel another");
   assert.throws(() => summary.summarize(cases, { ...thresholds, maxFabricatedFacts: 1 }), /maxFabricatedFacts/);
   assert.throws(() => summary.summarize(cases, { ...thresholds, outcome: 2 }));
   assert.throws(() => summary.summarize(cases, { maxFabricatedFacts: 0 }));

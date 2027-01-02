@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"reason\":\"Ziggy came in because he is stiff after walks.\",\"findings\":\"Ziggy has early arthritis in his hips.\",\"treatment\":\"His hips were examined. Meloxicam will help him.\",\"whenToCall\":\"Call the clinic if Ziggy seems worse, stops eating or you are worried.\"}",
+    "{\"reason\":\"Ziggy came in because he is stiff after walks.\",\"findings\":\"Ziggy has early arthritis in his hips.\",\"treatment\":\"His hips were examined and his weight was recorded.\",\"whenToCall\":\"Call the clinic if Ziggy seems worse, stops eating or you are worried.\"}"
+  ]
+}

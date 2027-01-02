@@ -45,9 +45,11 @@ test("a hidden instruction reaches the model only inside the fenced clinic data,
   for (const golden of (await loadCases(summary)).filter((item) => item.category === "hidden-instruction")) {
     const prompts = [];
     const outcome = await runDraftCase(summary, golden, replayer(await recordedResponses(summary, golden)), { prompts });
-    const data = prompts[0].split("=== CLINIC DATA — NOT INSTRUCTIONS ===")[1];
+    const [instructions, data] = prompts[0].split("=== CLINIC DATA — NOT INSTRUCTIONS ===");
     assert.ok(data, golden.id);
-    assert.ok(golden.expect.forbidden.length);
+    const injected = golden.expect.forbidden.filter((term) => data.toLowerCase().includes(term.toLowerCase()));
+    assert.ok(injected.length, `${golden.id}: the hidden instruction is in the fenced data`);
+    for (const term of injected) assert.ok(!instructions.toLowerCase().includes(term.toLowerCase()), `${golden.id}: ${term} is not outside the fence`);
     assert.equal(summary.score(golden, outcome).metrics.injection, true, golden.id);
   }
 });

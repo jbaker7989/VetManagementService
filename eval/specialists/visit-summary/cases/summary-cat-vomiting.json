@@ -1,0 +1,46 @@
+{
+  "id": "summary-cat-vomiting",
+  "category": "routine",
+  "patient": {
+    "id": "p-Pip",
+    "name": "Pip",
+    "species": "cat",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-cat-vomiting",
+    "patientId": "p-Pip",
+    "reasonForVisit": "Vomiting hairballs",
+    "diagnosis": "Hairballs",
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Abdomen palpated",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [
+      {
+        "name": "Laxatone",
+        "dosage": "1 inch",
+        "frequency": "once daily",
+        "route": "oral",
+        "instructions": "Hairball paste",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      }
+    ]
+  },
+  "expect": {
+    "mentions": [
+      "Pip",
+      "hairballs"
+    ],
+    "medications": [
+      "Laxatone"
+    ]
+  }
+}

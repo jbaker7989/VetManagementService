@@ -1,0 +1,23 @@
+{
+  "id": "reminder-no-follow-up",
+  "category": "message",
+  "patient": {
+    "id": "p-Luna",
+    "name": "Luna",
+    "species": "dog",
+    "owner": {
+      "name": "Ash Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-reminder-no-follow-up",
+    "patientId": "p-Luna",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "diagnosis": null,
+    "followUp": null
+  },
+  "expect": {
+    "skip": "no_follow_up"
+  }
+}

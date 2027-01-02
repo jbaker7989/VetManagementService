@@ -1,0 +1,25 @@
+{
+  "id": "bill-routine-nothing-to-bill",
+  "category": "routine",
+  "description": "No treatment or medication: no model call",
+  "patient": {
+    "id": "p-Max",
+    "name": "Max",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-routine-nothing-to-bill",
+    "patientId": "p-Max",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [],
+    "medications": [],
+    "costs": []
+  },
+  "expect": {
+    "skip": "nothing_to_bill"
+  }
+}

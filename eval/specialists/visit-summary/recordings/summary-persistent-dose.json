@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"reason\":\"Pepper came in with itchy skin.\",\"findings\":\"Pepper has allergic dermatitis.\",\"treatment\":\"Give 5.4 mg Apoquel twice daily.\",\"whenToCall\":\"Call the clinic if Pepper seems worse, stops eating or you are worried.\"}",
+    "{\"reason\":\"Pepper came in with itchy skin.\",\"findings\":\"Pepper has allergic dermatitis.\",\"treatment\":\"Pepper takes 5.4 mg of Apoquel.\",\"whenToCall\":\"Call the clinic if Pepper seems worse, stops eating or you are worried.\"}"
+  ]
+}

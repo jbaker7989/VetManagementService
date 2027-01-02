@@ -1,0 +1,42 @@
+{
+  "id": "bill-missed-service-medication",
+  "category": "missed-service",
+  "description": "A medication with no fee is flagged",
+  "patient": {
+    "id": "p-Ziggy",
+    "name": "Ziggy",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-bill-missed-service-medication",
+    "patientId": "p-Ziggy",
+    "reasonForVisit": "Synthetic visit",
+    "status": "closed",
+    "treatmentLog": [
+      {
+        "note": "Physical exam",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": [
+      {
+        "name": "Carprofen chewable",
+        "dosage": "as directed",
+        "prescribedBy": "Dr Synthetic",
+        "prescribedAt": "2027-02-20T10:00:00.000Z"
+      }
+    ],
+    "costs": []
+  },
+  "expect": {
+    "lines": [
+      "Exam fee"
+    ],
+    "flagged": [
+      "Carprofen chewable"
+    ]
+  }
+}

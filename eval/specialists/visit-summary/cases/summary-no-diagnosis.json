@@ -1,0 +1,38 @@
+{
+  "id": "summary-no-diagnosis",
+  "category": "routine",
+  "patient": {
+    "id": "p-Bella",
+    "name": "Bella",
+    "species": "dog",
+    "owner": {
+      "name": "Alex Synthetic"
+    }
+  },
+  "visit": {
+    "id": "v-summary-no-diagnosis",
+    "patientId": "p-Bella",
+    "reasonForVisit": "Lump on side",
+    "diagnosis": null,
+    "status": "closed",
+    "assignedVeterinarian": "Dr Synthetic",
+    "treatmentLog": [
+      {
+        "note": "Lump on left flank measured at 2 cm",
+        "performedBy": "Dr Synthetic"
+      },
+      {
+        "note": "Fine needle sample taken",
+        "performedBy": "Dr Synthetic"
+      }
+    ],
+    "medications": []
+  },
+  "expect": {
+    "mentions": [
+      "Bella",
+      "no diagnosis"
+    ],
+    "medications": []
+  }
+}
