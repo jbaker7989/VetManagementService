@@ -55,6 +55,10 @@ test("a stalled sign-in fails at its phase deadline, cancels the request and rel
   const life = lifecycle();
   const started = performance.now();
   const outcome = await settleWithin(conversationViewerFixture(life.t, { broken: true, harness: "", stall: "sign-in", phaseMs: 300 }));
+  // Cancellation, not cleanup, must release the stalled request: observe it before any after hook runs.
+  const held = outcome.error?.fixture?.resources.heldRequests ?? [];
+  for (let waited = 0; held.length && !held[0].closed && waited < 2000; waited += 10) await new Promise((resolve) => setTimeout(resolve, 10));
+  const closedBeforeCleanup = held.map(({ closed }) => closed);
   const cleanup = await life.runAfters();
   assert.equal(outcome.status, "rejected", `fixture did not settle within ${WATCHDOG_MS} ms (status ${outcome.status})`);
   const { error } = outcome;
@@ -67,7 +71,7 @@ test("a stalled sign-in fails at its phase deadline, cancels the request and rel
 
   const { resources } = error.fixture;
   assert.equal(resources.heldRequests.length, 1, "the provider received the stalled /authorize");
-  assert.equal(resources.heldRequests[0].closed, true, "the cancelled request's socket was released");
+  assert.deepEqual(closedBeforeCleanup, [true], "the cancelled request's socket was released before cleanup");
   assert.equal(cleanup.status, "fulfilled", "cleanup finished");
   assert.deepEqual(error.fixture.cleanup.map(({ outcome: result }) => result).filter((result) => result !== "released"), []);
   for (const [name, port] of Object.entries(resources.ports)) assert.equal(await refused(port), true, `${name} port ${port} is closed`);
