@@ -164,4 +164,37 @@ The same as round 28:
 
 ## Results
 
-_To be written after validation._
+Codex developed the fixes. The independent Claude validator accepted all three bugs, with no blocker or important findings. The integration head is `ff18714`. The two branch merges and a merge of `origin/main` at `237ae98` (round 28, PR #370) all went in without conflicts. The full record is in `specs/round-29-validation/converge.md`.
+
+### What was fixed
+
+- **#304: quoted `#` and unsafe retry values.** The reproduction on `1713a47` showed that the render accepted a `non_idempotent` hidden after a quoted `#`, `off http_503`, and 0 retry tries. The render's comment stripping now follows nginx's tokenising: single and double quotes and backslash escapes, so a `#` starts a comment only outside a string. The retry file must not name `off` in `proxy_next_upstream`, and must have exactly one `proxy_next_upstream_tries` of 2 or 3.
+- **#305: a retry include in every proxying location.** The reproduction showed that a second proxying location with no include rendered with exit 0, and that two locations, each with its own include, were refused. The render now tracks `location` blocks, counting braces outside strings and comments. Every block that proxies to `vet_replicas` needs exactly one retry include, and a failure names the location.
+- **#306: registry symlinks outside agent-home.** The reproduction showed that a definition file and a linked `agents` parent pointing outside the home were loaded. A directly linked agent directory was refused only by accident, as `unexpected_entry`. Now the agent directory and its `agent.json` must both resolve inside `agent-home`, or the load is refused with the closed reason `outside_home` through #279's diagnostic. Symlinks inside the home are still allowed. On Linux, a `/proc` descriptor check closes the race between checking the path and reading the file.
+
+The shipped proxy configs render byte for byte as before on mawk, BusyBox awk, gawk and BSD awk.
+
+### Verification (validator)
+
+| Check | Result |
+| --- | --- |
+| `npm test` without PostgreSQL | 2,273 pass, 0 fail, 130 skip |
+| `npm test` with PostgreSQL 16 and TLS, on the head with `main` merged (`8aa49ab`) | 2,535 pass, 0 fail, 1 skip |
+| `test:storage-guard` | 2,518 pass, 0 fail. The storage write check passed (249,140 records). |
+| Clinical replay | 36 cases, capture and safety at 100% |
+| Rx replay | 24 cases, citation fidelity 24 of 24 |
+| Browser, Docker, archive | 71 of 71, 33 of 33, 19 of 19 |
+| Audit gate, `git diff --check`, actionlint | Clean |
+| Behaviour digests | Unchanged |
+
+In the run under 8 busy loops, two load flakes appeared. Both passed on rerun: #242, and a new HA-04 one, filed as #373. All five mutations turned their tests red at unit, integration and e2e level.
+
+### Findings filed
+
+| Finding | Issue |
+| --- | --- |
+| V1: refuse variable `proxy_pass` targets and unmanaged includes in the managed base (the developer's low finding) | #371 |
+| V2: resolve agent-home once, so that a symlinked home which passes the registry also serves instructions (pre-existing) | #372 |
+| V3: the parent-directory race on hosts without procfs | Accepted and documented in `specs/306-*/clarify.md` |
+| V4: flaky test, the HA-04 replica-kill chat e2e gets 502 instead of 409 under CPU load | #373 |
+| V5: #242 failed in 1 of 4 full PostgreSQL runs | Evidence added to #242 |
