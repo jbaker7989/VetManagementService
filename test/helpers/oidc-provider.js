@@ -5,7 +5,8 @@ import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:c
 
 // stallPaths (test-only, #264): requests to these paths are held open and never answered, so a fixture
 // can force a deterministic stalled local dependency. `held` records whether each held socket closed.
-export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {}, tls, clientSecret, stallPaths = [] } = {}) {
+// truncatePaths (test-only): the response promises 40 bytes, sends 4 and the socket is destroyed.
+export async function startOidcProvider({ subject = "oidc|staff-1", corruptSignature = false, claims: claimOverrides = {}, tls, clientSecret, stallPaths = [], truncatePaths = [] } = {}) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key", use: "sig", alg: "RS256" };
   const pendingCodes = new Map();
@@ -18,6 +19,11 @@ export async function startOidcProvider({ subject = "oidc|staff-1", corruptSigna
       held.push(entry);
       res.on("close", () => { entry.closed = true; });
       return;
+    }
+    if (truncatePaths.includes(url.pathname)) {
+      res.writeHead(200, { "content-type": "text/plain", "content-length": "40" });
+      res.write("half");
+      return setImmediate(() => res.destroy());
     }
     if (req.method === "GET" && url.pathname === "/.well-known/openid-configuration") {
       res.setHeader("content-type", "application/json");

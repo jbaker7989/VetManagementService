@@ -102,3 +102,6 @@ exit=2
 ℹ pass 6 ℹ fail 0
 ℹ pass 6 ℹ fail 0
 # The file uses call()/signIn()/startOidcProvider() without signal or stallPaths, so the #264 helper edits are inert on this path; its bill-draft 2 s hop timer is load sensitive. Reported as a finding.
+
+# Mutation (reverted): sign-in phase does not pass its signal to signIn()
+$ node --test test/conversation-viewer-fixture.test.js   -> pass 0, fail 2 (held /authorize not closed before cleanup); unmutated: pass 2, fail 0

@@ -78,3 +78,17 @@ test("a clean cleanup resolves with every resource released", async () => {
   const report = await phases.cleanup();
   assert.deepEqual(report.cleanup.map(({ outcome }) => outcome), ["released", "released"]);
 });
+
+test("a phase whose work fails is reported with the phase, step and completed phases, keeping the cause", async () => {
+  const phases = createFixturePhases({ fixture: "conversation-viewer", phaseMs: 60000 });
+  await phases.phase("store", async () => {});
+  const cause = Object.assign(new Error("response closed before completion (4 of 40 bytes) for GET /authorize?state=s3cret"), { code: "FIXTURE_RESPONSE_INCOMPLETE" });
+  await assert.rejects(phases.phase("sign-in", async (_signal, step) => { step("GET /authorize"); throw cause; }), (error) => {
+    assert.equal(error.code, "FIXTURE_PHASE_FAILED");
+    assert.match(error.message, /^conversation-viewer fixture phase "sign-in" failed after \d+ ms: response closed before completion \(4 of 40 bytes\) for GET \/authorize \(step: GET \/authorize\); completed: store \d+ ms$/);
+    assert.doesNotMatch(error.message, /s3cret/);
+    assert.equal(error.cause, cause);
+    assert.equal(error.fixture.phases.at(-1).outcome, "failed");
+    return true;
+  });
+});

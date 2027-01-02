@@ -7,8 +7,8 @@
 const STEP_LIMIT = 120;
 
 export class FixturePhaseError extends Error {
-  constructor(code, message, fixture) {
-    super(message);
+  constructor(code, message, fixture, options) {
+    super(message, options);
     this.name = "FixturePhaseError";
     this.code = code;
     this.fixture = fixture;
@@ -16,7 +16,7 @@ export class FixturePhaseError extends Error {
 }
 
 // Keeps only "METHOD /path": no origin, query, fragment, cookie or bearer value reaches a log.
-export function sanitizeStep(label) {
+export function sanitizeStep(label, limit = STEP_LIMIT) {
   const text = String(label ?? "");
   if (/cookie|bearer|authorization|__host-|token=/i.test(text)) return "[redacted]";
   const cleaned = text
@@ -24,7 +24,7 @@ export function sanitizeStep(label) {
     .replace(/[?#]\S*/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  return cleaned.slice(0, STEP_LIMIT);
+  return cleaned.slice(0, limit);
 }
 
 const elapsed = (since, now) => Math.round(now() - since);
@@ -77,8 +77,12 @@ export function createFixturePhases({
       entry.ms = elapsed(started, now);
       return value;
     } catch (error) {
-      if (entry.outcome === "running") { entry.outcome = "failed"; entry.ms = elapsed(started, now); }
-      throw error;
+      if (entry.outcome !== "running") throw error; // already a timed-out or cancelled FixturePhaseError
+      entry.outcome = "failed";
+      entry.ms = elapsed(started, now);
+      const message = `${fixture} fixture phase "${name}" failed after ${entry.ms} ms: ${sanitizeStep(error?.message ?? error, 200)}${entry.step ? ` (step: ${entry.step})` : ""}; completed: ${summary()}`;
+      log(message);
+      throw new FixturePhaseError("FIXTURE_PHASE_FAILED", message, report, { cause: error });
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);

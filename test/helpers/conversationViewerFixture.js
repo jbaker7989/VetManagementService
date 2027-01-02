@@ -17,8 +17,10 @@ import { loadPage } from "./chromePage.js";
 
 const BACKGROUND_POLL = /^\/api\/(actions|agents\/status)(\?|$)/;
 
-// Test-only controlled stall (#264): "sign-in" holds the fixture OIDC provider's /authorize open.
-export const FIXTURE_STALLS = Object.freeze({ "sign-in": ["/authorize"] });
+// Test-only controlled faults (#264), as fixture OIDC provider options: "sign-in" holds /authorize
+// open (a silent socket; only the phase deadline ends it); "sign-in-truncated" sends a truncated
+// /authorize response and closes the socket (the request itself must fail).
+export const FIXTURE_STALLS = Object.freeze({ "sign-in": { stallPaths: ["/authorize"] }, "sign-in-truncated": { truncatePaths: ["/authorize"] } });
 export function stallFromEnv(env = process.env) {
   const stall = env.VET_TEST_CONVERSATION_FIXTURE_STALL;
   if (stall === undefined || stall === "") return undefined;
@@ -66,7 +68,7 @@ export async function conversationViewerFixture(t, { harness, rows = 0, broken =
   });
   testHooks.afterStore?.(temp);
   const provider = await phases.phase("oidc-provider", async () => {
-    const started = await startOidcProvider({ subject, stallPaths: stall ? FIXTURE_STALLS[stall] : [] });
+    const started = await startOidcProvider({ subject, ...(stall ? FIXTURE_STALLS[stall] : {}) });
     phases.defer("oidc-provider", () => started.close());
     ports["oidc-provider"] = started.port;
     phases.track("heldRequests", started.held);
