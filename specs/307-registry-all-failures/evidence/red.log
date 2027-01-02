@@ -1,0 +1,759 @@
+TAP version 13
+# Subtest: \#279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted
+ok 1 - \#279 unit AC1: each closed reason builds the reviewed one-line diagnostic and nothing else is accepted
+  ---
+  duration_ms: 46.650209
+  type: 'test'
+  ...
+# Subtest: \#279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason
+ok 2 - \#279 integration AC1: loadAgentRegistry returns the reviewed error for one malformed file per reason
+  ---
+  duration_ms: 15.729708
+  type: 'test'
+  ...
+# Subtest: \#306 unit AC1/AC2: escaping file and directory resolutions are refused before definition I/O
+    # Subtest: linked definition file
+    ok 1 - linked definition file
+      ---
+      duration_ms: 0.507041
+      type: 'test'
+      ...
+    # Subtest: linked agent directory
+    ok 2 - linked agent directory
+      ---
+      duration_ms: 0.138083
+      type: 'test'
+      ...
+    1..2
+ok 3 - \#306 unit AC1/AC2: escaping file and directory resolutions are refused before definition I/O
+  ---
+  duration_ms: 0.851459
+  type: 'test'
+  ...
+# Subtest: \#306 unit AC1: a Linux descriptor outside the home is closed before reading
+ok 4 - \#306 unit AC1: a Linux descriptor outside the home is closed before reading
+  ---
+  duration_ms: 0.278959
+  type: 'test'
+  ...
+# Subtest: \#306 integration AC1/AC2: real definition and directory links outside the home are refused
+    # Subtest: linked definition file
+    ok 1 - linked definition file
+      ---
+      duration_ms: 1.35025
+      type: 'test'
+      ...
+    # Subtest: linked agent directory
+    ok 2 - linked agent directory
+      ---
+      duration_ms: 0.924917
+      type: 'test'
+      ...
+    # Subtest: linked agents parent
+    ok 3 - linked agents parent
+      ---
+      duration_ms: 0.979958
+      type: 'test'
+      ...
+    1..3
+ok 5 - \#306 integration AC1/AC2: real definition and directory links outside the home are refused
+  ---
+  duration_ms: 3.413125
+  type: 'test'
+  ...
+# Subtest: \#306 integration AC1: relative links within a linked home remain usable
+ok 6 - \#306 integration AC1: relative links within a linked home remain usable
+  ---
+  duration_ms: 1.185459
+  type: 'test'
+  ...
+# Subtest: \#306 integration AC1: dangling links and link cycles use unreadable
+    # Subtest: dangling file
+    ok 1 - dangling file
+      ---
+      duration_ms: 0.780417
+      type: 'test'
+      ...
+    # Subtest: dangling directory
+    ok 2 - dangling directory
+      ---
+      duration_ms: 0.687208
+      type: 'test'
+      ...
+    # Subtest: file cycle
+    ok 3 - file cycle
+      ---
+      duration_ms: 0.684583
+      type: 'test'
+      ...
+    1..3
+ok 7 - \#306 integration AC1: dangling links and link cycles use unreadable
+  ---
+  duration_ms: 2.259375
+  type: 'test'
+  ...
+# Subtest: \#279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line
+ok 8 - \#279 e2e AC1/AC2: node server.js with a malformed synthetic registry exits 1 with one diagnostic line
+  ---
+  duration_ms: 954.069042
+  type: 'test'
+  ...
+# Subtest: \#279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic
+ok 9 - \#279 e2e AC1: the MCP server refuses a malformed synthetic registry with the same diagnostic
+  ---
+  duration_ms: 132.305
+  type: 'test'
+  ...
+# Subtest: \#306 e2e AC1/AC2: server startup prints one confined diagnostic for either link shape
+    # Subtest: linked definition file
+    ok 1 - linked definition file
+      ---
+      duration_ms: 309.938667
+      type: 'test'
+      ...
+    # Subtest: linked agent directory
+    ok 2 - linked agent directory
+      ---
+      duration_ms: 312.261125
+      type: 'test'
+      ...
+    1..2
+ok 10 - \#306 e2e AC1/AC2: server startup prints one confined diagnostic for either link shape
+  ---
+  duration_ms: 622.406583
+  type: 'test'
+  ...
+# Subtest: \#307 unit AC1/AC2: collect invalid entries in sorted order and bound the diagnostic
+    # Subtest: 2 invalid entries
+    not ok 1 - 2 invalid entries
+      ---
+      duration_ms: 0.949875
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:331:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        
+        + undefined
+        - [
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a01.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a02.txt',
+        -     reason: 'unexpected_entry'
+        -   }
+        - ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          file: 'agents/a01.txt'
+          reason: 'unexpected_entry'
+        1:
+          file: 'agents/a02.txt'
+          reason: 'unexpected_entry'
+      operator: 'deepStrictEqual'
+      stack: |-
+        Object.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:341:18)
+        expectedException (node:assert:578:17)
+        expectsError (node:assert:703:21)
+        strict.throws (node:assert:759:3)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:337:16)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:331:13)
+      ...
+    # Subtest: 20 invalid entries
+    not ok 2 - 20 invalid entries
+      ---
+      duration_ms: 1.134834
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:331:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        
+        + undefined
+        - [
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a01.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a02.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a03.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a04.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a05.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a06.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a07.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a08.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a09.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a10.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a11.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a12.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a13.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a14.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a15.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a16.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a17.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a18.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a19.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a20.txt',
+        -     reason: 'unexpected_entry'
+        -   }
+        - ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          file: 'agents/a01.txt'
+          reason: 'unexpected_entry'
+        1:
+          file: 'agents/a02.txt'
+          reason: 'unexpected_entry'
+        2:
+          file: 'agents/a03.txt'
+          reason: 'unexpected_entry'
+        3:
+          file: 'agents/a04.txt'
+          reason: 'unexpected_entry'
+        4:
+          file: 'agents/a05.txt'
+          reason: 'unexpected_entry'
+        5:
+          file: 'agents/a06.txt'
+          reason: 'unexpected_entry'
+        6:
+          file: 'agents/a07.txt'
+          reason: 'unexpected_entry'
+        7:
+          file: 'agents/a08.txt'
+          reason: 'unexpected_entry'
+        8:
+          file: 'agents/a09.txt'
+          reason: 'unexpected_entry'
+        9:
+          file: 'agents/a10.txt'
+          reason: 'unexpected_entry'
+        10:
+          file: 'agents/a11.txt'
+          reason: 'unexpected_entry'
+        11:
+          file: 'agents/a12.txt'
+          reason: 'unexpected_entry'
+        12:
+          file: 'agents/a13.txt'
+          reason: 'unexpected_entry'
+        13:
+          file: 'agents/a14.txt'
+          reason: 'unexpected_entry'
+        14:
+          file: 'agents/a15.txt'
+          reason: 'unexpected_entry'
+        15:
+          file: 'agents/a16.txt'
+          reason: 'unexpected_entry'
+        16:
+          file: 'agents/a17.txt'
+          reason: 'unexpected_entry'
+        17:
+          file: 'agents/a18.txt'
+          reason: 'unexpected_entry'
+        18:
+          file: 'agents/a19.txt'
+          reason: 'unexpected_entry'
+        19:
+          file: 'agents/a20.txt'
+          reason: 'unexpected_entry'
+      operator: 'deepStrictEqual'
+      stack: |-
+        Object.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:341:18)
+        expectedException (node:assert:578:17)
+        expectsError (node:assert:703:21)
+        strict.throws (node:assert:759:3)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:337:16)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:331:13)
+      ...
+    # Subtest: 50 invalid entries
+    not ok 3 - 50 invalid entries
+      ---
+      duration_ms: 0.273083
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:331:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        Expected values to be strictly deep-equal:
+        + actual - expected
+        
+        + undefined
+        - [
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a01.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a02.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a03.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a04.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a05.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a06.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a07.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a08.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a09.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a10.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a11.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a12.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a13.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a14.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a15.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a16.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a17.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a18.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a19.txt',
+        -     reason: 'unexpected_entry'
+        -   },
+        -   {
+        -     at: undefined,
+        -     file: 'agents/a20.txt',
+        -     reason: 'unexpected_entry'
+        -   }
+        - ]
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected:
+        0:
+          file: 'agents/a01.txt'
+          reason: 'unexpected_entry'
+        1:
+          file: 'agents/a02.txt'
+          reason: 'unexpected_entry'
+        2:
+          file: 'agents/a03.txt'
+          reason: 'unexpected_entry'
+        3:
+          file: 'agents/a04.txt'
+          reason: 'unexpected_entry'
+        4:
+          file: 'agents/a05.txt'
+          reason: 'unexpected_entry'
+        5:
+          file: 'agents/a06.txt'
+          reason: 'unexpected_entry'
+        6:
+          file: 'agents/a07.txt'
+          reason: 'unexpected_entry'
+        7:
+          file: 'agents/a08.txt'
+          reason: 'unexpected_entry'
+        8:
+          file: 'agents/a09.txt'
+          reason: 'unexpected_entry'
+        9:
+          file: 'agents/a10.txt'
+          reason: 'unexpected_entry'
+        10:
+          file: 'agents/a11.txt'
+          reason: 'unexpected_entry'
+        11:
+          file: 'agents/a12.txt'
+          reason: 'unexpected_entry'
+        12:
+          file: 'agents/a13.txt'
+          reason: 'unexpected_entry'
+        13:
+          file: 'agents/a14.txt'
+          reason: 'unexpected_entry'
+        14:
+          file: 'agents/a15.txt'
+          reason: 'unexpected_entry'
+        15:
+          file: 'agents/a16.txt'
+          reason: 'unexpected_entry'
+        16:
+          file: 'agents/a17.txt'
+          reason: 'unexpected_entry'
+        17:
+          file: 'agents/a18.txt'
+          reason: 'unexpected_entry'
+        18:
+          file: 'agents/a19.txt'
+          reason: 'unexpected_entry'
+        19:
+          file: 'agents/a20.txt'
+          reason: 'unexpected_entry'
+      operator: 'deepStrictEqual'
+      stack: |-
+        Object.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:341:18)
+        expectedException (node:assert:578:17)
+        expectsError (node:assert:703:21)
+        strict.throws (node:assert:759:3)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:337:16)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:331:13)
+      ...
+    1..3
+not ok 11 - \#307 unit AC1/AC2: collect invalid entries in sorted order and bound the diagnostic
+  ---
+  duration_ms: 2.663625
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:322:1'
+  failureType: 'subtestsFailed'
+  error: '3 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: \#307 unit AC1: a directory-level refusal stops before reading definition files
+    # Subtest: unreadable
+    ok 1 - unreadable
+      ---
+      duration_ms: 0.106042
+      type: 'test'
+      ...
+    # Subtest: no_definitions
+    ok 2 - no_definitions
+      ---
+      duration_ms: 0.054042
+      type: 'test'
+      ...
+    1..2
+ok 12 - \#307 unit AC1: a directory-level refusal stops before reading definition files
+  ---
+  duration_ms: 0.31475
+  type: 'test'
+  ...
+# Subtest: \#307 unit AC1: one failure keeps the original value-free diagnostic
+ok 13 - \#307 unit AC1: one failure keeps the original value-free diagnostic
+  ---
+  duration_ms: 0.04725
+  type: 'test'
+  ...
+# Subtest: \#307 integration AC1/AC2: loadAgentRegistry lists both malformed files with no definition values
+not ok 14 - \#307 integration AC1/AC2: loadAgentRegistry lists both malformed files with no definition values
+  ---
+  duration_ms: 1.296958
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:391:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - [
+    -   {
+    -     at: undefined,
+    -     file: 'agents/alpha/agent.json',
+    -     reason: 'invalid_json'
+    -   },
+    -   {
+    -     at: 'allowedTools[0]',
+    -     file: 'agents/beta/agent.json',
+    -     reason: 'unknown_tool'
+    -   }
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      file: 'agents/alpha/agent.json'
+      reason: 'invalid_json'
+    1:
+      file: 'agents/beta/agent.json'
+      reason: 'unknown_tool'
+      at: 'allowedTools[0]'
+  operator: 'deepStrictEqual'
+  stack: |-
+    Object.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:397:12)
+    expectedException (node:assert:578:17)
+    expectsError (node:assert:703:21)
+    strict.throws (node:assert:759:3)
+    TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:395:10)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# Subtest: \#307 integration AC1: cross-file checks run once every file is locally valid
+not ok 15 - \#307 integration AC1: cross-file checks run once every file is locally valid
+  ---
+  duration_ms: 1.919833
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:406:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + undefined
+    - [
+    -   {
+    -     at: 'toolContexts.chat',
+    -     file: 'agents/beta/agent.json',
+    -     reason: 'duplicate_context'
+    -   },
+    -   {
+    -     at: 'callees[0]',
+    -     file: 'agents/gamma/agent.json',
+    -     reason: 'unknown_callee'
+    -   }
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      file: 'agents/beta/agent.json'
+      reason: 'duplicate_context'
+      at: 'toolContexts.chat'
+    1:
+      file: 'agents/gamma/agent.json'
+      reason: 'unknown_callee'
+      at: 'callees[0]'
+  operator: 'deepStrictEqual'
+  stack: |-
+    Object.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:421:12)
+    expectedException (node:assert:578:17)
+    expectsError (node:assert:703:21)
+    strict.throws (node:assert:759:3)
+    TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:420:10)
+    async Test.run (node:internal/test_runner/test:1404:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+  ...
+# Subtest: \#307 e2e AC1/AC2: both entry points exit 1 and print exactly two value-free lines
+    # Subtest: server.js
+    not ok 1 - server.js
+      ---
+      duration_ms: 293.551125
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:435:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        2027-01-02T04:02:41.683Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
+        
+        
+        1 !== 2
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 2
+      actual: 1
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:445:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:435:13)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.processPendingSubtests (node:internal/test_runner/test:969:18)
+        Test.postRun (node:internal/test_runner/test:1537:19)
+      ...
+    # Subtest: agent-home/mcp/server.js
+    not ok 2 - agent-home/mcp/server.js
+      ---
+      duration_ms: 81.855625
+      type: 'test'
+      location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:435:13'
+      failureType: 'testCodeFailure'
+      error: |-
+        2027-01-02T04:02:41.768Z Agent registry: agents/alpha/agent.json is invalid (invalid_json); fix the file and restart
+        
+        
+        1 !== 2
+        
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: 2
+      actual: 1
+      operator: 'strictEqual'
+      stack: |-
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:445:14)
+        Test.runInAsyncScope (node:async_hooks:227:14)
+        Test.run (node:internal/test_runner/test:1397:25)
+        Test.start (node:internal/test_runner/test:1257:17)
+        TestContext.test (node:internal/test_runner/test:399:20)
+        TestContext.<anonymous> (file:///Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:435:13)
+        async Test.run (node:internal/test_runner/test:1404:7)
+        async Test.processPendingSubtests (node:internal/test_runner/test:969:7)
+      ...
+    1..2
+not ok 16 - \#307 e2e AC1/AC2: both entry points exit 1 and print exactly two value-free lines
+  ---
+  duration_ms: 403.138667
+  type: 'test'
+  location: '/Users/jbaker/orca/workspaces/vet-agent-build/r30-B/test/registry-startup-diagnostic.test.js:430:1'
+  failureType: 'subtestsFailed'
+  error: '2 subtests failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..16
+# tests 33
+# suites 0
+# pass 24
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2230.23625
