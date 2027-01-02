@@ -53,10 +53,10 @@ test("HA-06 AC1/AC2: the previous-release gate rehearses both ref types and reje
   const legacy = await run("bash", [gate, "HEAD"], directory, { ...legacyGateEnv, VET_COMPAT_MIGRATIONS_DIR: bootstrapDir });
   assert.match(legacy.stdout, /legacy bootstrap readiness exception exercised/);
   assert.match(legacy.stdout, /previous PostgreSQL HTTP readiness passed/);
-  for (const item of ["lib", "test", "scripts", "server.js", "package.json", "package-lock.json", ".npmrc"]) {
-    await cp(path.join(root, item), path.join(directory, item), { recursive: true });
-  }
-  await repo("add", "lib", "test", "scripts", "server.js", "package.json", "package-lock.json", ".npmrc");
+  // The release's runtime tree. eval/specialists holds the reviewed specialist policies the server loads at startup.
+  const releaseFiles = ["lib", "test", "scripts", "eval/specialists", "server.js", "package.json", "package-lock.json", ".npmrc"];
+  for (const item of releaseFiles) await cp(path.join(root, item), path.join(directory, item), { recursive: true });
+  await repo("add", ...releaseFiles);
   await repo("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid", "commit", "--quiet", "-m", "Synthetic bridge release");
   const migrationsDir = path.join(directory, "candidate-migrations");
   await cp(shipped, migrationsDir, { recursive: true });
