@@ -8,14 +8,14 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { createStore } from "../lib/store.js";
+import { AUTHORITY_FILE, createStore } from "../lib/store.js";
 import { readStorageConfig } from "../lib/storage/config.js";
 import { selectAuthority } from "../lib/storage/select.js";
 import { operatingMode } from "../lib/startupChecks.js";
 import { createClinicIdentity } from "../lib/clinicIdentity.js";
 import { readLegacySource, staleStagingReport, sweepStaleStaging } from "../lib/storage/legacyImport.js";
 import { LegacyImportRefusal, decideLegacyImport, legacyImportReport } from "../lib/legacyJsonImport.js";
-import { AUTHORITY_FILE } from "../lib/store.js";
+import { StorageError } from "../lib/storage/errors.js";
 
 export const USAGE = `Usage: npm run migrate:legacy-json -- --source <legacy data dir> [options]
   --source <dir>      legacy data directory: patients.json, visits.json, backups/changes{.1,}.jsonl, .clinic-id
@@ -66,22 +66,31 @@ function destination(env, clinicFlag) {
 // stale staging directories are removed only while no other import of this command can be staging copies.
 // A second import waits for the lock (bounded), so concurrent runs still end as one `imported` and the rest
 // `already_imported`. A killed holder's lock goes with its PostgreSQL session at once; on SQLite its lease lapses within
-// the TTL (renewed every TTL/3 while held), so a rerun straight after a kill waits at most that long. Only a lock still
-// held after the wait refuses (IMPORT_IN_PROGRESS). If a long write transaction delays a renewal past the TTL, a waiter
-// can take the lock early; it then still removes only directories older than the set age, and the import decision is
-// re-made inside the write transaction.
+// the TTL (renewed every TTL/3 and before a write gives up the writer lock), so a rerun after a kill waits out the
+// remaining lease. A contender can hit SQLite write contention even before its first lock claim, during readiness.
 export const IMPORT_LOCK = "legacy-json-import";
 const IMPORT_LOCK_TTL_MS = 5000;
 export const IMPORT_LOCK_WAIT_MS = 6000; // just past the SQLite lease TTL, so a rerun after a kill proceeds
 const IMPORT_LOCK_POLL_MS = 100;
 
-async function acquireImportLock(authority, waitMs) {
-  const deadline = Date.now() + waitMs;
-  for (;;) {
-    const lock = await authority.acquireLock(IMPORT_LOCK, { ttlMs: IMPORT_LOCK_TTL_MS });
-    if (lock || Date.now() >= deadline) return lock;
-    await new Promise((resolve) => setTimeout(resolve, Math.min(IMPORT_LOCK_POLL_MS, Math.max(0, deadline - Date.now()))));
-  }
+export async function acquireImportLock(authority, waitMs, checkReady) {
+  const deadline = performance.now() + waitMs;
+  do {
+    try {
+      if (checkReady) {
+        await checkReady();
+        checkReady = undefined;
+      }
+      const lock = await authority.acquireLock(IMPORT_LOCK, { ttlMs: IMPORT_LOCK_TTL_MS });
+      if (lock) return lock;
+    } catch (error) {
+      if (!(error instanceof StorageError) || error.code !== "STORAGE_BUSY") throw error;
+    }
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) break;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(IMPORT_LOCK_POLL_MS, remaining)));
+  } while (performance.now() < deadline);
+  return null;
 }
 
 // Attaches the sweep's counts to a result or an error when anything was stale (the CLI prints them either way).
@@ -112,11 +121,13 @@ export async function migrateLegacyJson({ source, dataDir, clinicId: clinicFlag,
       return withStaging(await store.importLegacyJson(legacy, { clinicId, dryRun }), staging);
     } catch (error) { throw withStaging(error, staging); } finally { await store.close(); }
   }
-  const store = createStore({ patientsPath: path.join(dataDir, "patients.json"), visitsPath: path.join(dataDir, "visits.json"), authority, ...storeOptions });
+  const store = createStore({ patientsPath: path.join(dataDir, "patients.json"), visitsPath: path.join(dataDir, "visits.json"),
+    authority, waitForSqliteSetup: false, ...storeOptions });
   let staging;
   try {
-    await store.checkReady(); // the same readiness gates the server applies, before any import write
-    const lock = await acquireImportLock(store.authority, lockWaitMs);
+    // Keep the readiness gates before taking the lock. SQLite retries their writes within the claim budget.
+    if (authority) await store.checkReady();
+    const lock = await acquireImportLock(store.authority, lockWaitMs, authority ? undefined : store.checkReady);
     if (!lock) throw new LegacyImportRefusal("IMPORT_IN_PROGRESS");
     try {
       // Before this attempt stages anything, so it can never remove its own directory.
