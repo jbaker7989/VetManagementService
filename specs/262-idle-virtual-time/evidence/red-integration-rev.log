@@ -1,0 +1,48 @@
+# red re-check of the revised integration tests on seam a2dd456 (plus 'export { PROBE_MS }' for the import); 2027-01-02T05:28:08Z;  0:28  up 6 days, 13:06, 47 users, load averages: 72.69 63.30 45.88
+$ node --test test/browser/chrome-page-progress.browser.test.js
+✖ 262 integration (AC1/AC2): real Chrome reads a done page at once while it keeps polling a slow server, after its pending request (20140.183667ms)
+✔ 262 integration (AC3): real Chrome still reads an idle page with no done state when its budget is spent (1154.967ms)
+✖ 262 integration (AC3): real Chrome fails once at the limit, with the request still in flight, when the done state never comes (4045.154625ms)
+✖ 262 integration (AC3): a caller abort or a Chrome crash mid-page fails at once and leaves no Chrome process or profile (20101.812333ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46078.361958
+
+✖ failing tests:
+
+test at test/browser/chrome-page-progress.browser.test.js:32:1
+✖ 262 integration (AC1/AC2): real Chrome reads a done page at once while it keeps polling a slow server, after its pending request (20140.183667ms)
+  Error: Chrome did not finish http://127.0.0.1:59934/ (15000 ms virtual-time budget) within 19996 ms; stopped while running virtual time; requests still in flight: GET /poll; page state: {"readyState":"complete","virtualNowMs":6155,"body":"<body data-qa=\"passed\"><script>\n  setInterval(() => fetch('/poll'), 100);\n  fetch('/needed').then((r) => r.json()).then((body) => { document.body.dataset.qa = body.value === 'ready' ? 'passed' : 'failed'; });\n</script></body>"}
+
+test at test/browser/chrome-page-progress.browser.test.js:49:1
+✖ 262 integration (AC3): real Chrome fails once at the limit, with the request still in flight, when the done state never comes (4045.154625ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /within 4000 ms; stopped while running virtual time; waiting on requests still in flight: GET \/needed; page state: \{"readyState"/. Input:
+  
+  `Error: Chrome did not finish http://127.0.0.1:60597/ (15000 ms virtual-time budget) within 4000 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":43,"body":"<body><script>fetch('/needed');</script></body>"}`
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: Chrome did not finish http://127.0.0.1:60597/ (15000 ms virtual-time budget) within 4000 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":43,"body":"<body><script>fetch('/needed');</script></body>"}
+    expected: /within 4000 ms; stopped while running virtual time; waiting on requests still in flight: GET \/needed; page state: \{"readyState"/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at test/browser/chrome-page-progress.browser.test.js:63:1
+✖ 262 integration (AC3): a caller abort or a Chrome crash mid-page fails at once and leaves no Chrome process or profile (20101.812333ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /aborted while running virtual time: phase deadline/. Input:
+  
+  `Error: Chrome did not finish http://127.0.0.1:60791/ (15000 ms virtual-time budget) within 19993 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":14,"body":"<body><script>fetch('/needed');</script></body>"}`
+  
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: Chrome did not finish http://127.0.0.1:60791/ (15000 ms virtual-time budget) within 19993 ms; stopped while running virtual time; requests still in flight: GET /needed; page state: {"readyState":"complete","virtualNowMs":14,"body":"<body><script>fetch('/needed');</script></body>"}
+    expected: /aborted while running virtual time: phase deadline/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
