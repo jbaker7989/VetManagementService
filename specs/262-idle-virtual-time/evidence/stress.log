@@ -1,0 +1,16 @@
+# stress on 4827c1a: 15 consecutive runs of the 3 new or affected files, no retries, stop at first failure; 2027-01-02T05:29:08Z;  0:29  up 6 days, 13:07, 47 users, load averages: 90.50 70.00 49.55
+run 1: pass 19 fail 0 28 s; load { 84.64 70.44 50.31 }; chrome left 0
+run 2: pass 19 fail 0 28 s; load { 65.16 67.26 49.87 }; chrome left 0
+run 3: pass 19 fail 0 27 s; load { 65.58 67.21 50.36 }; chrome left 0
+run 4: pass 19 fail 0 29 s; load { 83.93 71.47 52.48 }; chrome left 0
+run 5: pass 19 fail 0 33 s; load { 91.94 74.86 54.48 }; chrome left 0
+run 6: pass 19 fail 0 31 s; load { 97.16 77.91 56.30 }; chrome left 0
+run 7: pass 19 fail 0 28 s; load { 96.69 79.76 57.73 }; chrome left 0
+run 8: pass 19 fail 0 29 s; load { 84.08 78.31 57.85 }; chrome left 0
+run 9: pass 19 fail 0 28 s; load { 67.83 74.97 57.35 }; chrome left 11
+run 10: pass 19 fail 0 28 s; load { 57.77 72.14 56.85 }; chrome left 0
+run 11: pass 19 fail 0 27 s; load { 53.58 69.65 56.47 }; chrome left 0
+run 12: pass 19 fail 0 27 s; load { 49.26 67.53 56.09 }; chrome left 0
+run 13: pass 19 fail 0 27 s; load { 39.10 63.40 55.00 }; chrome left 0
+run 14: pass 19 fail 0 26 s; load { 33.59 60.14 54.06 }; chrome left 0
+run 15: pass 19 fail 0 28 s; load { 46.98 61.08 54.57 }; chrome left 0

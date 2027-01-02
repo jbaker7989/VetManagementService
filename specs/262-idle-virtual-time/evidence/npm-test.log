@@ -1,0 +1,18 @@
+# npm test on 4827c1a (no PostgreSQL); 2027-01-02T05:39:24Z;  0:39  up 6 days, 13:18, 47 users, load averages: 44.41 61.50 56.78
+$ npm test
+✔ 262 unit (AC1/AC2): a page that reaches its done state is read at once even though idle virtual time never spends its budget (25.129417ms)
+✔ 262 unit (AC3): a stalled page with no done state fails once at its limit with an actionable report and no retry (304.743417ms)
+✔ 262 unit (AC2): a genuinely pending request still holds the page until the page is done, then it is read (204.3225ms)
+✔ 262 unit (AC3): without a done state the page is still read when its budget is spent (0.687916ms)
+✔ 262 unit (AC3): a page spends its budget before it is done: it is read then, not held to the limit (0.764166ms)
+✔ 262 unit (AC3): the limit report says whether the page was idle or waiting on requests (403.488834ms)
+✔ 262 unit (AC3): Chrome exiting during the page is a prompt, bounded failure, not a wait for the limit (32.048625ms)
+✔ 262 unit (AC3): a caller abort stops the page at once with its reason and the step (30.724625ms)
+✔ 262 unit (AC3): the failure is reported within the limit plus one bounded probe, even if the page never answers (1205.665875ms)
+✔ 262 unit (AC3): a DOM read that completes after the limit, while the page is probed, is still the limit failure (402.937333ms)
+ℹ tests 2430
+ℹ pass 2300
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 130
+ℹ duration_ms 318983.36725

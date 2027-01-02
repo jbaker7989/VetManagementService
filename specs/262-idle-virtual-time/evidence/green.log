@@ -1,0 +1,54 @@
+# green on f8bf572; 2027-01-02T05:21:51Z;  0:21  up 6 days, 13 hrs, 47 users, load averages: 21.42 27.11 28.73; Node v24.20.0; Google Chrome 159.0.8154.113 ; Mac17,2 10 CPUs
+$ node --test test/chrome-page-progress-unit.test.js
+✔ 262 unit (AC1/AC2): a page that reaches its done state is read at once even though idle virtual time never spends its budget (23.952791ms)
+✔ 262 unit (AC3): a stalled page with no done state fails once at its limit with an actionable report and no retry (301.411208ms)
+✔ 262 unit (AC2): a genuinely pending request still holds the page until the page is done, then it is read (203.468083ms)
+✔ 262 unit (AC3): without a done state the page is still read when its budget is spent (0.938333ms)
+✔ 262 unit (AC3): a page spends its budget before it is done: it is read then, not held to the limit (0.96125ms)
+✔ 262 unit (AC3): the limit report says whether the page was idle or waiting on requests (403.6525ms)
+✔ 262 unit (AC3): Chrome exiting during the page is a prompt, bounded failure, not a wait for the limit (34.479125ms)
+✔ 262 unit (AC3): a caller abort stops the page at once with its reason and the step (33.258333ms)
+✔ 262 unit (AC3): the failure is reported within the limit plus one bounded probe, even if the page never answers (1205.233834ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2252.94975
+chrome processes left: 0
+$ node --test test/browser/chrome-page-progress.browser.test.js
+✔ 262 integration (AC1/AC2): real Chrome reads a done page at once while it keeps polling a slow server, after its pending request (906.402833ms)
+✔ 262 integration (AC3): real Chrome still reads an idle page with no done state when its budget is spent (403.327583ms)
+✔ 262 integration (AC3): real Chrome fails once at the limit, with the request still in flight, when the done state never comes (1537.262291ms)
+✔ 262 integration (AC3): a caller abort or a Chrome crash mid-page fails at once and leaves no Chrome process or profile (3068.444292ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24764.525125
+chrome processes left: 0
+$ node --test test/browser/conversation-viewer.browser.test.js
+2027-01-02T05:22:20.143Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ Chromium admin History conversation tab renders messages as text with hashes and chain status (738.52675ms)
+2027-01-02T05:22:20.640Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ Chromium shows first broken chain row and repeated conversation reads create one alert (509.275542ms)
+2027-01-02T05:22:21.107Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ Chromium veterinarian cannot open the admin conversation tab (438.586875ms)
+2027-01-02T05:22:21.546Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ Chromium conversation view shows the #56 hop tree by depth and parent, with legacy rows at the top level (446.393917ms)
+2027-01-02T05:22:22.015Z catalog flags: missing or mismatched catalog diff; no version recorded
+✔ 262 e2e (AC1/AC2): a finished admin conversation page is read at once while the app keeps polling a slow API (876.43ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4074.719291
+chrome processes left: 0
