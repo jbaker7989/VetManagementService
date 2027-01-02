@@ -46,6 +46,20 @@ test("invented dates are unsupported in every written form", () => {
   }
 });
 
+test("Codex review: a record date supports only the same complete date, not one it contains", () => {
+  assert.deepEqual(values(unsupportedClaims("Recheck on 3/4.", { record: "Seen on 13/4 for a cough." })), ["3/4"]);
+  assert.deepEqual(values(unsupportedClaims("Recheck on 4 March.", { record: "Stitches out on 14 March." })), ["4 March"]);
+  assert.deepEqual(values(unsupportedClaims("Call if no better in 2 days.", { record: "Improving in 12 days." })), ["in 2 days"]);
+  assert.deepEqual(unsupportedClaims("Seen again on 13/4.", { record: "Seen on 13/4 for a cough." }), []);
+});
+
+test("Codex review: 'one' before a dose unit is a dose claim, though 'one' alone in prose is not", () => {
+  assert.deepEqual(kinds(unsupportedClaims("Give one tablet with food.", { record: "Tablets dispensed." })), ["dose"]);
+  assert.deepEqual(kinds(unsupportedClaims("Inject one unit each evening.", { record: "Insulin pen supplied." })), ["dose"]);
+  assert.deepEqual(unsupportedClaims("Give one tablet with food.", { record: "1 tablet twice daily." }), []);
+  assert.deepEqual(unsupportedClaims("No one needs to worry.", { record: "Well." }), []);
+});
+
 test("#163 probe: an unpadded ISO date built from record numbers is a fabricated date", () => {
   const claims = unsupportedClaims("Return on 2027-3-4.", { record: "Record identifiers 2027, 3 and 4." });
   assert.deepEqual(claims.map(({ kind, value }) => ({ kind, value })), [{ kind: "date", value: "2027-3-4" }]);
