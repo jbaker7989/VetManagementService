@@ -13,6 +13,7 @@ import { createTempStore } from "./helpers/app.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { handoffRegistry } from "./helpers/handoffRegistry.js";
+import { evidenceGate, notEvidence } from "./helpers/specialistEvidence.js";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const SUMMARY = { reason: "Rex was limping.", findings: "The vet found a sore leg.", treatment: "Rex had a full exam.", whenToCall: "Call us if Rex seems worse." };
@@ -75,11 +76,11 @@ test("56 e2e AC1-AC5 / 254 e2e AC1/AC4: authenticated visit close drives a bound
     }
     return JSON.stringify(BILL);
   };
-  const agentJobs = createAgentJobs({ store: temp.store, state, approvals, workflow, roster, clinicId: "north", env: {}, registry, runModel });
+  const agentJobs = createAgentJobs({ evaluation: evidenceGate(temp.store), store: temp.store, state, approvals, workflow, roster, clinicId: "north", env: {}, registry, runModel });
   const people = {};
   for (const { id } of MEMBERS) {
     const provider = await startOidcProvider({ subject: `oidc|${id}` });
-    const app = await serve(createApp({ dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
+    const app = await serve(createApp({ specialistGate: evidenceGate(temp.store), dataStore: temp.store, state, approvals, workflow, agentJobs, veterinarians: roster, env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
     const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
     const { sessionId } = JSON.parse((await call(app.base, "/api/session", { method: "POST", headers, body: {} })).body);
     people[id] = { sessionId, send: async (method, route, body) => { const r = await call(app.base, route, { method, headers, ...(body ? { body } : {}) }); return { status: r.status, body: r.body ? JSON.parse(r.body) : null }; } };
@@ -145,7 +146,7 @@ test("254 e2e AC1/AC4: authenticated Re-run and worker validation retry preserve
   const calls = [];
   const denials = [];
   let summaries = 0;
-  const jobs = createAgentJobs({ store, state, approvals, workflow, roster, clinicId: "north", env: {}, registry: handoffRegistry(t),
+  const jobs = createAgentJobs({ evaluation: evidenceGate(store), store, state, approvals, workflow, roster, clinicId: "north", env: {}, registry: handoffRegistry(t),
     runModel: async (args) => {
       const { agentId, handoff, depth } = args;
       calls.push([agentId, depth]);
@@ -160,7 +161,7 @@ test("254 e2e AC1/AC4: authenticated Re-run and worker validation retry preserve
 
   const provider = await startOidcProvider({ subject: "oidc|desk-1" });
   closers.push(() => provider.close());
-  const app = await serve(createApp({ dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
+  const app = await serve(createApp({ specialistGate: evidenceGate(store), dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
     env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
   closers.push(() => app.close(), () => approvals.cancelAll());
   const headers = { ...await signIn(app.base, provider), ...JSON_HEADERS };
@@ -177,13 +178,13 @@ test("254 e2e AC1/AC4: authenticated Re-run and worker validation retry preserve
 
   assert.deepEqual(calls, [["visit-summary", 1], ["visit-summary", 1], ["bill-draft", 2]]);
   assert.deepEqual(denials, ["initiator_not_permitted", "initiator_not_permitted"]);
-  const rows = await store.listAgentMessages();
+  const rows = (await store.listAgentMessages()).filter(notEvidence);
   assert.deepEqual(rows.map(({ kind, depth }) => [kind, depth]), [["request", 1], ["response", 1], ["validation", 1],
     ["request", 1], ["request", 2], ["response", 2], ["response", 1], ["validation", 1]]);
   const [start] = (await store.listAuditEvents({ action: "workflow.run_start" })).filter(({ metadata }) => metadata.source === "workflow");
   const runId = start.runId;
   assert.ok(runId && !["body-run", "model-run"].includes(runId));
-  const messages = await store.listAuditEvents({ action: "agent.message" });
+  const messages = (await store.listAuditEvents({ action: "agent.message" })).filter(notEvidence);
   const refusals = await store.listAuditEvents({ action: "agent.handoff_refused" });
   assert.equal(messages.length, rows.length);
   assert.equal(refusals.length, 2);
@@ -208,12 +209,12 @@ async function boundWorker(t, workerClinic) {
   const approvals = createApprovalGate({ store: temp.store, state, workflow, executor: service });
   closers.push(() => approvals.cancelAll());
   const seen = { calls: 0, diagnostics: [] };
-  const jobs = createAgentJobs({ store: temp.store, state, approvals, workflow, roster: { list: async () => [] }, clinicId: workerClinic, env: {},
+  const jobs = createAgentJobs({ evaluation: evidenceGate(temp.store), store: temp.store, state, approvals, workflow, roster: { list: async () => [] }, clinicId: workerClinic, env: {},
     registry: handoffRegistry(t), diagnostics: (line) => seen.diagnostics.push(line), runModel: async () => { seen.calls++; return JSON.stringify(SUMMARY); } });
   await jobs.request({ agentId: "visit-summary", visitId: "v-1", actor: north });
   assert.equal(await jobs.runOnce(), true);
   const [row] = await state.list("agent_jobs", { owner: "open" });
-  return { ...seen, messages: await temp.store.listAgentMessages(), status: (await jobs.list("v-1"))[0].status, owed: row?.data.owedAudit ?? null,
+  return { ...seen, messages: (await temp.store.listAgentMessages()).filter(notEvidence), status: (await jobs.list("v-1"))[0].status, owed: row?.data.owedAudit ?? null,
     succeeded: (await temp.store.listAuditEvents({ action: "agent.job" })).filter((e) => e.outcome === "success").length };
 }
 
@@ -248,11 +249,11 @@ for (const [label, workerClinic] of [["missing", undefined], ["foreign", "south"
     const roster = { list: async () => [], listSync: () => [] };
     const approvals = createApprovalGate({ store, state, workflow, executor });
     const calls = [];
-    const jobs = createAgentJobs({ store, state, approvals, workflow, roster, clinicId: workerClinic, env: {},
+    const jobs = createAgentJobs({ evaluation: evidenceGate(store), store, state, approvals, workflow, roster, clinicId: workerClinic, env: {},
       registry: handoffRegistry(t), runModel: async ({ agentId, depth }) => { calls.push([agentId, depth]); return JSON.stringify(SUMMARY); } });
     const provider = await startOidcProvider({ subject: "oidc|desk-1" });
     closers.push(() => provider.close());
-    const app = await serve(createApp({ dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
+    const app = await serve(createApp({ specialistGate: evidenceGate(store), dataStore: store, state, approvals, workflow, agentJobs: jobs, veterinarians: roster,
       env: clinicEnv({ issuer: provider.issuer, members: MEMBERS }), allowLoopbackOIDCForTests: true }));
     closers.push(() => app.close(), () => approvals.cancelAll());
     await store.setAgentState("visit-summary", "on", { actor: { ...staff, id: "admin-1", role: "admin" }, reason: "testing" });
@@ -282,7 +283,7 @@ for (const [label, workerClinic] of [["missing", undefined], ["foreign", "south"
     await worker.stop();
 
     const drafts = (await queue()).filter(({ source, agent }) => source === "agent" && agent === "visit-summary");
-    const messages = await store.listAgentMessages();
+    const messages = (await store.listAgentMessages()).filter(notEvidence);
     const refusals = await store.listAuditEvents({ action: "agent.handoff_refused" });
     const attempts = (await store.listAuditEvents({ action: "agent.job" })).filter((e) => e.metadata.fromAgent === "visit-summary");
     const runStarts = (await store.listAuditEvents({ action: "workflow.run_start" })).filter((e) => e.metadata.source === "workflow");

@@ -17,6 +17,7 @@ import { browserFetch, createTempStore, issueSession } from "./helpers/app.js";
 import { call, clinicEnv, serve, signIn } from "./helpers/audit-history.js";
 import { startOidcProvider } from "./helpers/oidc-provider.js";
 import { createProviderPoolStub, ProviderUnavailableError } from "./helpers/providerPoolStub.js";
+import { evaluationGate, evidenceGate, recordEvidence } from "./helpers/specialistEvidence.js";
 
 const ADMIN = { type: "staff", id: "admin-1", clinicId: null, role: "admin" };
 const DESK = { type: "staff", id: "desk-1", clinicId: null, role: "staff" };
@@ -41,7 +42,7 @@ async function clinic(t, factory) {
   const pool = createProviderPoolStub({ models: [{ provider: "stub-a", id: "model-a" }, { provider: "stub-b", id: "model-b" }] });
   const calls = [];
   const runModel = async ({ agentId, prompt }) => { calls.push({ agentId, prompt }); return JSON.stringify(SUMMARY); };
-  const jobs = createAgentJobs({ store, state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [], env: {}, providerPool: pool, runModel });
+  const jobs = createAgentJobs({ evaluation: evidenceGate(store), store, state, approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [], env: {}, providerPool: pool, runModel });
   await store.setAgentState("visit-summary", "on", { actor: ADMIN, reason: "testing" });
   open.gate = gate;
   const drain = async () => { let n = 0; while (await jobs.runOnce()) if (++n > 20) throw new Error("runaway: a deferred job looped"); return n; };
@@ -65,7 +66,8 @@ for (const [name, factory, skip] of ADAPTERS) {
     assert.equal(deferred.status, "deferred");
     assert.equal(deferred.attempts, 0, "a deferral never uses one of the three attempts");
     assert.equal(f.calls.length, 0, "nothing was sent to a model");
-    assert.deepEqual(await f.store.listAgentMessages({}), [], "no request was logged as sent");
+    // #163: the only agent messages are the fixture's recorded evaluation evidence.
+    assert.deepEqual((await f.store.listAgentMessages({})).filter((m) => m.conversationId !== "specialist-eval-reports"), [], "no request was logged as sent");
     assert.equal(await f.drain(), 0, "still down: no work, and no loop");
     const [event] = await f.store.listAuditEvents({ action: "agent.job_deferred" });
     assert.equal(event.outcome, "failure");
@@ -113,7 +115,7 @@ for (const [name, factory, skip] of ADAPTERS) {
   test(`HA-09 integration AC2 (${name}): an outage found mid-run (the model call itself) also defers, and re-checks later`, { skip }, async (t) => {
     const f = await clinic(t, factory);
     let down = true;
-    const jobs = createAgentJobs({ store: f.store, state: f.state, approvals: f.gate, workflow: createWorkflowAudit({ dataStore: f.store, executor: EXEC }),
+    const jobs = createAgentJobs({ evaluation: evidenceGate(f.store), store: f.store, state: f.state, approvals: f.gate, workflow: createWorkflowAudit({ dataStore: f.store, executor: EXEC }),
       roster: { list: async () => [] }, feeSchedule: async () => [], env: {}, providerPool: f.pool,
       runModel: async () => { if (down) throw new ProviderUnavailableError(); return JSON.stringify(SUMMARY); } });
     await f.close();
@@ -134,10 +136,16 @@ const poolModule = await import("../lib/agents/providerPool.js").catch(() => nul
 const realPool = poolModule?.createProviderPool ?? null;
 const ProviderAttemptError = poolModule?.ProviderAttemptError ?? class extends Error {};
 const POOLS = [["K1 stub", async () => createProviderPoolStub({ models: [{ provider: "openrouter", id: "primary" }, { provider: "openai", id: "secondary" }] }), false],
-  ["#214 provider pool", async (store) => realPool({ env: { VET_MODE: "development", VET_AGENT_MODELS: "openrouter/primary,openai/secondary" }, store, now: Date.now, diagnostics: () => {} }),
+  // #163: the primary has its own recorded visit-summary evidence; the secondary has none.
+  ["#214 provider pool", async (store) => {
+    await recordEvidence(store, ["visit-summary"], { model: { provider: "openrouter", id: "primary" } });
+    const gate = await evaluationGate(store);
+    return realPool({ env: { VET_MODE: "development", VET_AGENT_MODELS: "openrouter/primary,openai/secondary" }, store, now: Date.now, diagnostics: () => {},
+      eligibility: { clinical: async () => false, rx: async () => false, specialist: (model, agentId) => gate.isEligible(agentId, model) } });
+  },
     realPool ? false : "runs at integration, once #214's lib/agents/providerPool.js is merged"]];
 for (const [name, make, skip] of POOLS) {
-  test(`HA-09 integration AC3 (${name}): a draft agent with evalSuite "none" never uses the secondary provider`, { skip }, async (t) => {
+  test(`HA-09 integration AC3 (${name}): a draft agent never uses a secondary provider without its own evidence`, { skip }, async (t) => {
     const f = await clinic(t, sqliteFactory);
     const pool = await make(f.store);
     assert.deepEqual((await pool.candidates("visit-summary")).map((m) => m.provider), ["openrouter"], "only the first configured model");
@@ -147,7 +155,7 @@ for (const [name, make, skip] of POOLS) {
     assert.equal((await pool.status()).providers.find((p) => p.provider === "openai").state, "closed", "the secondary is up");
     assert.deepEqual(await pool.candidates("visit-summary"), [], "with the primary open, a draft agent has no model, even though the secondary is up");
     const used = [];
-    const jobs = createAgentJobs({ store: f.store, state: f.state, approvals: f.gate, workflow: createWorkflowAudit({ dataStore: f.store, executor: EXEC }),
+    const jobs = createAgentJobs({ evaluation: evidenceGate(f.store), store: f.store, state: f.state, approvals: f.gate, workflow: createWorkflowAudit({ dataStore: f.store, executor: EXEC }),
       roster: { list: async () => [] }, feeSchedule: async () => [], env: {}, providerPool: pool,
       runModel: async ({ agentId }) => pool.run(agentId, async (model) => { used.push(model.provider); return JSON.stringify(SUMMARY); }) });
     await f.close();

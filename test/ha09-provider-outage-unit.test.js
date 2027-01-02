@@ -57,7 +57,7 @@ test("HA-09 unit AC1: the outage error is public, value-free and recognised by i
 
 test("HA-09 unit: the K1 stub hands draft agents only the first model and reports value-free status", async () => {
   const pool = createProviderPoolStub({ models: [{ provider: "stub-a", id: "a" }, { provider: "stub-b", id: "b" }] });
-  assert.deepEqual(await pool.candidates("visit-summary"), [{ provider: "stub-a", id: "a" }], "evalSuite none never fails over");
+  assert.deepEqual(await pool.candidates("visit-summary"), [{ provider: "stub-a", id: "a" }], "a draft agent never fails over in the stub (it has no reports)");
   assert.deepEqual((await pool.candidates("clinic")).map((m) => m.provider), ["stub-a", "stub-b"]);
   pool.down("stub-a");
   assert.deepEqual(await pool.candidates("visit-summary"), []);

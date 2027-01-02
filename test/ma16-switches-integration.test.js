@@ -8,6 +8,7 @@ import { createDurableState } from "../lib/durableState.js";
 import { createWorkflowAudit } from "../lib/workflowAudit.js";
 import { createApprovalGate } from "../lib/approvalGate.js";
 import { createAgentJobs } from "../lib/agents/jobs.js";
+import { evidenceGate } from "./helpers/specialistEvidence.js";
 
 const statuses = async (f, visitId = "v-1") => (await f.runs(visitId)).map((r) => [r.agentId, r.status, r.reason ?? null]).sort();
 
@@ -171,7 +172,7 @@ for (const [name, factory, skip] of ADAPTERS) {
     const workflow = createWorkflowAudit({ dataStore: second, executor: service });
     const approvals = createApprovalGate({ store: second, state, workflow, executor: service });
     const calls = [];
-    const jobs = createAgentJobs({ store: second, state, approvals, workflow, roster: { list: async () => [] }, env: {}, feeSchedule: async () => [],
+    const jobs = createAgentJobs({ evaluation: evidenceGate(second), store: second, state, approvals, workflow, roster: { list: async () => [] }, env: {}, feeSchedule: async () => [],
       runModel: async ({ agentId }) => { calls.push(agentId); return JSON.stringify(ANSWERS[agentId]); } });
     const visitId = created.id ?? created.record?.id;
     const summary = async () => (await jobs.list(visitId)).filter((j) => j.agentId === "visit-summary").map((j) => j.status);

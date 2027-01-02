@@ -39,10 +39,12 @@ export async function passingSpecialistReport(agentId, { model = EVAL_MODEL, sui
   return evaluateSpecialist({ agentId, mode: "live", model, callModel: replayCaller(all[agentId]), suites: all });
 }
 
-export async function recordEvidence(store, agentIds = SPECIALIST_AGENT_IDS, { model = EVAL_MODEL, clinicId = null, suites } = {}) {
+export async function recordEvidence(store, agentIds = SPECIALIST_AGENT_IDS, { model = EVAL_MODEL, clinicId, suites } = {}) {
   const { recordSpecialistReport } = await import("../../lib/eval/specialistReport.js");
   const all = suites ?? await testSuites();
-  const actor = { type: "system", id: "specialist-eval", clinicId, role: null };
+  // As scripts/eval-record.js does: the operator CLI signs as the clinic the store is bound to.
+  const bound = clinicId !== undefined ? clinicId : (await store.getClinicBinding?.())?.authorityClinicId ?? null;
+  const actor = { type: "system", id: "specialist-eval", clinicId: bound, role: null };
   for (const agentId of agentIds) await recordSpecialistReport({ store, report: await passingSpecialistReport(agentId, { model, suites: all }), actor, suites: all });
 }
 
@@ -52,8 +54,27 @@ export async function evaluationGate(store, { env = EVAL_ENV, suites, ...rest } 
 }
 
 // The common fixture step: evidence for every draft agent on the test model, and the gate that reads it.
-export async function evaluatedGate(store, { agents = SPECIALIST_AGENT_IDS, clinicId = null, env = EVAL_ENV } = {}) {
+export async function evaluatedGate(store, { agents = SPECIALIST_AGENT_IDS, clinicId, env = EVAL_ENV } = {}) {
   const suites = await testSuites();
   await recordEvidence(store, agents, { clinicId, suites });
   return evaluationGate(store, { env, suites });
 }
+
+// Synchronous form for fixtures that build a job runner synchronously: the evidence is recorded (once per clinic
+// authority, through the same trust boundary) on the gate's first use, before it answers. Processes that share one
+// authority share the evidence, as two replicas of one clinic do.
+const recorded = new WeakMap();
+export function evidenceGate(store, { agents = SPECIALIST_AGENT_IDS, clinicId, env = EVAL_ENV } = {}) {
+  const key = store.authority ?? store;
+  let ready;
+  const gate = () => ready ??= (async () => {
+    const suites = await testSuites();
+    if (!recorded.has(key)) recorded.set(key, recordEvidence(store, agents, { clinicId, suites }));
+    await recorded.get(key);
+    return evaluationGate(store, { env, suites });
+  })();
+  return { status: async (agentId) => (await gate()).status(agentId), isEligible: async (agentId, model) => (await gate()).isEligible(agentId, model) };
+}
+
+// The fixture's own evidence rows and their agent.message audit events, for tests that count a run's messages.
+export const notEvidence = (row) => row.conversationId !== "specialist-eval-reports" && row.actor?.id !== "specialist-eval";

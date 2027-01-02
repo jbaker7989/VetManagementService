@@ -8,6 +8,7 @@ import { createStore } from "../../lib/store.js";
 import * as jobs from "../../lib/agents/jobs.js";
 import { JOBS_TABLE } from "../../lib/agents/jobRecords.js";
 import { DESK, twoProcesses } from "./durableAdapters.js";
+import { evidenceGate } from "./specialistEvidence.js";
 
 export const ADMIN = { type: "staff", id: "admin-1", clinicId: null, role: "admin" };
 export const EXEC = { type: "system", id: "agent", clinicId: null, role: "service" };
@@ -25,7 +26,7 @@ export function processOver(store, { runModel, wrapState = (state) => state, wra
   const state = createDurableState({ authority: store.authority });
   const workflow = wrapWorkflow(createWorkflowAudit({ dataStore: store, executor: EXEC }));
   const gate = createApprovalGate({ store, state: wrapGateState(state), workflow, diagnostics: () => {} });
-  const runner = jobs.createAgentJobs({ store: wrapStore(store), state: wrapState(state), approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [],
+  const runner = jobs.createAgentJobs({ evaluation: evidenceGate(store), store: wrapStore(store), state: wrapState(state), approvals: gate, workflow, roster: { list: async () => [] }, feeSchedule: async () => [],
     env: {}, runModel, diagnostics: () => {} });
   return { store, state, gate, workflow, jobs: runner };
 }
